@@ -492,15 +492,9 @@ export const LandingPage: React.FC = () => {
             </button>
             <button
               onClick={() => navigate('/doctor')}
-              className="px-3 py-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-full transition-colors cursor-pointer whitespace-nowrap"
+              className="px-3.5 py-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-full transition-colors cursor-pointer"
             >
               Bàn khám bác sĩ
-            </button>
-            <button
-              onClick={() => navigate('/clinical-knowledge')}
-              className="px-3 py-2 text-slate-600 hover:text-teal-800 hover:bg-teal-50 rounded-full transition-colors cursor-pointer whitespace-nowrap"
-            >
-              Kho tri thức y khoa
             </button>
           </nav>
 

@@ -34,9 +34,11 @@ class ClinicalKnowledgeRagServiceTest {
         long loincCount = chunks.stream().filter(c -> "LOINC_LAB".equals(c.getChunkType())).count();
         long guideCount = chunks.stream().filter(c -> "TRIAGE_GUIDELINE".equals(c.getChunkType())).count();
 
-        assertTrue(icdCount >= 30);
-        assertTrue(loincCount >= 20);
+        assertEquals(60, icdCount);
+        assertEquals(30, loincCount);
         assertEquals(12, guideCount);
+        assertEquals(102, chunks.size());
+        assertTrue(chunks.stream().anyMatch(c -> "pediatrics".equals(c.getSpecialtySlug()) && "ICD10_DISEASE".equals(c.getChunkType())));
         assertTrue(chunks.stream().allMatch(c -> c.getSourceAuthority() != null && !c.getSourceAuthority().isBlank()));
     }
 
@@ -72,8 +74,9 @@ class ClinicalKnowledgeRagServiceTest {
         assertNotNull(summary);
         assertEquals(1536, summary.getVectorDimension());
         assertEquals(12, summary.getTotalTriageGuidelineCount());
-        assertTrue(summary.getTotalIcd10Count() >= 30);
-        assertTrue(summary.getTotalLabIndicatorCount() >= 20);
+        assertEquals(60, summary.getTotalIcd10Count());
+        assertEquals(30, summary.getTotalLabIndicatorCount());
+        assertEquals(102, summary.getTotalKnowledgeChunks());
         assertEquals(3, summary.getAuthorities().size());
     }
 }

@@ -329,6 +329,222 @@
       "specialtySlug": "general-internal-medicine",
       "specialtyName": "General Internal Medicine (Nội tổng quát)",
       "commonSymptoms": ["thân nhiệt trên 37.5 độ C", "ớn lạnh gai rét", "đau mỏi cơ khớp", "chán ăn mệt mỏi"]
+    },
+    {
+      "code": "B08.4",
+      "nameVi": "Bệnh tay chân miệng do Enterovirus",
+      "nameEn": "Enteroviral vesicular stomatitis with exanthem",
+      "chapter": "Chương I: Một số bệnh nhiễm trùng và ký sinh trùng",
+      "specialtySlug": "pediatrics",
+      "specialtyName": "Pediatrics (Nhi khoa)",
+      "commonSymptoms": ["sốt", "loét miệng đau họng", "mụn nước lòng bàn tay bàn chân mông", "trẻ biếng ăn bỏ bú quấy khóc"]
+    },
+    {
+      "code": "A09.9",
+      "nameVi": "Viêm dạ dày ruột và đại tràng nghi nhiễm trùng ở trẻ em",
+      "nameEn": "Gastroenteritis and colitis of infectious origin",
+      "chapter": "Chương I: Một số bệnh nhiễm trùng và ký sinh trùng",
+      "specialtySlug": "pediatrics",
+      "specialtyName": "Pediatrics (Nhi khoa)",
+      "commonSymptoms": ["tiêu chảy phân lỏng nhiều lần", "buồn nôn và nôn ói", "đau bụng quanh rốn", "sốt nhẹ", "khô môi dấu hiệu mất nước"]
+    },
+    {
+      "code": "J21.9",
+      "nameVi": "Viêm tiểu phế quản cấp ở trẻ nhỏ",
+      "nameEn": "Acute bronchiolitis, unspecified",
+      "chapter": "Chương X: Bệnh hệ hô hấp",
+      "specialtySlug": "pediatrics",
+      "specialtyName": "Pediatrics (Nhi khoa)",
+      "commonSymptoms": ["ho nhiều có đờm", "thở khò khè", "thở nhanh rút lõm lồng ngực", "sốt nhẹ", "chảy nước mũi ở trẻ nhỏ"]
+    },
+    {
+      "code": "J03.9",
+      "nameVi": "Viêm amidan cấp tính ở trẻ em",
+      "nameEn": "Acute tonsillitis, unspecified",
+      "chapter": "Chương X: Bệnh hệ hô hấp",
+      "specialtySlug": "pediatrics",
+      "specialtyName": "Pediatrics (Nhi khoa)",
+      "commonSymptoms": ["sốt cao", "đau họng nuốt đau", "amidan sưng đỏ có chấm mủ", "nổi hạch góc hàm", "chán ăn"]
+    },
+    {
+      "code": "R56.0",
+      "nameVi": "Co giật do sốt cao đơn thuần ở trẻ em",
+      "nameEn": "Febrile convulsions",
+      "chapter": "Chương XVIII: Triệu chứng, dấu hiệu bất thường",
+      "specialtySlug": "pediatrics",
+      "specialtyName": "Pediatrics (Nhi khoa)",
+      "commonSymptoms": ["sốt cao liên tục ở trẻ em", "co giật ngắn toàn thân khi thân nhiệt tăng nhanh", "lơ mơ sau cơn"]
+    },
+    {
+      "code": "N92.6",
+      "nameVi": "Rối loạn kinh nguyệt không đều",
+      "nameEn": "Irregular menstruation, unspecified",
+      "chapter": "Chương XIV: Bệnh hệ sinh dục - tiết niệu",
+      "specialtySlug": "obstetrics-gynecology",
+      "specialtyName": "Obstetrics & Gynecology (Sản Phụ Khoa)",
+      "commonSymptoms": ["chu kỳ kinh nguyệt thất thường", "rong kinh kéo dài", "trễ kinh", "mệt mỏi toàn thân"]
+    },
+    {
+      "code": "N94.6",
+      "nameVi": "Đau bụng kinh (Thống kinh)",
+      "nameEn": "Dysmenorrhoea, unspecified",
+      "chapter": "Chương XIV: Bệnh hệ sinh dục - tiết niệu",
+      "specialtySlug": "obstetrics-gynecology",
+      "specialtyName": "Obstetrics & Gynecology (Sản Phụ Khoa)",
+      "commonSymptoms": ["đau quặn vùng bụng dưới trước và trong kỳ kinh", "đau lan xuống thắt lưng", "buồn nôn mệt mỏi"]
+    },
+    {
+      "code": "O20.0",
+      "nameVi": "Dọa sảy thai / Ra huyết sớm thai kỳ",
+      "nameEn": "Threatened abortion",
+      "chapter": "Chương XV: Thai nghén, sinh đẻ và hậu sản",
+      "specialtySlug": "obstetrics-gynecology",
+      "specialtyName": "Obstetrics & Gynecology (Sản Phụ Khoa)",
+      "commonSymptoms": ["ra huyết âm đạo trong 3 tháng đầu thai kỳ", "đau trằn bụng dưới", "đau tức thắt lưng khi mang thai"]
+    },
+    {
+      "code": "A97.9",
+      "nameVi": "Sốt xuất huyết Dengue, không xác định",
+      "nameEn": "Dengue, unspecified",
+      "chapter": "Chương I: Một số bệnh nhiễm trùng và ký sinh trùng",
+      "specialtySlug": "general-internal-medicine",
+      "specialtyName": "General Internal Medicine (Nội tổng quát)",
+      "commonSymptoms": ["sốt cao đột ngột liên tục", "đau đầu dữ dội vùng hốc mắt", "đau mỏi cơ khớp", "chấm xuất huyết dưới da", "buồn nôn"]
+    },
+    {
+      "code": "D50.9",
+      "nameVi": "Thiếu máu thiếu sắt, không xác định",
+      "nameEn": "Iron deficiency anaemia, unspecified",
+      "chapter": "Chương III: Bệnh máu và cơ quan tạo máu",
+      "specialtySlug": "general-internal-medicine",
+      "specialtyName": "General Internal Medicine (Nội tổng quát)",
+      "commonSymptoms": ["mệt mỏi toàn thân rã rời", "chóng mặt hoa mắt", "da xanh xao niêm mạc nhợt", "hụt hơi hồi hộp khi gắng sức"]
+    },
+    {
+      "code": "F41.1",
+      "nameVi": "Rối loạn lo âu lan tỏa",
+      "nameEn": "Generalised anxiety disorder",
+      "chapter": "Chương V: Rối loạn tâm thần và hành vi",
+      "specialtySlug": "general-internal-medicine",
+      "specialtyName": "General Internal Medicine (Nội tổng quát)",
+      "commonSymptoms": ["lo âu căng thẳng kéo dài", "rối loạn giấc ngủ khó ngủ", "hồi hộp đánh trống ngực", "bồn chồn vã mồ hôi"]
+    },
+    {
+      "code": "G47.0",
+      "nameVi": "Mất ngủ không thực tổn (Rối loạn khởi phát và duy trì giấc ngủ)",
+      "nameEn": "Disorders of initiating and maintaining sleep (insomnias)",
+      "chapter": "Chương VI: Bệnh hệ thần kinh",
+      "specialtySlug": "general-internal-medicine",
+      "specialtyName": "General Internal Medicine (Nội tổng quát)",
+      "commonSymptoms": ["khó đi vào giấc ngủ", "ngủ không sâu giấc hay thức dậy nửa đêm", "mệt mỏi uể oải ban ngày", "suy giảm tập trung"]
+    },
+    {
+      "code": "R53",
+      "nameVi": "Mệt mỏi và suy nhược cơ thể kéo dài",
+      "nameEn": "Malaise and fatigue",
+      "chapter": "Chương XVIII: Triệu chứng, dấu hiệu bất thường",
+      "specialtySlug": "general-internal-medicine",
+      "specialtyName": "General Internal Medicine (Nội tổng quát)",
+      "commonSymptoms": ["mệt mỏi toàn thân kéo dài", "uể oải kiệt sức", "chán ăn", "suy giảm thể lực"]
+    },
+    {
+      "code": "I25.9",
+      "nameVi": "Bệnh tim thiếu máu cục bộ mạn tính",
+      "nameEn": "Chronic ischaemic heart disease, unspecified",
+      "chapter": "Chương IX: Bệnh hệ tuần hoàn",
+      "specialtySlug": "cardiology",
+      "specialtyName": "Cardiology (Tim mạch)",
+      "commonSymptoms": ["đau thắt ngực nhẹ khi gắng sức", "khó thở", "mệt mỏi toàn thân", "tiền sử tăng huyết áp rối loạn mỡ máu"]
+    },
+    {
+      "code": "I11.9",
+      "nameVi": "Bệnh tim do tăng huyết áp",
+      "nameEn": "Hypertensive heart disease without (congestive) heart failure",
+      "chapter": "Chương IX: Bệnh hệ tuần hoàn",
+      "specialtySlug": "cardiology",
+      "specialtyName": "Cardiology (Tim mạch)",
+      "commonSymptoms": ["huyết áp tăng cao lâu năm", "đánh trống ngực", "khó thở khi gắng sức", "chóng mặt đau đầu"]
+    },
+    {
+      "code": "E78.5",
+      "nameVi": "Rối loạn chuyển hóa lipid máu (Tăng mỡ máu)",
+      "nameEn": "Hyperlipidaemia, unspecified",
+      "chapter": "Chương IV: Bệnh nội tiết, dinh dưỡng và chuyển hóa",
+      "specialtySlug": "endocrinology",
+      "specialtyName": "Endocrinology (Nội tiết & Đái tháo đường)",
+      "commonSymptoms": ["cholesterol LDL và triglyceride tăng cao", "chóng mặt nặng đầu", "thừa cân béo phì", "gan nhiễm mỡ đi kèm"]
+    },
+    {
+      "code": "E11.3",
+      "nameVi": "Đái tháo đường týp 2 có biến chứng mạch máu và mắt",
+      "nameEn": "Type 2 diabetes mellitus with ophthalmic complications",
+      "chapter": "Chương IV: Bệnh nội tiết, dinh dưỡng và chuyển hóa",
+      "specialtySlug": "endocrinology",
+      "specialtyName": "Endocrinology (Nội tiết & Đái tháo đường)",
+      "commonSymptoms": ["mờ mắt giảm thị lực", "tê bì châm chích hai bàn chân", "khát nước nhiều", "tiểu đêm nhiều lần", "HbA1c tăng"]
+    },
+    {
+      "code": "B18.1",
+      "nameVi": "Viêm gan virus B mạn tính không có tác nhân Delta",
+      "nameEn": "Chronic viral hepatitis B without delta-agent",
+      "chapter": "Chương I: Một số bệnh nhiễm trùng và ký sinh trùng",
+      "specialtySlug": "gastroenterology",
+      "specialtyName": "Gastroenterology (Tiêu hóa - Gan mật)",
+      "commonSymptoms": ["men gan AST ALT tăng cao", "mệt mỏi chán ăn", "đau tức âm ỉ hạ sườn phải", "nước tiểu sẫm màu"]
+    },
+    {
+      "code": "K58.9",
+      "nameVi": "Hội chứng ruột kích thích (IBS)",
+      "nameEn": "Irritable bowel syndrome without diarrhoea",
+      "chapter": "Chương XI: Bệnh hệ tiêu hóa",
+      "specialtySlug": "gastroenterology",
+      "specialtyName": "Gastroenterology (Tiêu hóa - Gan mật)",
+      "commonSymptoms": ["đau quặn vùng bụng dưới", "rối loạn đại tiện đi ngoài phân lỏng xen kẽ táo bón", "đầy bụng trướng hơi sau ăn"]
+    },
+    {
+      "code": "K80.2",
+      "nameVi": "Sỏi túi mật không kèm viêm túi mật",
+      "nameEn": "Calculus of gallbladder without cholecystitis",
+      "chapter": "Chương XI: Bệnh hệ tiêu hóa",
+      "specialtySlug": "gastroenterology",
+      "specialtyName": "Gastroenterology (Tiêu hóa - Gan mật)",
+      "commonSymptoms": ["đau quặn hạ sườn phải hoặc thượng vị sau ăn nhiều dầu mỡ", "buồn nôn", "đầy bụng khó tiêu"]
+    },
+    {
+      "code": "M51.2",
+      "nameVi": "Thoát vị đĩa đệm cột sống thắt lưng",
+      "nameEn": "Other specified intervertebral disc displacement",
+      "chapter": "Chương XIII: Bệnh hệ cơ xương khớp và mô liên kết",
+      "specialtySlug": "orthopedics",
+      "specialtyName": "Orthopedics (Cơ Xương Khớp)",
+      "commonSymptoms": ["đau lưng dữ dội", "đau thắt lưng lan xuống mông đùi và cẳng chân", "tê bì chân", "khó khăn khi đi lại cúi gập"]
+    },
+    {
+      "code": "M54.2",
+      "nameVi": "Đau vùng cổ vai gáy (Thoái hóa cột sống cổ)",
+      "nameEn": "Cervicalgia",
+      "chapter": "Chương XIII: Bệnh hệ cơ xương khớp và mô liên kết",
+      "specialtySlug": "orthopedics",
+      "specialtyName": "Orthopedics (Cơ Xương Khớp)",
+      "commonSymptoms": ["đau mỏi vùng cổ vai gáy", "cứng cổ buổi sáng", "đau tê lan xuống cánh tay", "hoa mắt khi xoay cổ"]
+    },
+    {
+      "code": "H81.1",
+      "nameVi": "Chóng mặt lành tính kịch phát tư thế (Rối loạn tiền đình)",
+      "nameEn": "Benign paroxysmal vertigo",
+      "chapter": "Chương VIII: Bệnh tai và xương chũm",
+      "specialtySlug": "neurology",
+      "specialtyName": "Neurology (Thần kinh)",
+      "commonSymptoms": ["chóng mặt quay cuồng khi thay đổi tư thế đầu", "buồn nôn và nôn ói", "mất thăng bằng đi loạng choạng", "ù tai"]
+    },
+    {
+      "code": "J30.4",
+      "nameVi": "Viêm mũi dị ứng, không xác định",
+      "nameEn": "Allergic rhinitis, unspecified",
+      "chapter": "Chương X: Bệnh hệ hô hấp",
+      "specialtySlug": "ent",
+      "specialtyName": "Otolaryngology (Tai Mũi Họng)",
+      "commonSymptoms": ["ngứa mũi dữ dội", "hắt hơi liên tục vào buổi sáng", "chảy nước mũi trong", "ngạt mũi và ngứa mắt"]
     }
   ]
 }

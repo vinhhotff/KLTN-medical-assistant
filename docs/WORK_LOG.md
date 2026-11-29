@@ -7,6 +7,34 @@
 
 ---
 
+## [2026-11-29 20:09:00] - HOÀN TẤT MỤC A MỨC 2 (ẨN KHO TRI THỨC KHỎI WEB PUBLIC & KHÓA API) VÀ MỤC B (CHƯNG CẤT 150K CA -> 60 ICD-10 + 30 LOINC = 102 VECTOR CHUNKS)
+
+- **Tác giả / AI Assistant:** Senior Fullstack & Clinical RAG Architect
+- **Phân nhánh Git:** `feature/functionall`
+
+### 1. Danh sách tệp tin thay đổi
+- `[DEL/MOD]` **Mục A — Mức 2 (Zero Web Public Exposure):**
+  - `[DEL]` `frontend/src/pages/common/ClinicalKnowledgeBasePage.tsx` — Gỡ bỏ hoàn toàn màn hình `/clinical-knowledge` khỏi Website.
+  - `[MOD]` [`App.tsx`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/frontend/src/App.tsx), [`LandingPage.tsx`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/frontend/src/pages/LandingPage.tsx), [`AdminLayout.tsx`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/frontend/src/layouts/AdminLayout.tsx), [`SymptomTriagePage.tsx`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/frontend/src/pages/patient/SymptomTriagePage.tsx) — Xóa hết liên kết và hộp chứng cứ Vector DB thô trên giao diện bệnh nhân (chống lộ DB / trùng tính năng chính).
+  - `[MOD]` [`SecurityConfig.java`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/backend/src/main/java/com/mediassist/config/SecurityConfig.java) — Khóa `GET /api/v1/clinical/ontology/**` từ `permitAll()` sang `.hasAnyRole("DOCTOR", "ADMIN")` để giữ tra cứu ICD-10 cho Bác sĩ (`DoctorDashboard.tsx`) và chặn người dùng công khai/bệnh nhân (`401`/`403`).
+  - `[MOD]` [`ClinicalOntologyController.java`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/backend/src/main/java/com/mediassist/controller/ClinicalOntologyController.java) — Xóa bỏ hẳn 3 endpoint `/summary`, `/knowledge-chunks`, `/retrieve` khỏi REST API.
+  - `[MOD]` [`TriageResponse.java`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/backend/src/main/java/com/mediassist/dto/TriageResponse.java) & [`TriageService.java`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/backend/src/main/java/com/mediassist/service/TriageService.java) — Giữ nguyên Strict Vector-RAG chạy ngầm nội bộ trong Backend nhưng không trả nguyên văn `evidenceSources` qua HTTP JSON của bệnh nhân.
+- `[MOD]` **Mục B — Chưng cất 150.000 ca Meddies nâng chuẩn Ontology (`60` ICD-10 + `30` LOINC = `102` Vector Chunks):**
+  - `[MOD]` [`icd10_vietnam_standard.json`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/backend/src/main/resources/clinical_ontology/icd10_vietnam_standard.json) & [`data/clinical_ontology/icd10_vietnam_standard.json`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/data/clinical_ontology/icd10_vietnam_standard.json) — Mở rộng từ `36` lên đủ **`60`** mã bệnh trên **12/12 chuyên khoa**, bổ sung **5 mã Nhi khoa (`pediatrics`)** (`B08.4`, `A09.9`, `J21.9`, `J03.9`, `R56.0`), Sản khoa (`N92.6`, `N94.6`, `O20.0`), Nội tổng quát (`A97.9`, `D50.9`, `F41.1`, `G47.0`, `R53`) và các mặt bệnh phổ biến từ 150k ca (`I25.9`, `I11.9`, `E78.5`, `E11.3`, `B18.1`, `K58.9`, `K80.2`, `M51.2`, `M54.2`, `H81.1`, `J30.4`).
+  - `[MOD]` [`lab_indicators_loinc_byt.json`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/backend/src/main/resources/clinical_ontology/lab_indicators_loinc_byt.json) & [`data/clinical_ontology/lab_indicators_loinc_byt.json`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/data/clinical_ontology/lab_indicators_loinc_byt.json) — Nâng từ `24` lên **`30`** chỉ số LOINC (`TSH`, `FT4`, `HBSAG`, `FERRITIN`, `PROCALCITONIN`, `URINE_PROTEIN`) và bổ sung ngưỡng nguy kịch (`13/30` chỉ số).
+  - `[MOD]` [`ClinicalKnowledgeRagService.java`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/backend/src/main/java/com/mediassist/service/ClinicalKnowledgeRagService.java) — Tự động tái nhúng embedding khi nội dung chunk thay đổi (`IS DISTINCT FROM`).
+  - `[MOD]` [`vector_engine.py`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/scripts/meddies_pipeline/vector_engine.py) & [`benchmark_hnsw.py`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/scripts/meddies_pipeline/benchmark_hnsw.py) — Hỗ trợ neural batch embedding (`openai/text-embedding-3-small`) đồng bộ không gian vector với Java để benchmark cả `doctor_profiles` và `clinical_knowledge_chunks`.
+  - `[MOD]` [`ClinicalOntologyServiceTest.java`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/backend/src/test/java/com/mediassist/service/ClinicalOntologyServiceTest.java), [`ClinicalKnowledgeRagServiceTest.java`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/backend/src/test/java/com/mediassist/service/ClinicalKnowledgeRagServiceTest.java), [`TriageServiceTest.java`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/backend/src/test/java/com/mediassist/TriageServiceTest.java).
+
+### 2. Bằng chứng kiểm thử & Thực nghiệm
+- **Backend Full Test (`mvn test`):** `Tests run: 391, Failures: 0, Errors: 0, Skipped: 0 — BUILD SUCCESS`.
+- **Frontend Build (`npm run build`):** **0 lỗi TypeScript**, `✓ 2357 modules transformed`, `built in 13.44s`.
+- **PostgreSQL `pgvector`:** `clinical_knowledge_chunks` đủ **`102/102` vectors** (`60` ICD-10 + `30` LOINC + `12` Phác đồ BYT), `doctor_profiles` đủ **`36/36` vectors**.
+- **Security Mức 2 live:** Anonymous $\rightarrow$ `401`; Patient $\rightarrow$ `403`; Doctor $\rightarrow$ `200 OK`; `POST /api/v1/triage/assess` (ca Nhi khoa tay chân miệng) $\rightarrow$ `URGENT`, `Pediatrics (Nhi Khoa)`, `BS.CKII Hoàng Minh Đức`, không lộ `evidenceSources` ra HTTP JSON.
+- **Neural HNSW Benchmark (2.355 ca phân tầng từ 150k, `openai/text-embedding-3-small`, `ef_search=100`):** `[V31 KB]` Recall@5 = **`57.62%`**, Recall@3 = **`46.54%`**, Top-1 = **`28.79%`**; `[Doctors]` Recall@5 = **`42.08%`**, Recall@3 = **`32.27%`**, Top-1 = **`20.55%`**, Avg Latency = **`2.87 ms`**.
+
+---
+
 ## [2026-11-29 19:46:00] - NÂNG CẤP PIPELINE MEDDIES ĐỌC TRỌN VẸN 150.000 CA TỪ PARQUET (`pyarrow` / `datasets`)
 
 - **Tác giả / AI Assistant:** Senior Data & AI Pipeline Engineer

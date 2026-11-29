@@ -1,6 +1,5 @@
 package com.mediassist.dto;
 
-import com.mediassist.dto.clinical.ClinicalKnowledgeChunkDto;
 import com.mediassist.model.entity.TriageUrgencyLevel;
 
 import java.util.List;
@@ -29,13 +28,7 @@ public class TriageResponse {
     // Clinical Scope / Relevance Guard
     private boolean medicalRelated = true;
 
-    // Verified Knowledge Chunks retrieved from pgvector (WHO ICD-10 / LOINC / MOH Guidelines)
-    private List<ClinicalKnowledgeChunkDto> evidenceSources;
-
     public TriageResponse() {}
-
-    public List<ClinicalKnowledgeChunkDto> getEvidenceSources() { return evidenceSources; }
-    public void setEvidenceSources(List<ClinicalKnowledgeChunkDto> evidenceSources) { this.evidenceSources = evidenceSources; }
 
     public boolean isMedicalRelated() { return medicalRelated; }
     public void setMedicalRelated(boolean medicalRelated) { this.medicalRelated = medicalRelated; }

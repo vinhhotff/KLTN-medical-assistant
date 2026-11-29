@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Outlet, NavLink, useLocation } from 'react-router-dom';
-import { Shield, Users, Activity, LogOut, Database, Stethoscope, CalendarCheck, HeartPulse, BarChart3, CircleDollarSign, History, Menu, X, BookOpen } from 'lucide-react';
+import { Shield, Users, Activity, LogOut, Database, Stethoscope, CalendarCheck, HeartPulse, BarChart3, CircleDollarSign, History, Menu, X } from 'lucide-react';
 import { useAuthStore } from '../store/useAuthStore';
 import { api } from '../services/api';
 import { cn } from '../components/ui';
@@ -22,7 +22,6 @@ const NAV_GROUPS = [
     items: [
       { to: '/admin/ai-stats', label: 'Thống kê AI', icon: BarChart3 },
       { to: '/admin/ai-cost', label: 'Chi phí AI', icon: CircleDollarSign },
-      { to: '/clinical-knowledge', label: 'Kho tri thức Vector DB', icon: BookOpen },
       { to: '/admin/audit-logs', label: 'Nhật ký kiểm toán', icon: History },
     ],
   },

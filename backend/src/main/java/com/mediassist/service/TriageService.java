@@ -306,7 +306,6 @@ public class TriageService {
         response.setDoctorRecommendationReason(ragResult.getDoctorRecommendationReason());
         response.setPiiProtected(ragResult.isPiiProtected());
         response.setPiiEntitiesCount(ragResult.getPiiEntitiesCount());
-        response.setEvidenceSources(isMedical && evidenceSources != null ? evidenceSources : Collections.emptyList());
         // 7. Record AI FinOps Token Usage
         try {
             int promptTokens = Math.max(80, (symptoms.length() / 4) + 120);

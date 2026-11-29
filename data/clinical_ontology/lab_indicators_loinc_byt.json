@@ -14,6 +14,8 @@
       "refRangeMin": 3.9,
       "refRangeMax": 6.4,
       "refRangeText": "3.9 - 6.4",
+      "criticalLow": 2.2,
+      "criticalHigh": 25.0,
       "clinicalRelevance": "Đánh giá rối loạn dung nạp glucose và chẩn đoán Đái tháo đường (E11)",
       "targetSpecialty": "endocrinology"
     },
@@ -27,6 +29,7 @@
       "refRangeMin": 4.0,
       "refRangeMax": 6.0,
       "refRangeText": "4.0 - 6.0",
+      "criticalHigh": 12.0,
       "clinicalRelevance": "Theo dõi kiểm soát đường huyết trung bình trong 2-3 tháng gần nhất",
       "targetSpecialty": "endocrinology"
     },
@@ -53,6 +56,7 @@
       "refRangeMin": 44.0,
       "refRangeMax": 106.0,
       "refRangeText": "Nam: 62 - 106 | Nữ: 44 - 88",
+      "criticalHigh": 500.0,
       "clinicalRelevance": "Chỉ số vàng đánh giá suy thận cấp và mạn tính, tính mức lọc cầu thận eGFR",
       "targetSpecialty": "nephrology"
     },
@@ -66,6 +70,7 @@
       "refRangeMin": 90.0,
       "refRangeMax": 140.0,
       "refRangeText": "> 90.0",
+      "criticalLow": 15.0,
       "clinicalRelevance": "Phân tầng giai đoạn bệnh thận mạn (CKD Stage 1-5 theo KDIGO)",
       "targetSpecialty": "nephrology"
     },
@@ -209,6 +214,7 @@
       "refRangeMin": 0.0,
       "refRangeMax": 0.014,
       "refRangeText": "< 0.014 (< 14 ng/L)",
+      "criticalHigh": 0.05,
       "clinicalRelevance": "Dấu ấn sinh học chẩn đoán Nhồi máu cơ tim cấp tính theo định nghĩa toàn cầu thứ 4",
       "targetSpecialty": "cardiology"
     },
@@ -222,7 +228,24 @@
       "refRangeMin": 3.5,
       "refRangeMax": 5.0,
       "refRangeText": "3.5 - 5.0",
+      "criticalLow": 2.8,
+      "criticalHigh": 6.2,
       "clinicalRelevance": "Rối loạn nhịp tim đe dọa tính mạng khi < 3.0 hoặc > 6.0 mmol/L",
+      "targetSpecialty": "cardiology"
+    },
+    {
+      "id": "SODIUM",
+      "loincCode": "2951-2",
+      "nameVi": "Natri máu (Na+)",
+      "nameEn": "Sodium [Moles/volume] in Serum or Plasma",
+      "category": "Điện giải đồ",
+      "unit": "mmol/L",
+      "refRangeMin": 135.0,
+      "refRangeMax": 145.0,
+      "refRangeText": "135.0 - 145.0",
+      "criticalLow": 120.0,
+      "criticalHigh": 160.0,
+      "clinicalRelevance": "Rối loạn thăng bằng điện giải; hạ natri < 120 hoặc tăng natri > 160 nguy cơ phù não, co giật, hôn mê",
       "targetSpecialty": "cardiology"
     },
     {
@@ -248,6 +271,8 @@
       "refRangeMin": 4.0,
       "refRangeMax": 10.0,
       "refRangeText": "4.0 - 10.0",
+      "criticalLow": 1.5,
+      "criticalHigh": 35.0,
       "clinicalRelevance": "Phản ứng tăng sinh trong nhiễm trùng, viêm cấp tính, bạch cầu cấp",
       "targetSpecialty": "pulmonology"
     },
@@ -287,6 +312,8 @@
       "refRangeMin": 120.0,
       "refRangeMax": 165.0,
       "refRangeText": "Nam: 130 - 165 | Nữ: 120 - 150",
+      "criticalLow": 70.0,
+      "criticalHigh": 200.0,
       "clinicalRelevance": "Tiêu chuẩn vàng xác định thiếu máu theo phân loại WHO (< 120 g/L)",
       "targetSpecialty": "general-internal-medicine"
     },
@@ -300,8 +327,90 @@
       "refRangeMin": 150.0,
       "refRangeMax": 450.0,
       "refRangeText": "150.0 - 450.0",
+      "criticalLow": 30.0,
       "clinicalRelevance": "Đánh giá chức năng đông máu, giảm tiểu cầu trong sốt xuất huyết Dengue",
       "targetSpecialty": "general-internal-medicine"
+    },
+    {
+      "id": "TSH",
+      "loincCode": "3016-3",
+      "nameVi": "Hormone kích thích tuyến giáp (TSH)",
+      "nameEn": "Thyrotropin [Units/volume] in Serum or Plasma",
+      "category": "Nội tiết - Tuyến giáp",
+      "unit": "mIU/L",
+      "refRangeMin": 0.27,
+      "refRangeMax": 4.2,
+      "refRangeText": "0.27 - 4.20",
+      "criticalHigh": 20.0,
+      "clinicalRelevance": "Chỉ số sàng lọc hàng đầu đánh giá Suy giáp (E03.9) và Cường giáp (E05.9)",
+      "targetSpecialty": "endocrinology"
+    },
+    {
+      "id": "FT4",
+      "loincCode": "3024-7",
+      "nameVi": "Thyroxine tự do (FT4)",
+      "nameEn": "Thyroxine (T4) free [Moles/volume] in Serum or Plasma",
+      "category": "Nội tiết - Tuyến giáp",
+      "unit": "pmol/L",
+      "refRangeMin": 12.0,
+      "refRangeMax": 22.0,
+      "refRangeText": "12.0 - 22.0",
+      "clinicalRelevance": "Phối hợp cùng TSH chẩn đoán xác định cường giáp hoặc suy giáp",
+      "targetSpecialty": "endocrinology"
+    },
+    {
+      "id": "HBSAG",
+      "loincCode": "5195-3",
+      "nameVi": "Kháng nguyên bề mặt Viêm gan B (HBsAg)",
+      "nameEn": "Hepatitis B virus surface Ag [Presence] in Serum",
+      "category": "Tiêu hóa - Gan mật",
+      "unit": "COI",
+      "refRangeMin": 0.0,
+      "refRangeMax": 1.0,
+      "refRangeText": "< 1.0 (Âm tính)",
+      "clinicalRelevance": "Sàng lọc nhiễm virus Viêm gan B cấp và mạn tính (B18.1)",
+      "targetSpecialty": "gastroenterology"
+    },
+    {
+      "id": "FERRITIN",
+      "loincCode": "2276-4",
+      "nameVi": "Ferritin huyết thanh (Dự trữ sắt)",
+      "nameEn": "Ferritin [Mass/volume] in Serum or Plasma",
+      "category": "Huyết học - Dinh dưỡng",
+      "unit": "ug/L",
+      "refRangeMin": 15.0,
+      "refRangeMax": 300.0,
+      "refRangeText": "Nam: 30 - 300 | Nữ: 15 - 150",
+      "criticalLow": 5.0,
+      "clinicalRelevance": "Đánh giá dự trữ sắt cơ thể, chẩn đoán thiếu máu thiếu sắt (D50.9)",
+      "targetSpecialty": "general-internal-medicine"
+    },
+    {
+      "id": "PROCALCITONIN",
+      "loincCode": "33959-8",
+      "nameVi": "Procalcitonin (PCT)",
+      "nameEn": "Procalcitonin [Mass/volume] in Serum or Plasma",
+      "category": "Miễn dịch - Nhiễm khuẩn",
+      "unit": "ng/mL",
+      "refRangeMin": 0.0,
+      "refRangeMax": 0.5,
+      "refRangeText": "< 0.5",
+      "criticalHigh": 2.0,
+      "clinicalRelevance": "Phân biệt nhiễm khuẩn nặng với nhiễm virus ở trẻ em và người lớn, cảnh báo nhiễm trùng huyết",
+      "targetSpecialty": "pediatrics"
+    },
+    {
+      "id": "URINE_PROTEIN",
+      "loincCode": "2888-6",
+      "nameVi": "Protein niệu (Tổng phân tích nước tiểu)",
+      "nameEn": "Protein [Mass/volume] in Urine",
+      "category": "Thận - Tiết niệu",
+      "unit": "g/L",
+      "refRangeMin": 0.0,
+      "refRangeMax": 0.15,
+      "refRangeText": "Âm tính (< 0.15 g/L)",
+      "clinicalRelevance": "Sàng lọc tổn thương cầu thận (N18.3), nhiễm trùng tiểu (N39.0) và tiền sản giật thai kỳ",
+      "targetSpecialty": "nephrology"
     }
   ]
 }

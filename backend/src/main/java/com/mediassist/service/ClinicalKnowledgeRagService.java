@@ -87,6 +87,11 @@ public class ClinicalKnowledgeRagService {
                     urgency_hint = EXCLUDED.urgency_hint,
                     content = EXCLUDED.content,
                     source_authority = EXCLUDED.source_authority,
+                    embedding = CASE
+                        WHEN clinical_knowledge_chunks.content IS DISTINCT FROM EXCLUDED.content
+                        THEN NULL
+                        ELSE clinical_knowledge_chunks.embedding
+                    END,
                     updated_at = CURRENT_TIMESTAMP
                 """;
 

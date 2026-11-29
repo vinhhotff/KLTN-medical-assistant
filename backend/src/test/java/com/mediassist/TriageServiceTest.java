@@ -267,10 +267,9 @@ class TriageServiceTest {
 
         assertFalse(response.isEmergency());
         assertEquals("gastroenterology", response.getPrimarySpecialtySlug());
-        assertNotNull(response.getEvidenceSources());
-        assertEquals(1, response.getEvidenceSources().size());
-        assertEquals("K21.9", response.getEvidenceSources().get(0).getCodeRef());
+        assertEquals("Gastroenterology (Tiêu Hóa - Gan Mật)", response.getPrimarySpecialtyName());
         assertFalse(response.getMatchedDoctors().isEmpty());
+        verify(kbService).retrieveRelevantKnowledge("Tôi bị đau thượng vị và ợ chua", 5);
         verify(clinicalRagService).performTriageRagAnalysis(eq("Tôi bị đau thượng vị và ợ chua"), isNull(), anyList(), eq(List.of(chunk)));
     }
 }

@@ -17,7 +17,6 @@ import {
   Lock,
   User,
   CalendarDays,
-  BookOpen,
 } from 'lucide-react';
 import { api } from '../../services/api';
 import { BookingModal, type BookableDoctor } from '../../components/booking/BookingModal';
@@ -48,17 +47,6 @@ interface DoctorMatch {
 
 type Urgency = 'ROUTINE' | 'URGENT' | 'EMERGENCY';
 
-interface EvidenceSource {
-  chunkCode: string;
-  chunkType: string;
-  codeRef: string;
-  title: string;
-  specialtySlug?: string;
-  specialtyName?: string;
-  sourceAuthority: string;
-  similarityScore: number;
-}
-
 interface TriageResponseData {
   sessionId: string;
   emergency: boolean;
@@ -71,7 +59,6 @@ interface TriageResponseData {
   aiAdvice: string;
   clarifyingQuestions: string[];
   matchedDoctors: DoctorMatch[];
-  evidenceSources?: EvidenceSource[];
   modelUsed?: string;
   doctorRecommendationReason?: string;
 }
@@ -88,7 +75,6 @@ interface ChatMessage {
   isEmergency?: boolean;
   medicalRelated?: boolean;
   matchedDoctors?: DoctorMatch[];
-  evidenceSources?: EvidenceSource[];
   sbarSummary?: string;
   urgencyLevel?: Urgency;
   sessionId?: string;
@@ -256,7 +242,6 @@ export const SymptomTriagePage: React.FC = () => {
             isEmergency: !!data.emergency,
             medicalRelated: data.medicalRelated,
             matchedDoctors: data.matchedDoctors || [],
-            evidenceSources: data.evidenceSources || [],
             sbarSummary: data.sbarSummary,
             urgencyLevel: data.urgencyLevel,
             sessionId: data.sessionId,
@@ -416,14 +401,7 @@ export const SymptomTriagePage: React.FC = () => {
             Mô tả triệu chứng bằng lời của bạn. Trợ lý sẽ hỏi thêm vài câu, kiểm tra dấu hiệu nguy hiểm, rồi gợi ý chuyên khoa và bác sĩ phù hợp.
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
-          <Link
-            to="/clinical-knowledge"
-            className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-lg border border-teal-200 bg-teal-50/70 text-sm font-medium text-teal-800 hover:bg-teal-100/70 transition"
-          >
-            <BookOpen className="w-4 h-4" aria-hidden />
-            Kho dữ liệu y khoa
-          </Link>
+        <div className="flex items-center gap-2 shrink-0">
           <Link
             to="/patient/history"
             className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border border-slate-200 bg-white text-sm font-medium text-slate-800 hover:bg-slate-50 transition"
@@ -453,7 +431,7 @@ export const SymptomTriagePage: React.FC = () => {
               <div className="leading-tight">
                 <p className="font-semibold text-slate-900 text-sm">Trợ lý MediAssist</p>
                 <p className={cn('text-xs', latestResult ? 'text-emerald-700' : 'text-slate-500')}>
-                  {isTyping ? 'Đang truy xuất Vector DB & phân tích…' : latestResult ? 'Đã hoàn tất phân luồng' : 'Sẵn sàng lắng nghe'}
+                  {isTyping ? 'Đang phân tích…' : latestResult ? 'Đã hoàn tất phân luồng' : 'Sẵn sàng lắng nghe'}
                 </p>
               </div>
             </div>
@@ -535,7 +513,7 @@ export const SymptomTriagePage: React.FC = () => {
                   {[0, 150, 300].map((d) => (
                     <span key={d} className="w-2 h-2 rounded-full bg-teal-500 animate-bounce" style={{ animationDelay: `${d}ms` }} />
                   ))}
-                  <span className="ml-1.5 text-xs text-slate-500">AI đang truy xuất Vector DB &amp; phân tích…</span>
+                  <span className="ml-1.5 text-xs text-slate-500">AI đang phân tích triệu chứng…</span>
                 </div>
               </div>
             )}
@@ -659,14 +637,13 @@ interface ResultCardProps {
 
 const ResultCard: React.FC<ResultCardProps> = ({ msg, expanded, onToggleSbar, onBook, shareSummary, onShareSummaryChange }) => {
   const doctors = (msg.matchedDoctors || []).slice(0, 3);
-  const evidence = (msg.evidenceSources || []).slice(0, 3);
   const specialtyQuery = encodeURIComponent(msg.recommendedSpecialtySlug || msg.recommendedSpecialty || '');
 
   return (
     <div className="flex-1 min-w-0 rounded-xl border border-teal-200 overflow-hidden">
       <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 bg-teal-50 border-b border-teal-100">
         <h3 className="font-semibold text-teal-900">Kết quả phân luồng</h3>
-        <span className="text-xs text-teal-800">Thông tin tham khảo dựa trên Vector DB chuẩn · không thay chẩn đoán bác sĩ</span>
+        <span className="text-xs text-teal-800">Thông tin tham khảo, không phải chẩn đoán</span>
       </div>
 
       <div className="p-4 space-y-5 bg-white">
@@ -700,39 +677,6 @@ const ResultCard: React.FC<ResultCardProps> = ({ msg, expanded, onToggleSbar, on
         )}
 
         <p className="text-sm text-slate-800 leading-relaxed whitespace-pre-line">{msg.content}</p>
-
-        {evidence.length > 0 && (
-          <div className="rounded-xl border border-teal-200/80 bg-teal-50/40 p-3.5 space-y-2">
-            <div className="flex items-center justify-between gap-2">
-              <p className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-teal-900">
-                <ShieldCheck className="w-3.5 h-3.5 text-teal-700" aria-hidden />
-                Chứng cứ Y khoa đã đối soát từ Vector DB
-              </p>
-              <Link
-                to="/clinical-knowledge"
-                className="text-xs font-medium text-teal-700 underline underline-offset-2 hover:text-teal-900"
-              >
-                Xem Kho Dữ Liệu Chuẩn
-              </Link>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-              {evidence.map((ev) => (
-                <div key={ev.chunkCode} className="rounded-lg border border-teal-200/70 bg-white px-2.5 py-2 space-y-1">
-                  <div className="flex items-center justify-between gap-1">
-                    <span className="px-1.5 py-0.5 rounded bg-slate-900 text-white font-mono text-[10px] font-bold">
-                      {ev.codeRef}
-                    </span>
-                    <span className="text-[10px] font-bold text-emerald-700">
-                      {Math.round(ev.similarityScore * 100)}% khớp
-                    </span>
-                  </div>
-                  <p className="text-xs font-semibold text-slate-900 line-clamp-2">{ev.title}</p>
-                  <p className="text-[10px] text-slate-500 truncate">{ev.sourceAuthority}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
 
         {msg.recommendedSpecialty && (
           <div className="flex items-start gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4">

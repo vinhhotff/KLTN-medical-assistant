@@ -1717,23 +1717,23 @@ graph TD
 
 ---
 
-#### UC-ONT-01: Trình Chiếu Kho Dữ Liệu Y Khoa Chuẩn & Kiểm Chứng Strict Vector-RAG (Clinical Knowledge Showcase & Retrieval Simulator)
+#### UC-ONT-01: Tra Cứu Bản Thể Luận Y Khoa Nội Bộ Bác Sĩ & Lõi Strict Vector-RAG (Doctor Ontology Lookup & Internal Vector-RAG Engine)
 
 > [!IMPORTANT]
 > **ÁNH XẠ KỸ THUẬT 1-TO-1 (TECHNICAL TRACEABILITY MAPPING)**
-> - **Backend Controller & Endpoint:** `ClinicalOntologyController` $\rightarrow$ `GET /api/v1/clinical/ontology/summary`, `GET /api/v1/clinical/ontology/knowledge-chunks`, `GET /api/v1/clinical/ontology/retrieve`, `GET /api/v1/clinical/ontology/icd10`, `GET /api/v1/clinical/ontology/lab-indicators` (`PUBLIC / permitAll` cho `GET`)
-> - **Frontend Tuyến & Giao Diện:** Tuyến `/clinical-knowledge` $\rightarrow$ Màn hình `ClinicalKnowledgeBasePage.tsx` (bảng màu Clinical Teal) & Chứng cứ Grounding trên `SymptomTriagePage.tsx`
-> - **Cơ Sở Dữ Liệu & Di Trú Flyway:** Bảng `clinical_knowledge_chunks` (`vector(1536)` + HNSW Index `idx_clinical_knowledge_hnsw_cosine`), `doctor_profiles` $\rightarrow$ Bản di trú `V31__clinical_knowledge_vector_kb.sql`
-> - **Tầng Dịch Vụ & Kho Dữ Liệu:** `ClinicalKnowledgeRagService`, `ClinicalOntologyService`, `EmbeddingService`
+> - **Backend Controller & Endpoint:** `ClinicalOntologyController` $\rightarrow$ `GET /api/v1/clinical/ontology/icd10`, `GET /api/v1/clinical/ontology/icd10/{code}`, `GET /api/v1/clinical/ontology/lab-indicators`, `GET /api/v1/clinical/ontology/lab-indicators/{loincCode}` (**Yêu cầu xác thực `ROLE_DOCTOR` / `ROLE_ADMIN`**; toàn bộ endpoint truy xuất Vector KB thô được giữ nội bộ Backend không công khai ra HTTP).
+> - **Frontend Tuyến & Giao Diện:** Tích hợp tra cứu mã bệnh ICD-10 trực tiếp trong màn hình kê đơn/chẩn đoán Bác sĩ `DoctorDashboard.tsx` (không có trang kho dữ liệu công khai).
+> - **Cơ Sở Dữ Liệu & Di Trú Flyway:** Bảng `clinical_knowledge_chunks` (`vector(1536)` + HNSW Index `idx_clinical_knowledge_hnsw_cosine`, **102 chunks = 60 ICD-10 + 30 LOINC + 12 Phác đồ BYT**), `doctor_profiles` $\rightarrow$ Bản di trú `V31__clinical_knowledge_vector_kb.sql`
+> - **Tầng Dịch Vụ & Kho Dữ Liệu:** `ClinicalKnowledgeRagService`, `ClinicalOntologyService`, `EmbeddingService`, `TriageService`
 > - **Kiểm Thử Tự Động (Unit / Integration Test):** `ClinicalKnowledgeRagServiceTest.java`, `ClinicalOntologyServiceTest.java`, `TriageServiceTest.java` (**100% PASS**)
 
 | Attribute | Specification Details |
 | :--- | :--- |
 | **Use Case ID** | `UC-ONT-01` |
-| **Use Case Name** | Clinical Ontology Showcase & Strict Vector-RAG Verification |
-| **Primary Actor** | Tech Lead / Capstone Council / Admin / Patient |
-| **Description** | Cho phép Hội đồng kiểm chứng trực tiếp kho dữ liệu y khoa chuẩn (`WHO ICD-10`, `LOINC / QĐ 3280/QĐ-BYT`, `12 Phác đồ BYT`) đã vector hóa 1536 chiều trong `pgvector`, đồng thời chạy mô phỏng truy xuất vector thuần túy (0 LLM call) trước khi trình bày luồng Triage & Gợi ý Bác sĩ. |
-| **Normal Flow** | Step 1: Người dùng mở tuyến công khai `/clinical-knowledge` (từ Landing Page, Admin Sidebar hoặc nút *"Kho dữ liệu y khoa"* tại `/patient/triage`).<br>Step 2: Frontend gọi song song `/clinical/ontology/summary`, `/knowledge-chunks`, `/icd10`, `/lab-indicators` hiển thị KPI (tổng vector chunks, số lượng bác sĩ đã nhúng vector, HNSW index, nguồn Bộ Y Tế / WHO).<br>Step 3: Người trình bày nhập triệu chứng thử nghiệm tại khung *"Kiểm Chứng Trực Tiếp Truy Xuất Vector DB"* $\rightarrow$ gọi `GET /api/v1/clinical/ontology/retrieve?query=...&limit=4` để chứng minh chứng cứ được lấy từ `pgvector` với độ tương đồng Cosine trước khi qua LLM biên tập. |
+| **Use Case Name** | Internal Clinical Ontology & Strict Vector-RAG Grounding |
+| **Primary Actor** | Doctor (Tra cứu mã ICD-10 lúc khám) / Backend Triage Pipeline (Internal Strict Vector-RAG) |
+| **Description** | Toàn bộ kho tri thức y khoa chuẩn (**60** bệnh WHO ICD-10 phủ 12 chuyên khoa gồm cả Nhi khoa, **30** chỉ số LOINC/QĐ 3280/QĐ-BYT, **12** phác đồ phân luồng BYT) được vector hóa 1536 chiều trong `clinical_knowledge_chunks` (`pgvector`) và vận hành ngầm bên trong `TriageService` để đối soát chứng cứ trước khi gọi LLM. Không phơi bày bảng Vector DB công khai ra Web hay JSON phản hồi của bệnh nhân. |
+| **Normal Flow** | Step 1: Bác sĩ đăng nhập tại `DoctorDashboard.tsx` gọi `GET /api/v1/clinical/ontology/icd10` để tìm và gán mã ICD-10 chính xác.<br>Step 2: Trong luồng Triage (`/api/v1/triage/assess`), `TriageService` tự động truy xuất ngầm Top-5 khối tri thức từ `clinical_knowledge_chunks` và Top-4 bác sĩ từ `doctor_profiles` qua `pgvector`, tiêm vào ngữ cảnh LLM biên tập tiếng Việt và chỉ trả kết quả phân luồng + gợi ý bác sĩ cho người bệnh. |
 
 
 
