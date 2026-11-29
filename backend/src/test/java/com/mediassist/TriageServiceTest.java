@@ -253,7 +253,7 @@ class TriageServiceTest {
         when(doctorSemanticSearchService.searchDoctors(anyString(), eq(4))).thenReturn(List.of(gastroDoc));
 
         com.mediassist.ai.ClinicalAiResult strictResult = new com.mediassist.ai.ClinicalAiResult();
-        strictResult.setModelUsed("gemini-3.8-flash");
+        strictResult.setModelUsed("gemini-3-flash-preview");
         strictResult.setRecommendedSpecialtySlug("gastroenterology");
         strictResult.setRecommendedSpecialtyName("Gastroenterology (Tiêu Hóa - Gan Mật)");
         strictResult.setUrgencyLevel("ROUTINE");

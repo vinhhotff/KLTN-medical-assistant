@@ -16,7 +16,7 @@ public class AiModelRouter {
     private final OpenRouterAiProvider openRouterAiProvider;
     private final DeterministicFallbackAiProvider deterministicFallbackAiProvider;
 
-    @Value("${app.ai.openrouter.models:inclusionai/ling-3.0-flash-sante:free,nex-agi/nex-n2.5-mini:free,openrouter/free,liquid/lfm-2.5-2.6b:free,inclusionai/ling-3.0-flash-vl:free}")
+    @Value("${app.ai.openrouter.models:openrouter/free,google/gemma-4-26b-a4b-it:free,google/gemma-4-31b-it:free,nvidia/nemotron-3.5-lightning:free}")
     private String configuredModels;
 
     public AiModelRouter(GeminiAiProvider geminiAiProvider,
@@ -29,7 +29,12 @@ public class AiModelRouter {
 
     public List<String> getModelRotationPool() {
         if (configuredModels == null || configuredModels.isBlank()) {
-            return List.of("inclusionai/ling-3.0-flash-sante:free", "nex-agi/nex-n2.5-mini:free", "openrouter/free");
+            return List.of(
+                    "openrouter/free",
+                    "google/gemma-4-26b-a4b-it:free",
+                    "google/gemma-4-31b-it:free",
+                    "nvidia/nemotron-3.5-lightning:free"
+            );
         }
         return Arrays.stream(configuredModels.split(","))
                 .map(String::trim)

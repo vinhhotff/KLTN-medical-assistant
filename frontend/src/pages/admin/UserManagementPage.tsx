@@ -195,7 +195,7 @@ export const UserManagementPage: React.FC = () => {
             placeholder="Tìm theo họ tên, email hoặc số điện thoại..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full pl-10 pr-4 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition"
+            className="w-full pl-10 pr-4 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500 focus:bg-white transition"
           />
         </div>
 
@@ -205,7 +205,7 @@ export const UserManagementPage: React.FC = () => {
             <select
               value={roleFilter}
               onChange={(e) => setRoleFilter(e.target.value)}
-              className="text-sm bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer"
+              className="text-sm bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-500 cursor-pointer"
             >
               <option value="ALL">Tất cả vai trò</option>
               <option value="ADMIN">Quản trị viên (Admin)</option>
@@ -218,7 +218,7 @@ export const UserManagementPage: React.FC = () => {
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value as 'ALL' | 'ACTIVE' | 'PENDING_VERIFICATION' | 'SUSPENDED')}
-              className="text-sm bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer"
+              className="text-sm bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-500 cursor-pointer"
             >
               <option value="ALL">Tất cả trạng thái</option>
               <option value="ACTIVE">Hoạt động</option>
@@ -271,7 +271,7 @@ export const UserManagementPage: React.FC = () => {
                       <span
                         className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold ${
                           u.role === 'ADMIN'
-                            ? 'bg-purple-50 text-purple-700 border border-purple-200'
+                            ? 'bg-slate-800 text-white border border-slate-700'
                             : u.role === 'DOCTOR'
                             ? 'bg-teal-50 text-teal-700 border border-teal-200'
                             : 'bg-blue-50 text-blue-700 border border-blue-200'

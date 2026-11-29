@@ -215,7 +215,7 @@ const ClinicalEmbeddedFileViewer: React.FC<{
   if (loading) {
     return (
       <div className="h-full flex flex-col items-center justify-center p-8 text-center bg-white rounded-2xl border border-slate-200 shadow-2xs">
-        <Loader2 className="w-8 h-8 text-indigo-600 animate-spin mb-3" />
+        <Loader2 className="w-8 h-8 text-teal-600 animate-spin mb-3" />
         <h4 className="font-bold text-slate-800 text-sm">Đang tải hồ sơ bệnh án...</h4>
         <p className="text-xs text-slate-400 mt-1">Đang xác thực bảo mật và truyền luồng tệp y tế ({doc.fileName})</p>
       </div>
@@ -1247,8 +1247,8 @@ export const DoctorDashboard: React.FC = () => {
         );
       case 'CHECKED_IN':
         return (
-          <span className="text-xs px-2.5 py-0.5 rounded-full font-bold bg-purple-100 text-purple-800 border border-purple-300 flex items-center gap-1">
-            <span className="w-1.5 h-1.5 rounded-full bg-purple-600 animate-pulse"></span>
+          <span className="text-xs px-2.5 py-0.5 rounded-full font-bold bg-cyan-100 text-cyan-800 border border-cyan-300 flex items-center gap-1">
+            <span className="w-1.5 h-1.5 rounded-full bg-cyan-600 animate-pulse"></span>
             Đã Check-in
           </span>
         );
@@ -1637,8 +1637,8 @@ export const DoctorDashboard: React.FC = () => {
             <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg bg-blue-50 text-blue-800 border border-blue-200 font-semibold text-[11px]">
               <span className="w-2 h-2 rounded-full bg-blue-500"></span> Chờ khám
             </span>
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg bg-purple-50 text-purple-800 border border-purple-200 font-semibold text-[11px]">
-              <span className="w-2 h-2 rounded-full bg-purple-500 animate-pulse"></span> Đã Check-in
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg bg-cyan-50 text-cyan-800 border border-cyan-200 font-semibold text-[11px]">
+              <span className="w-2 h-2 rounded-full bg-cyan-500 animate-pulse"></span> Đã Check-in
             </span>
             <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg bg-amber-50 text-amber-800 border border-amber-200 font-semibold text-[11px]">
               <span className="w-2 h-2 rounded-full bg-amber-500"></span> Đang khám
@@ -1710,7 +1710,7 @@ export const DoctorDashboard: React.FC = () => {
                                 const isCancelled = apt.status === 'CANCELLED' || apt.status === 'NO_SHOW';
 
                                 const cardBg = isCheckedIn
-                                  ? 'bg-purple-100 border-purple-300 text-purple-900 hover:bg-purple-200'
+                                  ? 'bg-cyan-100 border-cyan-300 text-cyan-900 hover:bg-cyan-200'
                                   : isInProgress
                                   ? 'bg-amber-100 border-amber-300 text-amber-900 hover:bg-amber-200 animate-pulse'
                                   : isCompleted
@@ -1995,7 +1995,7 @@ export const DoctorDashboard: React.FC = () => {
                     <div className="font-semibold text-slate-900">{apt.patientName}</div>
 
                     {apt.icd10Code && (
-                      <div className="text-[11px] text-indigo-700 font-medium">
+                      <div className="text-[11px] text-teal-700 font-medium">
                         ICD-10: <strong>{apt.icd10Code}</strong> - {apt.icd10Name}
                       </div>
                     )}
@@ -2223,11 +2223,11 @@ export const DoctorDashboard: React.FC = () => {
                       onClick={() => setRightSubTab('AI')}
                       className={`pb-2 px-3 border-b-2 transition flex items-center gap-1.5 cursor-pointer ${
                         rightSubTab === 'AI'
-                          ? 'border-indigo-600 text-indigo-800'
+                          ? 'border-teal-600 text-teal-800'
                           : 'border-transparent text-slate-600 hover:text-slate-900'
                       }`}
                     >
-                      <Sparkles className="w-4 h-4 text-indigo-600" />
+                      <Sparkles className="w-4 h-4 text-teal-600" />
                       <span>Phân Tích AI {patientTriageHistory.length > 0 ? `(${patientTriageHistory.length})` : ''}</span>
                     </button>
 
@@ -2262,7 +2262,7 @@ export const DoctorDashboard: React.FC = () => {
                     type="button"
                     onClick={() => handleRefreshAi(activeEncounterAppointment.patientId)}
                     disabled={refreshingAi}
-                    className="inline-flex items-center gap-1 text-[11px] text-indigo-700 hover:text-indigo-900 pb-1.5 font-semibold cursor-pointer disabled:opacity-50"
+                    className="inline-flex items-center gap-1 text-[11px] text-teal-700 hover:text-teal-900 pb-1.5 font-semibold cursor-pointer disabled:opacity-50"
                     title="Cập nhật lại kết quả Triage và tài liệu từ AI"
                   >
                     <RefreshCw className={`w-3.5 h-3.5 ${refreshingAi ? 'animate-spin' : ''}`} />
@@ -2354,10 +2354,10 @@ export const DoctorDashboard: React.FC = () => {
                     })()}
 
                     {/* Triage SBAR Assessment */}
-                    <div className="p-4 bg-purple-50/60 border border-purple-200 rounded-2xl space-y-3">
-                      <div className="flex items-center justify-between pb-2 border-b border-purple-200">
-                        <div className="font-bold text-purple-900 text-sm flex items-center gap-1.5">
-                          <Sparkles className="w-4 h-4 text-purple-600" />
+                    <div className="p-4 bg-teal-50/60 border border-teal-200 rounded-2xl space-y-3">
+                      <div className="flex items-center justify-between pb-2 border-b border-teal-200">
+                        <div className="font-bold text-teal-900 text-sm flex items-center gap-1.5">
+                          <Sparkles className="w-4 h-4 text-teal-600" />
                           <span>📋 Kết Quả Phân Luồng Triage AI</span>
                         </div>
                         {patientTriageHistory.length > 0 && (
@@ -2367,7 +2367,7 @@ export const DoctorDashboard: React.FC = () => {
                               handleImportTriage(patientTriageHistory[0]);
                               setRightSubTab('EMR');
                             }}
-                            className="inline-flex items-center gap-1 px-3 py-1 bg-purple-600 hover:bg-purple-700 text-white rounded-lg font-bold text-[11px] shadow-2xs transition cursor-pointer"
+                            className="inline-flex items-center gap-1 px-3 py-1 bg-teal-600 hover:bg-teal-700 text-white rounded-lg font-bold text-[11px] shadow-2xs transition cursor-pointer"
                           >
                             <Copy className="w-3 h-3" />
                             <span>Nạp Vào Phiếu Khám</span>
@@ -2381,11 +2381,11 @@ export const DoctorDashboard: React.FC = () => {
                         </div>
                       ) : (
                         patientTriageHistory.map((tr) => (
-                          <div key={tr.id} className="space-y-2 bg-white p-3.5 rounded-xl border border-purple-100">
+                          <div key={tr.id} className="space-y-2 bg-white p-3.5 rounded-xl border border-teal-100">
                             <div className="flex items-center justify-between text-[11px] text-slate-500">
                               <span>Thời gian: {new Date(tr.createdAt).toLocaleString('vi-VN')}</span>
                               {tr.primarySpecialty && (
-                                <span className="font-bold text-purple-800 bg-purple-100 px-2 py-0.5 rounded-md">
+                                <span className="font-bold text-teal-800 bg-teal-100 px-2 py-0.5 rounded-md">
                                   Chuyên khoa: {tr.primarySpecialty}
                                 </span>
                               )}
@@ -2399,7 +2399,7 @@ export const DoctorDashboard: React.FC = () => {
                               </div>
                             )}
                             {tr.aiAdvice && (
-                              <div className="text-[11px] text-purple-900 bg-purple-50 p-2.5 rounded-lg border border-purple-100">
+                              <div className="text-[11px] text-teal-900 bg-teal-50 p-2.5 rounded-lg border border-teal-100">
                                 <strong>💡 Khuyến cáo AI:</strong> {tr.aiAdvice}
                               </div>
                             )}
@@ -2448,7 +2448,7 @@ export const DoctorDashboard: React.FC = () => {
                   <form onSubmit={handleSubmitEncounter} className="p-5 overflow-y-auto space-y-5 flex-1 text-xs scrollbar-clinical">
                 {/* Banner: Linked Medical Document from Booking */}
                 {activeEncounterAppointment?.medicalDocumentId && (
-                  <div className="p-4 bg-gradient-to-r from-sky-50 to-indigo-50/40 border border-sky-200 rounded-2xl flex flex-wrap items-center justify-between gap-3 text-xs shadow-2xs">
+                  <div className="p-4 bg-gradient-to-r from-sky-50 to-teal-50/40 border border-sky-200 rounded-2xl flex flex-wrap items-center justify-between gap-3 text-xs shadow-2xs">
                     <div className="flex items-center gap-3">
                       <div className="p-2.5 bg-sky-100 text-sky-700 rounded-xl border border-sky-200">
                         <FileText className="w-5 h-5" />
@@ -3350,7 +3350,7 @@ export const DoctorDashboard: React.FC = () => {
                         <div><strong>Bác sĩ:</strong> {past.doctorName}</div>
                         <div><strong>Lý do khám:</strong> {past.chiefComplaint || 'Không có'}</div>
                         {past.icd10Code && (
-                          <div className="sm:col-span-2 text-indigo-900 font-semibold">
+                          <div className="sm:col-span-2 text-teal-900 font-semibold">
                             <strong>Chẩn đoán ICD-10:</strong> [{past.icd10Code}] {past.icd10Name}
                           </div>
                         )}
@@ -3517,20 +3517,20 @@ export const DoctorDashboard: React.FC = () => {
               )}
 
               {/* ICD-10 Diagnosis */}
-              <div className="p-4 bg-indigo-50/60 border border-indigo-200 rounded-2xl space-y-1.5">
-                <div className="text-[10px] font-bold text-indigo-900 uppercase tracking-wider">Chẩn Đoán Lâm Sàng Chuẩn Quốc Tế (ICD-10)</div>
-                <div className="text-sm font-black text-indigo-950 flex items-center gap-2">
+              <div className="p-4 bg-teal-50/60 border border-teal-200 rounded-2xl space-y-1.5">
+                <div className="text-[10px] font-bold text-teal-900 uppercase tracking-wider">Chẩn Đoán Lâm Sàng Chuẩn Quốc Tế (ICD-10)</div>
+                <div className="text-sm font-black text-teal-950 flex items-center gap-2">
                   {selectedViewEmr.icd10Code ? (
-                    <span className="font-mono bg-indigo-700 text-white px-2 py-0.5 rounded text-xs">{selectedViewEmr.icd10Code}</span>
+                    <span className="font-mono bg-teal-700 text-white px-2 py-0.5 rounded text-xs">{selectedViewEmr.icd10Code}</span>
                   ) : (
                     <Missing label="Chưa có mã" />
                   )}
                   {selectedViewEmr.icd10Name ? <span>{selectedViewEmr.icd10Name}</span> : <Missing label="Chưa có tên chẩn đoán" />}
                 </div>
                 {selectedViewEmr.consultationNotes && (
-                  <div className="pt-1 text-slate-700 leading-relaxed border-t border-indigo-100/60 mt-2">
+                  <div className="pt-1 text-slate-700 leading-relaxed border-t border-teal-100/60 mt-2">
                     <span className="font-bold text-slate-800 block text-[11px] mb-0.5">Ghi chú & Đánh giá lâm sàng của Bác sĩ:</span>
-                    <p className="italic bg-white p-2.5 rounded-xl border border-indigo-100">
+                    <p className="italic bg-white p-2.5 rounded-xl border border-teal-100">
                       "{selectedViewEmr.consultationNotes}"
                     </p>
                   </div>

@@ -193,6 +193,33 @@ graph LR
    - **Quên mật khẩu:** `/forgot-password` → nhập email → thông báo chung → Mailpit có email "Đặt lại mật khẩu" (liên kết hết hạn sau 30 phút) → đặt mật khẩu mới → email "Mật khẩu của bạn vừa được thay đổi". Thử lại liên kết cũ → *"Liên kết đã hết hạn hoặc không hợp lệ"*. Nhập một email không tồn tại → thông báo **y hệt**, Mailpit không có thư mới.
    - **Phương án dự phòng:** nếu Mailpit không chạy, nghiệp vụ vẫn thành công (chỉ có log WARN); dùng `curl http://localhost:8025/api/v1/messages` để kiểm tra nhanh.
 
+### 🚀 Kịch Bản Show-and-Tell 4 Bước Chuẩn Data/AI Architecture (Data Lake Parquet 150k $\rightarrow$ V31 Vector DB $\rightarrow$ Strict RAG $\rightarrow$ Security Mức 2)
+
+> [!IMPORTANT]
+> Đây là kịch bản **tối ưu điểm Kiến trúc & Dữ liệu** khi Hội đồng hỏi sâu về nguồn `150.000 ca`, chuẩn Bộ Y Tế của `pgvector` và khả năng chống ảo giác (Hallucination):
+
+1. **Bước 1 — Chứng Minh Data Lake Thô `150.000 ca` Trên Parquet (~1 giây Terminal):**
+   - Mở [`data/meddies/persona_150k_stats.json`](../data/meddies/persona_150k_stats.json) hoặc chạy lệnh 1 dòng trong terminal:
+     ```bash
+     python -c "import pyarrow.parquet as pq; t = pq.read_table('data/meddies/parquet'); print('Rows:', t.num_rows, '| Cols:', t.column_names)"
+     ```
+   - Kết quả in tức thì **`Rows: 150000`** từ 2 shard [`data/meddies/parquet/0.parquet`](../data/meddies/parquet/0.parquet) và `1.parquet`, kèm phân bố 12 chuyên khoa (`general-internal-medicine: 47,476`, `pediatrics: 22,622`, `gastroenterology: 17,687`, `endocrinology: 12,167`...) và Top-50 mã ICD-10 mạn tính/cấp tính.
+2. **Bước 2 — Chứng Minh Operational DB (`pgvector`) Chỉ Lưu Tri Thức Tinh Hoa Chuẩn Bộ Y Tế:**
+   - Truy vấn PostgreSQL (`port 5433`):
+     - `SELECT chunk_type, COUNT(*), COUNT(embedding) FROM clinical_knowledge_chunks GROUP BY chunk_type;` $\rightarrow$ **`102/102`** vector 1536 chiều (`60` ICD-10 VN QĐ 4469/QĐ-BYT gồm `3 EMERGENCY / 17 URGENT / 40 ROUTINE` + `30` LOINC v2.76 / QĐ 3280/QĐ-BYT + `12` Phác đồ Phân luồng BYT).
+     - `SELECT COUNT(*), COUNT(bio_embedding) FROM doctor_profiles WHERE is_verified = true;` $\rightarrow$ **`36/36`** bác sĩ có vector.
+3. **Bước 3 — Chia Đôi Màn Hình Show Strict Vector-RAG Thực Tế (Browser + Backend Terminal Log):**
+   - **Triage AI:** Nhập *"Bé 5 tuổi sốt cao, loét miệng và nổi mụn nước ở lòng bàn tay bàn chân"* $\rightarrow$ Log Backend in ngay:
+     `[STRICT VECTOR-RAG] Retrieved 5 verified clinical knowledge chunks` + `[PRE-RAG] Found 4 doctor candidates` + `GeminiAiProvider (gemini-3-flash-preview, ~3.8s)` $\rightarrow$ UI trả về `URGENT · Pediatrics (Nhi Khoa)` & Bác sĩ chuyên khoa Nhi.
+   - **OCR / Tóm tắt Bệnh Án (`/patient/documents`):** Tải PDF phiếu xét nghiệm $\rightarrow$ Log Backend in `[DOC STRICT VECTOR-RAG] Retrieved 4 verified clinical knowledge chunks`, LLM đối soát trực tiếp bảng LOINC QĐ 3280/QĐ-BYT + `clinical_knowledge_chunks`.
+   - Bấm F12 Network chứng minh response JSON **không** chứa `evidenceSources` thô từ DB.
+4. **Bước 4 — Chứng Minh Bảo Mật Mức 2 (`401` / `403` / `200`):**
+   - `GET /api/v1/clinical/ontology/icd10`:
+     - Khách chưa đăng nhập $\rightarrow$ **`401 UNAUTHORIZED`**.
+     - Bệnh nhân (`ROLE_PATIENT`) $\rightarrow$ **`403 FORBIDDEN`**.
+     - Bác sĩ (`ROLE_DOCTOR` tại `DoctorDashboard`) $\rightarrow$ **`200 OK`** (đủ `60` mã ICD-10).
+   - Các endpoint liệt kê/truy vấn thô `/summary`, `/knowledge-chunks`, `/retrieve` đã bị loại bỏ khỏi Web & API.
+
 ---
 
 ## 4. Top 25 Câu Hỏi Phản Biện Chuyên Sâu & Lời Giải Mẫu (Anticipated Defense Q&A)
@@ -442,21 +469,19 @@ graph LR
 
 ---
 
-### Câu hỏi 18: Tại sao kho dữ liệu gốc Meddies có tới 150.000 ca bệnh nhưng trong báo cáo benchmark nhóm chỉ đo đạc trên 500 ca? Dữ liệu vector được lưu trữ vật lý ở đâu và kịch bản demo trước Hội đồng có cần chạy lại các script Python không?
+### Câu hỏi 18: Tại sao kho dữ liệu gốc Meddies có tới 150.000 ca bệnh nhưng trong `pgvector` chỉ lưu 102 khối tri thức + 36 bác sĩ? Tại sao không nhét hết 150.000 ca vào PostgreSQL và cách kiểm chứng thực nghiệm trước Hội đồng?
 * **Trả lời của sinh viên:**  
-  *"Thưa Thầy Cô, nhóm xin làm rõ 3 vấn đề mấu chốt về kiến trúc dữ liệu và phương pháp luận nghiên cứu:
-  1. **Quy mô 150.000 ca vs Tập kiểm thử mẫu vàng 500 ca (Gold Benchmark Test Set):**
-     - Con số **150.000** là tổng quy mô kho dữ liệu `Meddies/meddies-persona-vie` lưu trữ trên máy chủ Hugging Face Cloud.
-     - Con số **500 ca** trong tệp `data/meddies/persona_benchmark_vietnamese.json` là **Tập Kiểm Thử Mẫu Vàng** được trích xuất chọn lọc về máy cục bộ.
-     - Về mặt phương pháp luận thống kê y sinh, kích thước mẫu $N = 500$ trải đều trên 12 chuyên khoa bệnh viện đã đảm bảo độ phủ thống kê (Statistical Power) tuyệt đối với độ tin cậy $p < 0.01$, sai số biên dưới 4.38%. Việc tải và sinh vector toàn bộ 150.000 ca qua Internet sẽ gây nghẽn băng thông, chạm ngưỡng API Rate Limit của nhà cung cấp và lãng phí tài nguyên không cần thiết trong giai đoạn nghiên cứu thực nghiệm.
-  2. **Vị trí lưu trữ vật lý của Vector Embeddings:**
-     - Toàn bộ vector nhúng 1536 chiều sau khi sinh được **lưu trữ trực tiếp và vĩnh viễn trong CSDL PostgreSQL 16**, cụ thể tại cột `bio_embedding` (kiểu dữ liệu `vector(1536)`) của bảng `doctor_profiles`.
-     - Cột này được chỉ mục hóa bằng đồ thị HNSW `idx_doctor_bio_hnsw_verified`. Do đó, dữ liệu vector đã 'nằm sẵn' trong Database cùng với bảng quan hệ thông thường.
-  3. **Kịch bản Demo trước Hội đồng:**
-     - **Trong 90% thời gian thuyết trình demo:** Nhóm **hoàn toàn KHÔNG cần chạy các script Python**. Ứng dụng Web (React + Spring Boot) gọi trực tiếp truy vấn SQL tới `pgvector` và trả về kết quả dưới 12ms.
-     - **Khi Hội đồng yêu cầu kiểm chứng số liệu đo đạc:** Nhóm chỉ cần mở Terminal chạy 1 lệnh duy nhất:
-       `python scripts/run_meddies_pipeline.py --samples 50`
-       Script sẽ quét trực tiếp cơ sở dữ liệu `mediassist_db`, tính toán và in ra ngay bảng Top-1, Recall@3 và Latency tức thì trước mắt Hội đồng, chứng minh số liệu trong báo cáo là kết quả đo đạc thực nghiệm 100%."*
+  *"Thưa Thầy Cô, đây là quyết định thiết kế đúng chuẩn **Data Lake vs. Operational Vector DB Architecture** của các hệ thống AI Y tế hiện đại:
+  1. **Tách Tầng Data Lake (`150.000 ca` Parquet) và Operational DB (`102` Chunks + `36` Bác Sĩ `pgvector`):**
+     - **Raw Dataset (150.000 ca):** Lưu offline dạng tệp cột **Parquet (`data/meddies/parquet/0.parquet`, `1.parquet`)** và [`persona_full_150k_vietnamese.jsonl`](../data/meddies/persona_full_150k_vietnamese.jsonl), xử lý bằng Python (`pyarrow` / `datasets` streaming) để thống kê phân bố 12 chuyên khoa, phát hiện khoảng trống bệnh học (ví dụ nhóm Nhi khoa `22.622` ca) và chạy benchmark AI.
+     - **Operational DB (PostgreSQL `pgvector`):** Tuyệt đối **không** đổ 150.000 dòng thô trùng lặp vào DB vận hành vì sẽ gây loãng không gian vector (Semantic Dilution) và phình dung lượng chỉ mục không cần thiết. Thay vào đó, nhóm **chưng cất tinh hoa chuẩn hóa** thành bảng `clinical_knowledge_chunks` (**`102/102`** khối: `60` ICD-10 VN gồm `urgencyHint` & `initialGuidance` Zero-Prescription + `30` LOINC/QĐ 3280 + `12` Phác đồ BYT) và **`36/36`** `doctor_profiles` mang chỉ mục HNSW (`vector(1536)`).
+  2. **Kết Quả Thực Nghiệm Neural HNSW Benchmark Trên `2.355` Ca Phân Tầng (`benchmark_hnsw.py`):**
+     - Đánh giá trực tiếp trên `pgvector` (`openai/text-embedding-3-small`, `hnsw.ef_search = 100`):
+       * Kho tri thức V31 (`clinical_knowledge_chunks`): **Recall@5 = `57.62%`**, **Recall@3 = `46.54%`**, **Top-1 = `28.79%`**.
+       * Hồ sơ Bác sĩ (`doctor_profiles`): **Recall@5 = `42.08%`**, **Recall@3 = `32.27%`**, **MRR = `0.278`**.
+       * Độ trễ truy vấn HNSW trung bình: **`2.87 ms`** (P95 = **`3.70 ms`**).
+  3. **Kiểm Chứng Trực Tiếp Trước Hội Đồng (~1 giây):**
+     - Kiểm tra 150.000 ca gốc tức thì bằng `python -c "import pyarrow.parquet as pq; print(pq.read_table('data/meddies/parquet').num_rows)"` hoặc mở [`data/meddies/persona_150k_stats.json`](../data/meddies/persona_150k_stats.json), rồi đối chiếu thẳng sang `clinical_knowledge_chunks` (`102` dòng chuẩn) trên PostgreSQL."*
 
 ---
 
@@ -602,6 +627,19 @@ graph LR
        - Kích hoạt dịch vụ `doctorSemanticSearchService.updateDoctorVector(doctor)`: Tổng hợp thông tin chuyên môn, gọi mô hình embedding sinh vector 1536 chiều và ghi thẳng vào cột `bio_embedding` với chỉ mục HNSW.
        - Đồng thời evict cache `doctors:verified` trên cả L1 (Caffeine) và L2 (Redis) để dữ liệu cập nhật tức thì tới người bệnh mà không cần khởi động lại server.
        - Trong trường hợp bảo trì hoặc cập nhật lại thuật toán nhúng, Admin có tính năng **Batch Sync Vector Embeddings** để đồng bộ lại toàn bộ danh mục bác sĩ đã duyệt trong một batch job duy nhất."*
+
+---
+
+### Câu hỏi 29: Làm thế nào nhóm chứng minh dữ liệu đã vector hóa trong `pgvector` là đúng chuẩn Bộ Y Tế / WHO chứ không phải tri thức tự nghĩ hay dữ liệu trôi nổi?
+* **Trả lời của sinh viên:**  
+  *"Thưa Thầy Cô, nhóm chứng minh tính chuẩn mực pháp lý và y khoa của kho Vector DB trên 3 lớp kiểm chứng độc lập:
+  1. **Truy Xuất Nguồn Gốc Quốc Gia (`source_authority`) & Bản Thể Luận Kiểm Định:**
+     - Mỗi vector trong `clinical_knowledge_chunks` đều mang mã định danh chuẩn hóa (`ICD10:*`, `LOINC:*`, `GUIDE:*`) và trường `source_authority` gắn thẳng tới 3 hệ quy chiếu chính thống: **`WHO ICD-10 & Danh mục Bệnh Bộ Y Tế Việt Nam (QĐ 4469/QĐ-BYT)`**, **`LOINC v2.76 & Quyết định 3280/QĐ-BYT Bộ Y Tế`**, và **`Hướng dẫn Phân luồng Khám chữa bệnh Bộ Y Tế & WHO Clinical Triage`**.
+     - Toàn bộ ngưỡng sinh học (`referenceMin`/`Max`, `criticalLow`/`High`), mức độ khẩn cấp (`urgencyHint`) và khuyến cáo chăm sóc không dùng thuốc (`initialGuidance` — Zero-Prescription) đều khai báo minh bạch trong bản thể luận JSON đã kiểm duyệt, **không** dùng `if/else` hardcode trong mã nguồn Java.
+  2. **Kiểm Chứng Mạng Lưới Bao Phủ Vector Hóa `100%` & Tự Động Tái Nhúng (`IS DISTINCT FROM`):**
+     - Khi khởi động, `ClinicalKnowledgeRagService` tự động đồng bộ `60` bệnh ICD-10 (đủ 12 chuyên khoa) + `30` chỉ số LOINC + `12` phác đồ BYT $\rightarrow$ **`102/102` vectors 1536 chiều** trong `clinical_knowledge_chunks`; hễ nội dung chuẩn thay đổi, PostgreSQL tự động gán `embedding = NULL` để vector hóa lại chính xác phiên bản mới nhất.
+  3. **Vận Hành Strict Vector-RAG Xuyên Suốt Triage & OCR/Cận Lâm Sàng:**
+     - Cả hai luồng **Triage triệu chứng (`TriageService`)** và **Phân tích phiếu xét nghiệm/OCR (`MedicalDocumentAnalysisService`)** đều truy xuất Top-K khối chứng cứ chuẩn từ `pgvector` trước khi gửi cho LLM (`gemini-3-flash-preview` + `thinkingBudget=0` / OpenRouter fallback) diễn đạt tiếng Việt an toàn, kết hợp rào chắn `Zero-Prescription` hậu kiểm (FDA CDS / WHO Ethics) và không phơi bày dữ liệu DB thô ra HTTP (Security Mức 2)."*
 
 ---
 

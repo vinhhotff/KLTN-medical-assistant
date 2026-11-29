@@ -238,7 +238,7 @@ export const TriageSupervisionPage: React.FC = () => {
                       {getUrgencyBadge(session.urgencyLevel, session.emergency)}
                     </td>
                     <td className="py-3.5 px-4">
-                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-100">
+                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-teal-50 text-teal-700 border border-teal-100">
                         <Stethoscope className="w-3 h-3" />
                         {session.primarySpecialty || 'Đa Khoa'}
                       </span>
@@ -317,10 +317,10 @@ export const TriageSupervisionPage: React.FC = () => {
             {/* SBAR Breakdown */}
             {selectedSession.sbarSummary && (
               <div>
-                <h4 className="text-xs font-bold text-indigo-700 uppercase tracking-wider mb-1 flex items-center gap-1.5">
+                <h4 className="text-xs font-bold text-teal-700 uppercase tracking-wider mb-1 flex items-center gap-1.5">
                   <FileText className="w-3.5 h-3.5" /> Báo Cáo Lâm Sàng SBAR
                 </h4>
-                <div className="p-4 bg-indigo-50/60 rounded-xl border border-indigo-100 text-xs text-slate-800 whitespace-pre-line leading-relaxed font-sans">
+                <div className="p-4 bg-teal-50/60 rounded-xl border border-teal-100 text-xs text-slate-800 whitespace-pre-line leading-relaxed font-sans">
                   {selectedSession.sbarSummary}
                 </div>
               </div>

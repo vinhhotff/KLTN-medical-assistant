@@ -379,7 +379,7 @@ export const DoctorManagementPage: React.FC = () => {
             className="px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-sm font-semibold hover:bg-slate-50 flex items-center gap-2 shadow-xs transition disabled:opacity-60"
             title="Đồng bộ lại toàn bộ Vector Embedding 1536 chiều vào pgvector"
           >
-            <Cpu className={`w-4 h-4 text-indigo-600 ${syncingAllVectors ? 'animate-spin' : ''}`} />
+            <Cpu className={`w-4 h-4 text-teal-600 ${syncingAllVectors ? 'animate-spin' : ''}`} />
             {syncingAllVectors ? 'Đang đồng bộ...' : 'Đồng bộ AI Vector Toàn Bộ'}
           </button>
 
@@ -594,7 +594,7 @@ export const DoctorManagementPage: React.FC = () => {
                             <div>
                               <div className="flex items-center gap-1.5">
                                 {doc.academicTitle && (
-                                  <span className="text-xs px-1.5 py-0.2 rounded bg-indigo-50 text-indigo-700 font-semibold border border-indigo-100">
+                                  <span className="text-xs px-1.5 py-0.2 rounded bg-teal-50 text-teal-700 font-semibold border border-teal-100">
                                     {doc.academicTitle}
                                   </span>
                                 )}
@@ -696,7 +696,7 @@ export const DoctorManagementPage: React.FC = () => {
                           <div className="flex items-center justify-end gap-1.5">
                             <button
                               onClick={() => setSelectedDoctorView(doc)}
-                              className="p-1.5 text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition"
+                              className="p-1.5 text-slate-500 hover:text-teal-600 hover:bg-teal-50 rounded-lg transition"
                               title="Xem chi tiết hồ sơ"
                             >
                               <Eye className="w-4 h-4" />
@@ -713,7 +713,7 @@ export const DoctorManagementPage: React.FC = () => {
                             <button
                               onClick={() => handleSyncVector(doc)}
                               disabled={actionLoading === doc.profileId}
-                              className="p-1.5 text-slate-500 hover:text-purple-600 hover:bg-purple-50 rounded-lg transition"
+                              className="p-1.5 text-slate-500 hover:text-cyan-600 hover:bg-cyan-50 rounded-lg transition"
                               title="Đồng bộ lại AI Vector pgvector"
                             >
                               <Cpu className={`w-4 h-4 ${actionLoading === doc.profileId ? 'animate-spin' : ''}`} />
@@ -787,7 +787,7 @@ export const DoctorManagementPage: React.FC = () => {
                           <div>
                             <div className="flex items-center gap-1.5">
                               {doc.academicTitle && (
-                                <span className="text-xs px-1.5 py-0.2 rounded bg-indigo-50 text-indigo-700 font-semibold border border-indigo-100">
+                                <span className="text-xs px-1.5 py-0.2 rounded bg-teal-50 text-teal-700 font-semibold border border-teal-100">
                                   {doc.academicTitle}
                                 </span>
                               )}
@@ -923,7 +923,7 @@ export const DoctorManagementPage: React.FC = () => {
                 <div>
                   <div className="flex items-center gap-2">
                     {selectedDoctorView.academicTitle && (
-                      <span className="text-xs px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 font-bold border border-indigo-200">
+                      <span className="text-xs px-2 py-0.5 rounded bg-teal-50 text-teal-700 font-bold border border-teal-200">
                         {selectedDoctorView.academicTitle}
                       </span>
                     )}

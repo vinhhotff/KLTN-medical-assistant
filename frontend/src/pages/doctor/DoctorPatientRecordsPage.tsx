@@ -348,9 +348,9 @@ export const DoctorPatientRecordsPage: React.FC = () => {
         <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
           <div className="flex items-center justify-between text-slate-500 text-xs font-bold uppercase">
             <span>Tổng Lượt Thăm Khám Tích Lũy</span>
-            <Activity className="w-4 h-4 text-indigo-600" />
+            <Activity className="w-4 h-4 text-teal-600" />
           </div>
-          <div className="text-3xl font-black text-indigo-700 mt-2">{totalVisitsCount}</div>
+          <div className="text-3xl font-black text-teal-700 mt-2">{totalVisitsCount}</div>
           <p className="text-[11px] text-slate-500 mt-1">Lượt khám ngoại trú hoàn tất</p>
         </div>
       </div>
@@ -472,7 +472,7 @@ export const DoctorPatientRecordsPage: React.FC = () => {
                               {new Date(p.lastVisitDate).toLocaleDateString('vi-VN')}
                             </div>
                             {p.lastIcd10Code && (
-                              <div className="text-[11px] text-indigo-600 font-mono">
+                              <div className="text-[11px] text-teal-600 font-mono">
                                 [{p.lastIcd10Code}] {p.lastIcd10Name}
                               </div>
                             )}
@@ -590,7 +590,7 @@ export const DoctorPatientRecordsPage: React.FC = () => {
                     : 'border-transparent text-slate-500 hover:text-slate-800'
                 }`}
               >
-                <Sparkles className="w-4 h-4 text-purple-600" />
+                <Sparkles className="w-4 h-4 text-teal-600" />
                 <span>Tư Vấn Triage AI ({patientTriage.length})</span>
               </button>
 
@@ -689,9 +689,9 @@ export const DoctorPatientRecordsPage: React.FC = () => {
                                 </div>
 
                                 {apt.icd10Code && (
-                                  <div className="sm:col-span-2 p-2.5 bg-indigo-50/60 rounded-xl border border-indigo-100 space-y-0.5">
-                                    <span className="text-indigo-900 font-bold block text-[11px]">Chẩn đoán xác định (ICD-10):</span>
-                                    <span className="font-mono text-indigo-700 font-black">[{apt.icd10Code}]</span> <span className="font-semibold text-slate-800">{apt.icd10Name}</span>
+                                  <div className="sm:col-span-2 p-2.5 bg-teal-50/60 rounded-xl border border-teal-100 space-y-0.5">
+                                    <span className="text-teal-900 font-bold block text-[11px]">Chẩn đoán xác định (ICD-10):</span>
+                                    <span className="font-mono text-teal-700 font-black">[{apt.icd10Code}]</span> <span className="font-semibold text-slate-800">{apt.icd10Name}</span>
                                   </div>
                                 )}
 
@@ -757,10 +757,10 @@ export const DoctorPatientRecordsPage: React.FC = () => {
                         <p className="text-slate-400 italic text-center py-8">Bệnh nhân chưa thực hiện phân luồng Triage AI.</p>
                       ) : (
                         patientTriage.map((tr) => (
-                          <div key={tr.id} className="p-4 rounded-2xl bg-purple-50/50 border border-purple-200 space-y-2">
-                            <div className="flex items-center justify-between border-b border-purple-200 pb-2">
-                              <span className="font-bold text-purple-900 flex items-center gap-1.5">
-                                <Sparkles className="w-4 h-4 text-purple-600" />
+                          <div key={tr.id} className="p-4 rounded-2xl bg-teal-50/50 border border-teal-200 space-y-2">
+                            <div className="flex items-center justify-between border-b border-teal-200 pb-2">
+                              <span className="font-bold text-teal-900 flex items-center gap-1.5">
+                                <Sparkles className="w-4 h-4 text-teal-600" />
                                 Phân Luồng AI Lúc: {new Date(tr.createdAt).toLocaleString('vi-VN')}
                               </span>
                               <span className={`px-2 py-0.5 rounded-full text-[10px] font-black ${
@@ -776,7 +776,7 @@ export const DoctorPatientRecordsPage: React.FC = () => {
                             <div><strong>Triệu chứng khai báo:</strong> {tr.symptomsText}</div>
                             {tr.primarySpecialty && <div><strong>Chuyên khoa khuyến nghị:</strong> {tr.primarySpecialty}</div>}
                             {tr.sbarSummary && (
-                              <div className="p-3 bg-white rounded-xl border border-purple-100 mt-2 font-mono text-[11px] whitespace-pre-wrap text-slate-700">
+                              <div className="p-3 bg-white rounded-xl border border-teal-100 mt-2 font-mono text-[11px] whitespace-pre-wrap text-slate-700">
                                 {tr.sbarSummary}
                               </div>
                             )}
@@ -1100,18 +1100,18 @@ export const DoctorPatientRecordsPage: React.FC = () => {
               )}
 
               {/* ICD-10 Diagnosis */}
-              <div className="p-4 bg-indigo-50/60 border border-indigo-200 rounded-2xl space-y-1.5">
-                <div className="text-[10px] font-bold text-indigo-900 uppercase tracking-wider">Chẩn Đoán Lâm Sàng Chuẩn Quốc Tế (ICD-10)</div>
-                <div className="text-sm font-black text-indigo-950 flex items-center gap-2">
-                  <span className="font-mono bg-indigo-700 text-white px-2 py-0.5 rounded text-xs">
+              <div className="p-4 bg-teal-50/60 border border-teal-200 rounded-2xl space-y-1.5">
+                <div className="text-[10px] font-bold text-teal-900 uppercase tracking-wider">Chẩn Đoán Lâm Sàng Chuẩn Quốc Tế (ICD-10)</div>
+                <div className="text-sm font-black text-teal-950 flex items-center gap-2">
+                  <span className="font-mono bg-teal-700 text-white px-2 py-0.5 rounded text-xs">
                     {selectedEmrAppointment.icd10Code || 'Chưa ghi nhận'}
                   </span>
                   <span>{selectedEmrAppointment.icd10Name || 'Chẩn đoán xác định'}</span>
                 </div>
                 {selectedEmrAppointment.consultationNotes && (
-                  <div className="pt-1 text-slate-700 leading-relaxed border-t border-indigo-100/60 mt-2">
+                  <div className="pt-1 text-slate-700 leading-relaxed border-t border-teal-100/60 mt-2">
                     <span className="font-bold text-slate-800 block text-[11px] mb-0.5">Ghi chú & Đánh giá lâm sàng của Bác sĩ:</span>
-                    <p className="italic bg-white p-2.5 rounded-xl border border-indigo-100">
+                    <p className="italic bg-white p-2.5 rounded-xl border border-teal-100">
                       "{selectedEmrAppointment.consultationNotes}"
                     </p>
                   </div>

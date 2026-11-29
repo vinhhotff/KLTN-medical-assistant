@@ -116,7 +116,7 @@ export const HealthHistoryPage: React.FC = () => {
         badges: level ? [{ text: URGENCY_LABEL[level] ?? level, className: URGENCY_BADGE[level] ?? URGENCY_BADGE.ROUTINE }] : [],
         detail: t.aiAdvice || t.sbarSummary,
         icon: MessageSquare,
-        tone: 'text-indigo-700',
+        tone: 'text-teal-700',
       });
     });
     documents.forEach((doc) => {
@@ -193,14 +193,14 @@ export const HealthHistoryPage: React.FC = () => {
               aria-pressed={filter === f.key}
               className={cn(
                 'px-4 py-2 rounded-full border text-sm transition cursor-pointer',
-                filter === f.key ? 'bg-indigo-600 border-indigo-600 text-white font-semibold' : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50',
+                filter === f.key ? 'bg-teal-600 border-teal-600 text-white font-semibold' : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50',
               )}
             >
               {f.label} · {counts[f.key]}
             </button>
           ))}
         </div>
-        <label className="flex-1 flex items-center gap-2 px-3.5 rounded-lg border border-slate-200 bg-white focus-within:ring-2 focus-within:ring-indigo-500">
+        <label className="flex-1 flex items-center gap-2 px-3.5 rounded-lg border border-slate-200 bg-white focus-within:ring-2 focus-within:ring-teal-500">
           <Search className="w-4 h-4 text-slate-400 shrink-0" />
           <input
             value={query}
@@ -225,7 +225,7 @@ export const HealthHistoryPage: React.FC = () => {
               {items.length === 0 ? (
                 <>
                   Chưa có hoạt động nào.{' '}
-                  <Link to="/patient/triage" className="text-indigo-700 underline">
+                  <Link to="/patient/triage" className="text-teal-700 underline">
                     Bắt đầu với trợ lý triệu chứng
                   </Link>
                   .
@@ -305,17 +305,17 @@ export const HealthHistoryPage: React.FC = () => {
 
         <aside className="space-y-4">
           {upcoming && (
-            <div className="rounded-2xl border border-indigo-200 bg-indigo-50 p-5">
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-indigo-700">Sắp tới</p>
+            <div className="rounded-2xl border border-teal-200 bg-teal-50 p-5">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-teal-700">Sắp tới</p>
               <p className="mt-1 font-display text-lg font-bold text-slate-900">
                 {new Date(upcoming.scheduledStart).toLocaleDateString('vi-VN', { weekday: 'long', day: '2-digit', month: '2-digit' })}
               </p>
-              <p className="text-sm text-indigo-800">
+              <p className="text-sm text-teal-800">
                 {timeLabel(upcoming.scheduledStart)} · {upcoming.doctorName}
               </p>
               <Link
                 to={`/patient/appointments/${upcoming.id}`}
-                className="mt-4 w-full inline-flex items-center justify-center py-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold transition"
+                className="mt-4 w-full inline-flex items-center justify-center py-2.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold transition"
               >
                 Xem lịch hẹn
               </Link>

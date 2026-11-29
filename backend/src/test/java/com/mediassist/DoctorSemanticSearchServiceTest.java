@@ -447,4 +447,50 @@ class DoctorSemanticSearchServiceTest {
         assertNotNull(ranked.get(0).getDistanceKm());
         assertTrue(ranked.get(0).getDistanceKm() < 10.0);
     }
+
+    @Test
+    @DisplayName("syncMissingDoctorEmbeddings skips embedding generation when all doctors already have bio_embedding")
+    void testSyncMissingDoctorEmbeddings_SkipsWhenNoneMissing() {
+        when(jdbcTemplate.queryForList(contains("bio_embedding IS NULL"), eq(UUID.class)))
+                .thenReturn(Collections.emptyList());
+
+        int synced = searchService.syncMissingDoctorEmbeddings();
+
+        assertEquals(0, synced);
+        verify(doctorProfileRepository, never()).findAllWithUserAndSpecialties();
+        verify(embeddingService, never()).generateEmbedding(anyString());
+    }
+
+    @Test
+    @DisplayName("syncMissingDoctorEmbeddings computes vectors only for doctors missing bio_embedding")
+    void testSyncMissingDoctorEmbeddings_SyncsOnlyMissingDoctors() {
+        UUID missingId = UUID.randomUUID();
+        UUID existingId = UUID.randomUUID();
+        when(jdbcTemplate.queryForList(contains("bio_embedding IS NULL"), eq(UUID.class)))
+                .thenReturn(List.of(missingId));
+
+        User u1 = new User();
+        u1.setFullName("BS. Nhi Khoa Mới");
+        DoctorProfile missingDoc = new DoctorProfile();
+        missingDoc.setId(missingId);
+        missingDoc.setUser(u1);
+        missingDoc.setSpecialties(Set.of());
+        missingDoc.setBio("Chuyên khoa Nhi");
+
+        User u2 = new User();
+        u2.setFullName("BS. Tim Mạch Cũ");
+        DoctorProfile existingDoc = new DoctorProfile();
+        existingDoc.setId(existingId);
+        existingDoc.setUser(u2);
+        existingDoc.setSpecialties(Set.of());
+        existingDoc.setBio("Chuyên khoa Tim mạch");
+
+        when(doctorProfileRepository.findAllWithUserAndSpecialties()).thenReturn(List.of(missingDoc, existingDoc));
+
+        int synced = searchService.syncMissingDoctorEmbeddings();
+
+        assertEquals(1, synced);
+        verify(jdbcTemplate, times(1)).update(contains("SET bio_embedding"), anyString(), eq(missingId));
+        verify(jdbcTemplate, never()).update(contains("SET bio_embedding"), anyString(), eq(existingId));
+    }
 }

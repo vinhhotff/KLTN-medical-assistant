@@ -142,7 +142,7 @@ export const AiCostPage: React.FC = () => {
                   labelStyle={{ color: '#0F172A', fontWeight: 600 }}
                   contentStyle={{ borderRadius: 8, borderColor: '#E2E8F0', fontSize: 13 }}
                 />
-                <Bar dataKey="costUsd" fill="#4F46E5" radius={[4, 4, 0, 0]} maxBarSize={28} />
+                <Bar dataKey="costUsd" fill="#0d9488" radius={[4, 4, 0, 0]} maxBarSize={28} />
               </BarChart>
             </ResponsiveContainer>
           </div>

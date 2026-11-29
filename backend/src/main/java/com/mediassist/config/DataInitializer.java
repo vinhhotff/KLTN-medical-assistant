@@ -76,9 +76,9 @@ public class DataInitializer implements CommandLineRunner {
             seedPatient();
         }
 
-        // 5. Sync pgvector Embeddings for Doctors
+        // 5. Incremental pgvector Embedding Sync for Doctors (only computes missing bio_embedding at boot)
         try {
-            doctorSemanticSearchService.syncAllDoctorEmbeddings();
+            doctorSemanticSearchService.syncMissingDoctorEmbeddings();
         } catch (Exception e) {
             log.warn("Could not sync vector embeddings during boot: {}", e.getMessage());
         }

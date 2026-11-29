@@ -137,8 +137,8 @@ export const URGENCY_LABEL: Record<UrgencyLevel, string> = {
 };
 
 export const APPOINTMENT_STATUS_LABEL: Record<AppointmentStatus, { text: string; className: string }> = {
-  SCHEDULED: { text: 'Sắp tới', className: 'bg-indigo-50 text-indigo-700 border-indigo-200' },
-  CHECKED_IN: { text: 'Đã check-in', className: 'bg-violet-50 text-violet-700 border-violet-200' },
+  SCHEDULED: { text: 'Sắp tới', className: 'bg-teal-50 text-teal-700 border-teal-200' },
+  CHECKED_IN: { text: 'Đã check-in', className: 'bg-cyan-50 text-cyan-800 border-cyan-200' },
   IN_PROGRESS: { text: 'Đang khám', className: 'bg-amber-50 text-amber-800 border-amber-200' },
   COMPLETED: { text: 'Đã khám xong', className: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
   CANCELLED: { text: 'Đã hủy', className: 'bg-rose-50 text-rose-700 border-rose-200' },

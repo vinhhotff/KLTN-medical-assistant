@@ -207,7 +207,7 @@ export const AiStatsPage: React.FC = () => {
                   labelStyle={{ color: '#0F172A', fontWeight: 600 }}
                   contentStyle={{ borderRadius: 8, borderColor: '#E2E8F0', fontSize: 13 }}
                 />
-                <Line type="monotone" dataKey="sessions" stroke="#4F46E5" strokeWidth={2} dot={false} activeDot={{ r: 5, stroke: '#fff', strokeWidth: 2 }} />
+                <Line type="monotone" dataKey="sessions" stroke="#0d9488" strokeWidth={2} dot={false} activeDot={{ r: 5, stroke: '#fff', strokeWidth: 2 }} />
               </LineChart>
             </ResponsiveContainer>
           </div>
@@ -256,7 +256,7 @@ export const AiStatsPage: React.FC = () => {
                     {name}
                   </span>
                   <span className="h-4 rounded-sm bg-slate-100">
-                    <span className="block h-full rounded-sm bg-indigo-600" style={{ width: `${(n / view.specialties[0][1]) * 100}%`, minWidth: 4 }} />
+                    <span className="block h-full rounded-sm bg-teal-600" style={{ width: `${(n / view.specialties[0][1]) * 100}%`, minWidth: 4 }} />
                   </span>
                   <span className="font-semibold text-slate-900 tabular-nums">{n}</span>
                 </li>
@@ -273,7 +273,7 @@ export const AiStatsPage: React.FC = () => {
             <h2 className="font-semibold text-slate-900">Cảnh báo đỏ gần đây</h2>
             <p className="text-sm text-slate-500">Do bộ lọc quy tắc phát hiện, trước khi gọi AI</p>
           </div>
-          <Link to="/admin/triage" className="text-sm font-medium text-indigo-700 underline underline-offset-2">
+          <Link to="/admin/triage" className="text-sm font-medium text-teal-700 underline underline-offset-2">
             Xem các phiên
           </Link>
         </div>

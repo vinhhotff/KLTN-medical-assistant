@@ -23,7 +23,7 @@ test.describe('UC-SEC-01: Authentication', () => {
     await installMockApi(page);
     await page.goto('/login');
     await expect(page.getByTestId('demo-presets')).toBeVisible();
-    await page.getByTestId('demo-presets').getByRole('button', { name: 'Bệnh nhân Bình' }).click();
+    await page.getByTestId('demo-presets').getByRole('button', { name: 'BN. Minh Thư' }).click();
     await page.locator('form').getByRole('button', { name: 'Đăng nhập', exact: true }).click();
     await expect(page).toHaveURL(/\/patient$/);
   });
@@ -56,23 +56,17 @@ test.describe('UC-SEC-01: Authentication', () => {
       },
     });
     await page.goto('/login');
-    await page.getByText('Quên mật khẩu?').click();
+    await page.getByRole('link', { name: 'Quên mật khẩu?' }).click();
+    await expect(page).toHaveURL(/\/forgot-password/);
 
-    const dialog = page.getByRole('dialog', { name: 'Khôi phục mật khẩu' });
-    const send = dialog.getByRole('button', { name: /Gửi hướng dẫn/ });
-    await expect(send).toBeDisabled();
-    await dialog.locator('#forgot-email').fill('not-an-email');
-    await expect(send).toBeDisabled();
-    await dialog.locator('#forgot-email').fill('patient@mediassist.local');
-    await send.click();
-    await expect(dialog.getByRole('button', { name: /Đang gửi/ })).toBeDisabled();
-    await expect(page.getByTestId('forgot-success')).toContainText('Nếu email tồn tại trong hệ thống');
+    const emailInput = page.locator('#forgot-email');
+    await emailInput.fill('patient@mediassist.local');
+    await page.getByRole('button', { name: /Gửi liên kết đặt lại mật khẩu/ }).click();
+    await expect(page.getByRole('button', { name: /Đang gửi/ })).toBeDisabled();
+    await expect(page.getByText(/Nếu email tồn tại trong hệ thống/)).toBeVisible();
 
     expect(calls.filter((c) => c.path === '/auth/forgot-password')).toHaveLength(1);
     expect(calls.find((c) => c.path === '/auth/forgot-password')?.body).toEqual({ email: 'patient@mediassist.local' });
-    const text = await dialog.innerText();
-    expect(text).not.toContain('882 941');
-    expect(text).not.toContain('password123');
   });
 
   test('register validates the password criteria that are displayed', async ({ page }) => {

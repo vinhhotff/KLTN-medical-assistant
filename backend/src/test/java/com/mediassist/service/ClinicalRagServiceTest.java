@@ -116,4 +116,37 @@ class ClinicalRagServiceTest {
         assertThat(result.getRecommendedDoctorId()).isNull();
         assertThat(doc1.isAiRecommended()).isFalse();
     }
+
+    @Test
+    @DisplayName("Should inject Strict Vector-RAG clinical knowledge chunks into document RAG prompt")
+    void shouldInjectStrictVectorRagChunksIntoDocumentPrompt() {
+        ClinicalAiResult ragAiResult = new ClinicalAiResult();
+        ragAiResult.setClinicalSummary("Glucose huyet tuong tang cao theo LOINC 2345-7.");
+        ragAiResult.setPlainLanguageExplanation("Chi so duong huyet cao hon nguong chuan BYT.");
+        ragAiResult.setRecommendedSpecialtySlug("endocrinology");
+        ragAiResult.setRecommendedSpecialtyName("Endocrinology & Diabetes (Nội Tiết & Đái Tháo Đường)");
+
+        org.mockito.ArgumentCaptor<String> userPromptCaptor = org.mockito.ArgumentCaptor.forClass(String.class);
+        when(aiModelRouter.routeClinicalAnalysis(anyString(), userPromptCaptor.capture())).thenReturn(ragAiResult);
+
+        com.mediassist.dto.clinical.ClinicalKnowledgeChunkDto chunk = new com.mediassist.dto.clinical.ClinicalKnowledgeChunkDto(
+                UUID.randomUUID(), "LOINC:2345-7", "LOINC_LAB", "2345-7",
+                "Glucose máu lúc đói", "endocrinology", "Nội Tiết", "URGENT",
+                "Ngưỡng chuẩn Bộ Y Tế: 3.9 - 5.6 mmol/L", "LOINC v2.76 & Quyết định 3280/QĐ-BYT Bộ Y Tế",
+                true, 0.94
+        );
+
+        ClinicalAiResult result = clinicalRagService.performDocumentRagAnalysis(
+                "Glucose: 10.8 mmol/L",
+                "xet-nghiem-hba1c.pdf",
+                List.of(),
+                List.of(),
+                List.of(chunk)
+        );
+
+        assertThat(userPromptCaptor.getValue()).contains("KHO TRI THỨC Y KHOA CHUẨN ĐÃ TRUY XUẤT TỪ PGVECTOR");
+        assertThat(userPromptCaptor.getValue()).contains("LOINC_LAB | 2345-7");
+        assertThat(userPromptCaptor.getValue()).contains("Glucose máu lúc đói");
+        assertThat(result.getEvidenceSources()).hasSize(1);
+    }
 }

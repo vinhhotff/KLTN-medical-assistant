@@ -27,7 +27,7 @@ public class GeminiAiProvider implements AiProvider {
     @Value("${app.ai.gemini.api-key:${GEMINI_API_KEY:}}")
     private String apiKey;
 
-    @Value("${app.ai.gemini.model:gemini-3.8-flash}")
+    @Value("${app.ai.gemini.model:gemini-3-flash-preview}")
     private String defaultModel;
 
     @Value("${app.ai.gemini.enabled:true}")
@@ -38,8 +38,11 @@ public class GeminiAiProvider implements AiProvider {
 
     public GeminiAiProvider(ObjectMapper objectMapper) {
         this.objectMapper = objectMapper;
-        var requestFactory = new org.springframework.http.client.JdkClientHttpRequestFactory();
-        requestFactory.setReadTimeout(Duration.ofSeconds(35));
+        var httpClient = java.net.http.HttpClient.newBuilder()
+                .connectTimeout(Duration.ofSeconds(5))
+                .build();
+        var requestFactory = new org.springframework.http.client.JdkClientHttpRequestFactory(httpClient);
+        requestFactory.setReadTimeout(Duration.ofSeconds(15));
         this.restClient = RestClient.builder()
                 .requestFactory(requestFactory)
                 .build();
@@ -70,7 +73,7 @@ public class GeminiAiProvider implements AiProvider {
             return "";
         }
 
-        String targetModel = (defaultModel != null && !defaultModel.isBlank()) ? defaultModel : "gemini-3.8-flash";
+        String targetModel = (defaultModel != null && !defaultModel.isBlank()) ? defaultModel : "gemini-3-flash-preview";
         log.info("🔍 [GEMINI VISION OCR] Invoking model '{}' for file '{}' ({} bytes)...", targetModel, fileName, imageBytes.length);
 
         String base64Image = Base64.getEncoder().encodeToString(imageBytes);
@@ -157,7 +160,7 @@ public class GeminiAiProvider implements AiProvider {
 
         String targetModel = (modelId != null && !modelId.isBlank() && !modelId.contains("/")) ? modelId : defaultModel;
         if (targetModel == null || targetModel.isBlank()) {
-            targetModel = "gemini-3.8-flash";
+            targetModel = "gemini-3-flash-preview";
         }
 
         try {
@@ -175,6 +178,10 @@ public class GeminiAiProvider implements AiProvider {
             Map<String, Object> genConfig = new HashMap<>();
             genConfig.put("temperature", 0.15);
             genConfig.put("response_mime_type", "application/json");
+            if ((targetModel.contains("gemini-3") || targetModel.contains("gemini-2.5")) && !targetModel.contains("-tts")) {
+                // Disable multi-second internal thinking budget so structured clinical JSON returns in ~1.5-2.5s
+                genConfig.put("thinkingConfig", Map.of("thinkingBudget", 0));
+            }
             requestBody.put("generationConfig", genConfig);
 
             String url = String.format("%s/models/%s:generateContent", baseUrl, targetModel);

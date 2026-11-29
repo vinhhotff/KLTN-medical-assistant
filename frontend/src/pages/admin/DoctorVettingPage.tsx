@@ -178,7 +178,7 @@ export const DoctorVettingPage: React.FC = () => {
         </div>
         <div className="flex items-center gap-3">
           <div className="hidden sm:flex items-center gap-1.5 text-xs text-slate-500 bg-white px-3 py-2 rounded-xl border border-slate-200 shadow-xs">
-            <span className="w-2 h-2 rounded-full bg-indigo-500 animate-pulse" />
+            <span className="w-2 h-2 rounded-full bg-teal-500 animate-pulse" />
             <span>Đồng bộ: {lastUpdated.toLocaleTimeString('vi-VN')}</span>
           </div>
           <button
@@ -187,11 +187,11 @@ export const DoctorVettingPage: React.FC = () => {
             className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white border border-slate-200 text-slate-700 text-xs font-semibold rounded-xl hover:bg-slate-50 transition shadow-xs disabled:opacity-50"
             title="Làm mới hàng đợi duyệt bác sĩ"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin text-indigo-600' : ''}`} />
+            <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin text-teal-600' : ''}`} />
             <span>Làm mới</span>
           </button>
-          <span className="text-xs px-3 py-1.5 rounded-full bg-indigo-50 text-indigo-700 font-semibold border border-indigo-200 flex items-center gap-1.5">
-            <ShieldCheck className="w-4 h-4 text-indigo-600" />
+          <span className="text-xs px-3 py-1.5 rounded-full bg-teal-50 text-teal-700 font-semibold border border-teal-200 flex items-center gap-1.5">
+            <ShieldCheck className="w-4 h-4 text-teal-600" />
             Kiểm duyệt tuân thủ Bộ Y Tế
           </span>
         </div>
@@ -217,7 +217,7 @@ export const DoctorVettingPage: React.FC = () => {
       <div className="bg-white rounded-3xl border border-slate-200 shadow-xs overflow-hidden">
         <div className="p-6 border-b border-slate-200 flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <FileBadge className="w-5 h-5 text-indigo-600" />
+            <FileBadge className="w-5 h-5 text-teal-600" />
             <h3 className="font-semibold text-slate-900">Danh Sách Bác Sĩ Chờ Xác Thực</h3>
           </div>
           <span className="text-xs px-3 py-1 rounded-full bg-amber-50 text-amber-700 font-semibold border border-amber-200">
@@ -245,7 +245,7 @@ export const DoctorVettingPage: React.FC = () => {
                   <div className="space-y-1.5">
                     <div className="flex items-center gap-2 flex-wrap">
                       {doc.academicTitle && (
-                        <span className="px-2 py-0.5 rounded-lg text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                        <span className="px-2 py-0.5 rounded-lg text-xs font-bold bg-teal-50 text-teal-700 border border-teal-200">
                           {doc.academicTitle}
                         </span>
                       )}
@@ -253,7 +253,7 @@ export const DoctorVettingPage: React.FC = () => {
                       {doc.specialties?.map((spec) => (
                         <span
                           key={spec}
-                          className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200"
+                          className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-teal-50 text-teal-700 border border-teal-200"
                         >
                           {spec}
                         </span>

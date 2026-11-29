@@ -140,7 +140,7 @@ interface PatientDocumentItem {
 
 const STATUS_LABEL: Record<AppointmentItem['status'], { text: string; className: string }> = {
   SCHEDULED: { text: '● Đã xếp lịch', className: 'bg-emerald-50 text-emerald-700 border border-emerald-200' },
-  CHECKED_IN: { text: '● Đã check-in', className: 'bg-purple-50 text-purple-700 border border-purple-200' },
+  CHECKED_IN: { text: '● Đã check-in', className: 'bg-cyan-50 text-cyan-800 border border-cyan-200' },
   IN_PROGRESS: { text: '● Đang khám', className: 'bg-amber-50 text-amber-800 border border-amber-200' },
   COMPLETED: { text: '✓ Đã khám xong', className: 'bg-sky-50 text-sky-700 border border-sky-200' },
   CANCELLED: { text: '✕ Đã hủy', className: 'bg-rose-50 text-rose-700 border border-rose-200' },
@@ -848,7 +848,7 @@ export const PatientDashboard: React.FC = () => {
                                 apt.paymentStatus === 'PAID'
                                   ? 'text-emerald-700 bg-emerald-50 border border-emerald-200'
                                   : apt.paymentStatus === 'REFUNDED'
-                                    ? 'text-indigo-700 bg-indigo-50 border border-indigo-200'
+                                    ? 'text-teal-700 bg-teal-50 border border-teal-200'
                                     : 'text-amber-800 bg-amber-50 border border-amber-200'
                               }`}
                             >
@@ -861,7 +861,7 @@ export const PatientDashboard: React.FC = () => {
                             </span>
                           </div>
                           {apt.paymentStatus === 'REFUNDED' && (
-                            <p className="text-[11px] text-indigo-700 font-medium mt-1">
+                            <p className="text-[11px] text-teal-700 font-medium mt-1">
                               {apt.refundAmount != null ? `Số tiền hoàn: ${formatVnd(apt.refundAmount) ?? apt.refundAmount}. ` : ''}
                               {apt.refundPolicyNote || ''}
                             </p>
@@ -1071,7 +1071,7 @@ export const PatientDashboard: React.FC = () => {
             <div className="flex items-center justify-between mb-6">
               <div>
                 <div className="flex items-center gap-2">
-                  <MessageSquare className="w-5 h-5 text-indigo-600" />
+                  <MessageSquare className="w-5 h-5 text-teal-600" />
                   <h2 className="text-xl font-bold text-slate-900">Lịch Sử Khám Sàng Lọc & Phân Luồng AI</h2>
                 </div>
                 <p className="text-xs text-slate-600 mt-1">
@@ -1116,7 +1116,7 @@ export const PatientDashboard: React.FC = () => {
                             : '🌱 TỰ CHĂM SÓC TẠI NHÀ'}
                         </span>
                         {t.primarySpecialty && (
-                          <span className="text-xs px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-800 font-semibold border border-indigo-200">
+                          <span className="text-xs px-2.5 py-1 rounded-lg bg-teal-50 text-teal-800 font-semibold border border-teal-200">
                             Chuyên khoa: {t.primarySpecialty}
                           </span>
                         )}
@@ -1135,8 +1135,8 @@ export const PatientDashboard: React.FC = () => {
 
                     {t.sbarSummary && (
                       <div>
-                        <div className="text-xs font-bold text-indigo-900 mb-1">Báo cáo tóm tắt chuẩn SBAR gửi bác sĩ:</div>
-                        <p className="text-xs text-slate-700 bg-indigo-50/50 p-3 rounded-xl border border-indigo-100 leading-relaxed">
+                        <div className="text-xs font-bold text-teal-900 mb-1">Báo cáo tóm tắt chuẩn SBAR gửi bác sĩ:</div>
+                        <p className="text-xs text-slate-700 bg-teal-50/50 p-3 rounded-xl border border-teal-100 leading-relaxed">
                           {t.sbarSummary}
                         </p>
                       </div>

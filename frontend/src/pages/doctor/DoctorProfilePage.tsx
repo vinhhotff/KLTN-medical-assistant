@@ -520,15 +520,15 @@ export const DoctorProfilePage: React.FC = () => {
       )}
 
       {verificationStatus === 'PENDING_VERIFICATION' && (
-        <div className="p-5 rounded-2xl border border-indigo-200 bg-indigo-50/80 text-indigo-950 space-y-1.5 shadow-xs">
-          <div className="flex items-center gap-2.5 font-bold text-base text-indigo-900">
-            <Clock className="w-5 h-5 shrink-0 text-indigo-600 animate-pulse" />
+        <div className="p-5 rounded-2xl border border-teal-200 bg-teal-50/80 text-teal-950 space-y-1.5 shadow-xs">
+          <div className="flex items-center gap-2.5 font-bold text-base text-teal-900">
+            <Clock className="w-5 h-5 shrink-0 text-teal-600 animate-pulse" />
             <span>Hồ Sơ Đang Trong Hàng Đợi Thẩm Định (Pending Vetting)</span>
           </div>
-          <p className="text-sm text-indigo-800 leading-relaxed">
+          <p className="text-sm text-teal-800 leading-relaxed">
             Chứng chỉ hành nghề và hồ sơ chuyên môn của Bác sĩ đã được lưu trữ an toàn trên <strong>MinIO S3 Storage</strong>. Quản trị viên y tế đang tiến hành đối chiếu với Cổng thông tin Quốc gia về Khám chữa bệnh (Bộ Y Tế).
           </p>
-          <p className="text-xs text-indigo-600">
+          <p className="text-xs text-teal-600">
             ⏱️ Quá trình xác thực thường hoàn tất trong vòng 12 - 24 giờ làm việc. Bác sĩ sẽ nhận được thông báo in-app ngay khi hoàn tất.
           </p>
         </div>

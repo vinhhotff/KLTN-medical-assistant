@@ -37,12 +37,23 @@ public class ClinicalRagService {
     }
 
     public ClinicalAiResult performDocumentRagAnalysis(String extractedText, String fileName, List<DoctorMatchDto> candidateDoctors) {
-        return performDocumentRagAnalysis(extractedText, fileName, candidateDoctors, Collections.emptyList());
+        return performDocumentRagAnalysis(extractedText, fileName, candidateDoctors, Collections.emptyList(), Collections.emptyList());
     }
 
     public ClinicalAiResult performDocumentRagAnalysis(String extractedText, String fileName, List<DoctorMatchDto> candidateDoctors, List<AbnormalIndicatorDto> verifiedIndicators) {
-        log.info("Assembling Clinical RAG Prompt for document '{}' with {} candidate doctors, {} verified indicators",
-                fileName, candidateDoctors != null ? candidateDoctors.size() : 0, verifiedIndicators != null ? verifiedIndicators.size() : 0);
+        return performDocumentRagAnalysis(extractedText, fileName, candidateDoctors, verifiedIndicators, Collections.emptyList());
+    }
+
+    public ClinicalAiResult performDocumentRagAnalysis(String extractedText,
+                                                       String fileName,
+                                                       List<DoctorMatchDto> candidateDoctors,
+                                                       List<AbnormalIndicatorDto> verifiedIndicators,
+                                                       List<ClinicalKnowledgeChunkDto> knowledgeChunks) {
+        log.info("Assembling Strict Vector-RAG Clinical Prompt for document '{}' with {} candidate doctors, {} verified indicators, {} knowledge chunks",
+                fileName,
+                candidateDoctors != null ? candidateDoctors.size() : 0,
+                verifiedIndicators != null ? verifiedIndicators.size() : 0,
+                knowledgeChunks != null ? knowledgeChunks.size() : 0);
 
         String systemPrompt = """
                 Bạn là Cố Vấn Hỗ Trợ Ra Quyết Định Tiền Lâm Sàng (Clinical Decision Support - CDSS) cấp cao của nền tảng MediAssist-AI.
@@ -171,14 +182,19 @@ public class ClinicalRagService {
             }
         }
 
+        String knowledgeSection = formatKnowledgeContext(knowledgeChunks);
         String evidenceSection = evidenceTable.toString();
         String docsSection = docsContext.length() > 0
                 ? String.format("\n\n[BAC SI UNG VIEN PGVECTOR]:%s", docsContext.toString())
                 : "";
-        String userPrompt = String.format("[TAI LIEU]: %s%s\n\n[NOI DUNG XET NGHIEM (DA KHU DINH DANH PII)]:\n%s%s\n\nHay phan tich va tra ve JSON.",
-                fileName, evidenceSection, (safeExtractedText != null && !safeExtractedText.isBlank()) ? safeExtractedText : "(Chua co noi dung)", docsSection);
+        String userPrompt = String.format("[TAI LIEU]: %s%s%s\n\n[NOI DUNG XET NGHIEM (DA KHU DINH DANH PII)]:\n%s%s\n\nHay phan tich va tra ve JSON.",
+                fileName, evidenceSection, knowledgeSection,
+                (safeExtractedText != null && !safeExtractedText.isBlank()) ? safeExtractedText : "(Chua co noi dung)", docsSection);
 
         ClinicalAiResult result = aiModelRouter.routeClinicalAnalysis(systemPrompt, userPrompt);
+        if (knowledgeChunks != null && !knowledgeChunks.isEmpty()) {
+            result.setEvidenceSources(knowledgeChunks);
+        }
 
         // Populate PII Protection stats and unmask tokens if present in summary/explanation
         result.setPiiProtected(piiResult.isPiiProtected());
@@ -318,22 +334,7 @@ public class ClinicalRagService {
             }
         }
 
-        StringBuilder knowledgeContext = new StringBuilder();
-        if (knowledgeChunks != null && !knowledgeChunks.isEmpty()) {
-            for (ClinicalKnowledgeChunkDto chunk : knowledgeChunks) {
-                knowledgeContext.append(String.format(
-                        "\n- [%s | %s | Điểm Vector: %.3f] %s — Chuyên khoa: %s (%s) | Nội dung chuẩn: %s | Nguồn: %s",
-                        chunk.getChunkType(),
-                        chunk.getCodeRef(),
-                        chunk.getSimilarityScore(),
-                        chunk.getTitle(),
-                        chunk.getSpecialtyName(),
-                        chunk.getSpecialtySlug(),
-                        chunk.getContent(),
-                        chunk.getSourceAuthority()
-                ));
-            }
-        }
+        String knowledgeSection = formatKnowledgeContext(knowledgeChunks);
 
         // Medical PII De-identification (Decree 13/2023/ND-CP & HIPAA Privacy Shield)
         com.mediassist.dto.DeidentificationResult piiResult = medicalPiiService.maskPii(symptoms);
@@ -348,8 +349,8 @@ public class ClinicalRagService {
         if (urgencyHint != null && !urgencyHint.isBlank()) {
             userPrompt.append("\nGợi ý mức độ tham khảo ban đầu: ").append(urgencyHint);
         }
-        if (knowledgeContext.length() > 0) {
-            userPrompt.append("\n\nKHO TRI THỨC Y KHOA CHUẨN ĐÃ TRUY XUẤT TỪ PGVECTOR (WHO ICD-10 / LOINC / QĐ 3280/QĐ-BYT):").append(knowledgeContext);
+        if (!knowledgeSection.isBlank()) {
+            userPrompt.append(knowledgeSection);
         }
         if (docsContext.length() > 0) {
             userPrompt.append("\n\nDanh sách Bác sĩ ứng viên khả dụng:").append(docsContext);
@@ -370,6 +371,28 @@ public class ClinicalRagService {
         }
 
         return result;
+    }
+
+    private String formatKnowledgeContext(List<ClinicalKnowledgeChunkDto> knowledgeChunks) {
+        if (knowledgeChunks == null || knowledgeChunks.isEmpty()) {
+            return "";
+        }
+        StringBuilder knowledgeContext = new StringBuilder();
+        knowledgeContext.append("\n\nKHO TRI THỨC Y KHOA CHUẨN ĐÃ TRUY XUẤT TỪ PGVECTOR (WHO ICD-10 / LOINC / QĐ 3280/QĐ-BYT):");
+        for (ClinicalKnowledgeChunkDto chunk : knowledgeChunks) {
+            knowledgeContext.append(String.format(
+                    "\n- [%s | %s | Điểm Vector: %.3f] %s — Chuyên khoa: %s (%s) | Nội dung chuẩn: %s | Nguồn: %s",
+                    chunk.getChunkType(),
+                    chunk.getCodeRef(),
+                    chunk.getSimilarityScore(),
+                    chunk.getTitle(),
+                    chunk.getSpecialtyName(),
+                    chunk.getSpecialtySlug(),
+                    chunk.getContent(),
+                    chunk.getSourceAuthority()
+            ));
+        }
+        return knowledgeContext.toString();
     }
 
     private String buildClinicalRecommendationReason(DoctorMatchDto doctor, List<com.mediassist.dto.AbnormalIndicatorDto> indicators) {

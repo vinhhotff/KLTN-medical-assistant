@@ -60,10 +60,16 @@ test.describe('Admin actions require a reason / valid input', () => {
 
 test.describe('Doctor profile', () => {
   test('load failure shows an error instead of a pre-filled fake profile', async ({ page }) => {
-    await installMockApi(page, { role: 'DOCTOR', overrides: { 'GET /doctors/22222222-2222-2222-2222-222222222222': { status: 500 } } });
+    await installMockApi(page, {
+      role: 'DOCTOR',
+      overrides: {
+        'GET /doctors/me/profile': { status: 500 },
+        'GET /doctors/22222222-2222-2222-2222-222222222222': { status: 500 },
+      },
+    });
     await page.goto('/doctor/profile');
     await expect(page.getByRole('alert')).toBeVisible();
-    await expect(page.getByRole('button', { name: /Lưu thay đổi/ })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /Lưu thông tin/ })).toHaveCount(0);
     await expect(page.getByText('008921/BYT-CCHN')).toHaveCount(0);
   });
 
@@ -73,14 +79,26 @@ test.describe('Doctor profile', () => {
       role: 'DOCTOR',
       calls,
       overrides: {
-        'GET /doctors/22222222-2222-2222-2222-222222222222': {
-          body: { success: true, data: { id: 'x', licenseNumber: 'CCHN-1', consultationFee: 200000, yearsOfExperience: 4, specialties: ['Tim mạch', 'Tiêu hóa'] } },
+        'GET /doctors/me/profile': {
+          body: {
+            success: true,
+            data: {
+              id: 'x',
+              licenseNumber: 'CCHN-1',
+              licenseIssuedBy: 'Bộ Y Tế',
+              hospitalAffiliation: 'BV Tâm Đức',
+              phone: '0901234567',
+              consultationFee: 200000,
+              yearsOfExperience: 4,
+              specialties: ['Tim mạch', 'Tiêu hóa'],
+            },
+          },
         },
       },
     });
     await page.goto('/doctor/profile');
     await expect(page.locator('#dp-fee')).toHaveValue('200000');
-    await page.getByRole('button', { name: /Lưu thay đổi/ }).click();
+    await page.getByRole('button', { name: /Lưu thông tin/ }).click();
     await expect.poll(() => calls.some((c) => c.method === 'PUT' && c.path === '/doctors/me/profile')).toBe(true);
     const body = calls.find((c) => c.method === 'PUT')?.body as { specialtySlugs: string[] };
     expect(body.specialtySlugs.sort()).toEqual(['tieu-hoa', 'tim-mach']);

@@ -113,6 +113,39 @@ public class DoctorSemanticSearchService {
     }
 
     /**
+     * Synchronizes neural vector embeddings only for doctors lacking bio_embedding in PostgreSQL.
+     * Prevents redundant embedding recomputation across all verified doctors on every application boot.
+     */
+    @Transactional
+    public int syncMissingDoctorEmbeddings() {
+        List<UUID> missingIds;
+        try {
+            missingIds = jdbcTemplate.queryForList(
+                    "SELECT id FROM doctor_profiles WHERE bio_embedding IS NULL",
+                    UUID.class
+            );
+        } catch (Exception e) {
+            log.warn("⚠️ Unable to check missing doctor bio_embeddings, skipping incremental sync: {}", e.getMessage());
+            return 0;
+        }
+
+        if (missingIds == null || missingIds.isEmpty()) {
+            log.info("⚡ All doctor profiles already have pgvector bio_embedding; skipping redundant boot sync.");
+            return 0;
+        }
+
+        Set<UUID> missingSet = new HashSet<>(missingIds);
+        List<DoctorProfile> missingProfiles = doctorProfileRepository.findAllWithUserAndSpecialties().stream()
+                .filter(dp -> dp.getId() != null && missingSet.contains(dp.getId()))
+                .toList();
+
+        int synced = syncProfileList(missingProfiles);
+        log.info("✅ Synchronized missing pgvector embeddings for {}/{} doctor profiles",
+                synced, missingIds.size());
+        return synced;
+    }
+
+    /**
      * Synchronizes neural vector embeddings for all doctors from database entities.
      * Derives semantic profile entirely from relational records:
      * Full Name, Title, Specialty Names, Specialty Descriptions from DB, Hospital, and Clinical Bio.
@@ -121,12 +154,20 @@ public class DoctorSemanticSearchService {
     @Transactional
     public void syncAllDoctorEmbeddings() {
         List<DoctorProfile> profiles = doctorProfileRepository.findAllWithUserAndSpecialties();
+        int synced = syncProfileList(profiles);
+        log.info("✅ Synced true neural vector embeddings for {} doctors from database records", synced);
+    }
+
+    private int syncProfileList(List<DoctorProfile> profiles) {
+        if (profiles == null || profiles.isEmpty()) {
+            return 0;
+        }
         for (DoctorProfile dp : profiles) {
             String profileText = buildDoctorEmbeddingText(dp);
             updateDoctorEmbedding(dp.getId(), profileText);
         }
         invalidateCache();
-        log.info("✅ Synced true neural vector embeddings for {} doctors from database records", profiles.size());
+        return profiles.size();
     }
 
     /**

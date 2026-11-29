@@ -182,6 +182,7 @@ function resolveDefault(method: string, path: string, role: Role | null, query: 
     if (path === '/admin/doctors/pending') return [];
     if (/^\/doctors\/[^/]+\/slots$/.test(path)) return slotsFor(query.get('date') || localDate(today));
     if (/^\/doctors\/[^/]+\/reviews$/.test(path)) return [];
+    if (path === '/doctors/me/profile') return { ...DOCTORS[0], id: USERS.DOCTOR.id, fullName: USERS.DOCTOR.fullName };
     if (/^\/doctors\/[^/]+$/.test(path) && path !== '/doctors/me') return { ...DOCTORS[0], id: USERS.DOCTOR.id, fullName: USERS.DOCTOR.fullName };
     if (path === '/appointments/my') {
       return role === 'DOCTOR' ? APPOINTMENTS : APPOINTMENTS.filter((a) => a.patientId === USERS.PATIENT.id);
@@ -282,8 +283,15 @@ export async function installMockApi(page: Page, opts: MockOptions = {}) {
     }
 
     if (method === 'POST' && path === '/auth/login') {
-      const email = (body as { email?: string } | null)?.email || '';
-      const found = Object.values(USERS).find((u) => u.email === email);
+      const email = ((body as { email?: string } | null)?.email || '').toLowerCase();
+      const aliasRole: Record<string, Role> = {
+        'nguyenminhthu.bn@gmail.com': 'PATIENT',
+        'tranhoangnam.bn@gmail.com': 'PATIENT',
+        'bs.nguyenvanan.timmach@gmail.com': 'DOCTOR',
+        'bs.nguyenthimai.taimuihong.qn@gmail.com': 'DOCTOR',
+      };
+      const found = Object.values(USERS).find((u) => u.email.toLowerCase() === email)
+        || (aliasRole[email] ? USERS[aliasRole[email]] : undefined);
       if (!found) {
         return route.fulfill({ status: 401, contentType: 'application/json', body: JSON.stringify(fail('INVALID_CREDENTIALS', 'Email hoặc mật khẩu không đúng')) });
       }

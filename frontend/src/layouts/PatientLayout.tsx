@@ -8,14 +8,12 @@ import { useAuthStore } from '../store/useAuthStore';
 import { initialsOf } from '../types/patient';
 import { cn } from '../components/ui';
 
-type Accent = 'indigo' | 'teal';
+type Accent = 'teal';
 
 const ACTIVE: Record<Accent, string> = {
-  indigo: 'bg-indigo-50 text-indigo-700',
   teal: 'bg-teal-50 text-teal-800',
 };
 const ICON: Record<Accent, string> = {
-  indigo: 'text-indigo-600',
   teal: 'text-teal-600',
 };
 

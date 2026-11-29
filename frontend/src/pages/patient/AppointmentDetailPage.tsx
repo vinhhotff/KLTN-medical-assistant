@@ -215,7 +215,7 @@ export const AppointmentDetailPage: React.FC = () => {
       <section className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 grid grid-cols-1 lg:grid-cols-[1fr_340px] gap-6">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="px-2 py-0.5 rounded-md bg-indigo-50 border border-indigo-200 text-xs font-code text-indigo-800">{apt.appointmentCode}</span>
+            <span className="px-2 py-0.5 rounded-md bg-teal-50 border border-teal-200 text-xs font-code text-teal-800">{apt.appointmentCode}</span>
             {status && <span className={cn('px-2 py-0.5 rounded-full border text-xs font-semibold', status.className)}>{status.text}</span>}
           </div>
           <h1 className="mt-3 font-display text-2xl sm:text-3xl font-bold text-slate-900">{fmtDate(apt.scheduledStart)}</h1>
@@ -235,7 +235,7 @@ export const AppointmentDetailPage: React.FC = () => {
               <p className="font-semibold text-slate-900 truncate">{apt.doctorName}</p>
               {apt.doctorEmail && <p className="text-sm text-slate-500 truncate">{apt.doctorEmail}</p>}
             </div>
-            <Link to={`/patient/doctors?doctorId=${encodeURIComponent(apt.doctorId)}`} className="text-sm font-medium text-indigo-700 underline underline-offset-2 shrink-0">
+            <Link to={`/patient/doctors?doctorId=${encodeURIComponent(apt.doctorId)}`} className="text-sm font-medium text-teal-700 underline underline-offset-2 shrink-0">
               Xem hồ sơ bác sĩ
             </Link>
           </div>
@@ -274,7 +274,7 @@ export const AppointmentDetailPage: React.FC = () => {
         {/* In-person visit card (O2O) */}
         <div className="rounded-xl border border-slate-200 p-4 space-y-4">
           <div className="flex items-center gap-3">
-            <span className="w-10 h-10 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center">
+            <span className="w-10 h-10 rounded-lg bg-teal-50 text-teal-600 flex items-center justify-center">
               <Hospital className="w-5 h-5" />
             </span>
             <div>
@@ -291,7 +291,7 @@ export const AppointmentDetailPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setShowTicket(true)}
-              className="w-full inline-flex items-center justify-center gap-2 py-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold transition cursor-pointer"
+              className="w-full inline-flex items-center justify-center gap-2 py-2.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold transition cursor-pointer"
             >
               <QrCode className="w-4 h-4" /> Xem phiếu khám (QR check-in)
             </button>
@@ -315,7 +315,7 @@ export const AppointmentDetailPage: React.FC = () => {
                 {apt.paymentStatus === 'PAID' ? (
                   <span className="text-emerald-700">Đã thanh toán</span>
                 ) : apt.paymentStatus === 'REFUNDED' ? (
-                  <span className="text-indigo-700 font-medium">
+                  <span className="text-teal-700 font-medium">
                     Đã hoàn tiền{apt.refundPercentage != null ? ` (${apt.refundPercentage}%)` : ''}
                   </span>
                 ) : (
@@ -324,7 +324,7 @@ export const AppointmentDetailPage: React.FC = () => {
               </span>
             </div>
             {apt.paymentStatus === 'REFUNDED' && (apt.refundAmount != null || apt.refundPolicyNote) && (
-              <p className="text-xs text-indigo-700 bg-indigo-50 border border-indigo-200 rounded-lg px-2.5 py-1.5">
+              <p className="text-xs text-teal-700 bg-teal-50 border border-teal-200 rounded-lg px-2.5 py-1.5">
                 {apt.refundAmount != null ? `Số tiền hoàn: ${formatVnd(apt.refundAmount) ?? apt.refundAmount}. ` : ''}
                 {apt.refundPolicyNote || ''}
               </p>
@@ -377,7 +377,7 @@ export const AppointmentDetailPage: React.FC = () => {
               <ul className="mt-3 divide-y divide-slate-100">
                 {apt.preVisitInstructions.map((s) => (
                   <li key={s} className="flex items-start gap-3 py-3 text-sm text-slate-800">
-                    <Check className="w-4 h-4 mt-0.5 text-indigo-600 shrink-0" /> {s}
+                    <Check className="w-4 h-4 mt-0.5 text-teal-600 shrink-0" /> {s}
                   </li>
                 ))}
               </ul>
@@ -405,7 +405,7 @@ export const AppointmentDetailPage: React.FC = () => {
               <ul className="mt-3 space-y-2">
                 {apt.triageSessionId && (
                   <li className="flex items-start gap-3 p-3 rounded-xl border border-slate-200">
-                    <MessageSquare className="w-4 h-4 mt-0.5 text-indigo-600 shrink-0" />
+                    <MessageSquare className="w-4 h-4 mt-0.5 text-teal-600 shrink-0" />
                     <span className="min-w-0">
                       <span className="block text-sm font-medium text-slate-900">Phiên trợ lý AI</span>
                       {urgency && <span className="block text-xs text-slate-500">Mức độ: {URGENCY_LABEL[urgency] ?? urgency}</span>}
@@ -438,7 +438,7 @@ export const AppointmentDetailPage: React.FC = () => {
               <ol className="mt-3 space-y-3">
                 {events.map((e, i) => (
                   <li key={e.label} className="flex gap-3">
-                    <span className={cn('mt-1.5 w-2 h-2 rounded-full shrink-0', i === events.length - 1 ? 'bg-indigo-600' : 'bg-slate-400')} />
+                    <span className={cn('mt-1.5 w-2 h-2 rounded-full shrink-0', i === events.length - 1 ? 'bg-teal-600' : 'bg-slate-400')} />
                     <span className="text-sm">
                       <span className="block font-medium text-slate-900">{e.label}</span>
                       <span className="block text-xs text-slate-500">
@@ -548,7 +548,7 @@ export const AppointmentDetailPage: React.FC = () => {
           id="reschedule-reason"
           value={rescheduleReason}
           onChange={(e) => setRescheduleReason(e.target.value)}
-          className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500"
         />
       </Modal>
     </div>
@@ -556,7 +556,7 @@ export const AppointmentDetailPage: React.FC = () => {
 };
 
 const BackLink: React.FC = () => (
-  <Link to="/patient" className="inline-flex items-center gap-1 text-sm font-medium text-indigo-700 hover:text-indigo-900">
+  <Link to="/patient" className="inline-flex items-center gap-1 text-sm font-medium text-teal-700 hover:text-teal-900">
     <ChevronLeft className="w-4 h-4" /> Lịch hẹn của tôi
   </Link>
 );

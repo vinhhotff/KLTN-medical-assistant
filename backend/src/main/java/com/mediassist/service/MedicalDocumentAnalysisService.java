@@ -44,10 +44,16 @@ public class MedicalDocumentAnalysisService {
     private final SecurityRateLimiterService rateLimiterService;
     private final ClinicalOntologyService clinicalOntologyService;
     private com.mediassist.service.AiUsageAnalyticsService aiUsageAnalyticsService;
+    private com.mediassist.service.ClinicalKnowledgeRagService clinicalKnowledgeRagService;
 
     @Autowired(required = false)
     public void setAiUsageAnalyticsService(com.mediassist.service.AiUsageAnalyticsService aiUsageAnalyticsService) {
         this.aiUsageAnalyticsService = aiUsageAnalyticsService;
+    }
+
+    @Autowired(required = false)
+    public void setClinicalKnowledgeRagService(com.mediassist.service.ClinicalKnowledgeRagService clinicalKnowledgeRagService) {
+        this.clinicalKnowledgeRagService = clinicalKnowledgeRagService;
     }
 
     @org.springframework.beans.factory.annotation.Value("${app.pdf.max-pages:10}")
@@ -843,8 +849,9 @@ public class MedicalDocumentAnalysisService {
             String preRagQuery = buildInitialDoctorQuery(parsedIndicators, clinicalContext);
             List<DoctorMatchDto> preRagCandidates = doctorSemanticSearchService.searchDoctors(preRagQuery, 4);
 
-            // 9. AI-First Clinical Reasoning via Gemini / OpenRouter
-            com.mediassist.ai.ClinicalAiResult ragResult = clinicalRagService.performDocumentRagAnalysis(clinicalContext, fileName, preRagCandidates);
+            // 9. AI-First Clinical Reasoning via Gemini / OpenRouter (Strict Vector-RAG over pgvector KB)
+            com.mediassist.ai.ClinicalAiResult ragResult = executeDocumentRagAnalysis(
+                    clinicalContext, fileName, preRagCandidates, parsedIndicators, preRagQuery);
 
             // 9b. Pipelined Asynchronous Cloud Storage Upload (Lazy - only after AI succeeds)
             if (!isReanalyzingStaleOffline || existingDoc == null || existingDoc.getStoragePath() == null || existingDoc.getStoragePath().isBlank()) {
@@ -1301,8 +1308,9 @@ public class MedicalDocumentAnalysisService {
         String preRagQuery = buildInitialDoctorQuery(parsedIndicators, clinicalContext);
         List<DoctorMatchDto> preRagCandidates = doctorSemanticSearchService.searchDoctors(preRagQuery, 4);
 
-        // 8. AI-First Clinical Reasoning
-        com.mediassist.ai.ClinicalAiResult ragResult = clinicalRagService.performDocumentRagAnalysis(clinicalContext, fileName, preRagCandidates);
+        // 8. AI-First Clinical Reasoning (Strict Vector-RAG over pgvector KB)
+        com.mediassist.ai.ClinicalAiResult ragResult = executeDocumentRagAnalysis(
+                clinicalContext, fileName, preRagCandidates, parsedIndicators, preRagQuery);
 
         // 9. Derive specialty and findings
         List<AbnormalIndicatorDto> indicators = (ragResult.getIndicators() != null && !ragResult.getIndicators().isEmpty())
@@ -2288,6 +2296,38 @@ public class MedicalDocumentAnalysisService {
     }
 
     /**
+     * Executes Strict Vector-RAG clinical reasoning for documents/OCR by retrieving Top-4 verified
+     * clinical knowledge chunks (WHO ICD-10 / LOINC / QĐ 3280/QĐ-BYT) when pgvector KB is wired.
+     * Falls back to the 3-arg signature cleanly when no KB chunks are returned.
+     */
+    private com.mediassist.ai.ClinicalAiResult executeDocumentRagAnalysis(
+            String clinicalContext,
+            String fileName,
+            List<DoctorMatchDto> preRagCandidates,
+            List<AbnormalIndicatorDto> parsedIndicators,
+            String preRagQuery) {
+        List<com.mediassist.dto.clinical.ClinicalKnowledgeChunkDto> knowledgeChunks = Collections.emptyList();
+        if (clinicalKnowledgeRagService != null) {
+            String ragQuery = (preRagQuery != null && !preRagQuery.isBlank()) ? preRagQuery : fileName;
+            if (ragQuery != null && !ragQuery.isBlank()) {
+                knowledgeChunks = clinicalKnowledgeRagService.retrieveRelevantKnowledge(ragQuery, 4);
+                log.info("📚 [DOC STRICT VECTOR-RAG] Retrieved {} verified clinical knowledge chunks for '{}'",
+                        knowledgeChunks != null ? knowledgeChunks.size() : 0, fileName);
+            }
+        }
+        if (knowledgeChunks != null && !knowledgeChunks.isEmpty()) {
+            return clinicalRagService.performDocumentRagAnalysis(
+                    clinicalContext,
+                    fileName,
+                    preRagCandidates,
+                    parsedIndicators != null ? parsedIndicators : Collections.emptyList(),
+                    knowledgeChunks
+            );
+        }
+        return clinicalRagService.performDocumentRagAnalysis(clinicalContext, fileName, preRagCandidates);
+    }
+
+    /**
      * Builds a laser-focused query for pgvector doctor matching.
      * Prevents multi-page non-medical administrative noise from degrading cosine similarity.
      */
@@ -2334,7 +2374,8 @@ public class MedicalDocumentAnalysisService {
         String preRagQuery = buildInitialDoctorQuery(parsedIndicators, clinicalContext);
         List<DoctorMatchDto> preRagCandidates = doctorSemanticSearchService.searchDoctors(preRagQuery, 4);
 
-        com.mediassist.ai.ClinicalAiResult ragResult = clinicalRagService.performDocumentRagAnalysis(clinicalContext, fileName, preRagCandidates);
+        com.mediassist.ai.ClinicalAiResult ragResult = executeDocumentRagAnalysis(
+                clinicalContext, fileName, preRagCandidates, parsedIndicators, preRagQuery);
 
         List<AbnormalIndicatorDto> indicators = (ragResult.getIndicators() != null && !ragResult.getIndicators().isEmpty())
                 ? ragResult.getIndicators()

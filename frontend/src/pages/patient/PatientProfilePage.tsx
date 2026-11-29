@@ -29,7 +29,7 @@ const splitList = (s?: string | null) =>
     .filter(Boolean);
 
 const inputCls =
-  'w-full px-3.5 py-2.5 rounded-lg border border-slate-300 bg-white text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent disabled:bg-slate-100 disabled:text-slate-500';
+  'w-full px-3.5 py-2.5 rounded-lg border border-slate-300 bg-white text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent disabled:bg-slate-100 disabled:text-slate-500';
 
 const Label: React.FC<{ htmlFor?: string; children: React.ReactNode }> = ({ htmlFor, children }) => (
   <label htmlFor={htmlFor} className="block text-sm font-medium text-slate-800 mb-1.5">
@@ -154,7 +154,7 @@ export const PatientProfilePage: React.FC = () => {
             Thông tin này giúp trợ lý AI hỏi đúng hơn và giúp bác sĩ nắm tình trạng của bạn trước buổi khám.
           </p>
         </div>
-        <Button type="submit" loading={saving} disabled={!dirty} className="!bg-indigo-600 !border-indigo-600 hover:!bg-indigo-700 !rounded-lg">
+        <Button type="submit" loading={saving} disabled={!dirty} className="!bg-teal-600 !border-teal-600 hover:!bg-teal-700 !rounded-lg">
           Lưu thay đổi
         </Button>
       </div>
@@ -167,7 +167,7 @@ export const PatientProfilePage: React.FC = () => {
               <span className="text-lg font-bold text-slate-900">{pct}%</span>
             </div>
             <div className="mt-2 h-1.5 rounded-full bg-slate-200 overflow-hidden">
-              <div className="h-full bg-indigo-600 rounded-full" style={{ width: `${pct}%` }} />
+              <div className="h-full bg-teal-600 rounded-full" style={{ width: `${pct}%` }} />
             </div>
             <ul className="mt-4 space-y-2.5">
               {checks.map((c) => (
@@ -193,7 +193,7 @@ export const PatientProfilePage: React.FC = () => {
           <section id="basic" className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 scroll-mt-24">
             <h2 className="font-display text-lg font-bold text-slate-900">Thông tin cơ bản</h2>
             <div className="mt-4 flex items-center gap-4">
-              <span className="w-14 h-14 rounded-full bg-indigo-100 text-indigo-700 text-lg font-bold flex items-center justify-center">
+              <span className="w-14 h-14 rounded-full bg-teal-100 text-teal-700 text-lg font-bold flex items-center justify-center">
                 {initialsOf(form.fullName)}
               </span>
               {profile?.patientCode && <span className="text-sm text-slate-500">Mã bệnh nhân: {profile.patientCode}</span>}
@@ -218,10 +218,10 @@ export const PatientProfilePage: React.FC = () => {
                       key={g.value}
                       className={cn(
                         'flex-1 inline-flex items-center justify-center gap-2 px-3 py-2.5 rounded-lg border text-sm cursor-pointer',
-                        form.gender === g.value ? 'border-indigo-600 bg-indigo-50 text-indigo-800 font-medium' : 'border-slate-300 text-slate-700',
+                        form.gender === g.value ? 'border-teal-600 bg-teal-50 text-teal-800 font-medium' : 'border-slate-300 text-slate-700',
                       )}
                     >
-                      <input type="radio" name="gender" value={g.value} checked={form.gender === g.value} onChange={() => set('gender', g.value)} className="text-indigo-600 focus:ring-indigo-500" />
+                      <input type="radio" name="gender" value={g.value} checked={form.gender === g.value} onChange={() => set('gender', g.value)} className="text-teal-600 focus:ring-teal-500" />
                       {g.label}
                     </label>
                   ))}
@@ -267,7 +267,7 @@ export const PatientProfilePage: React.FC = () => {
           {/* Health info */}
           <section id="health" className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 scroll-mt-24">
             <h2 className="font-display text-lg font-bold text-slate-900">Thông tin sức khỏe</h2>
-            <p className="mt-1 flex items-center gap-1.5 text-xs text-indigo-700">
+            <p className="mt-1 flex items-center gap-1.5 text-xs text-teal-700">
               <Sparkles className="w-3.5 h-3.5" /> Trợ lý AI và bác sĩ của bạn dùng phần này để không hỏi lại những gì bạn đã khai.
             </p>
 
@@ -296,7 +296,7 @@ export const PatientProfilePage: React.FC = () => {
                     aria-label="Thêm dị ứng"
                     className="w-32 text-sm bg-transparent focus:outline-none"
                   />
-                  <button type="button" onClick={addAllergy} className="p-1 rounded-full text-slate-500 hover:text-indigo-700 cursor-pointer" aria-label="Thêm">
+                  <button type="button" onClick={addAllergy} className="p-1 rounded-full text-slate-500 hover:text-teal-700 cursor-pointer" aria-label="Thêm">
                     <Plus className="w-4 h-4" />
                   </button>
                 </span>
@@ -319,7 +319,7 @@ export const PatientProfilePage: React.FC = () => {
                       aria-pressed={on}
                       className={cn(
                         'px-3 py-1.5 rounded-full border text-sm transition cursor-pointer',
-                        on ? 'border-indigo-600 bg-indigo-50 text-indigo-800' : 'border-slate-300 text-slate-700 hover:bg-slate-50',
+                        on ? 'border-teal-600 bg-teal-50 text-teal-800' : 'border-slate-300 text-slate-700 hover:bg-slate-50',
                       )}
                     >
                       {on && <Check className="inline w-3.5 h-3.5 mr-1" />}
@@ -376,7 +376,7 @@ export const PatientProfilePage: React.FC = () => {
               <Button variant="secondary" disabled={!dirty || saving} onClick={() => setForm(profile ?? {})} className="!rounded-lg">
                 Hủy
               </Button>
-              <Button type="submit" loading={saving} disabled={!dirty} className="!bg-indigo-600 !border-indigo-600 hover:!bg-indigo-700 !rounded-lg">
+              <Button type="submit" loading={saving} disabled={!dirty} className="!bg-teal-600 !border-teal-600 hover:!bg-teal-700 !rounded-lg">
                 Lưu thay đổi
               </Button>
             </div>

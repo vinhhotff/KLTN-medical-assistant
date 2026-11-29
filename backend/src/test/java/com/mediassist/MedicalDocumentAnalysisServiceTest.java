@@ -1163,4 +1163,47 @@ class MedicalDocumentAnalysisServiceTest {
         assertEquals("VIP_MONTHLY", testUser.getSubscriptionTier());
         assertNotNull(testUser.getVipValidUntil());
     }
+
+    @Test
+    @DisplayName("analyzeDocument: su dung Strict Vector-RAG 5-arg khi ClinicalKnowledgeRagService tra ve chunks")
+    void analyzeDocument_WithClinicalKnowledgeRag_UsesStrictVectorRag() {
+        String mockReport = """
+                PHIẾU XÉT NGHIỆM ĐƯỜNG HUYẾT - BỆNH VIỆN BẠCH MAI
+                Glucose: 11.4 mmol/L (Bình thường: 3.9 - 5.6)
+                HbA1c: 8.2 % (Bình thường: 4.0 - 5.6)
+                """;
+        when(pdfExtractionService.extractTextFromPdf(any(byte[].class))).thenReturn(mockReport);
+        when(doctorSemanticSearchService.searchDoctors(anyString(), eq(4))).thenReturn(List.of());
+
+        com.mediassist.service.ClinicalKnowledgeRagService kbService = mock(com.mediassist.service.ClinicalKnowledgeRagService.class);
+        com.mediassist.dto.clinical.ClinicalKnowledgeChunkDto loincChunk = new com.mediassist.dto.clinical.ClinicalKnowledgeChunkDto(
+                UUID.randomUUID(), "LOINC:2345-7", "LOINC_LAB", "2345-7",
+                "Glucose huyết tương lúc đói", "endocrinology", "Nội Tiết & Đái Tháo Đường",
+                "URGENT", "Ngưỡng chuẩn BYT QĐ 3280: 3.9 - 5.6 mmol/L", "LOINC v2.76 & Quyết định 3280/QĐ-BYT Bộ Y Tế",
+                true, 0.93
+        );
+        when(kbService.retrieveRelevantKnowledge(anyString(), eq(4))).thenReturn(List.of(loincChunk));
+        analysisService.setClinicalKnowledgeRagService(kbService);
+
+        com.mediassist.ai.ClinicalAiResult strictDocResult = new com.mediassist.ai.ClinicalAiResult();
+        strictDocResult.setModelUsed("gemini-2.5-flash");
+        strictDocResult.setRecommendedSpecialtySlug("endocrinology");
+        strictDocResult.setRecommendedSpecialtyName("Endocrinology & Diabetes (Nội Tiết & Đái Tháo Đường)");
+        strictDocResult.setClinicalSummary("Tăng đường huyết và HbA1c vượt ngưỡng chuẩn BYT.");
+        when(clinicalRagService.performDocumentRagAnalysis(anyString(), anyString(), anyList(), anyList(), anyList()))
+                .thenReturn(strictDocResult);
+
+        MockMultipartFile file = new MockMultipartFile(
+                "file", "Glucose_HbA1c.pdf", "application/pdf", mockReport.getBytes()
+        );
+
+        DocumentAnalysisResponse response = analysisService.analyzeDocument(file, "patient@mediassist.local");
+
+        assertNotNull(response);
+        assertEquals("endocrinology", response.getRecommendedSpecialtySlug());
+        verify(kbService).retrieveRelevantKnowledge(anyString(), eq(4));
+        verify(clinicalRagService).performDocumentRagAnalysis(
+                anyString(), eq("Glucose_HbA1c.pdf"), anyList(), anyList(), eq(List.of(loincChunk))
+        );
+    }
 }

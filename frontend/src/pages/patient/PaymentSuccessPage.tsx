@@ -327,8 +327,8 @@ export function PaymentSuccessPage() {
                 </span>
               </div>
             ) : isRealStripe ? (
-              <div className="p-3 bg-indigo-50 border border-indigo-200 rounded-2xl flex items-center gap-2.5 text-xs text-indigo-900">
-                <ShieldCheck className="w-4 h-4 text-indigo-600 flex-shrink-0" />
+              <div className="p-3 bg-teal-50 border border-teal-200 rounded-2xl flex items-center gap-2.5 text-xs text-teal-900">
+                <ShieldCheck className="w-4 h-4 text-teal-600 flex-shrink-0" />
                 <span>
                   <strong>Stripe Checkout (Real Mode):</strong> Phiên thanh toán đã được xác thực trực tiếp qua Stripe API.
                 </span>
