@@ -80,6 +80,7 @@ export const DoctorSearchPage: React.FC = () => {
   const [searchParams] = useSearchParams();
   const queryDoctorId = searchParams.get('doctorId');
   const querySpecialty = searchParams.get('specialty');
+  const initialMode = searchParams.get('mode') === 'ONLINE' ? 'ONLINE' : 'IN_PERSON';
 
   const [doctors, setDoctors] = useState<DoctorDetail[]>([]);
   const [specialtiesList, setSpecialtiesList] = useState<{ id: string; name: string; slug: string }[]>([]);
@@ -501,7 +502,7 @@ export const DoctorSearchPage: React.FC = () => {
         </div>
       )}
 
-      <BookingModal open={bookingDoctor !== null} doctor={bookingDoctor} onClose={() => setBookingDoctor(null)} />
+      <BookingModal open={bookingDoctor !== null} doctor={bookingDoctor} initialConsultationType={initialMode} onClose={() => setBookingDoctor(null)} />
 
       {/* Doctor Reviews List Modal */}
       {viewingReviewsDoctor && (

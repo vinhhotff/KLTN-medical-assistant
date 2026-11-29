@@ -491,6 +491,13 @@ export const PatientDashboard: React.FC = () => {
               Đặt Lịch Bác Sĩ
             </Link>
             <Link
+              to="/patient/doctors?mode=ONLINE"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-display font-semibold text-xs sm:text-sm transition shadow-clinical-sm active:scale-[0.98]"
+            >
+              <Video className="w-4 h-4" />
+              Khám Online (Telehealth)
+            </Link>
+            <Link
               to="/patient/documents"
               className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-slate-200 text-slate-800 font-display font-semibold text-xs sm:text-sm hover:border-teal-300 hover:bg-slate-50 transition shadow-clinical-sm active:scale-[0.98]"
             >
