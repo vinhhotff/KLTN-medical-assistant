@@ -7,8 +7,8 @@
 
 | Tên Tệp Tin | Định Dạng | Mô Tả Vai Trò & Hướng Dẫn Sử Dụng |
 | :--- | :---: | :--- |
-| **`REPORT_5_TEST_REPORT_AND_VERIFICATION.md`** | Markdown | **Văn bản Báo cáo Khóa luận Chính thức (Report 5):** Chuẩn kép IEEE Std 829-2008 & ISO/IEC/IEEE 29119, bao gồm chiến lược kim tự tháp kiểm thử 4 tầng, chi tiết 306 bài test tự động qua 37 Test Classes, kiểm thử tải cao k6 (500 VUs - 0% lỗi), thực nghiệm benchmark đồ thị HNSW trên 150.000 ca bệnh Meddies, ma trận kiểm thử thâm nhập bảo mật OWASP BOLA/IDOR và nhật ký khiếm khuyết Defect Log BE-1 – BE-16 đã giải quyết 100%. |
-| **`REPORT_5_EXECUTIVE_SUMMARY.md`** | Markdown | **Bản Tóm Tắt Quản Trị Dành Cho Hội Đồng (2 trang):** Bảng số liệu đo đạc thực nghiệm đanh thép (306 tests, k6 500 VUs, Meddies 150k HNSW Top-1 23.2%), phân bổ 306 bài test trên 8 miền lâm sàng và kịch bản trả lời 5 câu hỏi phản biện then chốt của Thầy Cô về kiểm thử. |
+| **`REPORT_5_TEST_REPORT_AND_VERIFICATION.md`** | Markdown | **Văn bản Báo cáo Khóa luận Chính thức (Report 5):** Chuẩn kép IEEE Std 829-2008 & ISO/IEC/IEEE 29119, bao gồm chiến lược kim tự tháp kiểm thử 4 tầng, chi tiết 368 bài test tự động qua 43 Test Classes, kiểm thử tải cao k6 (500 VUs - 0% lỗi), thực nghiệm benchmark đồ thị HNSW trên 150.000 ca bệnh Meddies, ma trận kiểm thử thâm nhập bảo mật OWASP BOLA/IDOR và nhật ký khiếm khuyết Defect Log BE-1 – BE-16 đã giải quyết 100%. |
+| **`REPORT_5_EXECUTIVE_SUMMARY.md`** | Markdown | **Bản Tóm Tắt Quản Trị Dành Cho Hội Đồng (2 trang):** Bảng số liệu đo đạc thực nghiệm đanh thép (368 tests / 43 classes, k6 500 VUs, Meddies 150k HNSW Top-1 23.2%), phân bổ bài test trên các miền lâm sàng và kịch bản trả lời 5 câu hỏi phản biện then chốt của Thầy Cô về kiểm thử. |
 | **`index.html`** | HTML5 / JS | **Trình Xem Tương Tác & Xuất PDF Trực Quan (Interactive Viewer):** Tự động render biểu đồ Mermaid sắc nét, hỗ trợ responsive, thanh điều hướng sidebar mục lục và nút **Print / Save PDF** chuẩn in ấn A4. |
 | **`README.md`** | Markdown | Tệp hướng dẫn tổng quan danh mục tài liệu (tệp này). |
 

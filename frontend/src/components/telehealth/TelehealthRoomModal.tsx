@@ -98,6 +98,7 @@ export const TelehealthRoomModal: React.FC<TelehealthRoomModalProps> = ({
   // Media state
   const [mediaMode, setMediaMode] = useState<MediaMode>('initializing');
   const [mediaNotice, setMediaNotice] = useState<string | null>(null);
+  const [retryingMedia, setRetryingMedia] = useState(false);
   const [micEnabled, setMicEnabled] = useState(false);
   const [camEnabled, setCamEnabled] = useState(false);
 
@@ -481,12 +482,50 @@ export const TelehealthRoomModal: React.FC<TelehealthRoomModalProps> = ({
     ]
   );
 
+  const syncTracksToPeerConnection = useCallback(
+    async (stream: MediaStream) => {
+      const pc = pcRef.current;
+      if (!pc) return;
+      const senders = pc.getSenders();
+      let needsRenegotiation = false;
+      for (const track of stream.getTracks()) {
+        const matchingSender = senders.find((s) => s.track?.kind === track.kind || (!s.track && pc.getTransceivers().some((t) => t.sender === s && t.receiver.track?.kind === track.kind)));
+        if (matchingSender) {
+          await matchingSender.replaceTrack(track);
+        } else {
+          pc.addTrack(track, stream);
+          needsRenegotiation = true;
+        }
+      }
+      void sendSignal({
+        type: 'MEDIA_STATE',
+        audioEnabled: stream.getAudioTracks().some((t) => t.enabled),
+        videoEnabled: stream.getVideoTracks().some((t) => t.enabled),
+      });
+      if (needsRenegotiation && isInitiator()) {
+        await initiateOffer();
+      }
+    },
+    [initiateOffer, isInitiator, sendSignal]
+  );
+
   const initLocalMedia = useCallback(async () => {
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
       setMediaMode('chat-only');
-      setMediaNotice('Trình duyệt không hỗ trợ WebRTC Media. Phòng khám hoạt động ở chế độ Chat.');
+      const isInsecureOrigin =
+        typeof window !== 'undefined' &&
+        window.location.protocol === 'http:' &&
+        window.location.hostname !== 'localhost' &&
+        window.location.hostname !== '127.0.0.1';
+      setMediaNotice(
+        isInsecureOrigin
+          ? 'Trình duyệt chặn Micro/Camera trên địa chỉ HTTP mạng LAN. Hãy mở bằng http://localhost:5173 hoặc HTTPS để bật Video Call.'
+          : 'Trình duyệt không hỗ trợ WebRTC Media. Phòng khám hoạt động ở chế độ Chat.'
+      );
       return;
     }
+
+    stopLocalMedia();
 
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
@@ -499,8 +538,9 @@ export const TelehealthRoomModal: React.FC<TelehealthRoomModalProps> = ({
       setMicEnabled(true);
       setCamEnabled(true);
       setMediaNotice(null);
+      await syncTracksToPeerConnection(stream);
       return;
-    } catch {
+    } catch (videoErr: unknown) {
       // Try audio-only fallback
       try {
         const audioStream = await navigator.mediaDevices.getUserMedia({
@@ -512,39 +552,77 @@ export const TelehealthRoomModal: React.FC<TelehealthRoomModalProps> = ({
         setMediaMode('audio-only');
         setMicEnabled(true);
         setCamEnabled(false);
-        setMediaNotice('Không thể mở Camera (đang bị ứng dụng khác chiếm hoặc từ chối quyền). Chuyển sang chế độ chỉ gọi thoại.');
+        setMediaNotice('Không thể mở Camera (đang bị ứng dụng khác chiếm hoặc chưa cấp quyền). Đã bật chế độ gọi thoại.');
+        await syncTracksToPeerConnection(audioStream);
         return;
-      } catch {
+      } catch (audioErr: unknown) {
         setMediaMode('chat-only');
         setMicEnabled(false);
         setCamEnabled(false);
-        setMediaNotice('Chưa cấp quyền Micro và Camera. Bạn vẫn có thể trao đổi lâm sàng qua tin nhắn văn bản và hình ảnh.');
+        const errName = (audioErr as { name?: string })?.name || (videoErr as { name?: string })?.name || '';
+        if (errName === 'NotAllowedError' || errName === 'PermissionDeniedError') {
+          setMediaNotice(
+            'Quyền Micro/Camera đang bị trình duyệt chặn. Bấm biểu tượng ổ khóa (🔒) trên thanh địa chỉ → chọn Cho phép Micro & Camera, rồi bấm "Thử cấp quyền lại".'
+          );
+        } else if (errName === 'NotFoundError' || errName === 'DevicesNotFoundError') {
+          setMediaNotice(
+            'Không tìm thấy thiết bị Micro hoặc Camera trên máy. Hãy kiểm tra tai nghe/webcam rồi bấm "Thử cấp quyền lại".'
+          );
+        } else if (errName === 'NotReadableError' || errName === 'TrackStartError') {
+          setMediaNotice(
+            'Micro/Camera đang bị ứng dụng hoặc tab khác sử dụng. Hãy đóng ứng dụng đó rồi bấm "Thử cấp quyền lại".'
+          );
+        } else {
+          setMediaNotice('Chưa cấp quyền Micro và Camera. Bạn vẫn có thể trao đổi lâm sàng qua tin nhắn văn bản và hình ảnh.');
+        }
       }
     }
-  }, [attachLocalPreview]);
+  }, [attachLocalPreview, stopLocalMedia, syncTracksToPeerConnection]);
+
+  const handleRetryMediaPermission = useCallback(async () => {
+    if (retryingMedia) return;
+    setRetryingMedia(true);
+    try {
+      await initLocalMedia();
+    } finally {
+      setRetryingMedia(false);
+    }
+  }, [initLocalMedia, retryingMedia]);
 
   // Main lifecycle: Bootstrap room, initialize media, connect WebSocket STOMP
   useEffect(() => {
     if (!open || !appointmentId) return;
 
     let disposed = false;
+    let joinedRoom = false;
+    let fallbackOfferTimer: number | undefined;
     isMountedRef.current = true;
     setLoadingRoom(true);
     setRoomError(null);
     setPeerState('waiting');
     setCallSeconds(0);
     processedSignalIdsRef.current.clear();
-    lastSignalTsRef.current = Date.now() - 5000;
+    lastSignalTsRef.current = Date.now() - 15000;
 
     const bootstrap = async () => {
       try {
         await initLocalMedia();
-        if (disposed) return;
+        if (disposed) {
+          stopLocalMedia();
+          return;
+        }
 
         const joinRes = await api.post(`/consultations/${appointmentId}/join`);
         const roomData = joinRes.data?.data as ConsultationRoomDto | undefined;
-        if (disposed || !roomData) return;
+        if (disposed || !roomData) {
+          if (roomData) {
+            void api.post(`/consultations/${appointmentId}/leave`).catch(() => {});
+          }
+          stopLocalMedia();
+          return;
+        }
 
+        joinedRoom = true;
         setRoom(roomData);
         roomRef.current = roomData;
         onStatusUpdated?.(appointmentId, roomData.status);
@@ -554,6 +632,10 @@ export const TelehealthRoomModal: React.FC<TelehealthRoomModalProps> = ({
         if (other) {
           setRemoteConnectedName(other.fullName);
         }
+
+        const shouldInitiate = Boolean(
+          other && (currentUserId ? currentUserId === roomData.doctorId : isDoctorOrAdmin)
+        );
 
         // Connect STOMP WebSocket
         const stomp = createTelehealthStompClient({
@@ -577,11 +659,17 @@ export const TelehealthRoomModal: React.FC<TelehealthRoomModalProps> = ({
                 // ignore
               }
             });
+            const audioOn = Boolean(localStreamRef.current?.getAudioTracks().some((t) => t.enabled));
+            const videoOn = Boolean(localStreamRef.current?.getVideoTracks().some((t) => t.enabled));
             void sendSignal({
-              type: 'MEDIA_STATE',
-              audioEnabled: Boolean(localStreamRef.current?.getAudioTracks().some((t) => t.enabled)),
-              videoEnabled: Boolean(localStreamRef.current?.getVideoTracks().some((t) => t.enabled)),
+              type: 'JOIN',
+              audioEnabled: audioOn,
+              videoEnabled: videoOn,
             });
+            if (shouldInitiate && !pcRef.current) {
+              if (fallbackOfferTimer) window.clearTimeout(fallbackOfferTimer);
+              void initiateOffer();
+            }
           },
           onDisconnect: () => {
             if (!disposed) setWsConnected(false);
@@ -593,8 +681,12 @@ export const TelehealthRoomModal: React.FC<TelehealthRoomModalProps> = ({
         stompRef.current = stomp;
         stomp.activate();
 
-        if (other && (currentUserId ? currentUserId === roomData.doctorId : isDoctorOrAdmin)) {
-          await initiateOffer();
+        if (shouldInitiate) {
+          fallbackOfferTimer = window.setTimeout(() => {
+            if (!disposed && !pcRef.current) {
+              void initiateOffer();
+            }
+          }, 1500);
         }
       } catch (err) {
         if (!disposed) {
@@ -609,8 +701,11 @@ export const TelehealthRoomModal: React.FC<TelehealthRoomModalProps> = ({
     return () => {
       disposed = true;
       isMountedRef.current = false;
+      if (fallbackOfferTimer) window.clearTimeout(fallbackOfferTimer);
       setWsConnected(false);
-      void api.post(`/consultations/${appointmentId}/leave`).catch(() => {});
+      if (joinedRoom) {
+        void api.post(`/consultations/${appointmentId}/leave`).catch(() => {});
+      }
       if (stompRef.current) {
         void stompRef.current.deactivate();
         stompRef.current = null;
@@ -655,6 +750,17 @@ export const TelehealthRoomModal: React.FC<TelehealthRoomModalProps> = ({
     }, 1000);
     return () => window.clearInterval(timer);
   }, [open, peerState]);
+
+  // Auto-retry WebRTC offer if initiator stays in 'connecting' state for too long
+  useEffect(() => {
+    if (!open || peerState !== 'connecting' || !isInitiator()) return;
+    const retryTimer = window.setTimeout(() => {
+      if (isMountedRef.current && pcRef.current?.connectionState !== 'connected') {
+        void initiateOffer();
+      }
+    }, 8000);
+    return () => window.clearTimeout(retryTimer);
+  }, [open, peerState, isInitiator, initiateOffer]);
 
   const handleToggleMic = async () => {
     const stream = localStreamRef.current;
@@ -804,25 +910,25 @@ export const TelehealthRoomModal: React.FC<TelehealthRoomModalProps> = ({
       case 'connected':
         return {
           text: 'P2P Đã kết nối',
-          cls: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
-          dot: 'bg-emerald-400',
+          cls: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+          dot: 'bg-emerald-500',
         };
       case 'connecting':
         return {
           text: 'Đang kết nối P2P...',
-          cls: 'bg-amber-500/15 text-amber-200 border-amber-500/30',
-          dot: 'bg-amber-400 animate-pulse',
+          cls: 'bg-amber-50 text-amber-700 border-amber-200',
+          dot: 'bg-amber-500 animate-pulse',
         };
       case 'disconnected':
         return {
           text: 'Kết nối gián đoạn',
-          cls: 'bg-rose-500/15 text-rose-200 border-rose-500/30',
-          dot: 'bg-rose-400',
+          cls: 'bg-rose-50 text-rose-700 border-rose-200',
+          dot: 'bg-rose-500',
         };
       default:
         return {
           text: remoteConnectedName ? `${remoteConnectedName} đã vào phòng` : `Đang chờ ${partnerRoleLabel.toLowerCase()}...`,
-          cls: 'bg-slate-800 text-slate-300 border-slate-700',
+          cls: 'bg-slate-100 text-slate-600 border-slate-200',
           dot: 'bg-slate-400',
         };
     }
@@ -955,25 +1061,25 @@ export const TelehealthRoomModal: React.FC<TelehealthRoomModalProps> = ({
   // -------------------------------------------------------------
   const roomShell = (
     <div
-      className={`bg-slate-950 text-white flex flex-col overflow-hidden ${
-        embedded ? 'h-screen w-full' : 'w-full h-full sm:h-[94vh] sm:max-w-7xl sm:rounded-3xl shadow-2xl border border-slate-800'
+      className={`bg-white text-slate-900 flex flex-col overflow-hidden ${
+        embedded ? 'h-screen w-full' : 'w-full h-full sm:h-[94vh] sm:max-w-7xl sm:rounded-3xl shadow-2xl border border-slate-200'
       }`}
     >
       {/* Top Clinical Bar */}
-      <header className="px-4 sm:px-6 py-3 bg-slate-900/95 border-b border-slate-800 flex items-center justify-between gap-3 shrink-0">
+      <header className="px-4 sm:px-6 py-3 bg-white border-b border-slate-200 flex items-center justify-between gap-3 shrink-0">
         {/* Left identity & call stats */}
         <div className="flex items-center gap-3 min-w-0">
-          <div className="w-10 h-10 rounded-2xl bg-teal-500/15 border border-teal-400/25 text-teal-300 flex items-center justify-center shrink-0">
+          <div className="w-10 h-10 rounded-2xl bg-indigo-50 border border-indigo-200 text-indigo-600 flex items-center justify-center shrink-0">
             <Video className="w-5 h-5" />
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <h2 className="text-sm sm:text-base font-bold text-white tracking-tight truncate flex items-center gap-1.5">
+              <h2 className="text-sm sm:text-base font-bold text-slate-900 tracking-tight truncate flex items-center gap-1.5">
                 <span>{partnerName}</span>
-                <span className="text-[11px] font-semibold text-teal-400 font-sans px-2 py-0.5 rounded-md bg-teal-500/10 border border-teal-500/20">
+                <span className="text-[11px] font-semibold text-indigo-700 font-sans px-2 py-0.5 rounded-md bg-indigo-50 border border-indigo-200">
                   {partnerRoleLabel}
                 </span>
-                <span className="text-[11px] font-mono font-semibold text-slate-400 px-2 py-0.5 rounded-md bg-slate-800 border border-slate-700">
+                <span className="text-[11px] font-mono font-semibold text-slate-600 px-2 py-0.5 rounded-md bg-slate-100 border border-slate-200">
                   #{displayCode}
                 </span>
               </h2>
@@ -985,7 +1091,7 @@ export const TelehealthRoomModal: React.FC<TelehealthRoomModalProps> = ({
               </span>
 
               {peerState === 'connected' && (
-                <span className="font-mono tabular-nums text-xs font-bold text-emerald-300 bg-emerald-950/80 px-2 py-0.5 rounded-md border border-emerald-700/50">
+                <span className="font-mono tabular-nums text-xs font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
                   {formatDuration(callSeconds)}
                 </span>
               )}
@@ -994,11 +1100,11 @@ export const TelehealthRoomModal: React.FC<TelehealthRoomModalProps> = ({
                 <button
                   type="button"
                   onClick={handleCopyRoomCode}
-                  className="hidden sm:inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-indigo-500/15 border border-indigo-400/25 text-[11px] font-mono font-medium text-indigo-200 hover:bg-indigo-500/25 transition cursor-pointer"
+                  className="hidden sm:inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-slate-100 border border-slate-200 text-[11px] font-mono font-medium text-slate-700 hover:bg-slate-200/70 transition cursor-pointer"
                   title="Sao chép mã phòng Video"
                 >
                   <span>Phòng: {displayRoomCode}</span>
-                  {copiedRoomCode ? <Check className="w-3 h-3 text-emerald-300" /> : <Copy className="w-3 h-3 text-slate-400" />}
+                  {copiedRoomCode ? <Check className="w-3 h-3 text-emerald-600" /> : <Copy className="w-3 h-3 text-slate-500" />}
                 </button>
               )}
             </div>
@@ -1010,8 +1116,8 @@ export const TelehealthRoomModal: React.FC<TelehealthRoomModalProps> = ({
           <span
             className={`hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold border ${
               wsConnected
-                ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
-                : 'bg-amber-500/15 text-amber-200 border-amber-500/30'
+                ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                : 'bg-amber-50 text-amber-700 border-amber-200'
             }`}
           >
             {wsConnected ? <Wifi className="w-3 h-3" /> : <WifiOff className="w-3 h-3" />}
@@ -1023,7 +1129,7 @@ export const TelehealthRoomModal: React.FC<TelehealthRoomModalProps> = ({
               type="button"
               onClick={handleStartConsultation}
               disabled={startingExam}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition cursor-pointer disabled:opacity-50 shadow-sm"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition cursor-pointer disabled:opacity-50 shadow-sm"
             >
               {startingExam ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Play className="w-3.5 h-3.5" />}
               <span>Bắt đầu ca khám</span>
@@ -1034,10 +1140,10 @@ export const TelehealthRoomModal: React.FC<TelehealthRoomModalProps> = ({
           <button
             type="button"
             onClick={() => setIsMinimized(true)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold border border-slate-700 transition cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold border border-slate-200 transition cursor-pointer"
             title="Thu nhỏ thành cửa sổ nổi để tra cứu dữ liệu ngoài dashboard"
           >
-            <Minimize2 className="w-3.5 h-3.5 text-teal-400" />
+            <Minimize2 className="w-3.5 h-3.5 text-indigo-600" />
             <span className="hidden sm:inline">Cửa sổ nổi</span>
           </button>
 
@@ -1048,7 +1154,7 @@ export const TelehealthRoomModal: React.FC<TelehealthRoomModalProps> = ({
                 setIsMinimized(true);
                 onOpenEmr(appointmentId);
               }}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-bold transition cursor-pointer shadow-sm"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition cursor-pointer shadow-sm"
               title="Mở toàn bộ trạm lâm sàng đa màn hình EMR"
             >
               <FileText className="w-3.5 h-3.5" />
@@ -1059,16 +1165,16 @@ export const TelehealthRoomModal: React.FC<TelehealthRoomModalProps> = ({
           <button
             type="button"
             onClick={() => setShowMobileChat((v) => !v)}
-            className="lg:hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold border border-slate-700 cursor-pointer"
+            className="lg:hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold border border-slate-200 cursor-pointer"
           >
-            <MessageSquare className="w-3.5 h-3.5 text-teal-400" />
+            <MessageSquare className="w-3.5 h-3.5 text-indigo-600" />
             <span>Chat & EMR</span>
           </button>
 
           <button
             type="button"
             onClick={handleEndCall}
-            className="p-2 text-slate-400 hover:text-white hover:bg-slate-800 rounded-xl transition cursor-pointer"
+            className="p-2 text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-xl transition cursor-pointer"
             aria-label="Thoát phòng khám trực tuyến"
           >
             <X className="w-5 h-5" />
@@ -1079,25 +1185,30 @@ export const TelehealthRoomModal: React.FC<TelehealthRoomModalProps> = ({
       {/* Main Split Stage */}
       <div className="flex-1 min-h-0 flex flex-col lg:flex-row">
         {/* Left Video Stage */}
-        <div className="flex-1 min-h-0 flex flex-col p-3 sm:p-5 gap-3 bg-slate-950 relative">
+        <div className="flex-1 min-h-0 flex flex-col p-3 sm:p-5 gap-3 bg-slate-50 relative">
           {roomError && (
-            <div className="p-3 rounded-xl bg-rose-500/15 border border-rose-400/30 text-rose-200 text-xs flex items-center justify-between gap-2 shrink-0">
+            <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-center justify-between gap-2 shrink-0">
               <div className="flex items-center gap-2">
-                <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" />
+                <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
                 <span>{roomError}</span>
               </div>
             </div>
           )}
 
           {mediaNotice && (
-            <div className="px-3.5 py-2.5 rounded-xl bg-amber-500/15 border border-amber-400/30 text-amber-100 text-xs flex flex-wrap items-center justify-between gap-2 shrink-0">
-              <span>{mediaNotice}</span>
+            <div className="px-3.5 py-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs flex flex-wrap items-center justify-between gap-2 shrink-0">
+              <div className="flex items-start sm:items-center gap-2 min-w-0 flex-1">
+                <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5 sm:mt-0" />
+                <span className="leading-relaxed">{mediaNotice}</span>
+              </div>
               <button
                 type="button"
-                onClick={() => void initLocalMedia()}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-400/20 hover:bg-amber-400/30 text-amber-100 font-bold transition cursor-pointer"
+                disabled={retryingMedia}
+                onClick={() => void handleRetryMediaPermission()}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 disabled:opacity-60 text-white font-bold transition whitespace-nowrap shrink-0 cursor-pointer shadow-xs"
               >
-                <RefreshCw className="w-3 h-3" /> Thử cấp quyền lại
+                <RefreshCw className={`w-3.5 h-3.5 ${retryingMedia ? 'animate-spin' : ''}`} />
+                <span>{retryingMedia ? 'Đang kiểm tra...' : 'Thử cấp quyền lại'}</span>
               </button>
             </div>
           )}
@@ -1237,8 +1348,8 @@ export const TelehealthRoomModal: React.FC<TelehealthRoomModalProps> = ({
           </div>
 
           {/* Legal Clinical Disclaimer */}
-          <div className="hidden sm:flex items-center justify-center gap-1.5 text-[11px] text-slate-400 shrink-0">
-            <ShieldCheck className="w-3.5 h-3.5 text-teal-400" />
+          <div className="hidden sm:flex items-center justify-center gap-1.5 text-[11px] text-slate-500 shrink-0">
+            <ShieldCheck className="w-3.5 h-3.5 text-teal-600" />
             <span>
               Mã hóa trực tiếp WebRTC P2P (DTLS-SRTP). Tư vấn từ xa hỗ trợ chuyên môn theo hồ sơ AI Triage đã xác thực.
             </span>
@@ -1249,19 +1360,19 @@ export const TelehealthRoomModal: React.FC<TelehealthRoomModalProps> = ({
         <aside
           className={`${
             showMobileChat ? 'flex' : 'hidden lg:flex'
-          } w-full lg:w-[420px] border-t lg:border-t-0 lg:border-l border-slate-800 bg-slate-900/95 text-slate-100 flex-col h-[52vh] lg:h-auto shrink-0`}
+          } w-full lg:w-[420px] border-t lg:border-t-0 lg:border-l border-slate-200 bg-white text-slate-800 flex-col h-[52vh] lg:h-auto shrink-0`}
         >
           {/* Top Segmented Tab Switcher (For Doctor) */}
           {isDoctorOrAdmin ? (
-            <div className="p-3 border-b border-slate-800 bg-slate-900 shrink-0">
-              <div className="flex p-1 bg-slate-950 rounded-xl border border-slate-800 text-xs font-semibold">
+            <div className="p-3 border-b border-slate-200 bg-slate-50 shrink-0">
+              <div className="flex p-1 bg-slate-200/70 rounded-xl text-xs font-semibold">
                 <button
                   type="button"
                   onClick={() => setActiveTab('chat')}
                   className={`flex-1 py-1.5 rounded-lg flex items-center justify-center gap-1.5 transition cursor-pointer ${
                     activeTab === 'chat'
-                      ? 'bg-teal-600 text-white shadow-xs font-bold'
-                      : 'text-slate-400 hover:text-slate-200'
+                      ? 'bg-white text-indigo-700 shadow-xs font-bold'
+                      : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
                   <MessageSquare className="w-3.5 h-3.5" />
@@ -1272,8 +1383,8 @@ export const TelehealthRoomModal: React.FC<TelehealthRoomModalProps> = ({
                   onClick={() => setActiveTab('emr')}
                   className={`flex-1 py-1.5 rounded-lg flex items-center justify-center gap-1.5 transition cursor-pointer ${
                     activeTab === 'emr'
-                      ? 'bg-teal-600 text-white shadow-xs font-bold'
-                      : 'text-slate-400 hover:text-slate-200'
+                      ? 'bg-white text-indigo-700 shadow-xs font-bold'
+                      : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
                   <Stethoscope className="w-3.5 h-3.5" />
@@ -1282,24 +1393,24 @@ export const TelehealthRoomModal: React.FC<TelehealthRoomModalProps> = ({
               </div>
             </div>
           ) : (
-            <div className="px-4 py-3 border-b border-slate-800 bg-slate-900 shrink-0 flex items-center justify-between">
+            <div className="px-4 py-3 border-b border-slate-200 bg-slate-50 shrink-0 flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <MessageSquare className="w-4 h-4 text-teal-400" />
-                <span className="text-xs font-bold text-slate-100">Trao đổi lâm sàng & Gửi ảnh / Xét nghiệm</span>
+                <MessageSquare className="w-4 h-4 text-indigo-600" />
+                <span className="text-xs font-bold text-slate-800">Trao đổi lâm sàng & Gửi ảnh / Xét nghiệm</span>
               </div>
             </div>
           )}
 
           {/* TAB 1: LIVE CHAT & FILE ATTACHMENTS */}
           {activeTab === 'chat' && (
-            <div className="flex-1 min-h-0 flex flex-col p-3">
+            <div className="flex-1 min-h-0 flex flex-col p-3 bg-white">
               {(initialAppointment?.chiefComplaint || initialAppointment?.consultationNotes) && (
-                <div className="mb-2.5 p-3 rounded-xl bg-slate-800/80 border border-slate-700/80 text-xs text-slate-200 shrink-0">
-                  <div className="flex items-center gap-1.5 text-teal-400 font-bold mb-1">
+                <div className="mb-2.5 p-3 rounded-xl bg-indigo-50/70 border border-indigo-200 text-xs text-slate-700 shrink-0">
+                  <div className="flex items-center gap-1.5 text-indigo-700 font-bold mb-1">
                     <Sparkles className="w-3.5 h-3.5" />
                     <span>Lý do khám ban đầu:</span>
                   </div>
-                  <p className="line-clamp-2 text-slate-300 leading-relaxed">
+                  <p className="line-clamp-2 text-slate-600 leading-relaxed">
                     {initialAppointment.chiefComplaint || initialAppointment.consultationNotes}
                   </p>
                 </div>
@@ -1313,7 +1424,7 @@ export const TelehealthRoomModal: React.FC<TelehealthRoomModalProps> = ({
                 parentManagesWs={true}
                 parentWsConnected={wsConnected}
                 disabled={appointmentStatus === 'CANCELLED' || appointmentStatus === 'NO_SHOW'}
-                theme="dark"
+                theme="light"
                 showHeader={false}
                 className="flex-1 min-h-0 border-0 shadow-none bg-transparent"
               />
@@ -1322,23 +1433,23 @@ export const TelehealthRoomModal: React.FC<TelehealthRoomModalProps> = ({
 
           {/* TAB 2: DOCTOR CLINICAL ENCOUNTER WORKSTATION */}
           {isDoctorOrAdmin && activeTab === 'emr' && (
-            <div className="flex-1 min-h-0 overflow-y-auto p-4 space-y-4 text-xs">
+            <div className="flex-1 min-h-0 overflow-y-auto p-4 space-y-4 text-xs bg-white">
               {/* AI SBAR Summary / Triage insight */}
               {(initialAppointment?.triageSbarSummary || initialAppointment?.triageUrgencyLevel) && (
-                <div className="p-3.5 rounded-2xl bg-teal-950/40 border border-teal-500/30 text-teal-100 space-y-1.5 shadow-xs">
+                <div className="p-3.5 rounded-2xl bg-teal-50 border border-teal-200 text-teal-900 space-y-1.5 shadow-xs">
                   <div className="flex items-center justify-between">
-                    <span className="font-bold flex items-center gap-1.5 text-teal-300 text-xs">
+                    <span className="font-bold flex items-center gap-1.5 text-teal-800 text-xs">
                       <Sparkles className="w-3.5 h-3.5" />
                       <span>Trợ lý AI Triage (NegEx Parsed)</span>
                     </span>
                     {initialAppointment.triageUrgencyLevel && (
-                      <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-400/30">
+                      <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200">
                         {initialAppointment.triageUrgencyLevel}
                       </span>
                     )}
                   </div>
                   {initialAppointment.triageSbarSummary && (
-                    <p className="text-[11px] text-teal-200/90 leading-relaxed">
+                    <p className="text-[11px] text-teal-800 leading-relaxed">
                       {initialAppointment.triageSbarSummary}
                     </p>
                   )}
@@ -1346,36 +1457,36 @@ export const TelehealthRoomModal: React.FC<TelehealthRoomModalProps> = ({
               )}
 
               {emrSuccessNotice && (
-                <div className="p-3 rounded-xl bg-emerald-500/20 border border-emerald-400/30 text-emerald-200 flex items-center gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 flex items-center gap-2">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
                   <span>{emrSuccessNotice}</span>
                 </div>
               )}
 
               {emrError && (
-                <div className="p-3 rounded-xl bg-rose-500/20 border border-rose-400/30 text-rose-200 flex items-center gap-2">
-                  <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" />
+                <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 flex items-center gap-2">
+                  <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
                   <span>{emrError}</span>
                 </div>
               )}
 
               {/* Chief Complaint / Examination Findings */}
               <div>
-                <label className="block text-slate-300 font-bold mb-1">
-                  Lý do khám & Diễn biến lâm sàng <span className="text-rose-400">*</span>
+                <label className="block text-slate-700 font-bold mb-1">
+                  Lý do khám & Diễn biến lâm sàng <span className="text-rose-500">*</span>
                 </label>
                 <textarea
                   rows={3}
                   value={emrChiefComplaint}
                   onChange={(e) => setEmrChiefComplaint(e.target.value)}
                   placeholder="Ghi nhận triệu chứng, tiền sử và diễn biến trong cuộc gọi..."
-                  className="w-full bg-slate-800/90 border border-slate-700 rounded-xl p-2.5 text-slate-100 placeholder-slate-400 text-xs leading-relaxed outline-none focus:ring-2 focus:ring-teal-500"
+                  className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-slate-900 placeholder-slate-400 text-xs leading-relaxed outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white"
                 />
               </div>
 
               {/* ICD-10 Code & Diagnostic Name */}
               <div>
-                <label className="block text-slate-300 font-bold mb-1.5">
+                <label className="block text-slate-700 font-bold mb-1.5">
                   Chẩn đoán sơ bộ ICD-10
                 </label>
                 {/* Quick Diagnosis Chips */}
@@ -1390,8 +1501,8 @@ export const TelehealthRoomModal: React.FC<TelehealthRoomModalProps> = ({
                       }}
                       className={`px-2 py-1 rounded-lg text-[10px] font-semibold border transition cursor-pointer ${
                         emrIcd10Code === icd.code
-                          ? 'bg-teal-600 text-white border-teal-500'
-                          : 'bg-slate-800/80 hover:bg-slate-800 text-slate-300 border-slate-700'
+                          ? 'bg-indigo-600 text-white border-indigo-600'
+                          : 'bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-200'
                       }`}
                     >
                       {icd.code} - {icd.name.split('(')[0].trim()}
@@ -1405,21 +1516,21 @@ export const TelehealthRoomModal: React.FC<TelehealthRoomModalProps> = ({
                     value={emrIcd10Code}
                     onChange={(e) => setEmrIcd10Code(e.target.value.toUpperCase())}
                     placeholder="Mã: J00"
-                    className="bg-slate-800/90 border border-slate-700 rounded-xl px-2.5 py-2 text-slate-100 font-mono text-xs outline-none focus:ring-2 focus:ring-teal-500"
+                    className="bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-slate-900 font-mono text-xs outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white"
                   />
                   <input
                     type="text"
                     value={emrIcd10Name}
                     onChange={(e) => setEmrIcd10Name(e.target.value)}
                     placeholder="Tên bệnh: Viêm mũi họng cấp..."
-                    className="col-span-2 bg-slate-800/90 border border-slate-700 rounded-xl px-2.5 py-2 text-slate-100 text-xs outline-none focus:ring-2 focus:ring-teal-500"
+                    className="col-span-2 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-slate-900 text-xs outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white"
                   />
                 </div>
               </div>
 
               {/* Treatment Plan & Advice */}
               <div>
-                <label className="block text-slate-300 font-bold mb-1">
+                <label className="block text-slate-700 font-bold mb-1">
                   Kế hoạch điều trị & Lời dặn
                 </label>
                 <textarea
@@ -1427,20 +1538,20 @@ export const TelehealthRoomModal: React.FC<TelehealthRoomModalProps> = ({
                   value={emrTreatmentPlan}
                   onChange={(e) => setEmrTreatmentPlan(e.target.value)}
                   placeholder="Kê toa thuốc, chế độ nghỉ ngơi, theo dõi nhiệt độ, triệu chứng cần tái khám ngay..."
-                  className="w-full bg-slate-800/90 border border-slate-700 rounded-xl p-2.5 text-slate-100 placeholder-slate-400 text-xs leading-relaxed outline-none focus:ring-2 focus:ring-teal-500"
+                  className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-slate-900 placeholder-slate-400 text-xs leading-relaxed outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white"
                 />
               </div>
 
               {/* Follow-up Date */}
               <div>
-                <label className="block text-slate-300 font-bold mb-1">
+                <label className="block text-slate-700 font-bold mb-1">
                   Hẹn ngày tái khám (nếu có)
                 </label>
                 <input
                   type="date"
                   value={emrFollowUpDate}
                   onChange={(e) => setEmrFollowUpDate(e.target.value)}
-                  className="w-full bg-slate-800/90 border border-slate-700 rounded-xl px-3 py-2 text-slate-100 text-xs outline-none focus:ring-2 focus:ring-teal-500"
+                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-900 text-xs outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white"
                 />
               </div>
 
@@ -1451,9 +1562,9 @@ export const TelehealthRoomModal: React.FC<TelehealthRoomModalProps> = ({
                     type="button"
                     onClick={handleSaveEmrDraft}
                     disabled={savingEmrDraft}
-                    className="flex-1 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-xs border border-slate-700 flex items-center justify-center gap-1.5 transition cursor-pointer"
+                    className="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs border border-slate-200 flex items-center justify-center gap-1.5 transition cursor-pointer"
                   >
-                    <Save className="w-3.5 h-3.5 text-teal-400" />
+                    <Save className="w-3.5 h-3.5 text-indigo-600" />
                     <span>{savingEmrDraft ? 'Đang lưu...' : 'Lưu bản nháp'}</span>
                   </button>
 
@@ -1461,7 +1572,7 @@ export const TelehealthRoomModal: React.FC<TelehealthRoomModalProps> = ({
                     type="button"
                     onClick={handleSubmitEmr}
                     disabled={submittingEmr}
-                    className="flex-1 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer shadow-md disabled:opacity-50"
+                    className="flex-1 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer shadow-md disabled:opacity-50"
                   >
                     {submittingEmr ? (
                       <Loader2 className="w-3.5 h-3.5 animate-spin" />

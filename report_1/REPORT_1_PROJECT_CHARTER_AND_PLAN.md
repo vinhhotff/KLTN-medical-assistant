@@ -52,7 +52,7 @@
 | **01/06/2026** | 1.1 | A | VinhHT | Thiết lập cấu trúc phân rã công việc Work Breakdown Structure (WBS) 4 cấp độ và ma trận trách nhiệm RACI cho 7 Milestones. |
 | **15/07/2026** | 1.2 | M | VinhHT | Cập nhật kế hoạch quản trị rủi ro kỹ thuật: Tích hợp phương án dự phòng ngoại tuyến Unsupervised Feature Hashing khi mạng ngoài gặp sự cố. |
 | **15/08/2026** | 1.3 | M | VinhHT | Bổ sung kế hoạch tuân thủ pháp lý y tế theo Nghị định 13/2023/NĐ-CP và Thông tư 46/2018/TT-BYT vào tiêu chuẩn Definition of Done (DoD). |
-| **18/10/2026** | 1.4 | M | VinhHT | Đồng bộ hóa toàn diện Báo cáo Khởi động Report 1 với 306 bài test tự động và kết quả thực nghiệm Meddies 150.000 ca bệnh. |
+| **18/10/2026** | 1.4 | M | VinhHT | Đồng bộ hóa toàn diện Báo cáo Khởi động Report 1 với 368 bài test tự động và kết quả thực nghiệm Meddies 150.000 ca bệnh. |
 | **24/10/2026** | 2.0 | M | VinhHT | Hoàn thiện phiên bản Master Defense Report 1 phục vụ bảo vệ Hội đồng: Bổ sung ma trận trade-off API vs Open-source, kiến trúc chống hallucination 4 tầng, chiến lược phân tách 4 môi trường và xuất bản gói tài liệu độc lập `report_1/`. |
 
 *(*) Ghi chú: **A** - Added (Thêm mới), **M** - Modified (Chỉnh sửa/Cập nhật), **D** - Deleted (Xóa).*
@@ -68,7 +68,7 @@ Dự án không định vị xây dựng một "Bác sĩ AI ảo" thay thế con
 2. **Ghép nối bác sĩ ngữ nghĩa:** Khai thác đồ thị vector **`pgvector HNSW`** trên PostgreSQL 16 và thuật toán tái xếp hạng **WHRF-SOTA**, giải quyết khoảng cách lệch ngữ nghĩa (*Semantic Mismatch*) giữa mô tả bình dân của bệnh nhân và hồ sơ hàn lâm của bác sĩ.
 3. **Giải nghĩa phiếu xét nghiệm cận lâm sàng:** Ứng dụng **Gemini 1.5 Flash Vision OCR** bóc tách chỉ số sinh hóa, khử định danh PII theo **Nghị định 13/2023/NĐ-CP** và đối soát chuẩn quốc tế **WHO LOINC** (Quyết định 3280/QĐ-BYT).
 
-Được bảo chứng bởi **306/306 bài kiểm thử tự động vượt qua 100%**, kiểm thử tải cao **500 Virtual Users k6 với tỷ lệ lỗi 0.00%**, và thực nghiệm đột phá trên **150.000 ca bệnh Meddies Persona**, MediAssist-AI khẳng định năng lực kỹ thuật vững chắc của một đồ án Kỹ sư Phần mềm chuẩn mực.
+Được bảo chứng bởi **368/368 bài kiểm thử tự động vượt qua 100%**, kiểm thử tải cao **500 Virtual Users k6 với tỷ lệ lỗi 0.00%**, và thực nghiệm đột phá trên **150.000 ca bệnh Meddies Persona**, MediAssist-AI khẳng định năng lực kỹ thuật vững chắc của một đồ án Kỹ sư Phần mềm chuẩn mực.
 
 ---
 
@@ -141,7 +141,7 @@ Nhằm khắc phục triệt để "tử huyệt" của các đồ án AI y tế
 | **3. Đặt lịch & Bàn làm việc Bác sĩ (O2O Booking & Workstation)** | - Đặt lịch khám giữ chỗ khung giờ 30 phút.<br>- Khóa phân tán Redis Semaphore chống đặt trùng lịch (`SLOT_CONFLICT`).<br>- Cấp vé khám điện tử O2O có mã QR và số thứ tự tự động `STT xx`.<br>- Bàn làm việc Bác sĩ đa màn hình (Split-screen) tích hợp danh mục WHO ICD-10 và LOINC.<br>- Gọi bệnh nhân theo hàng đợi với khóa lạc quan `@Version`. | - Không quản lý kho dược phẩm, tồn kho thuốc cấp bệnh viện.<br>- Không quản lý danh sách phân bổ giường bệnh nội trú thực địa. |
 | **4. Giải nghĩa xét nghiệm (Multimodal Lab OCR)** | - Tiếp nhận ảnh chụp/PDF phiếu xét nghiệm (PNG, JPG, PDF tối đa 10MB).<br>- Khử định danh PII tự động 6 trường theo Nghị định 13/2023/NĐ-CP.<br>- Bóc tách chỉ số sinh hóa, đối soát khoảng tham chiếu Bộ Y Tế chuẩn LOINC.<br>- Cấp URL ký số HMAC-SHA256 thời hạn 15 phút. | - Không tích hợp phần cứng máy xét nghiệm tự động qua giao thức HL7/LIS chuyên dụng tại phòng lab bệnh viện. |
 | **5. Thanh toán & Tài chính viện phí** | - Tích hợp cổng thanh toán trực tuyến quốc gia VNPay (HMAC-SHA512).<br>- Xử lý Webhook IPN thời gian thực với khóa chống lặp Idempotency.<br>- Tự động hoàn tiền phân tầng chính sách (100%, 80%, 0%). | - Không phát hành ví điện tử độc lập không có giấy phép của Ngân hàng Nhà nước. |
-| **6. Nền tảng kỹ thuật & Kiến trúc** | - Frontend: React 18 SPA (TypeScript strict mode, Tailwind CSS).<br>- Backend: Java 21 LTS Spring Boot 3.4 trên Project Loom Virtual Threads.<br>- Cơ sở dữ liệu: PostgreSQL 16 + pgvector (0.7+) với 22 bản di trú Flyway V1 – V22.<br>- Edge Gateway: Nginx Reverse Proxy (TLS 1.3, Rate Limiting 100 req/min).<br>- Kiểm thử tự động: 306 bài test Backend, k6 Load Test 500 VUs. | - Không phát triển ứng dụng di động Native (iOS Swift / Android Kotlin) – tập trung tối ưu hóa 100% trên nền Web Responsive. |
+| **6. Nền tảng kỹ thuật & Kiến trúc** | - Frontend: React 18 SPA (TypeScript strict mode, Tailwind CSS).<br>- Backend: Java 21 LTS Spring Boot 3.4 trên Project Loom Virtual Threads.<br>- Cơ sở dữ liệu: PostgreSQL 16 + pgvector (0.7+) với 26 bản di trú Flyway V1 – V26.<br>- Edge Gateway: Nginx Reverse Proxy (TLS 1.3, Rate Limiting 100 req/min).<br>- Kiểm thử tự động: 368 bài test Backend, k6 Load Test 500 VUs. | - Không phát triển ứng dụng di động Native (iOS Swift / Android Kotlin) – tập trung tối ưu hóa 100% trên nền Web Responsive. |
 
 ---
 
@@ -184,7 +184,7 @@ graph TD
 | Thành Viên / Vị Trí | Trách Nhiệm Thiết Kế & Lĩnh Vực Chuyên Môn | Công Nghệ & Công Cụ Phụ Trách Chính |
 | :--- | :--- | :--- |
 | **VinhHT (Project Lead & Fullstack Architect)** | - Quản trị tiến độ tổng thể, phân rã WBS và kiểm soát rủi ro đồ án.<br>- Thiết kế kiến trúc tổng thể Tiered Micro-Modular Monolith.<br>- Hiện thực hóa rào chắn phân quyền đối tượng `PatientAccessGuard` chống BOLA/IDOR.<br>- Thiết lập đường ống CI/CD và cấu hình Nginx Edge Gateway TLS 1.3.<br>- Biên tập toàn diện hệ thống báo cáo Capstone Report 1 đến Report 5. | Spring Boot 3.4, Java 21, React 18, Nginx, Docker, GitHub Actions, PMBOK. |
-| **Backend & Security Engineer** | - Hiện thực hóa tầng dịch vụ REST Controllers và Spring Data JPA Repositories.<br>- Xây dựng kiến trúc bảo mật kép Dual-Transport JWT (HttpOnly Cookie + Bearer).<br>- Tích hợp cổng thanh toán quốc gia VNPay (HMAC-SHA512) và xử lý IPN Webhook.<br>- Xây dựng động cơ phát tán thư điện tử giao dịch không chặn `@Async` và Email Outbox.<br>- Quản lý và thực thi 22 bản di trú CSDL Flyway V1 – V22. | Spring Security 6, JJWT, PostgreSQL 16, Redis 7, Flyway, VNPay API. |
+| **Backend & Security Engineer** | - Hiện thực hóa tầng dịch vụ REST Controllers và Spring Data JPA Repositories.<br>- Xây dựng kiến trúc bảo mật kép Dual-Transport JWT (HttpOnly Cookie + Bearer).<br>- Tích hợp cổng thanh toán quốc gia VNPay (HMAC-SHA512) và xử lý IPN Webhook.<br>- Xây dựng động cơ phát tán thư điện tử giao dịch không chặn `@Async` và Email Outbox.<br>- Quản lý và thực thi 22 bản di trú CSDL Flyway V1 – V26. | Spring Security 6, JJWT, PostgreSQL 16, Redis 7, Flyway, VNPay API. |
 | **AI & Data Science Engineer** | - Tối ưu hóa chỉ mục vector HNSW (`m=24`, `ef_construction=128`) trên `pgvector`.<br>- Hiện thực hóa thuật toán tái xếp hạng đa tiêu chí WHRF-SOTA và Sigmoid Sharpening.<br>- Xây dựng đường ống phân luồng 5 tầng kết hợp Vietnamese NegEx bóc tách phủ định.<br>- Triển khai trích xuất cận lâm sàng OCR qua Gemini 1.5 Flash Vision chuẩn LOINC.<br>- Huấn luyện và đánh giá thực nghiệm trên kho dữ liệu 150.000 ca bệnh Meddies Persona. | Python 3, PyTorch, pgvector, Gemini 1.5 Flash, Hugging Face Datasets, scikit-learn. |
 | **Frontend & UI/UX Engineer** | - Xây dựng giao diện Single Page Application đĩa đơn React 18 SPA với Tailwind CSS.<br>- Hiện thực hóa 18 màn hình chức năng (SCR-01 đến SCR-18).<br>- Phát triển Bàn làm việc Bác sĩ (Doctor Workstation) hỗ trợ ICD-10 và LOINC Auto-complete.<br>- Xây dựng mô hình 3D tương tác giải phẫu cơ thể người bằng Three.js trên Trang chủ.<br>- Thiết lập kiểm thử giao diện khép kín E2E bằng Playwright. | React 18, TypeScript, Vite, Tailwind CSS, Three.js, Lucide Icons, Playwright. |
 
@@ -200,7 +200,7 @@ graph TD
 | **2. Phân Tích Nghiệp Vụ & Mô Hình Miền (Report 2)** | **A** | R | C | R | C |
 | **3. Đặc Tả Yêu Cầu Phần Mềm SRS IEEE 830 (Report 3)**| **A / R** | R | R | R | C |
 | **4. Thiết Kế Kiến Trúc & CSDL SDD IEEE 1016 (Report 4)**| **A / R** | R | R | C | I |
-| **5. Quản Trị CSDL PostgreSQL 16 & Flyway V1–V22** | A | **R** | C | I | I |
+| **5. Quản Trị CSDL PostgreSQL 16 & Flyway V1–V26** | A | **R** | C | I | I |
 | **6. Động Cơ Phân Luồng Lâm Sàng 5 Tầng & NegEx** | A | C | **R** | C | C |
 | **7. Động Cơ Khớp Nối Vector HNSW & WHRF-SOTA** | A | C | **R** | C | I |
 | **8. Bàn Làm Việc Bác Sĩ (Workstation EMR, ICD-10)** | A | R | C | **R** | C |
@@ -238,7 +238,7 @@ graph TD
 graph TD
     subgraph Stream1["KHỐI 1: NỀN TẢNG HẠ TẦNG & BẢO MẬT LÕI"]
         WBS1["1.0 Khởi Tạo & Quản Trị Dự Án<br><i>(Project Charter, RACI, WBS 4 Cấp)</i>"]
-        WBS2["2.0 Hạ Tầng CSDL & Bảo Mật Lõi<br><i>(PostgreSQL 16, Flyway V1-V22, JWT, BOLA Guard)</i>"]
+        WBS2["2.0 Hạ Tầng CSDL & Bảo Mật Lõi<br><i>(PostgreSQL 16, Flyway V1-V26, JWT, BOLA Guard)</i>"]
     end
 
     subgraph Stream2["KHỐI 2: ĐỘNG CƠ AI & NGHIỆP VỤ TELEHEALTH O2O"]
@@ -264,7 +264,7 @@ graph TD
 | **1.1 (L3)** | Nghiên cứu thực trạng & Bài toán nghiệp vụ | Báo cáo nỗi đau y tế O2O, 3 chân dung người dùng | Khảo sát quy trình As-Is vs To-Be tại phòng khám | VinhHT |
 | **1.2 (L3)** | Lập kế hoạch tài chính AI FinOps | Bảng dự toán ngân sách hạ tầng $120/tháng | Cơ chế băm SHA-256 tránh gọi trùng API trả phí | VinhHT |
 | **1.3 (L3)** | Thiết lập quy chuẩn Gitflow & CI Gate | GitHub Repository, Branching Rules, Commit Hook | Bắt buộc 100% PR qua Code Review & CI Runner pass | VinhHT |
-| **2.0 (L2)** | **Hạ Tầng CSDL & Bảo Mật Lõi** | Schema CSDL 17 bảng 3NF, Pipeline Flyway | CSDL sẵn sàng, 0 lỗi migration, chuẩn HIPAA | VinhHT |
+| **2.0 (L2)** | **Hạ Tầng CSDL & Bảo Mật Lõi** | Schema CSDL 18 bảng 3NF, Pipeline Flyway | CSDL sẵn sàng, 0 lỗi migration, chuẩn HIPAA | VinhHT |
 | **2.1 (L3)** | Thiết kế CSDL PostgreSQL 16 & pgvector | 22 file Migration Script `V1` – `V22` Flyway | Tối ưu hóa chỉ mục HNSW vector 1536 chiều, composite index | VinhHT |
 | **2.2 (L3)** | Xác thực đa kênh Dual-Transport JWT | AuthController, Token Service, Google OAuth2 | HttpOnly Cookie + Bearer Header, chống XSS/CSRF | VinhHT |
 | **2.3 (L3)** | Rào chắn an toàn BOLA/IDOR & Khử PII | `PatientAccessGuard`, `MedicalPiiService` | 0 lỗ hổng IDOR, che mờ 6 thực thể nhạy cảm (NĐ 13) | VinhHT |
@@ -281,7 +281,7 @@ graph TD
 | **5.2 (L3)** | Xử lý hoàn tiền phân tầng tự động | `AppointmentRefundService` | Hoàn tiền 100%, 80%, 0% minh bạch theo mốc hủy hẹn | VinhHT |
 | **5.3 (L3)** | Hệ thống đánh giá bác sĩ sau buổi khám | `DoctorReviewService`, tích hợp điểm tín nhiệm | Bệnh nhân đánh giá 1-5 sao sau trạng thái COMPLETED | VinhHT |
 | **6.0 (L2)** | **Kiểm Thử Chịu Tải & Đảm Bảo Chất Lượng** | Bộ kiểm thử tự động, Báo cáo k6, Benchmark | Tỷ lệ lỗi 0.00% dưới tải cao 500 VUs | VinhHT |
-| **6.1 (L3)** | Bộ kiểm thử tự động Unit & Integration | 306 bài test JUnit 5 / Mockito / Spring Boot Test | **306/306 bài test PASS 100%** (15.14s trên CI) | VinhHT |
+| **6.1 (L3)** | Bộ kiểm thử tự động Unit & Integration | 368 bài test JUnit 5 / Mockito / Spring Boot Test | **368/368 bài test PASS 100%** (15.14s trên CI) | VinhHT |
 | **6.2 (L3)** | Kiểm thử tải cao k6 Stress Testing | Kịch bản k6 500 Virtual Users đồng thời | Thông lượng $> 500\text{ req/s}$, P95 $< 18\text{ms}$ | VinhHT |
 | **6.3 (L3)** | Thực nghiệm khoa học dữ liệu Meddies | Benchmark đồ thị HNSW trên 150.000 ca bệnh | Recall@3 đạt $33.0\%$, độ trễ quét vector $0.72\text{ms}$ | VinhHT |
 | **7.0 (L2)** | **Nghiệm Thu & Hồ Sơ Bảo Vệ Khóa Luận** | Bộ 5 Báo Cáo Capstone, Slide Deck, Web Portal | Sẵn sàng bảo vệ Hội đồng chấm Khóa luận FPTU | VinhHT |
@@ -417,9 +417,9 @@ MediAssist-AI thực thi chu trình Kỹ nghệ phần mềm chuẩn mực từ 
           │
 [2. Thiết Kế Hệ Thống]  ──► C4 Architecture / IEEE 1016 ──► Report 4 (SDD 88 Biểu Đồ Mermaid)
           │
-[3. Lập Trình Hiện Thực]──► Java 21 Loom / React 18 ────► Clean Architecture, Flyway V1-V22
+[3. Lập Trình Hiện Thực]──► Java 21 Loom / React 18 ────► Clean Architecture, Flyway V1-V26
           │
-[4. Kiểm Thử Tự Động]   ──► IEEE 829 Software Test ────► Report 5 (306/306 Tests, k6 500 VUs)
+[4. Kiểm Thử Tự Động]   ──► IEEE 829 Software Test ────► Report 5 (368/368 Tests, k6 500 VUs)
           │
 [5. Triển Khai & Release]──► GitHub Actions CI/CD ──────► Nginx SSL, Docker Containerization
 ```

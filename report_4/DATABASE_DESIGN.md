@@ -59,7 +59,7 @@ erDiagram
 ```
 
 > 💡 **Mẹo xem biểu đồ kích thước lớn:**  
-> Do biểu đồ ERD tổng thể bao gồm 17 bảng dữ liệu nên khi đưa vào trang tài liệu in ấn A4 sẽ bị thu nhỏ. Bạn có thể:
+> Do biểu đồ ERD tổng thể bao gồm 18 bảng dữ liệu nên khi đưa vào trang tài liệu in ấn A4 sẽ bị thu nhỏ. Bạn có thể:
 > 1. Mở trực tiếp **[🔍 Trình Xem Biểu Đồ Vector Tương Tác (Hỗ trợ Phóng to / Thu nhỏ 1000% bằng chuột)](./diagrams/interactive_viewer.html?diagram=erd_full)** để soi rõ từng trường dữ liệu và quan hệ khóa ngoại trên toàn màn hình.
 > 2. Hoặc xem **4 Sơ đồ ERD phân hệ chi tiết** dưới đây (mỗi sơ đồ chỉ từ 3 - 5 bảng, chữ to, rõ nét từng kiểu dữ liệu, vừa vặn từng trang in A4):
 
@@ -734,6 +734,8 @@ spring.flyway.table=flyway_schema_history
 | **23** | `22` | `V22__email_verification.sql` | SQL | Thiết lập cổng xác thực email bắt buộc (Email Verification Gate): Chuẩn hóa cột `email_verified`, backfill `TRUE` cho tài khoản hiện hữu, và tạo bảng `email_verification_tokens` kích hoạt tài khoản. | **SUCCESS** |
 | **24** | `23` | `V23__refactor_icd_code_and_version.sql` | SQL | Chuẩn hóa lược đồ phân loại bệnh quốc tế đa phiên bản (ICD-10 / ICD-11): Đổi tên cột `icd10_code` (hoặc `"icd-10"` / `icd10`) thành `icd_code VARCHAR(20)`, bổ sung cột `icd_version VARCHAR(10) NOT NULL DEFAULT 'ICD-10'`, và tạo Partial B-Tree Index `idx_appointments_icd_code` phục vụ truy vấn dịch tễ học tốc độ cao. | **SUCCESS** |
 | **25** | `24` | `V24__fix_users_version_not_null.sql` | SQL | Khắc phục triệt để `NullPointerException` ở Hibernate `@Version` khi Admin khóa/cập nhật tài khoản: Backfill `users.version = 0 WHERE version IS NULL` và áp đặt ràng buộc `DEFAULT 0 NOT NULL` cho `users.version`. | **SUCCESS** |
+| **26** | `25` | `V25__enhance_doctor_vetting_and_credentials.sql` | SQL | Nâng cấp thẩm định hồ sơ & chứng chỉ hành nghề bác sĩ trên `doctor_profiles`: Bổ sung `verification_status` (`UNSUBMITTED`/`PENDING_VERIFICATION`/`APPROVED`/`REJECTED`), `rejection_reason`, `rejection_at`, `license_issued_date`, `scope_of_practice`, `license_document_storage_path`, backfill dữ liệu cũ và tạo index `idx_doctor_verification_status`. | **SUCCESS** |
+| **27** | `26` | `V26__telehealth_online_and_chat.sql` | SQL | Triển khai Hybrid Telehealth (`IN_PERSON` + `ONLINE`): Bổ sung `consultation_type`, `meeting_room_code`, `meeting_url`, `checked_in_at` vào `appointments`, cập nhật `appointments_status_check` bao gồm `CHECKED_IN`, tạo index `idx_appointments_consultation_type`, `idx_appointments_meeting_room_code`, và tạo bảng `consultation_messages` (`TEXT`/`IMAGE`/`PRESCRIPTION_NOTE`) kèm `idx_consultation_messages_appt_created`. | **SUCCESS** |
 
 ### 6.3. Chi Tiết Tập Dữ Liệu Bệnh Viện Mẫu (Enterprise Hospital Seed Data)
 1. **12 Chuyên Khoa Toàn Diện:** Tim mạch, Thần kinh, Tiêu hóa - Gan mật, Da liễu, Nhi khoa, Nội tổng quát, Hô hấp & Phổi, Cơ Xương Khớp, Thận & Tiết niệu, Sản Phụ Khoa, Nội tiết & Đái tháo đường, Tai Mũi Họng.
@@ -1169,3 +1171,47 @@ ALTER TABLE users ALTER COLUMN version SET NOT NULL;
 ```
 
 Song song ở tầng JPA Entity (`User.java`, `Appointment.java`, `PaymentTransaction.java`), cột `version` được đánh dấu `@Column(name = "version", nullable = false)` kèm getter/setter phòng vệ null (`return version != null ? version : 0L;` và fallback `0L` khi gán `null`).
+
+---
+
+## 18. Nâng Cấp Thẩm Định Hồ Sơ & Chứng Chỉ Bác Sĩ (Flyway V25)
+
+Bản di trú `V25__enhance_doctor_vetting_and_credentials.sql` bổ sung các cột phục vụ quy trình thẩm định CCHN và chứng chỉ hành nghề của bác sĩ trên `doctor_profiles`:
+- `verification_status VARCHAR(30) DEFAULT 'UNSUBMITTED'` (UNSUBMITTED, PENDING_VERIFICATION, APPROVED, REJECTED)
+- `rejection_reason TEXT`, `rejection_at TIMESTAMPTZ`
+- `license_issued_date DATE`, `scope_of_practice TEXT`, `license_document_storage_path TEXT`
+- Index `idx_doctor_verification_status` phục vụ hàng đợi duyệt admin.
+
+---
+
+## 19. Telehealth Kết Hợp (Khám Online Video Call & Chat Trực Tuyến — Flyway V26)
+
+Bản di trú `V26__telehealth_online_and_chat.sql` mở rộng hệ thống từ mô hình khám tại quầy (`IN_PERSON`) sang mô hình **Hybrid Telehealth** (`IN_PERSON` + `ONLINE` Video Call WebRTC & Persistent Chat):
+
+### 19.1. Mở rộng bảng `appointments`
+| Cột mới | Kiểu dữ liệu | Ràng buộc / Mặc định | Mục đích |
+| :--- | :--- | :--- | :--- |
+| `consultation_type` | `VARCHAR(20)` | `NOT NULL DEFAULT 'IN_PERSON'` | Phân biệt khám trực tiếp (`IN_PERSON`) và khám từ xa (`ONLINE`). |
+| `meeting_room_code` | `VARCHAR(100)` | `NULL` (Backfill cho ca `ONLINE`) | Mã phòng họp WebRTC định danh (`ROOM-YYYYMMDD-XXXXXX`). |
+| `meeting_url` | `VARCHAR(500)` | `NULL` | Đường dẫn nội bộ vào phòng khám (`/consultation/{appointmentId}`). |
+| `checked_in_at` | `TIMESTAMPTZ` | `NULL` | Thời điểm bệnh nhân check-in hoặc vào phòng khám trực tuyến. |
+
+### 19.2. Bảng mới `consultation_messages` (Lịch sử trao đổi Bác sĩ – Bệnh nhân)
+```sql
+CREATE TABLE IF NOT EXISTS consultation_messages (
+    id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    appointment_id  UUID NOT NULL REFERENCES appointments(id) ON DELETE CASCADE,
+    sender_id       UUID NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+    sender_role     VARCHAR(30) NOT NULL CHECK (sender_role IN ('PATIENT', 'DOCTOR', 'ADMIN')),
+    sender_name     VARCHAR(150) NOT NULL,
+    message_type    VARCHAR(30) NOT NULL DEFAULT 'TEXT' CHECK (message_type IN ('TEXT', 'IMAGE', 'PRESCRIPTION_NOTE')),
+    content         TEXT,
+    attachment_url  TEXT,
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_consultation_messages_appt_created
+    ON consultation_messages(appointment_id, created_at ASC);
+```
+- **Rào chắn bảo mật:** Mọi thao tác đọc/gửi tin nhắn và signaling WebRTC (`JOIN`, `OFFER`, `ANSWER`, `ICE_CANDIDATE`, `MEDIA_STATE`, `CALL_END`, `ROOM_STATUS`) đều kiểm tra quyền tham gia thực tế (`patient_id`, `doctor_id` của lịch hẹn hoặc `ADMIN`) ở cả tầng REST (`ConsultationController`) và tầng STOMP WebSocket (`WebSocketConfig` `ChannelInterceptor` + JWT `HandshakeInterceptor`).
+

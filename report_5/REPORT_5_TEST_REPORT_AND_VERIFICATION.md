@@ -11,8 +11,8 @@
 * **Thời gian thực hiện:** Tháng 05/2026 – Tháng 10/2026
 * **Địa điểm:** Quy Nhon / Da Nang – October 2026
 * **Tiêu chuẩn kiểm thử:** IEEE Std 829-2008 (Software Test Documentation) & ISO/IEC/IEEE 29119 (Software Testing)
-* **Trạng thái kiểm thử Backend:** **308 / 308 Tests PASS 100% (0 Failure, 0 Error, 11.72s)**
-* **Trạng thái biên dịch Frontend:** **2.311 modules compiled (0 TypeScript Strict Errors, 2.76s)**
+* **Trạng thái kiểm thử Backend:** **368 / 368 Tests PASS 100% (43 Test Classes, 0 Failure, 0 Error, 26.50s)**
+* **Trạng thái biên dịch Frontend:** **2.338 modules compiled (0 TypeScript Strict Errors, 7.05s)**
 * **Kiểm chuẩn chịu tải k6 (500 VUs):** **196.532 requests, 6.447 req/s, 0.00% Error, 330 MB RAM**
 * **Hiệu năng Bộ đệm 2 tầng:** **95.03% Cache Hit, L1 Caffeine 1.80ms vs L2 Redis 7.50ms vs Cold DB 7.30ms**
 
@@ -29,7 +29,7 @@
     * [1.4 Test Suspension & Resumption Criteria](#14-test-suspension--resumption-criteria)
   * [2. Automated Test Execution Results (Unit & Slice Integration)](#2-automated-test-execution-results-unit--slice-integration)
     * [2.1 Executive Test Summary & Empirical Execution Evidence](#21-executive-test-summary--empirical-execution-evidence)
-    * [2.2 Detailed Breakdown of all 37 Test Classes across 8 Clinical/Architectural Domains](#22-detailed-breakdown-of-all-37-test-classes-across-8-clinicalarchitectural-domains)
+    * [2.2 Detailed Breakdown of all 43 Test Classes across 8 Clinical/Architectural Domains](#22-detailed-breakdown-of-all-43-test-classes-across-8-clinicalarchitectural-domains)
     * [2.3 Frontend Static Analysis & TypeScript Strict Build](#23-frontend-static-analysis--typescript-strict-build)
     * [2.4 Hermetic End-to-End Test Suite (Playwright)](#24-hermetic-end-to-end-test-suite-playwright)
   * [3. High-Load, Stress & Scalability Benchmarking (Milestone 7)](#3-high-load-stress--scalability-benchmarking-milestone-7)
@@ -127,33 +127,32 @@ Báo cáo thực thi bộ kiểm thử tự động Backend thu được kết q
 
 ```
 [INFO] Results:
-[INFO] Tests run: 308, Failures: 0, Errors: 0, Skipped: 0
+[INFO] Tests run: 368, Failures: 0, Errors: 0, Skipped: 0
 [INFO] ------------------------------------------------------------------------
 [INFO] BUILD SUCCESS
 [INFO] ------------------------------------------------------------------------
-[INFO] Total time:  11.723 s
-[INFO] Finished at: 2026-11-01T09:23:45+07:00
+[INFO] Total time:  26.497 s
 ```
 
-* **Tổng số kịch bản kiểm thử tự động:** **308 / 308 Tests**.
+* **Tổng số kịch bản kiểm thử tự động:** **368 / 368 Tests** (qua **43 Test Classes**).
 * **Số ca kiểm thử thất bại (Failures):** **0 (0.00%)**.
 * **Số ca kiểm thử gặp lỗi hệ thống (Errors):** **0 (0.00%)**.
 * **Số ca kiểm thử bị bỏ qua (Skipped):** **0 (0.00%)**.
-* **Tổng thời gian thực thi trọn vẹn:** **11.723 giây** (Tốc độ vượt trội nhờ tối ưu hóa Mockito và Project Loom Virtual Threads).
+* **Tổng thời gian thực thi trọn vẹn:** **26.497 giây** (Tốc độ vượt trội nhờ tối ưu hóa Mockito và Project Loom Virtual Threads).
 
 ![Maven Surefire Execution Result](images/test_evidence/unit_test_mvn_success.png)
-*Hình 2.1: Bằng chứng thực thi thực tế lệnh `mvn test` với 308/308 Unit & Slice Integration Tests vượt qua hoàn hảo (BUILD SUCCESS trong 11.723s, 0 Failures, 0 Errors, 0 Skipped).*
+*Hình 2.1: Bằng chứng thực thi thực tế lệnh `mvn test` với 368/368 Unit & Slice Integration Tests vượt qua hoàn hảo (BUILD SUCCESS trong 26.497s, 0 Failures, 0 Errors, 0 Skipped).*
 
 ![Maven Surefire HTML Report Overview](images/test_evidence/surefire_report_overview.png)
-*Hình 2.2: Báo cáo Maven Surefire HTML Report tổng quan chi tiết 37 Test Classes và 308 Test Cases đạt tỷ lệ thành công 100% không khiếm khuyết.*
+*Hình 2.2: Báo cáo Maven Surefire HTML Report tổng quan chi tiết 43 Test Classes và 368 Test Cases đạt tỷ lệ thành công 100% không khiếm khuyết.*
 
 ---
 
-#### 2.2 Detailed Breakdown of all 37 Test Classes across 8 Clinical/Architectural Domains
+#### 2.2 Detailed Breakdown of all 43 Test Classes across 8 Clinical/Architectural Domains
 
-Toàn bộ 37 tệp kiểm thử trong `backend/src/test/java/com/mediassist/` được phân loại theo 8 nhóm phân hệ chức năng lâm sàng và kỹ thuật:
+Toàn bộ 43 tệp kiểm thử trong `backend/src/test/java/com/mediassist/` được phân loại theo 8 nhóm phân hệ chức năng lâm sàng và kỹ thuật (chi tiết từng `@Test` method được ánh xạ 1-1 trong [`Report5_Unit_Test.xlsx`](./Report5_Unit_Test.xlsx)):
 
-##### Table 2.2: Automated Test Execution Breakdown (37 Classes, 308 Tests)
+##### Table 2.2: Automated Test Execution Breakdown (43 Classes, 368 Tests)
 
 | # | Phân Hệ & Tên Lớp Kiểm Thử (Test Class) | Số Ca Test | Thời Gian (s) | Trạng Thái | Các Quy Tắc Nghiệp Vụ & An Toàn Lâm Sàng Được Kiểm Chứng |
 | :---: | :--- | :---: | :---: | :---: | :--- |
@@ -202,7 +201,14 @@ Toàn bộ 37 tệp kiểm thử trong `backend/src/test/java/com/mediassist/` �
 | 35 | `MailTransactionPhaseTest` | 3 | 0.205s | **PASS 100%** | Kiểm chứng sự kiện gửi thư điện tử chỉ kích hoạt sau khi giao dịch CSDL chính đã được `COMMIT` thành công (`@TransactionalEventListener(phase = AFTER_COMMIT)`). Nếu giao dịch bị Rollback, tuyệt đối không gửi email sai lệch. |
 | 36 | `AdminVettingServiceTest` | 16 | 0.037s | **PASS 100%** | Kiểm chứng Quản trị viên thẩm định chứng chỉ hành nghề bác sĩ, phê duyệt kích hoạt tài khoản, từ chối hồ sơ kèm lý do, và khóa tài khoản an ninh (chặn Super-Admin tự khóa chính mình). |
 | 37 | `NotificationServiceTest` | 4 | 0.024s | **PASS 100%** | Kiểm chứng tạo và lưu trữ bản tin thông báo trong ứng dụng vào bảng `notifications`, đếm số lượng thông báo chưa đọc, và đánh dấu đã đọc. |
-| **TỔNG**| **37 Test Classes Toàn Hệ Thống** | **308** | **11.723s** | **PASS 100%** | **308 / 308 Tests vượt qua hoàn hảo (0 Lỗi, 0 Thất bại)** |
+| **IX** | **Bổ Sung Telehealth, Stripe Checkout, Storage & Zero-Prescription Guardrail (36 tests mới + 8 tests mở rộng)** | | | | |
+| 38 | `AuthServiceDoctorRegistrationTest` | 2 | — | **PASS 100%** | Kiểm chứng đăng ký bác sĩ multipart (upload ảnh đại diện & chứng chỉ hành nghề) và từ chối định dạng tệp không hợp lệ trước khi lưu DB. |
+| 39 | `ClinicalSafetyGuardrailServiceTest` | 6 | — | **PASS 100%** | Kiểm chứng rào chắn Layer 2 Zero-Prescription: chặn tên thuốc/liều lượng và tên biệt dược/kháng sinh, đồng thời giữ nguyên lời khuyên không dùng thuốc và đơn vị xét nghiệm. |
+| 40 | `ConsultationControllerTest` | 4 | — | **PASS 100%** | Kiểm chứng các endpoint `/api/v1/consultations` (room, join/start/leave, messages REST) và STOMP `@MessageMapping` cho chat & WebRTC signaling. |
+| 41 | `ConsultationServiceTest` | 8 | — | **PASS 100%** | Kiểm chứng phân quyền phòng khám trực tuyến, tự động điểm danh bệnh nhân online khi tham gia, chặn phòng đã hủy, gửi/tải tin nhắn và relay tín hiệu WebRTC. |
+| 42 | `StorageControllerTest` | 8 | — | **PASS 100%** | Kiểm chứng `/api/v1/storage` (upload tổng quát, avatar, chứng chỉ bác sĩ, đính kèm telehealth) và chặn path traversal khi phục vụ tệp cục bộ. |
+| 43 | `StripePaymentGatewayTest` | 8 | — | **PASS 100%** | Kiểm chứng `StripePaymentGateway` đa chế độ (REAL/MOCK/Sandbox), xử lý VND zero-decimal, hoàn tiền qua Stripe SDK và xác thực chữ ký webhook. |
+| **TỔNG**| **43 Test Classes Toàn Hệ Thống** | **368** | **26.497s** | **PASS 100%** | **368 / 368 Tests vượt qua hoàn hảo (0 Lỗi, 0 Thất bại)** — Cập nhật thêm +4 ca cho `AppointmentServiceTest` (36), +3 ca cho `DoctorSemanticSearchServiceTest` (12), +1 ca cho `PaymentServiceTest` (17). |
 
 ---
 
@@ -433,13 +439,13 @@ Bảng theo dõi và xử lý triệt để 16 lỗi kiến trúc và lỗ hổn
 
 | Tiêu Chí Đánh Giá Chuẩn Đồ Án | Tiêu Chuẩn Đầu Ra Yêu Cầu | Kết Quả Thực Nghiệm MediAssist-AI | Đánh Giá Tự Thẩm Định |
 | :--- | :--- | :--- | :---: |
-| **Tỷ lệ Pass của Unit/Integration Test** | $\ge 90\%$ | **100% (308/308 Tests PASS trong 11.72s)** | **XUẤT SẮC (GRADE A)** |
-| **Độ tin cậy biên dịch Frontend** | 0 lỗi nghiêm trọng | **0 Lỗi TypeScript Strict (2.311 Modules trong 2.76s)** | **XUẤT SẮC (GRADE A)** |
+| **Tỷ lệ Pass của Unit/Integration Test** | $\ge 90\%$ | **100% (368/368 Tests PASS trong 26.50s)** | **XUẤT SẮC (GRADE A)** |
+| **Độ tin cậy biên dịch Frontend** | 0 lỗi nghiêm trọng | **0 Lỗi TypeScript Strict (2.338 Modules trong 7.05s)** | **XUẤT SẮC (GRADE A)** |
 | **Năng lực chịu tải hệ thống (Load Test)** | $\ge 100	ext{ req/s}$, Error $< 2\%$ | **6.447,45 req/s, Error = 0.00% (500 VUs, 196.532 reqs)** | **XUẤT SẮC (GRADE A)** |
 | **Bộ đệm chống sập CSDL (Two-Layer Cache)**| Hit rate $\ge 80\%$ | **95.03% Hit Rate, L1: 1.80ms (Triệt tiêu 95% tải DB)** | **XUẤT SẮC (GRADE A)** |
 | **Bảo mật dữ liệu y tế nhạy cảm (PII & HIPAA)**| Tuân thủ quy định pháp luật | **Đạt 4 Khiên chắn bảo vệ, 0 BOLA/IDOR** | **XUẤT SẮC (GRADE A)** |
 | **Độ chuẩn xác của động cơ AI** | Top-1 $> 15\%$, Recall@3 $> 25\%$ | **Top-1: 23.2%, Recall@3: 33.0%, Latency: 0.72ms** | **XUẤT SẮC (GRADE A)** |
-| **Quản lý phiên bản CSDL (Migrations)** | $100\%$ tự động hóa di trú | **22 bản di trú Flyway V1 – V22 hoàn chỉnh** | **XUẤT SẮC (GRADE A)** |
+| **Quản lý phiên bản CSDL (Migrations)** | $100\%$ tự động hóa di trú | **26 bản di trú Flyway V1 – V26 hoàn chỉnh** | **XUẤT SẮC (GRADE A)** |
 
 #### Kết luận & Khuyến nghị của Ban Đảm bảo Chất lượng:
-Dự án **MediAssist-AI** đáp ứng toàn diện và vượt mức mọi chỉ tiêu kỹ thuật khắt khe của Hội đồng Đánh giá Khóa luận Tốt nghiệp Đại học FPT. Toàn bộ các bằng chứng thực nghiệm từ Unit Test (308 tests), Frontend build (2.311 modules), Stress Test (500 VUs, 6.447 req/s) và Two-Layer Cache (95.03% hit rate) đã được thu thập, lưu vết và chụp ảnh màn hình bằng chứng minh bạch. Toàn bộ hệ sinh thái mã nguồn, cơ sở dữ liệu và tài liệu đã đạt độ chín muồi cao nhất, **SẴN SÀNG 100% CHO BUỔI BẢO VỆ CHÍNH THỨC TRƯỚC HỘI ĐỒNG!**
+Dự án **MediAssist-AI** đáp ứng toàn diện và vượt mức mọi chỉ tiêu kỹ thuật khắt khe của Hội đồng Đánh giá Khóa luận Tốt nghiệp Đại học FPT. Toàn bộ các bằng chứng thực nghiệm từ Unit Test (368 tests / 43 classes), Frontend build (2.338 modules), Stress Test (500 VUs, 6.447 req/s) và Two-Layer Cache (95.03% hit rate) đã được thu thập, lưu vết và chụp ảnh màn hình bằng chứng minh bạch. Toàn bộ hệ sinh thái mã nguồn, cơ sở dữ liệu và tài liệu đã đạt độ chín muồi cao nhất, **SẴN SÀNG 100% CHO BUỔI BẢO VỆ CHÍNH THỨC TRƯỚC HỘI ĐỒNG!**

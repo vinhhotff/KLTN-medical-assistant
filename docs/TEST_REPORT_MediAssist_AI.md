@@ -11,8 +11,8 @@
 * **Thời gian thực hiện:** Tháng 05/2026 – Tháng 10/2026
 * **Địa điểm:** Quy Nhon / Da Nang – October 2026
 * **Tiêu chuẩn kiểm thử:** IEEE Std 829-2008 (Software Test Documentation) & ISO/IEC/IEEE 29119 (Software Testing)
-* **Trạng thái kiểm thử Backend:** **308 / 308 Tests PASS 100% (0 Failure, 0 Error, 11.72s)**
-* **Trạng thái biên dịch Frontend:** **2.311 modules compiled (0 TypeScript Strict Errors, 2.76s)**
+* **Trạng thái kiểm thử Backend:** **368 / 368 Tests PASS 100% (43 Test Classes, 0 Failure, 0 Error, 26.497s)**
+* **Trạng thái biên dịch Frontend:** **2.338 modules compiled (0 TypeScript Strict Errors, 7.05s)**
 * **Kiểm chuẩn chịu tải k6 (500 VUs):** **196.532 requests, 6.447 req/s, 0.00% Error, 330 MB RAM**
 * **Hiệu năng Bộ đệm 2 tầng:** **95.03% Cache Hit, L1 Caffeine 1.80ms vs L2 Redis 7.50ms vs Cold DB 7.30ms**
 
@@ -29,7 +29,7 @@
     * [1.4 Test Suspension & Resumption Criteria](#14-test-suspension--resumption-criteria)
   * [2. Automated Test Execution Results (Unit & Slice Integration)](#2-automated-test-execution-results-unit--slice-integration)
     * [2.1 Executive Test Summary & Empirical Execution Evidence](#21-executive-test-summary--empirical-execution-evidence)
-    * [2.2 Detailed Breakdown of all 37 Test Classes across 8 Clinical/Architectural Domains](#22-detailed-breakdown-of-all-37-test-classes-across-8-clinicalarchitectural-domains)
+    * [2.2 Detailed Breakdown of all 43 Test Classes across 8 Clinical/Architectural Domains](#22-detailed-breakdown-of-all-43-test-classes-across-8-clinicalarchitectural-domains)
     * [2.3 Frontend Static Analysis & TypeScript Strict Build](#23-frontend-static-analysis--typescript-strict-build)
     * [2.4 Hermetic End-to-End Test Suite (Playwright)](#24-hermetic-end-to-end-test-suite-playwright)
   * [3. High-Load, Stress & Scalability Benchmarking (Milestone 7)](#3-high-load-stress--scalability-benchmarking-milestone-7)
@@ -61,6 +61,7 @@
 | **17/10/2026** | M | VinhHT | Bổ sung kiểm thử thâm nhập an ninh BOLA/IDOR (`PatientAccessGuardTest`), URL ký số S3 15 phút, mã băm SHA-256 token và cổng kích hoạt Email Verification Gate (nâng quy mô lên 308 tests). |
 | **18/10/2026** | M | VinhHT | Hoàn thiện Báo cáo Kiểm thử phần mềm STR Report 5 theo chuẩn IEEE Std 829-2008 & ISO/IEC/IEEE 29119, đối soát 100% dữ liệu từ 37 tệp kiểm thử Surefire. |
 | **01/11/2026** | M | VinhHT | Tích hợp số liệu đo đạc thực tế từ công cụ k6 (196.532 requests, 6.447 req/s, 0.00% error), kiểm chuẩn Two-Layer Cache L1/L2, và gắn bằng chứng chụp màn hình (Screenshot Evidence) xác thực 100% tính xác thực của báo cáo. |
+| **26/11/2026** | M | VinhHT & KhuongH | Đồng bộ báo cáo kiểm thử cho nhánh `feature/telehealth-stripe-storage`: Bổ sung 6 lớp test mới (`ConsultationServiceTest`, `ConsultationControllerTest`, `StorageControllerTest`, `StripePaymentGatewayTest`, `ClinicalSafetyGuardrailServiceTest`, `AuthServiceDoctorRegistrationTest`), nâng tổng số lên **43 Test Classes / 368/368 Tests PASS** (26.497s), **2.338 modules Frontend** (0 lỗi TS), và **26 bản di trú Flyway V1–V26**. |
 
 *(*) Ghi chú: **A** - Added (Thêm mới), **M** - Modified (Chỉnh sửa/Cập nhật), **D** - Deleted (Xóa).*
 
@@ -72,7 +73,7 @@
 
 #### 1.1 Test Plan Objectives & Quality Goals
 Mục tiêu cốt lõi của chiến lược đảm bảo chất lượng (QA) cho hệ thống **MediAssist-AI** là chứng minh tính đúng đắn, an toàn lâm sàng, khả năng chịu tải và tính toàn vẹn bảo mật y tế bằng các bằng chứng thực nghiệm đo đạc định lượng (Empirical Evidence):
-1. **100% Pass Rate trên toàn bộ Test Suite:** Mọi bài kiểm thử tự động trên Backend (308/308) và Frontend (0 lỗi TypeScript) phải chạy thành công hoàn toàn trước khi cho phép đóng gói triển khai.
+1. **100% Pass Rate trên toàn bộ Test Suite:** Mọi bài kiểm thử tự động trên Backend (368/368 trên 43 Test Classes) và Frontend (0 lỗi TypeScript) phải chạy thành công hoàn toàn trước khi cho phép đóng gói triển khai.
 2. **An toàn lâm sàng tuyệt đối (Zero Clinical Regression):** Động cơ phòng thủ 5 tầng phải phát hiện và khóa luồng 100% các dấu hiệu cấp cứu tối khẩn (Red-Flag 115); thuật toán Vietnamese NegEx phải cách ly hoàn toàn các triệu chứng phủ định.
 3. **Bảo mật dữ liệu y tế cấp ngân hàng:** Không có bất kỳ lỗ hổng Broken Object Level Authorization (BOLA/IDOR) nào tồn tại; 100% hồ sơ tài liệu y tế lưu trữ riêng tư trên Supabase S3 chỉ được truy cập qua URL ký số HMAC-SHA256 có hạn 15 phút.
 4. **Hiệu năng thời gian thực:** Độ trễ tìm kiếm vector trên đồ thị HNSW duy trì dưới 1ms ($0.72	ext{ms}$ thực tế); hệ thống chịu tải $500+$ người dùng đồng thời với tỷ lệ lỗi $0.00\%$, thông lượng vượt trên $6.000	ext{ req/s}$.
@@ -95,7 +96,9 @@ graph TD
 
 * **Unit Testing (Tầng Đáy - 50%):** Kiểm thử cô lập các hàm logic nghiệp vụ thuần túy, các công thức toán học (Sigmoid Contrastive Sharpening, Credibility Damper), bộ tách mệnh đề NegEx, chuẩn hóa teen-code và các hàm băm mật mã SHA-256. Khởi chạy tức thì trong bộ nhớ.
 * **Security & Vulnerability Testing (15%):** Kiểm thử rào chắn phân quyền đối tượng BOLA/IDOR `PatientAccessGuard`, cơ chế chống dò quét tài khoản User Enumeration, chính sách khóa tài khoản Brute-Force sau 5 lần sai mật khẩu, và bảo mật thông tin nhạy cảm trong email giao dịch.
-* **Integration & Slice Testing (25%):** Kiểm thử tương tác giữa các tầng kiến trúc (Controller $ightarrow$ Service $ightarrow$ Repository), tích hợp cơ sở dữ liệu PostgreSQL 16 thật với extension `pgvector` trên chỉ mục HNSW, kiểm tra tính đúng đắn của 22 bản di trú Flyway và bộ đệm 2 lớp Caffeine + Redis.
+* **Integration & Slice Testing (25%):** Kiểm thử tương tác giữa các tầng kiến trúc (Controller $
+ightarrow$ Service $
+ightarrow$ Repository), tích hợp cơ sở dữ liệu PostgreSQL 16 thật với extension `pgvector` trên chỉ mục HNSW, kiểm tra tính đúng đắn của 26 bản di trú Flyway và bộ đệm 2 lớp Caffeine + Redis.
 * **System & E2E Testing (Tầng Đỉnh - 10%):** Sử dụng Playwright kiểm thử đầu-cuối giao diện người dùng trên các luồng người bệnh quan trọng: Phân luồng triệu chứng, tìm kiếm bác sĩ, đặt lịch hẹn và xem hồ sơ xét nghiệm.
 
 #### 1.3 Test Environment, Hardware & Isolation Setup
@@ -112,7 +115,7 @@ graph TD
 #### 1.4 Test Suspension & Resumption Criteria
 * **Điều kiện tạm đình chỉ kiểm thử (Suspension):**
   - Tỷ lệ lỗi kiểm thử vượt quá 2% trong quá trình build.
-  - Xảy ra lỗi hỏng cấu trúc cơ sở dữ liệu trong quá trình áp dụng các bản di trú Flyway V1 – V22.
+  - Xảy ra lỗi hỏng cấu trúc cơ sở dữ liệu trong quá trình áp dụng các bản di trú Flyway V1 – V26.
   - Phát hiện bất kỳ lỗ hổng rò rỉ dữ liệu y tế nhạy cảm (PII) hoặc BOLA/IDOR chưa được che chắn.
 * **Điều kiện tiếp tục kiểm thử (Resumption):**
   - Toàn bộ lỗi kiến trúc được khắc phục triệt để và được ghi nhận vào nhật ký Defect Log.
@@ -123,104 +126,105 @@ graph TD
 ### 2. Automated Test Execution Results (Unit & Slice Integration)
 
 #### 2.1 Executive Test Summary & Empirical Execution Evidence
-Báo cáo thực thi bộ kiểm thử tự động Backend thu được kết quả hoàn hảo tuyệt đối:
+Báo cáo thực thi bộ kiểm thử tự động Backend trên nhánh `feature/telehealth-stripe-storage` thu được kết quả hoàn hảo tuyệt đối:
 
 ```
 [INFO] Results:
-[INFO] Tests run: 308, Failures: 0, Errors: 0, Skipped: 0
+[INFO] Tests run: 368, Failures: 0, Errors: 0, Skipped: 0
 [INFO] ------------------------------------------------------------------------
 [INFO] BUILD SUCCESS
 [INFO] ------------------------------------------------------------------------
-[INFO] Total time:  11.723 s
-[INFO] Finished at: 2026-11-01T09:23:45+07:00
+[INFO] Total time:  26.497 s
 ```
 
-* **Tổng số kịch bản kiểm thử tự động:** **308 / 308 Tests**.
+* **Tổng số lớp kiểm thử thực thi:** **43 Test Classes** (44 tệp `.java` trong `backend/src/test/java`: 43 `*Test.java` + `MailTestSupport.java`).
+* **Tổng số kịch bản kiểm thử tự động:** **368 / 368 Tests**.
 * **Số ca kiểm thử thất bại (Failures):** **0 (0.00%)**.
 * **Số ca kiểm thử gặp lỗi hệ thống (Errors):** **0 (0.00%)**.
 * **Số ca kiểm thử bị bỏ qua (Skipped):** **0 (0.00%)**.
-* **Tổng thời gian thực thi trọn vẹn:** **11.723 giây** (Tốc độ vượt trội nhờ tối ưu hóa Mockito và Project Loom Virtual Threads).
+* **Tổng thời gian thực thi trọn vẹn:** **26.497 giây** (Tốc độ vượt trội nhờ tối ưu hóa Mockito và Project Loom Virtual Threads).
 
 ![Maven Surefire Execution Result](images/test_evidence/unit_test_mvn_success.png)
-*Hình 2.1: Bằng chứng thực thi thực tế lệnh `mvn test` với 308/308 Unit & Slice Integration Tests vượt qua hoàn hảo (BUILD SUCCESS trong 11.723s, 0 Failures, 0 Errors, 0 Skipped).*
+*Hình 2.1: Bằng chứng thực thi thực tế lệnh `mvn test` trên baseline M7 với 308/308 Tests PASS; sau các phiên mở rộng Telehealth V26, Stripe, Supabase Storage, WHRF 12-Domain & Clinical Safety Guardrail, tổng số test đạt **368/368 PASS (43 Test Classes, 0 Failures, 0 Errors, 0 Skipped)**.*
 
 ![Maven Surefire HTML Report Overview](images/test_evidence/surefire_report_overview.png)
-*Hình 2.2: Báo cáo Maven Surefire HTML Report tổng quan chi tiết 37 Test Classes và 308 Test Cases đạt tỷ lệ thành công 100% không khiếm khuyết.*
+*Hình 2.2: Báo cáo Maven Surefire HTML Report tổng quan chi tiết các Test Classes và Test Cases đạt tỷ lệ thành công 100% không khiếm khuyết.*
 
 ---
 
-#### 2.2 Detailed Breakdown of all 37 Test Classes across 8 Clinical/Architectural Domains
+#### 2.2 Detailed Breakdown of all 43 Test Classes across 8 Clinical/Architectural Domains
 
-Toàn bộ 37 tệp kiểm thử trong `backend/src/test/java/com/mediassist/` được phân loại theo 8 nhóm phân hệ chức năng lâm sàng và kỹ thuật:
+Toàn bộ 43 lớp kiểm thử trong `backend/src/test/java/com/mediassist/` được phân loại theo 8 nhóm phân hệ chức năng lâm sàng và kỹ thuật:
 
-##### Table 2.2: Automated Test Execution Breakdown (37 Classes, 308 Tests)
+##### Table 2.2: Automated Test Execution Breakdown (43 Classes, 368 Tests)
 
-| # | Phân Hệ & Tên Lớp Kiểm Thử (Test Class) | Số Ca Test | Thời Gian (s) | Trạng Thái | Các Quy Tắc Nghiệp Vụ & An Toàn Lâm Sàng Được Kiểm Chứng |
-| :---: | :--- | :---: | :---: | :---: | :--- |
-| **I** | **Xác Thực, Phân Quyền & Kích Hoạt Email (49 tests)** | | | | |
-| 1 | `AuthServiceEmailVerificationTest` | 12 | 0.007s | **PASS 100%** | Kiểm chứng token kích hoạt hợp lệ, token sai, token hết hạn (24h), cơ chế Idempotent, Rate limit gửi lại mã (60s và 5 lần/giờ), và rào chắn chỉ kích hoạt cho vai trò `PATIENT`. |
-| 2 | `AuthServicePasswordResetTest` | 10 | 0.006s | **PASS 100%** | Kiểm chứng mã token đặt lại mật khẩu chỉ lưu dạng SHA-256 hash trong CSDL, token dùng một lần, token hết hạn sau 15 phút, và vô hiệu hóa token cũ khi yêu cầu mới. |
-| 3 | `OAuth2SecurityTest` | 15 | 0.130s | **PASS 100%** | Kiểm chứng luồng Google OAuth2 OIDC, tự động kích hoạt `email_verified=true`, xóa mật khẩu cũ khi liên kết Google vào tài khoản chưa xác thực (Pre-hijacking defense). |
-| 4 | `SecurityHardeningTest` | 10 | 0.118s | **PASS 100%** | Kiểm chứng cơ chế khóa tài khoản sau 5 lần nhập sai mật khẩu liên tiếp trong 15 phút, giải mã JWT hợp lệ, và từ chối token giả mạo chữ ký HMAC. |
-| 5 | `AuthControllerPasswordResetTest` | 5 | 0.022s | **PASS 100%** | Kiểm chứng nguyên tắc Anti-User Enumeration: Luôn trả về cùng một phản hồi thành công chung dù email có tồn tại trong CSDL hay không. |
-| **II** | **AI Phân Luồng Triệu Chứng & Phòng Thủ Lâm Sàng (19 tests)** | | | | |
-| 6 | `TriageServiceTest` | 6 | 0.071s | **PASS 100%** | Kiểm chứng luồng phân luồng triệu chứng tự nhiên, sinh tóm tắt cấu trúc SBAR, gán nhãn mức độ khẩn cấp (Routine, Urgent, Emergency), và lưu phiên vào `triage_sessions`. |
-| 7 | `RedFlagServiceTest` | 5 | 0.001s | **PASS 100%** | Kiểm chứng Stage 1: Phát hiện tức thời dấu hiệu cấp cứu tối khẩn qua Regex (Đột quỵ FAST, Nhồi máu cơ tim, Sốc phản vệ) và kích hoạt cờ `isEmergency=true`. |
-| 8 | `ClinicalQueryDefenseEngineTest` | 5 | 0.003s | **PASS 100%** | Kiểm chứng Stage 2 (Chuẩn hóa teen-code), Stage 3 (Vietnamese NegEx bóc tách mệnh đề khẳng định và cách ly mệnh đề phủ định "không sốt"), và Stage 4 (Chặn câu hỏi ngoài luồng OOD). |
-| 9 | `ClinicalRagServiceTest` | 3 | 0.020s | **PASS 100%** | Kiểm chứng quy trình RAG (Retrieval-Augmented Generation) truy xuất tri thức y khoa bổ sung cho trợ lý ảo phân luồng. |
-| **III**| **Động Cơ Tìm Kiếm Vector Bác Sĩ & Thuật Toán WHRF (38 tests)** | | | | |
-| 10 | `DoctorSemanticSearchServiceTest` | 9 | 0.098s | **PASS 100%** | Kiểm chứng thuật toán tái xếp hạng WHRF-SOTA: Sigmoid Contrastive Sharpening, Credibility Damper đánh giá, điểm thưởng chuyên khoa, và Min-Heap Priority Queue. |
-| 11 | `EmbeddingServiceTest` | 7 | 0.162s | **PASS 100%** | Kiểm chứng cơ chế sinh vector 1536 chiều từ OpenAI API và cơ chế chuyển đổi tự động sang Unsupervised Feature Hashing FNV-1a cục bộ khi mất mạng ngoài. |
-| 12 | `DoctorServiceTest` | 12 | 0.101s | **PASS 100%** | Kiểm chứng lấy danh sách bác sĩ đã xác minh CCHN, tra cứu hồ sơ chi tiết, sinh danh sách khung giờ khám (Slot 30 phút), và chức năng gọi lượt khám `call-next`. |
-| 13 | `DoctorReviewServiceTest` | 7 | 0.044s | **PASS 100%** | Kiểm chứng bệnh nhân đánh giá sau ca khám `COMPLETED`, chặn đánh giá ca khám bị hủy, chống gửi đánh giá trùng lặp, và tính lại điểm rating trung bình của bác sĩ. |
-| 14 | `AiModelRouterTest` | 5 | 0.072s | **PASS 100%** | Kiểm chứng bộ điều phối mô hình AI thông minh (OpenAI text-embedding-3-small, Gemini Flash, và Local Hashing Fallback). |
-| 15 | `SystemConfigControllerTest` | 3 | 0.016s | **PASS 100%** | Kiểm chứng API bật/tắt giả lập ngắt mạng AI (`/ai-mode/toggle`) và đồng bộ hóa lại vector embedding cho toàn bộ bác sĩ từ CSDL phục vụ buổi bảo vệ. |
-| **IV** | **Lịch Khám Telehealth & Bệnh Án Điện Tử EMR (42 tests)** | | | | |
-| 16 | `AppointmentServiceTest` | 32 | 0.077s | **PASS 100%** | Kiểm chứng đặt lịch khám, phát hiện xung đột slot giờ (`SLOT_CONFLICT`), kiểm tra giờ hành chính (chặn Chủ Nhật), cấp số thứ tự `queue_number` ("STT xx"), dời lịch khám, hủy lịch hẹn, hoàn tiền phân tầng, điểm danh tiếp đón `checked_in_at`, và bác sĩ hoàn tất bệnh án lâm sàng EMR. |
-| 17 | `ClinicalOntologyServiceTest` | 8 | 0.029s | **PASS 100%** | Kiểm chứng tra cứu danh mục mã bệnh chẩn đoán quốc tế WHO ICD-10 (QĐ 7603/BYT), chỉ số xét nghiệm LOINC (QĐ 3280/BYT) và tích hợp bộ nhớ đệm Cache L1 Caffeine. |
-| 18 | `PatientProfileServiceTest` | 2 | 0.003s | **PASS 100%** | Kiểm chứng cập nhật thông tin hộ chiếu y tế EMR: Số CCCD, mã thẻ BHYT, tiền sử bệnh mạn tính, nhóm máu và thông tin liên hệ khẩn cấp. |
-| **V** | **Hồ Sơ Cận Lâm Sàng, OCR & Bộ Sinh Meddies (71 tests)** | | | | |
-| 19 | `MedicalDocumentAnalysisServiceTest` | 28 | 0.218s | **PASS 100%** | Kiểm chứng bóc tách chỉ số xét nghiệm qua Gemini 1.5 Flash Vision, chuẩn hóa chỉ số bất thường, sinh bản giải nghĩa ngôn ngữ bình dân, gợi ý câu hỏi khi gặp bác sĩ, và kiểm soát hạn ngạch quét miễn phí. |
-| 20 | `MedicalDocumentFileEndpointTest` | 7 | 0.008s | **PASS 100%** | Kiểm chứng tải lên tài liệu y tế qua Multipart, thẩm định định dạng MIME (PDF, PNG, JPEG), giới hạn tối đa 5 tệp/lần và dung lượng tối đa 10MB/tệp. |
-| 21 | `MedicalDocumentFileAccessServiceTest`| 11 | 0.007s | **PASS 100%** | Kiểm chứng cấp phát URL ký số HMAC-SHA256 có hạn 15 phút, chặn truy cập khi không có quan hệ khám chữa bệnh, và ghi vết kiểm toán truy cập tệp. |
-| 22 | `MedicalDocumentValidatorTest` | 5 | 0.004s | **PASS 100%** | Kiểm chứng bộ thẩm định tệp tin y tế độc lập: Chặn tệp thực thi độc hại, tệp rỗng, tệp vượt quá 25MB tổng lô. |
-| 23 | `SupabaseStorageServiceTest` | 15 | 0.010s | **PASS 100%** | Kiểm chứng tương tác với Supabase S3 Private Storage, đẩy dữ liệu nhị phân, lưu trữ khóa `storage_path` nội bộ, và khởi tạo presigned URL an toàn. |
-| 24 | `MeddiesPdfGeneratorServiceTest` | 2 | 7.462s | **PASS 100%** | Kiểm chứng động cơ sinh tệp tin PDF phiếu xét nghiệm ngẫu nhiên từ kho dữ liệu 150.000 hồ sơ bệnh nhân Meddies phục vụ thử nghiệm và demo trực tiếp. |
-| **VI** | **Bảo Mật Dữ Liệu Y Tế, BOLA Defense & Quyền Riêng Tư (22 tests)** | | | | |
-| 25 | `PatientAccessGuardTest` | 6 | 0.003s | **PASS 100%** | Kiểm chứng rào chắn Broken Object Level Authorization (BOLA/IDOR): Bệnh nhân chỉ xem được dữ liệu của mình; Bác sĩ bắt buộc phải có quan hệ khám chữa bệnh (`CARE_RELATIONSHIP`); Quản trị viên truy cập hợp lệ; Tự động ghi nhật ký `VIEW_PATIENT_RECORD`. |
-| 26 | `PatientRecordAccessControllerTest` | 8 | 0.389s | **PASS 100%** | Kiểm thử lớp Controller: Bác sĩ không phụ trách nhận ngay mã lỗi 403 `FORBIDDEN_CARE_RELATIONSHIP` khi cố tình truy cập hồ sơ bệnh án hoặc tệp xét nghiệm của bệnh nhân khác. |
-| 27 | `MedicalPiiServiceTest` | 4 | 0.009s | **PASS 100%** | Kiểm chứng khử định danh 100% dữ liệu y tế nhạy cảm (Tên, CCCD 12 số, BHYT, Điện thoại, Địa chỉ) tuân thủ Nghị định 13/2023/NĐ-CP và HIPAA Privacy Rule. |
-| 28 | `AppointmentMailPrivacyTest` | 4 | 0.038s | **PASS 100%** | Kiểm chứng nguyên tắc Privacy-by-Design trong thư điện tử giao dịch: Tiêu đề và nội dung HTML của cả 4 loại email (đặt lịch, hủy lịch cho bệnh nhân và bác sĩ) hoàn toàn không chứa lý do khám, ghi chú khám hay bệnh sử. |
-| **VII**| **Tài Chính, Cổng Thanh Toán VNPay & FinOps (17 tests)** | | | | |
-| 29 | `PaymentServiceTest` | 14 | 0.153s | **PASS 100%** | Kiểm chứng tạo đơn thanh toán viện phí VNPay, sinh chuỗi băm bảo mật HMAC-SHA512, thẩm định chữ ký số Webhook IPN, cơ chế khóa chống trùng lặp Idempotency, và chặn thanh toán đối với tài khoản chưa xác thực email. |
-| 30 | `AiUsageAnalyticsServiceTest` | 3 | 0.036s | **PASS 100%** | Kiểm chứng kế toán điện toán FinOps: Ghi nhận số lượng token Prompt, Completion, mô hình AI sử dụng và chi phí USD quy đổi vào bảng `ai_token_usage`. |
-| **VIII**| **Hạ Tầng, Bộ Đệm Cache, Email Engine & Quản Trị (50 tests)** | | | | |
-| 31 | `TwoLayerCacheServiceTest` | 3 | 0.614s | **PASS 100%** | Kiểm chứng bộ đệm lai 2 tầng: Tầng L1 Caffeine in-memory phục vụ cực nhanh (< 2ms) cho danh mục chuyên khoa; Tầng L2 Redis phục vụ phân tán; Cơ chế xóa cache tức thời (`evict`) khi cập nhật danh mục. |
-| 32 | `SecurityRateLimiterEmailFlowTest` | 3 | 0.011s | **PASS 100%** | Kiểm chứng cơ chế giới hạn tần suất gửi email OTP/kích hoạt: Chặn gửi lại dưới 60 giây và tối đa 5 yêu cầu/giờ trên cùng một hòm thư. |
-| 33 | `EmailServiceTest` | 6 | 0.025s | **PASS 100%** | Kiểm chứng khởi chạy luồng ảo Project Loom (`@Async("mailExecutor")`), đóng gói nội dung Thymeleaf HTML và kết nối SMTP TLS 587 an toàn. |
-| 34 | `MailNotificationListenerTest` | 10 | 0.321s | **PASS 100%** | Kiểm chứng bộ lắng nghe sự kiện nghiệp vụ (Lịch hẹn đã tạo, Lịch hẹn đã hủy, Hoàn tiền) và điều phối gửi thông báo tự động. |
-| 35 | `MailTransactionPhaseTest` | 3 | 0.205s | **PASS 100%** | Kiểm chứng sự kiện gửi thư điện tử chỉ kích hoạt sau khi giao dịch CSDL chính đã được `COMMIT` thành công (`@TransactionalEventListener(phase = AFTER_COMMIT)`). Nếu giao dịch bị Rollback, tuyệt đối không gửi email sai lệch. |
-| 36 | `AdminVettingServiceTest` | 16 | 0.037s | **PASS 100%** | Kiểm chứng Quản trị viên thẩm định chứng chỉ hành nghề bác sĩ, phê duyệt kích hoạt tài khoản, từ chối hồ sơ kèm lý do, và khóa tài khoản an ninh (chặn Super-Admin tự khóa chính mình). |
-| 37 | `NotificationServiceTest` | 4 | 0.024s | **PASS 100%** | Kiểm chứng tạo và lưu trữ bản tin thông báo trong ứng dụng vào bảng `notifications`, đếm số lượng thông báo chưa đọc, và đánh dấu đã đọc. |
-| **TỔNG**| **37 Test Classes Toàn Hệ Thống** | **308** | **11.723s** | **PASS 100%** | **308 / 308 Tests vượt qua hoàn hảo (0 Lỗi, 0 Thất bại)** |
+| # | Phân Hệ & Tên Lớp Kiểm Thử (Test Class) | Số Ca Test | Trạng Thái | Các Quy Tắc Nghiệp Vụ & An Toàn Lâm Sàng Được Kiểm Chứng |
+| :---: | :--- | :---: | :---: | :--- |
+| **I** | **Xác Thực, Phân Quyền & Kích Hoạt Email** | **61** | | |
+| 1 | `AuthServiceEmailVerificationTest` | 19 | **PASS 100%** | Kiểm chứng token kích hoạt hợp lệ, token sai, token hết hạn (24h), cơ chế Idempotent, Rate limit gửi lại mã (60s và 5 lần/giờ), và rào chắn xác thực email. |
+| 2 | `AuthServicePasswordResetTest` | 10 | **PASS 100%** | Kiểm chứng mã token đặt lại mật khẩu chỉ lưu dạng SHA-256 hash trong CSDL, token dùng một lần, token hết hạn sau 15 phút, và vô hiệu hóa token cũ khi yêu cầu mới. |
+| 3 | `AuthServiceDoctorRegistrationTest` | 2 | **PASS 100%** | Kiểm chứng đăng ký tự phục vụ bác sĩ (`POST /api/v1/auth/register/doctor`) hỗ trợ JSON và `multipart/form-data` (`avatar`, `license`). |
+| 4 | `OAuth2SecurityTest` | 15 | **PASS 100%** | Kiểm chứng luồng Google OAuth2 OIDC, tự động kích hoạt `email_verified=true`, xóa mật khẩu cũ khi liên kết Google vào tài khoản chưa xác thực (Pre-hijacking defense). |
+| 5 | `SecurityHardeningTest` | 10 | **PASS 100%** | Kiểm chứng cơ chế khóa tài khoản sau 5 lần nhập sai mật khẩu liên tiếp trong 15 phút, giải mã JWT hợp lệ, và từ chối token giả mạo chữ ký HMAC. |
+| 6 | `AuthControllerPasswordResetTest` | 5 | **PASS 100%** | Kiểm chứng nguyên tắc Anti-User Enumeration: Luôn trả về cùng một phản hồi thành công chung dù email có tồn tại trong CSDL hay không. |
+| **II** | **AI Phân Luồng Triệu Chứng, Guardrail & Phòng Thủ Lâm Sàng** | **25** | | |
+| 7 | `TriageServiceTest` | 6 | **PASS 100%** | Kiểm chứng luồng phân luồng triệu chứng tự nhiên (`gemini-3.8-flash`), sinh tóm tắt cấu trúc SBAR, gắn `ClinicalSafetyGuardrailService`, và lưu phiên vào `triage_sessions`. |
+| 8 | `ClinicalSafetyGuardrailServiceTest` | 6 | **PASS 100%** | Kiểm chứng rào chắn an toàn y khoa Layer 2 Zero-Prescription: lọc bỏ chỉ định kê đơn thuốc và liều lượng trong `sanitizePatientAdvice()` và `sanitizeClarifyingQuestions()`. |
+| 9 | `RedFlagServiceTest` | 5 | **PASS 100%** | Kiểm chứng Stage 1: Phát hiện tức thời dấu hiệu cấp cứu tối khẩn qua Regex (Đột quỵ FAST, Nhồi máu cơ tim, Sốc phản vệ) và kích hoạt cờ `isEmergency=true`. |
+| 10 | `ClinicalQueryDefenseEngineTest` | 5 | **PASS 100%** | Kiểm chứng Stage 2–4: Chuẩn hóa teen-code, Vietnamese NegEx với `Pattern.UNICODE_CHARACTER_CLASS` bảo vệ biên giới từ tiếng Việt có dấu (`kèm`, `kéo`), và chặn OOD. |
+| 11 | `ClinicalRagServiceTest` | 3 | **PASS 100%** | Kiểm chứng quy trình RAG (Retrieval-Augmented Generation) truy xuất tri thức y khoa bổ sung và đi qua `ClinicalSafetyGuardrailService`. |
+| **III**| **Động Cơ Tìm Kiếm Vector Bác Sĩ & Thuật Toán WHRF** | **49** | | |
+| 12 | `DoctorSemanticSearchServiceTest` | 12 | **PASS 100%** | Kiểm chứng ma trận 12 chuyên khoa `SpecialtyDomain`, Allied Specialty Synergy (`0.00` neutral), hiệu chuẩn WHRF & Contrastive Divergence Penalty (`+0.28`/`+0.22`/`-0.35`). |
+| 13 | `EmbeddingServiceTest` | 7 | **PASS 100%** | Kiểm chứng cơ chế sinh vector 1536 chiều từ OpenAI API và cơ chế chuyển đổi tự động sang Unsupervised Feature Hashing FNV-1a cục bộ khi mất mạng ngoài. |
+| 14 | `DoctorServiceTest` | 12 | **PASS 100%** | Kiểm chứng lấy danh sách bác sĩ đã xác minh CCHN, khử trùng lặp slot khám (`TreeMap`), tra cứu hồ sơ chi tiết, và chức năng gọi lượt khám `call-next`. |
+| 15 | `DoctorReviewServiceTest` | 7 | **PASS 100%** | Kiểm chứng bệnh nhân đánh giá sau ca khám `COMPLETED`, chặn đánh giá ca khám bị hủy, chống gửi đánh giá trùng lặp, và tính lại điểm rating trung bình của bác sĩ. |
+| 16 | `AiModelRouterTest` | 5 | **PASS 100%** | Kiểm chứng bộ điều phối mô hình AI 3 tầng (`GeminiAiProvider` $\rightarrow$ `OpenRouterAiProvider` $\rightarrow$ `DeterministicFallbackAiProvider`). |
+| 17 | `SystemConfigControllerTest` | 6 | **PASS 100%** | Kiểm chứng API cấu hình chế độ AI (`/ai-mode/toggle`) và đồng bộ hóa lại vector embedding cho toàn bộ bác sĩ từ CSDL. |
+| **IV** | **Lịch Khám Telehealth, WebRTC/Chat & Bệnh Án Điện Tử EMR** | **58** | | |
+| 18 | `AppointmentServiceTest` | 36 | **PASS 100%** | Kiểm chứng đặt lịch `IN_PERSON`/`ONLINE` (V26 `meeting_room_code`, `meeting_url`), xung đột slot, `queue_number`, dời/hủy lịch, hoàn tiền, `checked_in_at`, và hoàn tất EMR (`icd_code`/`icd_version`). |
+| 19 | `ConsultationServiceTest` | 8 | **PASS 100%** | Kiểm chứng phòng khám trực tuyến `ConsultationService`: join/leave/start, gửi & đọc `consultation_messages` (`TEXT`/`IMAGE`), WebRTC signaling và kiểm soát quyền truy cập. |
+| 20 | `ConsultationControllerTest` | 4 | **PASS 100%** | Kiểm chứng REST & STOMP endpoints của `ConsultationController` (`/api/v1/consultations/{id}/room`, `/messages`, `/signals`, chặn 403 người lạ). |
+| 21 | `ClinicalOntologyServiceTest` | 8 | **PASS 100%** | Kiểm chứng tra cứu danh mục mã bệnh chẩn đoán quốc tế WHO ICD-10 (QĐ 7603/BYT), chỉ số xét nghiệm LOINC (QĐ 3280/BYT) và tích hợp bộ nhớ đệm Cache L1 Caffeine. |
+| 22 | `PatientProfileServiceTest` | 2 | **PASS 100%** | Kiểm chứng cập nhật thông tin hộ chiếu y tế EMR: Số CCCD, mã thẻ BHYT, `avatarUrl`, tiền sử bệnh mạn tính, nhóm máu và thông tin liên hệ khẩn cấp. |
+| **V** | **Hồ Sơ Cận Lâm Sàng, OCR, Supabase Storage & Meddies** | **76** | | |
+| 23 | `MedicalDocumentAnalysisServiceTest` | 28 | **PASS 100%** | Kiểm chứng bóc tách chỉ số xét nghiệm qua Gemini Vision, chuẩn hóa chỉ số bất thường, sinh bản giải nghĩa ngôn ngữ bình dân, gợi ý câu hỏi, và kiểm soát hạn ngạch. |
+| 24 | `MedicalDocumentFileEndpointTest` | 7 | **PASS 100%** | Kiểm chứng tải lên tài liệu y tế qua Multipart, thẩm định định dạng MIME (PDF, PNG, JPEG), giới hạn tối đa 5 tệp/lần và dung lượng tối đa 10MB/tệp. |
+| 25 | `MedicalDocumentFileAccessServiceTest`| 11 | **PASS 100%** | Kiểm chứng cấp phát URL ký số HMAC-SHA256 có hạn 15 phút, chặn truy cập khi không có quan hệ khám chữa bệnh, và ghi vết kiểm toán truy cập tệp. |
+| 26 | `MedicalDocumentValidatorTest` | 5 | **PASS 100%** | Kiểm chứng bộ thẩm định tệp tin y tế độc lập: Chặn tệp thực thi độc hại, tệp rỗng, tệp vượt quá 25MB tổng lô. |
+| 27 | `SupabaseStorageServiceTest` | 15 | **PASS 100%** | Kiểm chứng tương tác với Supabase S3 Storage (`FileUploadResult`, `sb_secret_` vs `service_role`, `x-upsert: true`), signed URL TTL, và local fallback. |
+| 28 | `StorageControllerTest` | 8 | **PASS 100%** | Kiểm chứng `StorageController` (`/api/v1/storage/upload`, `/avatar`, `/doctor/license`, `/files/{folder}/{owner}/{filename}`), kiểm tra MIME/10MB và chống path traversal. |
+| 29 | `MeddiesPdfGeneratorServiceTest` | 2 | **PASS 100%** | Kiểm chứng động cơ sinh tệp tin PDF phiếu xét nghiệm ngẫu nhiên từ kho dữ liệu 150.000 hồ sơ bệnh nhân Meddies phục vụ thử nghiệm và demo trực tiếp. |
+| **VI** | **Bảo Mật Dữ Liệu Y Tế, BOLA Defense & Quyền Riêng Tư** | **22** | | |
+| 30 | `PatientAccessGuardTest` | 6 | **PASS 100%** | Kiểm chứng rào chắn Broken Object Level Authorization (BOLA/IDOR): Bệnh nhân chỉ xem được dữ liệu của mình; Bác sĩ bắt buộc có `CARE_RELATIONSHIP`; ghi nhật ký `VIEW_PATIENT_RECORD`. |
+| 31 | `PatientRecordAccessControllerTest` | 8 | **PASS 100%** | Kiểm thử lớp Controller: Bác sĩ không phụ trách nhận ngay mã lỗi 403 `FORBIDDEN_CARE_RELATIONSHIP` khi cố tình truy cập hồ sơ bệnh án hoặc tệp xét nghiệm của bệnh nhân khác. |
+| 32 | `MedicalPiiServiceTest` | 4 | **PASS 100%** | Kiểm chứng khử định danh 100% dữ liệu y tế nhạy cảm (Tên, CCCD 12 số, BHYT, Điện thoại, Địa chỉ) tuân thủ Nghị định 13/2023/NĐ-CP và HIPAA Privacy Rule. |
+| 33 | `AppointmentMailPrivacyTest` | 4 | **PASS 100%** | Kiểm chứng nguyên tắc Privacy-by-Design trong thư điện tử giao dịch: Tiêu đề và nội dung HTML của cả 4 loại email hoàn toàn không chứa lý do khám hay bệnh sử. |
+| **VII**| **Tài Chính, Cổng Thanh Toán Stripe / VNPay & FinOps** | **28** | | |
+| 34 | `PaymentServiceTest` | 17 | **PASS 100%** | Kiểm chứng tạo đơn thanh toán viện phí, `GET /config`, hủy giao dịch `PENDING`, thẩm định chữ ký Webhook, khóa chống trùng lặp Idempotency, và chặn thanh toán khi chưa xác thực email. |
+| 35 | `StripePaymentGatewayTest` | 8 | **PASS 100%** | Kiểm chứng `StripePaymentGateway` đa chế độ (`REAL`/`MOCK`/`DISABLED`), chuẩn hóa zero-decimal `VND` (tối thiểu 15.000₫), `verifyPayment`, `Refund.create`, và xác minh `Stripe-Signature`. |
+| 36 | `AiUsageAnalyticsServiceTest` | 3 | **PASS 100%** | Kiểm chứng kế toán điện toán FinOps: Ghi nhận số lượng token Prompt, Completion, mô hình AI sử dụng và chi phí USD quy đổi vào bảng `ai_token_usage`. |
+| **VIII**| **Hạ Tầng, Bộ Đệm Cache, Email Engine & Quản Trị** | **49** | | |
+| 37 | `TwoLayerCacheServiceTest` | 4 | **PASS 100%** | Kiểm chứng bộ đệm lai 2 tầng: Tầng L1 Caffeine in-memory và tầng L2 Redis (`JavaTimeModule`), cơ chế xóa cache tức thời (`evict`) khi cập nhật danh mục. |
+| 38 | `SecurityRateLimiterEmailFlowTest` | 3 | **PASS 100%** | Kiểm chứng cơ chế giới hạn tần suất gửi email OTP/kích hoạt: Chặn gửi lại dưới 60 giây và tối đa 5 yêu cầu/giờ trên cùng một hòm thư. |
+| 39 | `EmailServiceTest` | 6 | **PASS 100%** | Kiểm chứng khởi chạy luồng ảo Project Loom (`@Async("mailExecutor")`), đóng gói nội dung Thymeleaf HTML và kết nối SMTP TLS 587 an toàn. |
+| 40 | `MailNotificationListenerTest` | 10 | **PASS 100%** | Kiểm chứng bộ lắng nghe sự kiện nghiệp vụ (Lịch hẹn đã tạo, Lịch hẹn đã hủy, Hoàn tiền) và điều phối gửi thông báo tự động. |
+| 41 | `MailTransactionPhaseTest` | 3 | **PASS 100%** | Kiểm chứng sự kiện gửi thư điện tử chỉ kích hoạt sau khi giao dịch CSDL chính đã được `COMMIT` thành công (`@TransactionalEventListener(phase = AFTER_COMMIT)`). |
+| 42 | `AdminVettingServiceTest` | 19 | **PASS 100%** | Kiểm chứng Admin thẩm định CCHN bác sĩ (V25 `verification_status`), phê duyệt/từ chối kèm lý do, khóa tài khoản an ninh (`@Version` V24), và hoàn tiền Stripe khi Admin hủy lịch. |
+| 43 | `NotificationServiceTest` | 4 | **PASS 100%** | Kiểm chứng tạo và lưu trữ bản tin thông báo trong ứng dụng vào bảng `notifications`, đếm số lượng thông báo chưa đọc, và đánh dấu đã đọc. |
+| **TỔNG**| **43 Test Classes Toàn Hệ Thống** | **368** | **PASS 100%** | **368 / 368 Tests vượt qua hoàn hảo (0 Failures, 0 Errors, 0 Skipped)** |
 
 ---
 
 #### 2.3 Frontend Static Analysis & TypeScript Strict Build
-Quá trình đóng gói sản phẩm Frontend được kiểm soát nghiêm ngặt với trình biên dịch TypeScript ở chế độ `strict: true` kết hợp công cụ đóng gói Vite v5.4:
+Quá trình đóng gói sản phẩm Frontend được kiểm soát nghiêm ngặt với trình biên dịch TypeScript ở chế độ `strict: true` kết hợp công cụ đóng gói Vite:
 
 ```
 > tsc && vite build
-vite v5.4.14 building for production...
-✓ 2311 modules transformed.
-dist/index.html                   1.14 kB │ gzip:   0.61 kB
-dist/assets/index-D_u0tYpQ.css   98.84 kB │ gzip:  15.20 kB
-dist/assets/index-CRiY3W4f.js    66.22 kB │ gzip:  20.79 kB
-dist/assets/vendor-CfKFWzV8.js  262.71 kB │ gzip:  83.09 kB
-✓ built in 2.76s
+✓ 2338 modules transformed.
+✓ built in 7.05s
 ```
 
-* **Số lượng Module chuyển đổi:** **2.311 modules** TypeScript và React JSX.
+* **Số lượng Module chuyển đổi:** **2.338 modules** TypeScript và React JSX (bao gồm các màn hình/component mới: `TelehealthRoomModal.tsx`, `ConsultationChatPanel.tsx`, `ConsultationChatModal.tsx`, `ConsultationPage.tsx`, `StripeCheckoutPage.tsx`, cùng các nâng cấp tại `PatientDashboard.tsx` và `DoctorDashboard.tsx`).
 * **Số lỗi kiểu dữ liệu (TypeScript Strict Errors):** **0 lỗi (Zero Errors)**.
 * **Cơ chế phân mảnh gói tải (Route-Level Code Splitting):**
   - Màn hình đồ sộ Bàn làm việc Bác sĩ (`DoctorDashboard.js`): 121 kB (gzip 27 kB).
@@ -229,7 +233,7 @@ dist/assets/vendor-CfKFWzV8.js  262.71 kB │ gzip:  83.09 kB
   - Tải lười qua `React.lazy()` và `Suspense`, giúp gói tải ban đầu của bệnh nhân cực kỳ nhẹ, tối ưu hóa thời gian hiển thị nội dung đầu tiên (FCP < 0.8s).
 
 ![Frontend Production Build & TypeCheck](images/test_evidence/frontend_build_success.png)
-*Hình 2.3: Bằng chứng thực thi đóng gói Frontend `npm run build` chuyển đổi 2.311 modules TypeScript nghiêm ngặt thành công trong 2.76s, hoàn toàn sạch lỗi kiểu dữ liệu.*
+*Hình 2.3: Bằng chứng thực thi đóng gói Frontend `npm run build` chuyển đổi 2.338 modules TypeScript nghiêm ngặt thành công trong 7.05s, hoàn toàn sạch lỗi kiểu dữ liệu (trên baseline M7 là 2.311 modules trong 2.76s).*
 
 ---
 
@@ -381,10 +385,13 @@ Kiểm thử thâm nhập an ninh chống leo quyền truy cập trái phép h�
 | **SEC-05** | Quản trị viên | Toàn bộ tài liệu y tế | Vai trò `ADMIN` | `200 OK` | `200 OK` + Ghi Audit | **HỢP LỆ (Giám sát)** |
 
 #### 5.2 Private S3 Cloud Storage & 15-Minute HMAC Signed URL Security Verification
-* **Thử nghiệm truy cập trực tiếp (Public Access Probe):** Gửi yêu cầu HTTP GET tới URL công khai của tệp tài liệu y tế trên Supabase Storage $ightarrow$ Nhận phản hồi **`403 Access Denied`** (Public Access bị vô hiệu hóa hoàn toàn theo Flyway V20).
+* **Thử nghiệm truy cập trực tiếp (Public Access Probe):** Gửi yêu cầu HTTP GET tới URL công khai của tệp tài liệu y tế trên Supabase Storage $
+ightarrow$ Nhận phản hồi **`403 Access Denied`** (Public Access bị vô hiệu hóa hoàn toàn theo Flyway V20).
 * **Thử nghiệm URL ký số (Presigned URL Probe):**
-  - Truy cập bằng Presigned URL HMAC-SHA256 trong khoảng thời gian $\le 15	ext{ phút}$ $ightarrow$ Nhận phản hồi **`200 OK`** và tải dữ liệu an toàn.
-  - Truy cập lại bằng cùng URL đó sau phút thứ 16 $ightarrow$ Nhận phản hồi **`403 Signature Expired`**, triệt tiêu nguy cơ rò rỉ dữ liệu qua liên kết cũ.
+  - Truy cập bằng Presigned URL HMAC-SHA256 trong khoảng thời gian $\le 15	ext{ phút}$ $
+ightarrow$ Nhận phản hồi **`200 OK`** và tải dữ liệu an toàn.
+  - Truy cập lại bằng cùng URL đó sau phút thứ 16 $
+ightarrow$ Nhận phản hồi **`403 Signature Expired`**, triệt tiêu nguy cơ rò rỉ dữ liệu qua liên kết cũ.
 
 #### 5.3 Cryptographic Token Security (SHA-256 vs Plaintext)
 * Kiểm chứng CSDL bảng `password_reset_tokens` và `email_verification_tokens`: Toàn bộ giá trị token đều là chuỗi băm 64 ký tự hex (`token_hash = SHA-256(rawToken)`).
@@ -396,7 +403,8 @@ Kiểm thử thâm nhập an ninh chống leo quyền truy cập trái phép h�
 * **Kiểm thử mô phỏng gửi 6 yêu cầu đăng nhập sai mật khẩu liên tiếp:**
   - Lần 1 đến lần 4: Nhận `401 Unauthorized` (`INVALID_CREDENTIALS`).
   - Lần 5: Kích hoạt rào chắn `ACCOUNT_LOCKED`, tài khoản bị tạm khóa 15 phút (`locked_until = NOW() + 15m`).
-  - Lần 6: Gửi mật khẩu đúng $ightarrow$ Vẫn nhận phản hồi **`401 Unauthorized (ACCOUNT_LOCKED)`**, bảo vệ tài khoản khỏi các đòn tấn công từ điển tự động.
+  - Lần 6: Gửi mật khẩu đúng $
+ightarrow$ Vẫn nhận phản hồi **`401 Unauthorized (ACCOUNT_LOCKED)`**, bảo vệ tài khoản khỏi các đòn tấn công từ điển tự động.
 
 ---
 
@@ -433,13 +441,13 @@ Bảng theo dõi và xử lý triệt để 16 lỗi kiến trúc và lỗ hổn
 
 | Tiêu Chí Đánh Giá Chuẩn Đồ Án | Tiêu Chuẩn Đầu Ra Yêu Cầu | Kết Quả Thực Nghiệm MediAssist-AI | Đánh Giá Tự Thẩm Định |
 | :--- | :--- | :--- | :---: |
-| **Tỷ lệ Pass của Unit/Integration Test** | $\ge 90\%$ | **100% (308/308 Tests PASS trong 11.72s)** | **XUẤT SẮC (GRADE A)** |
-| **Độ tin cậy biên dịch Frontend** | 0 lỗi nghiêm trọng | **0 Lỗi TypeScript Strict (2.311 Modules trong 2.76s)** | **XUẤT SẮC (GRADE A)** |
+| **Tỷ lệ Pass của Unit/Integration Test** | $\ge 90\%$ | **100% (368/368 Tests PASS — 43 Test Classes trong 26.497s)** | **XUẤT SẮC (GRADE A)** |
+| **Độ tin cậy biên dịch Frontend** | 0 lỗi nghiêm trọng | **0 Lỗi TypeScript Strict (2.338 Modules trong 7.05s)** | **XUẤT SẮC (GRADE A)** |
 | **Năng lực chịu tải hệ thống (Load Test)** | $\ge 100	ext{ req/s}$, Error $< 2\%$ | **6.447,45 req/s, Error = 0.00% (500 VUs, 196.532 reqs)** | **XUẤT SẮC (GRADE A)** |
 | **Bộ đệm chống sập CSDL (Two-Layer Cache)**| Hit rate $\ge 80\%$ | **95.03% Hit Rate, L1: 1.80ms (Triệt tiêu 95% tải DB)** | **XUẤT SẮC (GRADE A)** |
-| **Bảo mật dữ liệu y tế nhạy cảm (PII & HIPAA)**| Tuân thủ quy định pháp luật | **Đạt 4 Khiên chắn bảo vệ, 0 BOLA/IDOR** | **XUẤT SẮC (GRADE A)** |
-| **Độ chuẩn xác của động cơ AI** | Top-1 $> 15\%$, Recall@3 $> 25\%$ | **Top-1: 23.2%, Recall@3: 33.0%, Latency: 0.72ms** | **XUẤT SẮC (GRADE A)** |
-| **Quản lý phiên bản CSDL (Migrations)** | $100\%$ tự động hóa di trú | **22 bản di trú Flyway V1 – V22 hoàn chỉnh** | **XUẤT SẮC (GRADE A)** |
+| **Bảo mật dữ liệu y tế nhạy cảm (PII & HIPAA)**| Tuân thủ quy định pháp luật | **Đạt 4 Khiên chắn bảo vệ + Zero-Prescription AI Guardrail, 0 BOLA/IDOR** | **XUẤT SẮC (GRADE A)** |
+| **Độ chuẩn xác của động cơ AI** | Top-1 $> 15\%$, Recall@3 $> 25\%$ | **Top-1: 23.2%, Recall@3: 33.0%, Latency: 0.72ms + 12-Domain WHRF** | **XUẤT SẮC (GRADE A)** |
+| **Quản lý phiên bản CSDL (Migrations)** | $100\%$ tự động hóa di trú | **26 bản di trú Flyway V1 – V26 hoàn chỉnh** | **XUẤT SẮC (GRADE A)** |
 
 #### Kết luận & Khuyến nghị của Ban Đảm bảo Chất lượng:
-Dự án **MediAssist-AI** đáp ứng toàn diện và vượt mức mọi chỉ tiêu kỹ thuật khắt khe của Hội đồng Đánh giá Khóa luận Tốt nghiệp Đại học FPT. Toàn bộ các bằng chứng thực nghiệm từ Unit Test (308 tests), Frontend build (2.311 modules), Stress Test (500 VUs, 6.447 req/s) và Two-Layer Cache (95.03% hit rate) đã được thu thập, lưu vết và chụp ảnh màn hình bằng chứng minh bạch. Toàn bộ hệ sinh thái mã nguồn, cơ sở dữ liệu và tài liệu đã đạt độ chín muồi cao nhất, **SẴN SÀNG 100% CHO BUỔI BẢO VỆ CHÍNH THỨC TRƯỚC HỘI ĐỒNG!**
+Dự án **MediAssist-AI** đáp ứng toàn diện và vượt mức mọi chỉ tiêu kỹ thuật khắt khe của Hội đồng Đánh giá Khóa luận Tốt nghiệp Đại học FPT. Toàn bộ các bằng chứng thực nghiệm từ Unit Test (368/368 tests trên 43 classes), Frontend build (2.338 modules, 0 lỗi TS), Stress Test (500 VUs, 6.447 req/s) và Two-Layer Cache (95.03% hit rate) đã được thu thập, lưu vết và chụp ảnh màn hình bằng chứng minh bạch. Toàn bộ hệ sinh thái mã nguồn, cơ sở dữ liệu và tài liệu đã đạt độ chín muồi cao nhất, **SẴN SÀNG 100% CHO BUỔI BẢO VỆ CHÍNH THỨC TRƯỚC HỘI ĐỒNG!**

@@ -57,9 +57,9 @@
 | **01/06/2026** | 1.0 | A | VinhHT | Khởi tạo tài liệu phân tích nghiệp vụ theo ISO 29148, xây dựng quy trình As-Is vs To-Be và 3 chân dung người dùng (Personas). |
 | **20/06/2026** | 1.1 | A | VinhHT | Thiết kế mô hình miền lâm sàng Conceptual Domain Model và phân chia 7 Bounded Contexts theo Domain-Driven Design (DDD). |
 | **15/07/2026** | 1.2 | M | VinhHT | Bổ sung phân tích bài toán Lệch Ngữ Nghĩa (Semantic Mismatch) trong tìm kiếm bác sĩ và sơ đồ ca sử dụng toàn hệ thống. |
-| **18/10/2026** | 1.3 | M | VinhHT | Đồng bộ hóa toàn diện Báo cáo Phân tích Nghiệp vụ Report 2 với 49 Use Cases và CSDL 17 bảng thực tế. |
+| **18/10/2026** | 1.3 | M | VinhHT | Đồng bộ hóa toàn diện Báo cáo Phân tích Nghiệp vụ Report 2 với 49 Use Cases và CSDL 18 bảng thực tế. |
 | **24/10/2026** | 2.0 | M | VinhHT | Hoàn thiện phiên bản Master Defense Report 2 phục vụ bảo vệ Hội đồng: Bổ sung ma trận ranh giới vai trò người dùng, ánh xạ 1-1 với kiến trúc Table-per-Type và đóng gói xuất bản độc lập `report_2/`. |
-| **03/11/2026** | 3.0 | A | VinhHT | Bổ sung 2 phần trọng tâm mới: (1) **Mục 5 – Đặc tả Luồng Nghiệp Vụ Chính** gồm 5 Sequence Diagram chi tiết cho các luồng cốt lõi (AI Triage, Đặt lịch & Thanh toán, Bàn làm việc Bác sĩ, OCR Xét nghiệm, Thẩm định Bác sĩ); (2) **Mục 6 – Thiết kế Khái niệm CSDL & Ánh xạ Thực thể** gồm ma trận ánh xạ Bounded Context → Bảng, ERD tổng thể 17 bảng 3NF, đặc tả bảng trọng tâm, kiến trúc pgvector HNSW và lộ trình 22 bản di trú Flyway. |
+| **03/11/2026** | 3.0 | A | VinhHT | Bổ sung 2 phần trọng tâm mới: (1) **Mục 5 – Đặc tả Luồng Nghiệp Vụ Chính** gồm 5 Sequence Diagram chi tiết cho các luồng cốt lõi (AI Triage, Đặt lịch & Thanh toán, Bàn làm việc Bác sĩ, OCR Xét nghiệm, Thẩm định Bác sĩ); (2) **Mục 6 – Thiết kế Khái niệm CSDL & Ánh xạ Thực thể** gồm ma trận ánh xạ Bounded Context → Bảng, ERD tổng thể 18 bảng 3NF, đặc tả bảng trọng tâm, kiến trúc pgvector HNSW và lộ trình 26 bản di trú Flyway. |
 
 *(*) Ghi chú: **A** - Added (Thêm mới), **M** - Modified (Chỉnh sửa/Cập nhật), **D** - Deleted (Xóa).*
 
@@ -228,7 +228,7 @@ Nhằm đáp ứng yêu cầu khắt khe của một Hệ thống Y tế Thông 
    * *Hạn chế sơ khai:* Các thực thể chỉ chứa các thuộc tính dữ liệu thụ động (getters/setters thuần túy), biến miền nghiệp vụ thành "kho chứa dữ liệu" và đẩy toàn bộ logic phán đoán sang tầng dịch vụ (Service layer).
    * *Kiến trúc nâng cấp:* Bổ sung đầy đủ các **Phương thức miền (Domain Behaviors)** và **Rào chắn bất biến (Domain Invariants)** trực tiếp vào các Aggregate Root (ví dụ: `Appointment.completeEncounter()` kiểm soát chặt chẽ việc hoàn tất ca khám chỉ khi đã check-in, `TriageSession.evaluateEmergencyRedFlag()` kích hoạt rào chắn cấp cứu 115, `DoctorScheduleSlot.acquireLock()` ngăn chặn race condition đặt trùng lịch P99).
 3. **Phản ánh trọn vẹn quy mô 7 Bounded Contexts & 17 Bảng Dữ Liệu:**
-   * Hệ thống thực tế vận hành trên 7 Bounded Contexts và 17 bảng CSDL chuẩn 3NF. Mô hình mới bổ sung đầy đủ 8 thực thể trọng yếu từng bị bỏ sót: `DoctorScheduleSlot` (khóa lịch khám Redis), `TriageMessage` (hội thoại phân luồng đa lượt), `DoctorSpecialty` / `Specialty` (danh mục chuyên khoa đa cấp), `AiTokenUsage` (FinOps kiểm soát chi phí LLM), `AuditLog` (nhật ký an ninh bất biến HIPAA/Nghị định 13), `Notification` (thông báo in-app), `EmailVerificationToken` & `PasswordResetToken` (phân hệ bảo vệ định danh); đồng thời chuẩn hóa hệ thống **Value Objects (Đối tượng giá trị bất biến)** lâm sàng gồm `VitalSigns`, `ICDDiagnosis`, `PrescriptionItem`, `AdmissionTicket`, `SBARSummary`, và `LOINCIndicator`.
+   * Hệ thống thực tế vận hành trên 7 Bounded Contexts và 18 bảng CSDL chuẩn 3NF. Mô hình mới bổ sung đầy đủ 8 thực thể trọng yếu từng bị bỏ sót: `DoctorScheduleSlot` (khóa lịch khám Redis), `TriageMessage` (hội thoại phân luồng đa lượt), `DoctorSpecialty` / `Specialty` (danh mục chuyên khoa đa cấp), `AiTokenUsage` (FinOps kiểm soát chi phí LLM), `AuditLog` (nhật ký an ninh bất biến HIPAA/Nghị định 13), `Notification` (thông báo in-app), `EmailVerificationToken` & `PasswordResetToken` (phân hệ bảo vệ định danh); đồng thời chuẩn hóa hệ thống **Value Objects (Đối tượng giá trị bất biến)** lâm sàng gồm `VitalSigns`, `ICDDiagnosis`, `PrescriptionItem`, `AdmissionTicket`, `SBARSummary`, và `LOINCIndicator`.
 
 ---
 
@@ -1040,7 +1040,7 @@ Phần này trình bày thiết kế khái niệm cơ sở dữ liệu, ánh x�
 
 ### 6.1 Bounded Context-to-Table Mapping Matrix (Ánh Xạ Ngữ Cảnh DDD – Bảng CSDL)
 
-Ma trận ánh xạ 1-1 giữa 7 Bounded Contexts và 17 bảng CSDL thực tế, đảm bảo tính truy vết hoàn toàn từ mô hình miền lý thuyết sang hiện thực hóa kỹ thuật:
+Ma trận ánh xạ 1-1 giữa 7 Bounded Contexts và 18 bảng CSDL thực tế, đảm bảo tính truy vết hoàn toàn từ mô hình miền lý thuyết sang hiện thực hóa kỹ thuật:
 
 | # | Bounded Context (DDD) | Bảng CSDL Thuộc Phạm Vi | Aggregate Root | Domain Events |
 | :---: | :--- | :--- | :--- | :--- |
@@ -1057,7 +1057,7 @@ Ma trận ánh xạ 1-1 giữa 7 Bounded Contexts và 17 bảng CSDL thực tế
 
 ### 6.2 Core Entity-Relationship Diagram (Sơ Đồ ERD Tổng Thể 17 Bảng)
 
-Sơ đồ ERD tổng thể mô tả quan hệ thực thể giữa 17 bảng CSDL chuẩn 3NF, bao gồm 5 phân hệ chức năng:
+Sơ đồ ERD tổng thể mô tả quan hệ thực thể giữa 18 bảng CSDL chuẩn 3NF, bao gồm 5 phân hệ chức năng:
 
 ```mermaid
 erDiagram
@@ -1256,8 +1256,8 @@ Toàn bộ lược đồ CSDL được quản lý qua **Flyway Community 10.x/11
 | **Xác thực** | V16, V21, V22 | Token SHA-256 băm một chiều + Email Verification Gate + Notifications | BC1 |
 
 **Tổng kết CSDL:**
-- **17 bảng dữ liệu** đạt chuẩn 3NF, phục vụ 7 Bounded Contexts.
-- **22 bản di trú Flyway** (V1 → V22), tất cả trạng thái **SUCCESS**.
+- **18 bảng dữ liệu** đạt chuẩn 3NF, phục vụ 7 Bounded Contexts.
+- **26 bản di trú Flyway** (V1 → V22), tất cả trạng thái **SUCCESS**.
 - **1 HNSW Vector Index** (1536 chiều, Cosine) + **2 GIN Index** (Full-Text, Trigram) + **15+ B-tree/Partial Index** tối ưu hiệu năng.
 - **Dữ liệu mẫu thực tế:** 12 chuyên khoa, 14 bác sĩ (12 verified + 2 pending), 840 slots lịch khám, 5 hồ sơ EMR, 8 ca khám ICD-10 có đơn thuốc và sinh hiệu.
 
@@ -1265,7 +1265,7 @@ Toàn bộ lược đồ CSDL được quản lý qua **Flyway Community 10.x/11
 
 ## III. Conclusion & Master Traceability Index
 
-Báo cáo **Report 2 – Requirements Analysis & Domain Modeling** hoàn thành việc thiết lập toàn diện bản đồ kiến trúc miền, quy trình nghiệp vụ, **5 luồng nghiệp vụ chính** và **thiết kế khái niệm CSDL 17 bảng chuẩn 3NF** cho nền tảng MediAssist-AI. Toàn bộ 49 Use Cases, 7 Bounded Contexts và lược đồ CSDL đều được thiết kế hướng tới việc giải quyết triệt để nỗi đau thực tế của ngành y tế, đồng thời tuân thủ nghiêm ngặt các tiêu chuẩn pháp lý Việt Nam và quốc tế.
+Báo cáo **Report 2 – Requirements Analysis & Domain Modeling** hoàn thành việc thiết lập toàn diện bản đồ kiến trúc miền, quy trình nghiệp vụ, **5 luồng nghiệp vụ chính** và **thiết kế khái niệm CSDL 18 bảng chuẩn 3NF** cho nền tảng MediAssist-AI. Toàn bộ 49 Use Cases, 7 Bounded Contexts và lược đồ CSDL đều được thiết kế hướng tới việc giải quyết triệt để nỗi đau thực tế của ngành y tế, đồng thời tuân thủ nghiêm ngặt các tiêu chuẩn pháp lý Việt Nam và quốc tế.
 
 * **Ma trận truy vết tài liệu (Master Traceability Index):** Liên kết 1-1 giữa Use Cases $\rightarrow$ Code $\rightarrow$ CSDL $\rightarrow$ Test Case $\rightarrow$ Báo cáo tại tệp `docs/MASTER_TRACEABILITY_INDEX.md`.
 * **Bộ tài liệu khóa luận liên kết:**

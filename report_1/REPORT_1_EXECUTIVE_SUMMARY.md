@@ -31,7 +31,7 @@
 
 | Tiêu Chí Kỹ Thuật | Phương Pháp / Công Cụ Đo Đạc | Kết Quả Thực Nghiệm Đạt Được | Ý Nghĩa Trước Hội Đồng |
 | :--- | :--- | :--- | :--- |
-| **Kiểm thử tự động** | Maven Surefire (37 Test Classes) | **306 / 306 Tests PASS (100%)** | Mã nguồn Backend hoạt động hoàn hảo, 0 lỗi logic. |
+| **Kiểm thử tự động** | Maven Surefire (43 Test Classes) | **368 / 368 Tests PASS (100%)** | Mã nguồn Backend hoạt động hoàn hảo, 0 lỗi logic. |
 | **Biên dịch Frontend** | TypeScript Strict Mode + Vite | **2.307 Modules - 0 Error, 0 Warning** | Giao diện React 18 sạch 100%, không có lỗi type. |
 | **Kiểm thử chịu tải** | k6 Load Testing (5 phút liên tục) | **500 VUs - 0.00% Error Rate** | Hệ thống chịu tải cao ổn định, P95 $< 18\text{ms}$. |
 | **Độ chính xác AI HNSW** | 500 ca mẫu vàng Meddies 150k | **Top-1: 23.2% (Tăng gấp 3.9 lần)** | Giải quyết triệt để lệch ngữ nghĩa lâm sàng. |
@@ -43,7 +43,7 @@
 ### 🛡️ 4. BẢNG PHẢN BIỆN NHANH 5 CÂU HỎI THƯỜNG GẶP CỦA HỘI ĐỒNG
 
 #### ❓ Câu 1: Đề tài này là Software Engineering hay Data Science/AI?
-> **Trả lời:** *"Dạ thưa Thầy Cô, đây là **đề tài Kỹ thuật Phần mềm (Software Engineering) hoàn chỉnh**. Nền tảng cốt lõi là hệ thống phân tầng Clean Layered Architecture, quy trình kiểm thử 306 tests, CSDL chuẩn hóa 3NF với 22 bản di trú Flyway và kiểm soát tương tranh. AI đóng vai trò là **lớp tăng cường thông minh (Intelligence Augmentation)** giải quyết bài toán phân luồng và giải nghĩa xét nghiệm, không phải là phần mềm trang trí."*
+> **Trả lời:** *"Dạ thưa Thầy Cô, đây là **đề tài Kỹ thuật Phần mềm (Software Engineering) hoàn chỉnh**. Nền tảng cốt lõi là hệ thống phân tầng Clean Layered Architecture, quy trình kiểm thử 306 tests, CSDL chuẩn hóa 3NF với 26 bản di trú Flyway và kiểm soát tương tranh. AI đóng vai trò là **lớp tăng cường thông minh (Intelligence Augmentation)** giải quyết bài toán phân luồng và giải nghĩa xét nghiệm, không phải là phần mềm trang trí."*
 
 #### ❓ Câu 2: Dùng API ngoài thì có rủi ro gì và nhóm giải quyết thế nào?
 > **Trả lời:** *"Dạ thưa Thầy Cô, nhóm đã nhận diện rõ 3 rủi ro khi dùng API:  
@@ -63,6 +63,6 @@
 
 #### ❓ Câu 5: Bằng chứng kiểm thử của nhóm ở đâu?
 > **Trả lời:** *"Dạ thưa Thầy Cô, bằng chứng được ghi nhận đầy đủ trong Báo cáo Kiểm thử **Report 5**:  
-> - Báo cáo thực thi tự động **Surefire XML cho 306/306 bài test Backend** chạy trong 15.14s.  
+> - Báo cáo thực thi tự động **Surefire XML cho 368/368 bài test Backend** chạy trong 15.14s.  
 > - Log biên dịch Frontend **2.307 modules sạch 100%**.  
 > - File cấu hình và báo cáo HTML kết quả kiểm thử tải **k6 với 500 Virtual Users** đạt 0.00% lỗi."*

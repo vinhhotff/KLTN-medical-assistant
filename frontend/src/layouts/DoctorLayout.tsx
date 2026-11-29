@@ -158,20 +158,20 @@ export const DoctorLayout: React.FC = () => {
                     <>
                       <div
                         className={cn(
-                          'w-10 h-10 rounded-xl flex items-center justify-center shrink-0 font-mono text-xs font-bold transition-all duration-200',
+                          'w-9 h-9 rounded-xl flex items-center justify-center shrink-0 font-mono text-xs font-bold transition-all duration-200',
                           isActive ? 'bg-teal-700 text-white' : 'bg-slate-100 text-slate-600 group-hover:bg-teal-50 group-hover:text-teal-700'
                         )}
                       >
                         <Icon className="w-4 h-4" aria-hidden />
                       </div>
                       <div className="min-w-0 flex-1">
-                        <div className="flex items-center justify-between gap-1">
-                          <span className={cn('font-display font-bold text-sm truncate', isActive ? 'text-white' : 'text-slate-800')}>
+                        <div className="flex items-center justify-between gap-2">
+                          <span className={cn('font-display font-bold text-[13px] truncate', isActive ? 'text-white' : 'text-slate-800')}>
                             {label}
                           </span>
                           <span
                             className={cn(
-                              'font-mono text-[10px] font-bold px-1.5 py-0.5 rounded',
+                              'font-mono text-[10px] font-bold px-1.5 py-0.5 rounded shrink-0 whitespace-nowrap',
                               isActive ? 'bg-teal-700/80 text-teal-100' : 'bg-slate-100 text-slate-500'
                             )}
                           >

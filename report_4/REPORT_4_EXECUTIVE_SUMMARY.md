@@ -11,7 +11,7 @@ Báo cáo **Report 4 (SDD – Software Design Document)** là tài liệu thiế
 * **Tổng số 88 Biểu Đồ Mermaid hoàn chỉnh (100% Valid Syntax):**
   - **01** Biểu đồ Kiến trúc tổng thể hệ thống 5 tầng (5-Tier Compact Architecture Diagram).
   - **02** Biểu đồ Cấu trúc gói phần mềm (Package Diagrams cho Front-end và Back-end).
-  - **01** Biểu đồ Cơ sở dữ liệu vật lý toàn diện 17 bảng (Physical ERD Diagram 3NF).
+  - **01** Biểu đồ Cơ sở dữ liệu vật lý toàn diện 18 bảng (Physical ERD Diagram 3NF).
   - **04** Biểu đồ Sub-ERD phân hệ chi tiết (Identity, Provider, Appointment/EMR, Diagnostics/Financial).
   - **80** Biểu đồ thiết kế chi tiết cho **28 luồng nghiệp vụ cốt lõi** (gồm **28 Class Diagrams** và **52 Sequence Diagrams** bao phủ luồng thành công và luồng xử lý ngoại lệ AppException).
 
@@ -27,7 +27,7 @@ Mỗi một trong **28 luồng nghiệp vụ** (từ Đăng ký, Đăng nhập, 
 
 ---
 
-### 🗄️ 3. KIẾN TRÚC CƠ SỞ DỮ LIỆU & BẢN CHẤT ERD (17 TABLES)
+### 🗄️ 3. KIẾN TRÚC CƠ SỞ DỮ LIỆU & BẢN CHẤT ERD (18 TABLES)
 
 ```
 [USERS (Định danh trung tâm)]

@@ -6,15 +6,15 @@
 > Bất kỳ **Yêu cầu (Use Case)** $\rightarrow$ được code ở **Tệp Frontend/Backend nào** $\rightarrow$ lưu ở **Bảng CSDL & Flyway nào** $\rightarrow$ ứng dụng **Thuật toán nào** $\rightarrow$ được kiểm thử bởi **Test Case / Script nào**.
 > 
 > **Phạm vi kiểm kê 1-to-1 thực tế (Codebase Reality Baseline):**
-> - **49 Use Cases** chuẩn RUP/IEEE 830 (6 Common, 18 Patient, 14 Doctor, 11 Admin)
-> - **15 REST Controllers** với **87 Endpoints** chuẩn OpenAPI 3.0 & Spring Security PreAuthorize
-> - **31 Backend Services** triển khai Clean Modular Architecture
-> - **16 Spring Data Repositories**
-> - **17 Bảng CSDL Chuẩn 3NF + 6 Enums** (23 tệp Entity & Enum)
-> - **23 Bản di trú Flyway** (`V1__initial_schema.sql` đến `V23__refactor_icd_code_and_version.sql`)
-> - **22 Trang Frontend React + 10 Modals/Drawers** với Zero-Flicker Zustand & Code-Splitting Lazy Loading
-> - **37 Lớp Kiểm Thử Tự Động (Unit & Integration Tests)** với **308 Tests 100% PASS**
-> - **113 Phiên làm việc** ghi nhận chi tiết tại `docs/WORK_LOG.md`
+> - **53+ Use Cases** chuẩn RUP/IEEE 830 (6+ Common, 19 Patient, 15 Doctor, 11 Admin, Telehealth & AI Guardrails)
+> - **17 Controllers** với **103 REST Endpoints + 2 STOMP `@MessageMapping`** chuẩn OpenAPI 3.0 & Spring Security PreAuthorize
+> - **33 Backend Services** triển khai Clean Modular Architecture (bao gồm `ConsultationService`, `ClinicalSafetyGuardrailService`, `AppointmentRefundService`)
+> - **17 Spring Data Repositories** (bao gồm `ConsultationMessageRepository`)
+> - **18 Bảng CSDL Chuẩn 3NF + 8 Enums** (`26` tệp Entity & Enum trong `com.mediassist.model.entity`)
+> - **26 Bản di trú Flyway** (`V1__initial_schema.sql` đến `V26__telehealth_online_and_chat.sql`)
+> - **23 Trang Frontend React được định tuyến (24 Page Components) + Modals/Panels** (`TelehealthRoomModal`, `ConsultationChatPanel`, `StripeCheckoutPage`) với Zero-Flicker Zustand & Code-Splitting Lazy Loading (`2.338` modules)
+> - **43 Lớp Kiểm Thử Tự Động (Unit & Integration Tests)** với **368 / 368 Tests 100% PASS** (`26.497s`)
+> - **146+ Phiên làm việc** ghi nhận chi tiết tại `docs/WORK_LOG.md`
 
 ---
 
@@ -23,11 +23,11 @@
 - [1. Bản Đồ Tổng Hợp Hệ Thống Tài Liệu (`docs/`)](#1-bản-đồ-tổng-hợp-hệ-thống-tài-liệu-docs)
 - [2. Ma Trận Truy Vết Yêu Cầu Kỹ Thuật Toàn Diện (RTM 49 Use Cases)](#2-ma-trận-truy-vết-yêu-cầu-kỹ-thuật-toàn-diện-rtm-49-use-cases)
 - [3. Bản Đồ Bộ 5 Thuật Toán Độc Quyền Cấp Doanh Nghiệp](#3-bản-đồ-bộ-5-thuật-toán-độc-quyền-cấp-doanh-nghiệp)
-- [4. Bản Đồ Cơ Sở Dữ Liệu & 23 Bản Di Trú Flyway (V1 - V23)](#4-bản-đồ-cơ-sở-dữ-liệu--23-bản-di-trú-flyway-v1---v23)
-- [5. Danh Mục Toàn Diện 15 Controllers & 87 REST Endpoints](#5-danh-mục-toàn-diện-15-controllers--87-rest-endpoints)
-- [6. Danh Mục Toàn Diện 31 Backend Services & 16 Repositories](#6-danh-mục-toàn-diện-31-backend-services--16-repositories)
-- [7. Danh Mục Toàn Diện 22 Trang Giao Diện Frontend React & Điều Hướng Tuyến](#7-danh-mục-toàn-diện-22-trang-giao-diện-frontend-react--điều-hướng-tuyến)
-- [8. Bản Đồ Bộ Kiểm Thử Chất Lượng (37 Lớp Test, 308 Unit Tests 100% PASS)](#8-bản-đồ-bộ-kiểm-thử-chất-lượng-37-lớp-test-308-unit-tests-100-pass)
+- [4. Bản Đồ Cơ Sở Dữ Liệu & 26 Bản Di Trú Flyway (V1 - V26)](#4-bản-đồ-cơ-sở-dữ-liệu--23-bản-di-trú-flyway-v1---v23)
+- [5. Danh Mục Toàn Diện 17 Controllers & 103 REST Endpoints + 2 STOMP](#5-danh-mục-toàn-diện-15-controllers--87-rest-endpoints)
+- [6. Danh Mục Toàn Diện 33 Backend Services & 17 Repositories](#6-danh-mục-toàn-diện-31-backend-services--16-repositories)
+- [7. Danh Mục Toàn Diện 24 Page Components (23 Routed Pages) Frontend React](#7-danh-mục-toàn-diện-22-trang-giao-diện-frontend-react--điều-hướng-tuyến)
+- [8. Bản Đồ Bộ Kiểm Thử Chất Lượng (43 Lớp Test, 368 Unit Tests 100% PASS)](#8-bản-đồ-bộ-kiểm-thử-chất-lượng-37-lớp-test-308-unit-tests-100-pass)
 - [9. Cẩm Nang Lệnh Vận Hành Nhanh (Fast Operations Cheatsheet)](#9-cẩm-nang-lệnh-vận-hành-nhanh-fast-operations-cheatsheet)
 
 ---
@@ -38,11 +38,11 @@ Khi cần tìm kiếm tài liệu phục vụ viết báo cáo luận văn, slid
 
 | Tên Tệp Tài Liệu | Nội Dung Trọng Tâm | Dành Cho Ai? | Đường Dẫn |
 | :--- | :--- | :---: | :---: |
-| **`MASTER_TRACEABILITY_INDEX.md`** *(Tệp này)* | Ma trận truy vết từ Use Case $\rightarrow$ Code $\rightarrow$ DB $\rightarrow$ Test, 87 endpoints, 31 services, 23 flyway | Toàn bộ nhóm & Hội đồng | [`docs/MASTER_TRACEABILITY_INDEX.md`](./MASTER_TRACEABILITY_INDEX.md) |
+| **`MASTER_TRACEABILITY_INDEX.md`** *(Tệp này)* | Ma trận truy vết từ Use Case $\rightarrow$ Code $\rightarrow$ DB $\rightarrow$ Test, 103 REST + 2 STOMP endpoints, 33 services, 26 flyway | Toàn bộ nhóm & Hội đồng | [`docs/MASTER_TRACEABILITY_INDEX.md`](./MASTER_TRACEABILITY_INDEX.md) |
 | **`PROJECT_CHARTER_AND_PLAN.md`** | Khởi động & Kế hoạch Quản lý Dự án (Capstone Report 1) chuẩn PMBOK/Agile, WBS, RACI, 7 Milestones, FinOps | Giảng viên hướng dẫn & Tech Lead | [`docs/PROJECT_CHARTER_AND_PLAN.md`](./PROJECT_CHARTER_AND_PLAN.md) |
 | **`REQUIREMENTS_ANALYSIS_AND_DOMAIN_MODEL.md`** | Phân tích Nghiệp vụ & Mô hình hóa Miền (Capstone Report 2) chuẩn ISO 29148, Mô hình O2O, 3 Personas, DDD | Business Analyst & Hội đồng | [`docs/REQUIREMENTS_ANALYSIS_AND_DOMAIN_MODEL.md`](./REQUIREMENTS_ANALYSIS_AND_DOMAIN_MODEL.md) |
-| **`SRS_MediAssist_AI.md`** | Hồ sơ Đặc tả Yêu cầu Phần mềm (Capstone Report 3) chuẩn IEEE 830 / ISO 29148, 49 Use Cases, 22 Màn hình, RTM | Hội đồng chấm đồ án & Nhóm | [`docs/SRS_MediAssist_AI.md`](./SRS_MediAssist_AI.md) |
-| **`SDD_MediAssist_AI.md`** | Hồ sơ Thiết kế Phần mềm (Capstone Report 4) chuẩn FPT Capstone, 88 Biểu đồ Mermaid Class & Sequence, 17 Bảng CSDL | Giảng viên phản biện & Dev | [`docs/SDD_MediAssist_AI.md`](./SDD_MediAssist_AI.md) |
+| **`SRS_MediAssist_AI.md`** | Hồ sơ Đặc tả Yêu cầu Phần mềm (Capstone Report 3) chuẩn IEEE 830 / ISO 29148, Use Cases, 24 Page Components, RTM | Hội đồng chấm đồ án & Nhóm | [`docs/SRS_MediAssist_AI.md`](./SRS_MediAssist_AI.md) |
+| **`SDD_MediAssist_AI.md`** | Hồ sơ Thiết kế Phần mềm (Capstone Report 4) chuẩn FPT Capstone, 88+ Biểu đồ Mermaid Class & Sequence, 18 Bảng CSDL | Giảng viên phản biện & Dev | [`docs/SDD_MediAssist_AI.md`](./SDD_MediAssist_AI.md) |
 | **`TEST_REPORT_MediAssist_AI.md`** | Báo cáo Kiểm thử Phần mềm & Đảm bảo Chất lượng (Capstone Report 5) chuẩn IEEE 829 / ISO 29119, 308 Tests, k6, HNSW | Ban Đảm bảo Chất lượng & Hội đồng | [`docs/TEST_REPORT_MediAssist_AI.md`](./TEST_REPORT_MediAssist_AI.md) |
 | **`ENTERPRISE_ALGORITHMS_AND_RESILIENCE.md`** | Đặc tả chi tiết 5 thuật toán doanh nghiệp độc quyền (Hedged Requests, Progressive Sieve, XFetch, v.v.) | Tech Lead & Giám khảo chấm điểm | [`docs/ENTERPRISE_ALGORITHMS_AND_RESILIENCE.md`](./ENTERPRISE_ALGORITHMS_AND_RESILIENCE.md) |
 | **`CAPSTONE_DEFENSE.md`** | Cẩm nang bảo vệ: Đề cương 5 chương, kịch bản thuyết trình 15p, checklist live demo, Top 16 câu hỏi Q&A | Cả nhóm đi bảo vệ | [`docs/CAPSTONE_DEFENSE.md`](./CAPSTONE_DEFENSE.md) |
@@ -176,14 +176,15 @@ Cơ sở dữ liệu PostgreSQL 16 tích hợp extension `pgvector` được di 
 | 15 | `doctor_reviews` | `DoctorReview.java` | `id (UUID)` | doctor_id -> doctor_profiles(id), appointment_id, patient_id |
 | 16 | `audit_logs` | `AuditLog.java` | `id (UUID)` | actor_user_id -> users(id), target_resource_id |
 | 17 | `ai_token_usage` | `AiTokenUsage.java` | `id (UUID)` | user_id -> users(id) |
+| 18 | `consultation_messages` | `ConsultationMessage.java` | `id (UUID)` | appointment_id -> appointments(id), sender_id -> users(id) |
 
-**6 Java Enums:** `Role` (PATIENT, DOCTOR, ADMIN), `UserStatus` (ACTIVE, SUSPENDED, PENDING_VERIFICATION), `AppointmentStatus` (SCHEDULED, CONFIRMED, IN_PROGRESS, COMPLETED, CANCELLED), `PaymentStatus` (PENDING, PAID, FAILED, REFUNDED), `OrderType` (APPOINTMENT_FEE, QUOTA_PURCHASE, MEMBERSHIP_VIP), `TriageUrgencyLevel` (EMERGENT, URGENT, ROUTINE, SELF_CARE).
+**8 Java Enums (trong `com.mediassist.model.entity`):** `Role`, `UserStatus`, `AppointmentStatus`, `PaymentStatus`, `TransactionStatus`, `OrderType`, `TriageUrgencyLevel`, `ConsultationType`, `ConsultationMessageType` (tổng **26 Entity/Enum classes**; Flyway **V1–V26**).
 
 ---
 
-## 5. Danh Mục Toàn Diện 15 Controllers & 87 REST Endpoints
+## 5. Danh Mục Toàn Diện 17 Controllers & 103 REST Endpoints + 2 STOMP
 
-Dưới đây là **toàn bộ 87 endpoints vật lý** được biên dịch và vận hành trong mã nguồn:
+Dưới đây là **toàn bộ 87 endpoints gốc** cùng **16 REST endpoints + 2 STOMP `@MessageMapping` mở rộng** (`ConsultationController`, `StorageController`, `PaymentController` `/config` & `/cancel`, `AuthController` multipart) = **103 REST + 2 STOMP**:
 
 | STT | Controller | HTTP Verb | Full Endpoint Path | Java Method Name | PreAuthorize / Bảo Mật | Use Case |
 | :---: | :--- | :---: | :--- | :--- | :--- | :---: |
@@ -274,12 +275,17 @@ Dưới đây là **toàn bộ 87 endpoints vật lý** được biên dịch v�
 | 85 | `TriageController` | `GET` | `/api/v1/triage/history` | `getHistory` | `PUBLIC / AUTH_DEFAULT` | **UC-PAT-17** |
 | 86 | `TriageController` | `GET` | `/api/v1/triage/search/semantic` | `searchDoctorsSemantic` | `PUBLIC / AUTH_DEFAULT` | **UC-PAT-03** |
 | 87 | `TriageController` | `GET` | `/api/v1/triage/patient/{patientId}` | `getPatientTriageHistory` | `hasAnyRole('DOCTOR', 'ADMIN` | **UC-DOC-04, UC-DOC-05** |
+| 88–95 | `ConsultationController` | `GET/POST` | `/api/v1/consultations/{appointmentId}/{room,join,leave,start,messages,signal,signals}` | `getRoom`, `joinRoom`, `leaveRoom`, `startConsultation`, `getMessages`, `sendMessage`, `sendSignal`, `getSignals` | `isAuthenticated()` / `DOCTOR,ADMIN` | **UC-TELE-01** |
+| 96–99 | `StorageController` | `POST/GET` | `/api/v1/storage/{upload,avatar,doctor/license,files/{folder}/{owner}/{filename}}` | `uploadFile`, `uploadAvatar`, `uploadDoctorLicense`, `serveLocalFile` | `isAuthenticated()` / `DOCTOR` | **UC-COMM-07** |
+| 100–102 | `PaymentController` | `GET/POST` | `/api/v1/payments/{config,transactions/{code},transactions/{code}/cancel}` | `getPaymentConfig`, `getTransactionStatus`, `cancelTransaction` | `PUBLIC / AUTH_DEFAULT` | **UC-PAY-02** |
+| 103 | `AuthController` | `POST` | `/api/v1/auth/register/doctor` (`multipart/form-data`) | `registerDoctorMultipart` | `PUBLIC` | **UC-COMM-07** |
+| S1–S2 | `ConsultationController` | `STOMP` | `/app/consultation/{appointmentId}/{chat,signal}` | `handleStompChat`, `handleStompSignal` | JWT Handshake & Channel Guard | **UC-TELE-01** |
 
 ---
 
-## 6. Danh Mục Toàn Diện 31 Backend Services & 16 Repositories
+## 6. Danh Mục Toàn Diện 33 Backend Services & 17 Repositories
 
-### Danh Sách 31 Backend Services
+### Danh Sách 33 Backend Services (bao gồm `ConsultationService`, `ClinicalSafetyGuardrailService`, và `17 Repositories` kèm `ConsultationMessageRepository`)
 
 | STT | Tên Dịch Vụ (Service Class) | Trách Nhiệm Cốt Lõi | Các Use Cases Phục Vụ |
 | :---: | :--- | :--- | :--- |

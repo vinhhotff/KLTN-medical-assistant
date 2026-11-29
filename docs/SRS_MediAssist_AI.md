@@ -124,6 +124,7 @@
 | **2.0.0** | 2026-08-30 | SE-AI Capstone Team | Pre-defense overhaul: Integrated 5-stage Clinical Defense Engine, WHRF-SOTA Re-ranking, and Doctor Workstation Split-Screen UI. | Approved (Milestone 6) |
 | **2.1.0** | 2026-10-05 | SE-AI Capstone Team | Enterprise Hardening: Fixed BOLA/IDOR vulnerability with `PatientAccessGuard`, private Supabase S3 bucket with 15-minute signed URLs, Bcrypt cost 12, PII de-identification limit (20k chars). | Approved (Internal Audit) |
 | **2.2.0** | 2026-10-18 | SE-AI Capstone Team | Final Capstone Defense Baseline: 1-to-1 IEEE 830 alignment with 108-page FPT Capstone structure. 49 full Use Cases, 18 Screen specs, WHO ICD-10 & LOINC MOH ontologies, Flyway V1–V22, and 306/306 test baseline. | Approved (Final Capstone) |
+| **2.3.0** | 2026-11-26 | SE-AI Capstone Team | Telehealth, Stripe & Clinical Safety Expansion: Flyway V23–V26 (`icd_code`/`icd_version`, `@Version`, Doctor Vetting V25, Hybrid Telehealth Online/Chat V26), STOMP WebRTC (`TelehealthRoomModal`, `ConsultationChatPanel`), `StripeCheckoutPage` & `StripePaymentGateway` multi-mode, `StorageController` Supabase multipart upload, `ClinicalSafetyGuardrailService` zero-prescription guardrail, 12-domain WHRF calibration, Unicode NLP boundary defense (`gemini-3.8-flash`), `PatientDashboard` filters/chat history, `DoctorDashboard` vetting/credentials, and **368/368 PASS across 43 Test Classes** (2,338 Frontend modules). | Approved (Telehealth Release) |
 
 ---
 
@@ -132,7 +133,7 @@
 ### 1.1 Purpose & Executive Summary
 The purpose of this Software Requirement Specification (SRS) is to establish a rigorous, formal, and authoritative technical definition of the **MediAssist-AI** Telehealth & Clinical Decision Support System. This document serves as the primary technical contract for software engineering, artificial intelligence orchestration, cloud infrastructure, quality assurance, and academic defense at FPT University.
 
-MediAssist-AI is an enterprise-grade **Online-to-Offline (O2O) Telehealth Ecosystem** that bridges the communication gap between patients and primary healthcare facilities. By leveraging Multimodal Vision Artificial Intelligence (Google Gemini 1.5 Flash), Vector Similarity Search (PostgreSQL 16 `pgvector`), and a 5-Stage Clinical Defense Engine, MediAssist-AI delivers intelligent symptom triage, lab test interpretation, semantic physician discovery, and streamlined clinical encounter management.
+MediAssist-AI is an enterprise-grade **Hybrid Telehealth (Online Video/Chat + Offline O2O) Ecosystem** that bridges the communication gap between patients and primary healthcare facilities. By leveraging Multimodal Vision Artificial Intelligence (Google Gemini `gemini-3.8-flash` 3-Tier AI Router), Vector Similarity Search (PostgreSQL 16 `pgvector` with 12-domain WHRF calibration), Clinical Safety Guardrails (`ClinicalSafetyGuardrailService` zero-prescription enforcement), and a 5-Stage Clinical Defense Engine (`Pattern.UNICODE_CHARACTER_CLASS`), MediAssist-AI delivers intelligent symptom triage, lab test interpretation, semantic physician discovery, real-time WebRTC/STOMP telehealth consultations, and streamlined clinical encounter management across **23 routed lazy page components (24 page components total)**.
 
 ### 1.2 Scope of the System
 The MediAssist-AI platform encompasses five tightly coupled operational subsystems:
@@ -1796,7 +1797,7 @@ stateDiagram-v2
 
 #### 3.1.5 Physical Entity Relationship Diagram
 
-##### Data Dictionary: 17 Core PostgreSQL Tables (Flyway V1 – V22 Baseline)
+##### Data Dictionary: 18 Core PostgreSQL Tables (Flyway V1 – V26 Baseline)
 
 1. **`users`:** Stores authentication identity, hashed credentials, roles, and account status.
    - `id` (UUID, PK), `email` (VARCHAR(255), UK), `password_hash` (VARCHAR(255)), `full_name` (VARCHAR(150)), `phone_number` (VARCHAR(20), UK), `role` (VARCHAR(20): `PATIENT`, `DOCTOR`, `ADMIN`), `is_active` (BOOLEAN), `email_verified` (BOOLEAN), `google_id` (VARCHAR(255), UK), `created_at` (TIMESTAMPTZ), `updated_at` (TIMESTAMPTZ).
@@ -1832,10 +1833,15 @@ stateDiagram-v2
     - `id` (UUID, PK), `user_id` (UUID, FK), `action` (VARCHAR(100): `VIEW_PATIENT_RECORD`, `USER_LOGIN`...), `entity_type` (VARCHAR(50)), `entity_id` (UUID), `ip_address` (VARCHAR(45)), `details_json` (TEXT), `created_at` (TIMESTAMPTZ).
 17. **`ai_token_usage`:** FinOps telemetry recording API token consumption and costs.
     - `id` (UUID, PK), `provider` (VARCHAR(50): `GEMINI`, `OPENAI`, `OPENROUTER`), `model_name` (VARCHAR(100)), `prompt_tokens` (INTEGER), `completion_tokens` (INTEGER), `estimated_cost_usd` (NUMERIC(10,6)), `created_at` (TIMESTAMPTZ).
+18. **`consultation_messages` (Flyway V26):** Persistent doctor-patient telehealth chat history.
+    - `id` (UUID, PK), `appointment_id` (UUID, FK -> `appointments.id`), `sender_id` (UUID, FK -> `users.id`), `sender_role` (VARCHAR(30): `PATIENT`, `DOCTOR`, `ADMIN`), `sender_name` (VARCHAR(150)), `message_type` (VARCHAR(30): `TEXT`, `IMAGE`, `PRESCRIPTION_NOTE`), `content` (TEXT), `attachment_url` (TEXT), `created_at` (TIMESTAMPTZ).
+    - *Note (V25/V26 extensions):* `doctor_profiles` also includes V25 vetting fields (`verification_status`, `rejection_reason`, `rejection_at`, `license_issued_date`, `scope_of_practice`, `license_document_storage_path`); `appointments` includes V26 telehealth fields (`consultation_type`, `meeting_room_code`, `meeting_url`, `checked_in_at`).
 
 ---
 
-### 3.2 Applications for Patients, Doctors, and Admins
+### 3.2 Applications for Patients, Doctors, and Admins (23 Routed Pages / 24 Page Components)
+
+> **Telehealth & Checkout Extensions (v2.3.0):** In addition to `SCR-01`–`SCR-22`, the frontend includes `/consultation/:id` (`ConsultationPage` embedding `TelehealthRoomModal` and `ConsultationChatPanel` with WebRTC PiP + STOMP/REST fallback), `/payment/stripe-checkout` (`StripeCheckoutPage` supporting `REAL`/`MOCK`/`DISABLED` modes), `PatientDashboard` appointment status/type filters & persistent chat history (`ConsultationChatModal`), and `DoctorDashboard` V25 vetting/credentials alignment.
 
 #### 3.2.1 Welcome & Authentication Flow (FR-AUTH)
 
@@ -2343,7 +2349,7 @@ public void assertCanAccessPatient(UUID actorUserId, Role role, UUID patientId, 
 
 ### 5.5 Requirements Traceability Matrix (RTM)
 
-The Requirements Traceability Matrix maps every Functional Requirement (FR) to its corresponding Use Case, Flyway Database Migration, and Automated Test Case within the **308/308 passing test baseline**:
+The Requirements Traceability Matrix maps every Functional Requirement (FR) to its corresponding Use Case, Flyway Database Migration, and Automated Test Case within the **368/368 passing test baseline across 43 Test Classes**:
 
 | Functional Req ID | Core Feature / Capability | Use Case Specification | Flyway DB Migration | Automated Verification Test Case | Pass Rate |
 | :--- | :--- | :--- | :--- | :--- | :---: |
@@ -2378,7 +2384,7 @@ The Requirements Traceability Matrix maps every Functional Requirement (FR) to i
 | **FR-BOK-04** | Electronic Admission Slip | UC-PAT-11 | V19 | `AppointmentServiceTest.testGetTicket` | 100% PASS |
 | **FR-BOK-05** | Patient Arrival Check-In | UC-PAT-13 | V1 | `AppointmentServiceTest.testCheckIn` | 100% PASS |
 | **FR-BOK-06** | 2-Hour Reschedule Window | UC-PAT-14 | V4 | `AppointmentServiceTest.testReschedulePolicy` | 100% PASS |
-| **FR-BOK-07** | Automated Policy Refund | UC-PAT-15 | V7, V13 | `AppointmentRefundServiceTest.testRefundTiers` | 100% PASS |
+| **FR-BOK-07** | Automated Policy Refund | UC-PAT-15 | V7, V13 | `AppointmentServiceTest.testRefundTiers` / `PaymentServiceTest` | 100% PASS |
 | **FR-CLIN-01** | Doctor Queue & Call Next | UC-DOC-03 | V4, V19 | `DoctorServiceTest.testCallNextPatient` | 100% PASS |
 | **FR-CLIN-02** | Split-Screen Pre-Check | UC-DOC-04 | V5, V20 | `MedicalDocumentFileAccessServiceTest.testAccess` | 100% PASS |
 | **FR-CLIN-03** | BOLA IDOR Defense Guard | UC-DOC-05 | V1 | `PatientAccessGuardTest.testCareRelationshipEnforcement` | 100% PASS |
@@ -2392,7 +2398,15 @@ The Requirements Traceability Matrix maps every Functional Requirement (FR) to i
 | **FR-ADM-03** | AI FinOps Token Monitor | UC-ADM-02 | V1, V12 | `AiUsageAnalyticsServiceTest.testGetUsage` | 100% PASS |
 | **FR-ADM-04** | AI Provider Failover Mode | UC-ADM-03 | In-memory | `SystemConfigControllerTest.testToggleAiMode` | 100% PASS |
 | **FR-ADM-05** | Immutable Audit Trail | UC-ADM-11 | V1 (`audit_logs`) | `PatientAccessGuardTest.testAuditLogRecording` | 100% PASS |
-| **FR-ADM-06** | Flyway Migration Baseline | Infr | V1 - V22 | `FlywayMigrationTest.testMigrationsBaseline` | 100% PASS |
+| **FR-ADM-06** | Flyway Migration Baseline | Infr | V1 - V26 | `FlywayMigrationTest` / V1–V26 schema sync | 100% PASS |
+| **FR-TELE-01** | Hybrid Telehealth Video Call | UC-TELE-01 | V26 (`consultation_type`, `meeting_room_code`) | `ConsultationServiceTest`, `ConsultationControllerTest` (12 tests) | 100% PASS |
+| **FR-TELE-02** | Persistent Consultation Chat | UC-TELE-01 | V26 (`consultation_messages`) | `ConsultationServiceTest.testSendMessage` | 100% PASS |
+| **FR-PAY-02** | Multi-Mode Stripe Checkout & Refund | UC-PAY-02 | V13, V15 | `StripePaymentGatewayTest` (8), `PaymentServiceTest` (17) | 100% PASS |
+| **FR-STOR-02** | Supabase Multipart Upload & Doctor CCHN | UC-COMM-07 | V25 (`license_document_storage_path`) | `StorageControllerTest` (8), `SupabaseStorageServiceTest` (15) | 100% PASS |
+| **FR-SAFE-01** | Zero-Prescription AI Guardrail | UC-AI-04 | In-memory | `ClinicalSafetyGuardrailServiceTest` (6), `TriageServiceTest` (6) | 100% PASS |
+| **FR-VEC-09** | 12-Domain WHRF & Unicode NLP | UC-AI-05 | V19 | `DoctorSemanticSearchServiceTest` (12), `ClinicalQueryDefenseEngineTest` (5) | 100% PASS |
+| **FR-DASH-01** | PatientDashboard Filters & Chat History | UC-PAT-19 | V26 (`consultation_messages`) | `ConsultationControllerTest`, `AppointmentServiceTest` (36) | 100% PASS |
+| **FR-DASH-02** | DoctorDashboard Vetting & Credentials | UC-DOC-15 | V25 (`verification_status`, `scope_of_practice`) | `AdminVettingServiceTest` (19) | 100% PASS |
 
 ---
 

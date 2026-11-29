@@ -755,7 +755,7 @@ graph TD
 > - **Frontend Tuyến & Giao Diện:** Tuyến `/patient` $\rightarrow$ Màn hình `PatientDashboard.tsx (Action Hủy lịch)`
 > - **Cơ Sở Dữ Liệu & Di Trú Flyway:** Bảng `appointments, payment_transactions, notifications` $\rightarrow$ Bản di trú `V1__initial_schema.sql, V13__create_payment_transactions.sql, V15__add_triage_session_and_refund_to_appointments.sql`
 > - **Tầng Dịch Vụ & Kho Dữ Liệu:** `AppointmentService, AppointmentRefundService, NotificationService, EmailService` $\rightarrow$ `AppointmentRepository, PaymentTransactionRepository, NotificationRepository`
-> - **Kiểm Thử Tự Động (Unit / Integration Test):** `AppointmentServiceTest.java, AppointmentRefundServiceTest.java, MailTransactionPhaseTest.java` (**100% PASS**)
+> - **Kiểm Thử Tự Động (Unit / Integration Test):** `AppointmentServiceTest.java, PaymentServiceTest.java, MailTransactionPhaseTest.java` (**100% PASS**)
 
 | Attribute | Specification Details |
 | :--- | :--- |
@@ -1190,7 +1190,7 @@ graph TD
 > - **Frontend Tuyến & Giao Diện:** Tuyến `/doctor` $\rightarrow$ Màn hình `DoctorDashboard.tsx (Action Hủy ca khám)`
 > - **Cơ Sở Dữ Liệu & Di Trú Flyway:** Bảng `appointments, payment_transactions, notifications` $\rightarrow$ Bản di trú `V1__initial_schema.sql, V13__create_payment_transactions.sql, V15__add_triage_session_and_refund_to_appointments.sql`
 > - **Tầng Dịch Vụ & Kho Dữ Liệu:** `AppointmentService, AppointmentRefundService, NotificationService, EmailService` $\rightarrow$ `AppointmentRepository, PaymentTransactionRepository, NotificationRepository`
-> - **Kiểm Thử Tự Động (Unit / Integration Test):** `AppointmentServiceTest.java, AppointmentRefundServiceTest.java, AppointmentMailPrivacyTest.java` (**100% PASS**)
+> - **Kiểm Thử Tự Động (Unit / Integration Test):** `AppointmentServiceTest.java, PaymentServiceTest.java, AppointmentMailPrivacyTest.java` (**100% PASS**)
 
 | Attribute | Specification Details |
 | :--- | :--- |
@@ -1626,7 +1626,7 @@ graph TD
 > - **Frontend Tuyến & Giao Diện:** Tuyến `/admin/appointments` $\rightarrow$ Màn hình `AppointmentSupervisionPage.tsx, Pagination.tsx`
 > - **Cơ Sở Dữ Liệu & Di Trú Flyway:** Bảng `appointments, payment_transactions, notifications` $\rightarrow$ Bản di trú `V1__initial_schema.sql, V12__supervision_and_realtime_performance_indexes.sql, V13__create_payment_transactions.sql`
 > - **Tầng Dịch Vụ & Kho Dữ Liệu:** `AppointmentService, AppointmentRefundService, NotificationService` $\rightarrow$ `AppointmentRepository, PaymentTransactionRepository, NotificationRepository`
-> - **Kiểm Thử Tự Động (Unit / Integration Test):** `AppointmentServiceTest.java, AppointmentRefundServiceTest.java` (**100% PASS**)
+> - **Kiểm Thử Tự Động (Unit / Integration Test):** `AppointmentServiceTest.java, PaymentServiceTest.java` (**100% PASS**)
 
 | Attribute | Specification Details |
 | :--- | :--- |
@@ -1726,7 +1726,7 @@ graph TD
 > **ÁNH XẠ KỸ THUẬT 1-TO-1 (TECHNICAL TRACEABILITY MAPPING)**
 > - **Backend Controller & Endpoint:** `ConsultationController` $\rightarrow$ `GET /api/v1/consultations/{id}/room`, `POST /api/v1/consultations/{id}/join`, `POST /api/v1/consultations/{id}/leave`, `POST /api/v1/consultations/{id}/start`, `GET/POST /api/v1/consultations/{id}/messages`, `GET/POST /api/v1/consultations/{id}/signals`; STOMP WebSocket `/ws`, `/api/v1/ws` (`/app/consultation/{id}/signal`, `/topic/consultation.{id}.messages`, `/topic/consultation.{id}.signals`)
 > - **Frontend Tuyến & Giao Diện:** `/consultation/:id`, `BookingModal.tsx`, `AdmissionTicketModal.tsx`, `PatientDashboard.tsx`, `DoctorDashboard.tsx`, `DoctorSearchPage.tsx`, `TelehealthRoomModal.tsx`, `ConsultationChatPanel.tsx`, `ConsultationChatModal.tsx`
-> - **Cơ Sở Dữ Liệu & Di Trú Flyway:** `appointments.consultation_type`, `meeting_room_code`, `meeting_url`, `checked_in_at`; bảng `consultation_messages` (`V25__telehealth_online_and_chat.sql`)
+> - **Cơ Sở Dữ Liệu & Di Trú Flyway:** `appointments.consultation_type`, `meeting_room_code`, `meeting_url`, `checked_in_at`; bảng `consultation_messages` (`V26__telehealth_online_and_chat.sql`)
 > - **Kiểm Thử Tự Động:** `ConsultationServiceTest.java`, `ConsultationControllerTest.java`, `AppointmentServiceTest.java` (**PASS 100%**)
 
 - **Pre-conditions:** Người dùng đã đăng nhập (`PATIENT` sở hữu lịch hẹn, `DOCTOR` phụ trách lịch hẹn hoặc `ADMIN`). Nếu đặt mới trên `BookingModal`, chọn hình thức `ONLINE` hoặc `IN_PERSON`.
@@ -1752,6 +1752,30 @@ graph TD
 > - **Backend:** `AuthController.registerDoctorMultipart` (`POST /api/v1/auth/register/doctor` hỗ trợ song song `application/json` và `multipart/form-data` với `avatar` + `license`), `AuthService.registerDoctor`, `StorageController` (`POST /api/v1/storage/upload`, `/avatar`, `/doctor/license`, `GET /api/v1/storage/files/{folder}/{owner}/{filename}`)
 > - **Frontend:** `DoctorRegisterForm.tsx` (drag-and-drop & file picker + preview cho ảnh chân dung và PDF/ảnh CCHN), `DoctorProfilePage.tsx`, `DoctorManagementPage.tsx`
 > - **Cơ chế an toàn:** Kiểm tra MIME whitelist (`JPG/PNG/WEBP/GIF` cho avatar, thêm `PDF` cho CCHN) và giới hạn `10MB`; tự động chuẩn hóa URL fallback cục bộ `/uploads/...` sang `/api/v1/storage/files/...` đi qua Vite proxy và chặn truy cập thư mục riêng tư `medical_documents` cũng như path traversal `..`.
+
+---
+
+### 2.6 Rào Chắn An Toàn Y Khoa Zero-Prescription, Xếp Hạng Đa Miền 12 Chuyên Khoa & Tối Ưu Cổng Bệnh Nhân / Bác Sĩ (2026-11-26)
+
+#### UC-AI-04: Rào Chắn An Toàn Y Khoa Zero-Prescription (Clinical Safety Guardrail)
+> - **Backend:** `ClinicalSafetyGuardrailService` (`sanitizePatientAdvice()`, `sanitizeClarifyingQuestions()`), tích hợp vào `TriageService` & `ClinicalRagService`
+> - **Kiểm Thử Tự Động:** `ClinicalSafetyGuardrailServiceTest.java` (**6/6 PASS**), `TriageServiceTest.java` (**6/6 PASS**)
+> - **Luồng & Quy tắc:** Mọi phản hồi AI phân luồng hoặc câu hỏi gợi ý gửi cho bệnh nhân đều đi qua Layer 2 Guardrail để loại bỏ/chuẩn hóa chỉ định kê đơn thuốc và liều lượng (`dosage sanitization`), đảm bảo tuân thủ chuẩn FDA CDS / WHO AI Health Ethics (chỉ hỗ trợ phân luồng, không thay thế đơn thuốc bác sĩ).
+
+#### UC-AI-05: Xếp Hạng Bác Sĩ 12 Miền Chuyên Khoa (Allied Synergy, WHRF Calibration) & Phòng Thủ Unicode NLP
+> - **Backend:** `DoctorSemanticSearchService` (`SpecialtyDomain` 12 chuyên khoa, `isAlliedSpecialty`, WHRF calibration + contrastive divergence penalty `+0.28` / `+0.22` / `+0.05` / `-0.32` / `-0.35`), `ClinicalQueryDefenseEngine` (`Pattern.UNICODE_CHARACTER_CLASS`), `GeminiAiProvider` (`gemini-3.8-flash`)
+> - **Kiểm Thử Tự Động:** `DoctorSemanticSearchServiceTest.java` (**12/12 PASS**), `ClinicalQueryDefenseEngineTest.java` (**5/5 PASS**)
+> - **Luồng & Quy tắc:** Tách biệt rành mạch độ khớp bác sĩ đúng chuyên khoa với bác sĩ trái tuyến, giữ mức trung lập (`0.00`) cho các chuyên khoa đồng minh lâm sàng, và bảo vệ biên giới từ tiếng Việt có dấu (tránh lỗi nuốt chữ như `kèm` $\rightarrow$ `khôngèm`).
+
+#### UC-PAT-19: Bộ Lọc Lịch Khám Thông Minh & Xem Lịch Sử Chat Tư Vấn (PatientDashboard)
+> - **Frontend:** `PatientDashboard.tsx`, `ConsultationChatModal.tsx`, `ConsultationChatPanel.tsx`
+> - **Backend:** `AppointmentController`, `ConsultationController` (`GET /api/v1/consultations/{id}/messages`)
+> - **Luồng & Quy tắc:** Bệnh nhân lọc danh sách lịch khám theo trạng thái (`ALL`, `SCHEDULED`, `CHECKED_IN`, `IN_PROGRESS`, `COMPLETED`, `CANCELLED`), hình thức khám (`IN_PERSON` / `ONLINE`), tìm kiếm từ khóa và sắp xếp; đồng thời mở lại lịch sử tin nhắn tư vấn với bác sĩ trực tiếp từ thẻ lịch hẹn.
+
+#### UC-DOC-15: Quản Lý Thẩm Định Chứng Chỉ Hành Nghề & Căn Chỉnh Trạm Bác Sĩ (DoctorDashboard & Vetting)
+> - **Frontend:** `DoctorDashboard.tsx`, `DoctorLayout.tsx`, `DoctorPatientRecordsPage.tsx`, `DoctorProfilePage.tsx`, `DoctorManagementPage.tsx`
+> - **Backend & DB:** `V25__enhance_doctor_vetting_and_credentials.sql` (`verification_status`, `rejection_reason`, `rejection_at`, `license_issued_date`, `scope_of_practice`, `license_document_storage_path`), `AdminVettingService`, `DoctorService`
+> - **Luồng & Quy tắc:** Hiển thị trạng thái thẩm định CCHN (`UNSUBMITTED`, `PENDING_VERIFICATION`, `APPROVED`, `REJECTED`), đồng bộ giao diện thống kê/EMR trên `DoctorDashboard` và tích hợp nút vào phòng khám Telehealth trực tiếp.
 
 ---
 

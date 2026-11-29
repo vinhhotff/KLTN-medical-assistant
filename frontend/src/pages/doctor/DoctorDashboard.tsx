@@ -47,7 +47,7 @@ import { useDebounce } from '../../hooks/useDebounce';
 import { DocumentAnalysisModal } from '../../components/common/DocumentAnalysisModal';
 import { TelehealthRoomModal } from '../../components/telehealth/TelehealthRoomModal';
 import { ConsultationChatModal } from '../../components/telehealth/ConsultationChatModal';
-import { DocumentFileAccessError, openDocumentFile, downloadDocumentFile } from '../../services/documentFileService';
+import { DocumentFileAccessError, getDocumentFileAccess, openDocumentFile, downloadDocumentFile } from '../../services/documentFileService';
 import {
   evaluateBloodPressure,
   evaluateBmiAsia,
@@ -199,14 +199,31 @@ const ClinicalEmbeddedFileViewer: React.FC<{
     setLoading(true);
     setError(null);
 
-    api.get(`/documents/${doc.id}/file`, { responseType: 'blob' })
-      .then((res) => {
-        if (!active) return;
-        const mimeType = doc.contentType || (isPdf ? 'application/pdf' : 'application/octet-stream');
-        const blob = new Blob([res.data], { type: mimeType });
-        url = URL.createObjectURL(blob);
-        setBlobUrl(url);
-      })
+    const loadBlob = async () => {
+      const access = await getDocumentFileAccess(doc.id, false);
+      const mimeType = access.contentType || doc.contentType || (isPdf ? 'application/pdf' : 'application/octet-stream');
+
+      let rawBlob: Blob;
+      if (/^https?:\/\//i.test(access.url)) {
+        // Supabase signed URL: fetch without app credentials/Authorization header to avoid CORS rejection
+        const resp = await fetch(access.url, { credentials: 'omit' });
+        if (!resp.ok) {
+          throw new Error(`HTTP ${resp.status}`);
+        }
+        rawBlob = await resp.blob();
+      } else {
+        const apiPath = access.url.replace(/^\/api\/v1/, '');
+        const res = await api.get(apiPath, { responseType: 'blob' });
+        rawBlob = res.data;
+      }
+
+      if (!active) return;
+      const blob = new Blob([rawBlob], { type: mimeType });
+      url = URL.createObjectURL(blob);
+      setBlobUrl(url);
+    };
+
+    loadBlob()
       .catch((err) => {
         if (!active) return;
         devLog.error('Failed to load clinical document blob:', err);
@@ -1522,17 +1539,17 @@ export const DoctorDashboard: React.FC = () => {
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap xl:flex-nowrap items-center gap-2.5 shrink-0">
           {/* Realtime Live Pulse Badge */}
-          <div className="flex items-center gap-1.5 text-xs text-slate-700 bg-[#FCFBF8] px-3.5 py-2 rounded-xl border border-slate-200/90 shadow-2xs">
-            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-ping" />
-            <span>Đồng bộ: {lastUpdated.toLocaleTimeString('vi-VN')}</span>
+          <div className="flex items-center gap-1.5 text-xs text-slate-700 bg-[#FCFBF8] px-3 py-2 rounded-xl border border-slate-200/90 shadow-2xs whitespace-nowrap">
+            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-ping shrink-0" />
+            <span className="tabular-nums">Đồng bộ: {lastUpdated.toLocaleTimeString('vi-VN')}</span>
           </div>
 
           <button
             onClick={() => fetchData(true)}
             disabled={refreshing}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#FCFBF8] hover:bg-slate-100 text-slate-700 text-xs font-bold rounded-xl border border-slate-200/90 transition shadow-2xs cursor-pointer disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 px-3 py-2 bg-[#FCFBF8] hover:bg-slate-100 text-slate-700 text-xs font-bold rounded-xl border border-slate-200/90 transition shadow-2xs cursor-pointer disabled:opacity-50 whitespace-nowrap"
             title="Làm mới dữ liệu tức thì"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin text-teal-600' : ''}`} />
@@ -1542,7 +1559,7 @@ export const DoctorDashboard: React.FC = () => {
           <button
             onClick={handleCallNextPatient}
             disabled={callingNext}
-            className="inline-flex items-center gap-1.5 px-4 py-2 bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold rounded-xl shadow-md shadow-teal-600/20 transition cursor-pointer disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold rounded-xl shadow-md shadow-teal-600/20 transition cursor-pointer disabled:opacity-50 whitespace-nowrap"
             title="Tự động tiếp nhận và gọi ca chờ sớm nhất hôm nay vào bàn khám"
           >
             <UserCheck className={`w-3.5 h-3.5 ${callingNext ? 'animate-bounce' : ''}`} />
@@ -1551,7 +1568,7 @@ export const DoctorDashboard: React.FC = () => {
 
           <button
             onClick={openScheduleModal}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#FCFBF8] hover:bg-teal-50 text-teal-800 hover:text-teal-900 text-xs font-bold rounded-xl border border-teal-200/80 transition cursor-pointer shadow-2xs"
+            className="inline-flex items-center gap-1.5 px-3 py-2 bg-[#FCFBF8] hover:bg-teal-50 text-teal-800 hover:text-teal-900 text-xs font-bold rounded-xl border border-teal-200/80 transition cursor-pointer shadow-2xs whitespace-nowrap"
           >
             <Settings className="w-3.5 h-3.5 text-teal-600" />
             <span>Cấu Hình Lịch Trực</span>
@@ -1641,102 +1658,118 @@ export const DoctorDashboard: React.FC = () => {
 
       {/* PROMINENT ACTIVE IN-PROGRESS CALLOUT (CA ĐANG KHÁM TẠI PHÒNG) */}
       {inProgressAppointments.length > 0 && (
-        <div className="p-5 bg-gradient-to-r from-teal-900 to-slate-900 text-white rounded-3xl shadow-md border border-teal-700/50 space-y-3 animate-fadeIn">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <span className="w-3 h-3 rounded-full bg-emerald-400 animate-ping" />
-              <h3 className="font-bold text-base text-teal-200 flex items-center gap-2">
-                <Stethoscope className="w-5 h-5 text-teal-400" />
+        <div className="p-5 bg-white rounded-3xl shadow-sm border-2 border-indigo-200 space-y-3.5 animate-fadeIn">
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
+            <div className="flex items-center gap-2.5">
+              <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-ping shrink-0" />
+              <h3 className="font-bold text-base text-slate-900 flex items-center gap-2">
+                <Stethoscope className="w-5 h-5 text-indigo-600" />
                 Ca Khám Đang Diễn Ra Trong Phòng ({inProgressAppointments.length})
               </h3>
             </div>
-            <span className="text-xs text-teal-300 font-medium">Bệnh nhân đang ở trong phòng khám</span>
+            <span className="text-xs text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-full font-semibold">
+              Bệnh nhân đang ở trong phòng khám
+            </span>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className={`grid grid-cols-1 ${inProgressAppointments.length > 1 ? 'md:grid-cols-2' : ''} gap-4`}>
             {inProgressAppointments.map((apt) => (
               <div
                 key={apt.id}
-                className="bg-white/10 p-4 rounded-2xl border border-white/15 flex flex-col sm:flex-row items-start justify-between gap-4 backdrop-blur-xs"
+                className="bg-slate-50/80 p-4 rounded-2xl border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
               >
-                <div className="min-w-0 flex-1">
+                <div className="min-w-0 flex-1 space-y-1.5">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-mono text-xs font-bold px-2.5 py-0.5 rounded-lg bg-teal-400/20 text-teal-200 border border-teal-400/30">
+                    <span className="font-mono text-xs font-bold px-2.5 py-0.5 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200 whitespace-nowrap">
                       {apt.appointmentCode}
                     </span>
                     {apt.queueNumber && (
-                      <span className="font-mono text-xs font-bold px-2 py-0.5 rounded-lg bg-amber-400/20 text-amber-200">
+                      <span className="font-mono text-xs font-bold px-2 py-0.5 rounded-lg bg-amber-50 text-amber-800 border border-amber-200 whitespace-nowrap">
                         {apt.queueNumber}
                       </span>
                     )}
-                    <span className="text-xs px-2.5 py-0.5 rounded-full font-bold bg-emerald-400/20 text-emerald-300">
+                    <span className="text-xs px-2.5 py-0.5 rounded-full font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap">
                       Đang Khám
                     </span>
                     {apt.consultationType === 'ONLINE' ? (
-                      <span className="inline-flex items-center gap-1 text-xs px-2.5 py-0.5 rounded-full font-bold bg-indigo-400/25 text-indigo-200 border border-indigo-300/30">
+                      <span className="inline-flex items-center gap-1 text-xs px-2.5 py-0.5 rounded-full font-bold bg-indigo-100 text-indigo-700 border border-indigo-200 whitespace-nowrap">
                         <Video className="w-3 h-3" /> Online
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1 text-xs px-2.5 py-0.5 rounded-full font-bold bg-white/15 text-slate-200">
+                      <span className="inline-flex items-center gap-1 text-xs px-2.5 py-0.5 rounded-full font-bold bg-slate-200 text-slate-700 whitespace-nowrap">
                         <Building2 className="w-3 h-3" /> Trực tiếp
                       </span>
                     )}
                   </div>
-                  <h4 className="text-lg font-black text-white mt-1">{apt.patientName}</h4>
-                  <p className="text-xs text-teal-200 mt-0.5">
-                    {apt.consultationType === 'ONLINE' ? (
-                      <>
-                        Phòng Video: <strong>{apt.meetingRoomCode || 'Trực tuyến (Telehealth)'}</strong>
-                      </>
-                    ) : (
-                      <>
-                        Phòng khám: {apt.clinicRoom ? <strong>{apt.clinicRoom}</strong> : <em className="text-teal-300/80">Chưa xếp phòng</em>}
-                      </>
-                    )}
-                  </p>
+                  <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
+                    <h4 className="text-lg font-black text-slate-900">{apt.patientName}</h4>
+                    <p className="text-xs text-slate-600">
+                      {apt.consultationType === 'ONLINE' ? (
+                        <>
+                          Phòng Video: <strong className="text-indigo-700 font-mono">{apt.meetingRoomCode || 'Trực tuyến (Telehealth)'}</strong>
+                        </>
+                      ) : (
+                        <>
+                          Phòng khám: {apt.clinicRoom ? <strong>{apt.clinicRoom}</strong> : <em className="text-slate-400">Chưa xếp phòng</em>}
+                        </>
+                      )}
+                    </p>
+                  </div>
                   {apt.chiefComplaint && (
-                    <p className="text-xs text-slate-300 mt-1 line-clamp-1 italic">
+                    <p className="text-xs text-slate-600 line-clamp-1 italic">
                       "{apt.chiefComplaint}"
                     </p>
                   )}
                   {apt.medicalDocumentId && (
-                    <div className="pt-1.5">
+                    <div className="pt-1">
                       <button
                         type="button"
                         onClick={(e) => {
                           e.stopPropagation();
                           handleOpenDocumentModal(apt.medicalDocumentId!, apt.medicalDocumentFileName);
                         }}
-                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-sky-400/20 hover:bg-sky-400/30 text-sky-200 border border-sky-300/30 text-xs font-semibold transition cursor-pointer"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 text-xs font-semibold transition cursor-pointer max-w-full"
                       >
-                        <FileText className="w-3.5 h-3.5 text-sky-300" />
-                        <span>📎 {apt.medicalDocumentFileName || 'Hồ sơ xét nghiệm'}: Xem AI & Tệp</span>
-                        <Eye className="w-3 h-3 text-sky-300 ml-0.5" />
+                        <FileText className="w-3.5 h-3.5 text-sky-600 shrink-0" />
+                        <span className="truncate max-w-[260px]">{apt.medicalDocumentFileName || 'Hồ sơ xét nghiệm'}</span>
+                        <span className="text-sky-600 font-bold whitespace-nowrap">• Xem AI & Tệp</span>
+                        <Eye className="w-3 h-3 text-sky-600 shrink-0" />
                       </button>
                     </div>
                   )}
                 </div>
 
-                <div className="flex sm:flex-col gap-2 w-full sm:w-auto">
+                <div className="flex flex-wrap sm:flex-col gap-2 w-full sm:w-auto shrink-0">
                   {apt.consultationType === 'ONLINE' && (
-                    <button
-                      type="button"
-                      onClick={() => setVideoRoomAppointment(apt)}
-                      className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-bold text-white bg-indigo-500 hover:bg-indigo-400 rounded-xl transition cursor-pointer shadow-sm"
-                    >
-                      <Video className="w-3.5 h-3.5" /> Vào Video Call / Chat
-                    </button>
+                    apt.paymentStatus === 'PAID' ? (
+                      <button
+                        type="button"
+                        onClick={() => setVideoRoomAppointment(apt)}
+                        className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl transition cursor-pointer shadow-xs whitespace-nowrap"
+                      >
+                        <Video className="w-3.5 h-3.5" /> Vào Video Call / Chat
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled
+                        title="Bệnh nhân chưa thanh toán phí khám Online"
+                        className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-bold text-amber-800 bg-amber-50 border border-amber-200 rounded-xl cursor-not-allowed whitespace-nowrap"
+                      >
+                        <Video className="w-3.5 h-3.5 text-amber-600" /> Chờ BN thanh toán
+                      </button>
+                    )
                   )}
                   <button
                     onClick={() => openEncounterModal(apt)}
-                    className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-bold text-slate-900 bg-teal-400 hover:bg-teal-300 rounded-xl transition cursor-pointer shadow-sm"
+                    className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-bold text-white bg-teal-600 hover:bg-teal-700 rounded-xl transition cursor-pointer shadow-xs whitespace-nowrap"
                   >
                     <FileText className="w-3.5 h-3.5" /> Tiếp Tục Nhập Bệnh Án
                   </button>
                   <button
                     type="button"
                     onClick={() => setCancelTarget(apt)}
-                    className="inline-flex items-center justify-center gap-1 px-3 py-1.5 text-xs text-rose-300 hover:text-rose-100 hover:bg-white/10 rounded-xl transition cursor-pointer"
+                    className="inline-flex items-center justify-center gap-1 px-3 py-1.5 text-xs font-semibold text-rose-600 hover:text-rose-700 hover:bg-rose-50 rounded-xl transition cursor-pointer whitespace-nowrap"
                   >
                     <Ban className="w-3.5 h-3.5" /> Hủy Ca
                   </button>
@@ -2130,14 +2163,26 @@ export const DoctorDashboard: React.FC = () => {
                     <div className="flex flex-wrap sm:flex-nowrap sm:flex-col gap-2 sm:flex-shrink-0">
                       {apt.consultationType === 'ONLINE' && (
                         <>
-                          <button
-                            type="button"
-                            onClick={() => setVideoRoomAppointment(apt)}
-                            className="inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl transition shadow-sm cursor-pointer"
-                          >
-                            <Video className="w-3.5 h-3.5" />
-                            <span>Bắt đầu Video Call / Chat Online</span>
-                          </button>
+                          {apt.paymentStatus === 'PAID' ? (
+                            <button
+                              type="button"
+                              onClick={() => setVideoRoomAppointment(apt)}
+                              className="inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl transition shadow-sm cursor-pointer"
+                            >
+                              <Video className="w-3.5 h-3.5" />
+                              <span>Bắt đầu Video Call / Chat Online</span>
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              disabled
+                              title="Lịch khám Online cần bệnh nhân thanh toán trước khi bắt đầu"
+                              className="inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-bold text-amber-800 bg-amber-50 border border-amber-200 rounded-xl cursor-not-allowed"
+                            >
+                              <Video className="w-3.5 h-3.5 text-amber-600" />
+                              <span>Chờ bệnh nhân thanh toán</span>
+                            </button>
+                          )}
                           <button
                             type="button"
                             onClick={() => setChatAppointment(apt)}

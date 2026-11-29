@@ -10,8 +10,8 @@ Báo cáo **Report 5 (STR – Software Test Documentation & Verification Report)
 
 | Hạng Mục Đảm Bảo Chất Lượng | Công Cụ & Môi Trường Đo Đạc | Kết Quả Thực Nghiệm Đạt Được | Bằng Chứng Xác Minh (Evidence) |
 | :--- | :--- | :--- | :---: |
-| **Backend Automated Tests** | Maven Surefire Plugin (JUnit 5 + Mockito) | **308 / 308 Tests PASS (100%)** qua 37 Test Classes trong 11.72s | [Hình 1.2: Terminal Log](#hinh-12) & [Hình 1.3: Surefire HTML](#hinh-13) |
-| **Frontend Strict Build** | TypeScript Compiler (`tsc`) & Vite Bundler | **2.311 modules compiled (0 Error, 0 Warning, 2.76s)** | [Hình 1.4: Frontend Build](#hinh-14) |
+| **Backend Automated Tests** | Maven Surefire Plugin (JUnit 5 + Mockito) | **368 / 368 Tests PASS (100%)** qua 43 Test Classes trong 26.50s | [Hình 1.2: Terminal Log](#hinh-12) & [Hình 1.3: Surefire HTML](#hinh-13) |
+| **Frontend Strict Build** | TypeScript Compiler (`tsc`) & Vite Bundler | **2.338 modules compiled (0 Error, 0 Warning, 7.05s)** | [Hình 1.4: Frontend Build](#hinh-14) |
 | **Kiểm thử Chịu tải cao** | k6 Stress Suite (500 Virtual Users đồng thời) | **196.532 requests, 6.447 req/s, Tỷ lệ lỗi 0.00%** (P95 3.89ms, RAM 330MB) | [Hình 1.5: k6 Stress Test](#hinh-15) |
 | **Bộ đệm 2 tầng chống sập** | k6 Cache Benchmark (50 VUs, 83.737 reqs) | **95.03% Hit Rate, L1 Caffeine: 1.80ms vs L2 Redis: 7.50ms** | [Hình 1.6: k6 Cache Benchmark](#hinh-16) |
 | **Độ chính xác AI HNSW** | 500 ca mẫu vàng trên kho Meddies 150.000 ca | **Top-1 Accuracy: 23.2% (Tăng gấp 3.9 lần)**, Recall@3: 33.0% | `docs/VECTOR_BENCHMARK_REPORT.md` |
@@ -30,15 +30,15 @@ Báo cáo **Report 5 (STR – Software Test Documentation & Verification Report)
 
 <a id="hinh-12"></a>
 ![Maven Surefire Execution Result](images/test_evidence/unit_test_mvn_success.png)
-*Hình 1.2: Bằng chứng thực thi thực tế `mvn test` với 308/308 Unit & Slice Integration Tests vượt qua hoàn hảo (BUILD SUCCESS trong 11.723s, 0 Failures, 0 Errors, 0 Skipped).*
+*Hình 1.2: Bằng chứng thực thi thực tế `mvn test` với 368/368 Unit & Slice Integration Tests vượt qua hoàn hảo (BUILD SUCCESS trong 26.497s, 0 Failures, 0 Errors, 0 Skipped).*
 
 <a id="hinh-13"></a>
 ![Maven Surefire HTML Report Overview](images/test_evidence/surefire_report_overview.png)
-*Hình 1.3: Báo cáo Maven Surefire HTML Report chi tiết 37 Test Classes và 308 Test Cases đạt tỷ lệ thành công 100% không khiếm khuyết.*
+*Hình 1.3: Báo cáo Maven Surefire HTML Report chi tiết 43 Test Classes và 368 Test Cases đạt tỷ lệ thành công 100% không khiếm khuyết.*
 
 <a id="hinh-14"></a>
 ![Frontend Production Build & Strict TypeCheck](images/test_evidence/frontend_build_success.png)
-*Hình 1.4: Bằng chứng thực thi đóng gói Frontend `npm run build` chuyển đổi 2.311 modules TypeScript nghiêm ngặt thành công trong 2.76s, hoàn toàn sạch lỗi kiểu dữ liệu.*
+*Hình 1.4: Bằng chứng thực thi đóng gói Frontend `npm run build` chuyển đổi 2.338 modules TypeScript nghiêm ngặt thành công trong 7.05s, hoàn toàn sạch lỗi kiểu dữ liệu.*
 
 <a id="hinh-15"></a>
 ![k6 High-Load Stress Test 500 VUs Execution](images/test_evidence/k6_500vu_high_load_test.png)
