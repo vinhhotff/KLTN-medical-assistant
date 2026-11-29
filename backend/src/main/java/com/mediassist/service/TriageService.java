@@ -150,12 +150,19 @@ public class TriageService {
                     ragResult.getRecommendedSpecialtyName(),
                     ragResult.getUrgencyLevel()
             ));
+            String extractedGuidance = "";
+            if (topEvidence.getContent() != null) {
+                int gIdx = topEvidence.getContent().indexOf("Hướng dẫn xử trí ban đầu: ");
+                if (gIdx >= 0) {
+                    extractedGuidance = " " + topEvidence.getContent().substring(gIdx + "Hướng dẫn xử trí ban đầu: ".length()).trim();
+                }
+            }
             ragResult.setAiAdvice(String.format(
-                    "Dựa trên đối soát Kho Tri thức Y khoa Chuẩn (%s - mã %s: %s), triệu chứng của bạn được định hướng tham khảo thuộc chuyên khoa %s. Vui lòng nghỉ ngơi, theo dõi sinh hiệu và kết nối với Bác sĩ chuyên khoa được hệ thống đề xuất bên dưới để được thăm khám trực tiếp.",
-                    topEvidence.getSourceAuthority(),
+                    "Dựa trên định hướng chuyên khoa %s (%s - %s):%s Hãy kết nối với Bác sĩ chuyên khoa được hệ thống đề xuất bên dưới để được thăm khám trực tiếp.",
+                    ragResult.getRecommendedSpecialtyName(),
                     topEvidence.getCodeRef(),
                     topEvidence.getTitle(),
-                    ragResult.getRecommendedSpecialtyName()
+                    extractedGuidance.isEmpty() ? " Vui lòng nghỉ ngơi, theo dõi sinh hiệu và không tự ý dùng thuốc." : extractedGuidance
             ));
         }
 

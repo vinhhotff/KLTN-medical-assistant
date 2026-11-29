@@ -39,6 +39,9 @@ class ClinicalKnowledgeRagServiceTest {
         assertEquals(12, guideCount);
         assertEquals(102, chunks.size());
         assertTrue(chunks.stream().anyMatch(c -> "pediatrics".equals(c.getSpecialtySlug()) && "ICD10_DISEASE".equals(c.getChunkType())));
+        assertTrue(chunks.stream().anyMatch(c -> "I21.9".equals(c.getCodeRef()) && "EMERGENCY".equals(c.getUrgencyHint())));
+        assertTrue(chunks.stream().anyMatch(c -> "B08.4".equals(c.getCodeRef()) && "URGENT".equals(c.getUrgencyHint())
+                && c.getContent().contains("Hướng dẫn xử trí ban đầu:")));
         assertTrue(chunks.stream().allMatch(c -> c.getSourceAuthority() != null && !c.getSourceAuthority().isBlank()));
     }
 

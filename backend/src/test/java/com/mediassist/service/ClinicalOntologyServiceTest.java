@@ -34,6 +34,12 @@ class ClinicalOntologyServiceTest {
         assertFalse(icdList.isEmpty(), "ICD-10 ontology should contain standard diagnoses");
         assertEquals(60, icdList.size(), "Should contain exactly 60 standard outpatient ICD-10 diagnoses across 12 specialties");
         assertFalse(ontologyService.searchIcd10(null, "pediatrics").isEmpty(), "Pediatrics specialty must be populated in ICD-10 ontology");
+        assertTrue(icdList.stream().allMatch(d -> d.getUrgencyHint() != null && !d.getUrgencyHint().isBlank()
+                && d.getInitialGuidance() != null && !d.getInitialGuidance().isBlank()),
+                "Every ICD-10 record must provide urgencyHint and initialGuidance for Strict Vector-RAG");
+        assertEquals("EMERGENCY", ontologyService.getIcd10ByCode("I21.9").orElseThrow().getUrgencyHint());
+        assertEquals("URGENT", ontologyService.getIcd10ByCode("B08.4").orElseThrow().getUrgencyHint());
+        assertEquals("ROUTINE", ontologyService.getIcd10ByCode("K29.7").orElseThrow().getUrgencyHint());
 
         List<LabIndicatorDto> labList = ontologyService.searchLabIndicators(null, null);
         assertNotNull(labList);

@@ -31,10 +31,6 @@ public class ClinicalKnowledgeRagService {
     private static final String AUTHORITY_LOINC = "LOINC v2.76 & Quyết định 3280/QĐ-BYT Bộ Y Tế";
     private static final String AUTHORITY_GUIDELINE = "Hướng dẫn Phân luồng Khám chữa bệnh Bộ Y Tế & WHO Clinical Triage";
 
-    private static final Set<String> URGENT_ICD10_PREFIXES = Set.of(
-            "I20", "J18", "J45", "K35", "O20", "G43", "N20"
-    );
-
     private final JdbcTemplate jdbcTemplate;
     private final EmbeddingService embeddingService;
     private final ClinicalOntologyService clinicalOntologyService;
@@ -372,10 +368,16 @@ public class ClinicalKnowledgeRagService {
                 String symptomsJoined = (d.getCommonSymptoms() != null && !d.getCommonSymptoms().isEmpty())
                         ? String.join(", ", d.getCommonSymptoms())
                         : "Cần bác sĩ khai thác thêm triệu chứng lâm sàng";
-                String urgency = URGENT_ICD10_PREFIXES.contains(d.getCode().toUpperCase()) ? "URGENT" : "ROUTINE";
+                String urgency = (d.getUrgencyHint() != null && !d.getUrgencyHint().isBlank())
+                        ? d.getUrgencyHint().trim().toUpperCase()
+                        : "ROUTINE";
+                String guidance = (d.getInitialGuidance() != null && !d.getInitialGuidance().isBlank())
+                        ? " | Hướng dẫn xử trí ban đầu: " + d.getInitialGuidance().trim()
+                        : "";
                 String content = String.format(
-                        "Mã WHO ICD-10: %s | Tên bệnh: %s (%s) | Chương bệnh: %s | Chuyên khoa tiếp nhận: %s | Triệu chứng điển hình: %s.",
-                        d.getCode(), d.getNameVi(), d.getNameEn(), d.getChapter(), d.getSpecialtyName(), symptomsJoined
+                        "Mã WHO ICD-10: %s | Tên bệnh: %s (%s) | Chương bệnh: %s | Chuyên khoa tiếp nhận: %s | Mức độ khẩn cấp tham chiếu: %s | Triệu chứng điển hình: %s%s.",
+                        d.getCode(), d.getNameVi(), d.getNameEn(), d.getChapter(),
+                        d.getSpecialtyName(), urgency, symptomsJoined, guidance
                 );
                 chunks.add(new ClinicalKnowledgeChunkDto(
                         null,

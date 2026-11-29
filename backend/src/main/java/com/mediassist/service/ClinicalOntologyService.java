@@ -64,6 +64,8 @@ public class ClinicalOntologyService {
                         String chapter = node.path("chapter").asText("");
                         String specialtySlug = node.path("specialtySlug").asText("");
                         String specialtyName = node.path("specialtyName").asText("");
+                        String urgencyHint = node.path("urgencyHint").asText("ROUTINE");
+                        String initialGuidance = node.path("initialGuidance").asText("");
 
                         List<String> symptoms = new ArrayList<>();
                         JsonNode symNode = node.path("commonSymptoms");
@@ -74,7 +76,8 @@ public class ClinicalOntologyService {
                         }
 
                         Icd10DiagnosisDto dto = new Icd10DiagnosisDto(
-                                code, nameVi, nameEn, chapter, specialtySlug, specialtyName, symptoms
+                                code, nameVi, nameEn, chapter, specialtySlug, specialtyName,
+                                symptoms, urgencyHint, initialGuidance
                         );
                         icd10List.add(dto);
                         if (!code.isBlank()) {

@@ -7,6 +7,23 @@
 
 ---
 
+## [2026-11-29 20:23:00] - BỔ SUNG ĐẦY ĐỦ `urgencyHint` VÀ `initialGuidance` CHO 60 MÃ BỆNH ICD-10 & RE-VECTOR HÓA `V31`
+
+- **Tác giả / AI Assistant:** Senior Fullstack & Clinical Ontology Architect
+- **Phân nhánh Git:** `feature/functionall`
+
+### 1. Danh sách tệp tin thay đổi
+- `[MOD]` [`Icd10DiagnosisDto.java`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/backend/src/main/java/com/mediassist/dto/clinical/Icd10DiagnosisDto.java) & [`ClinicalOntologyService.java`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/backend/src/main/java/com/mediassist/service/ClinicalOntologyService.java) — Bổ sung 2 trường `urgencyHint` và `initialGuidance` đọc trực tiếp từ bản thể luận JSON (giữ tương thích constructor cũ).
+- `[MOD]` [`icd10_vietnam_standard.json`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/backend/src/main/resources/clinical_ontology/icd10_vietnam_standard.json) & [`data/clinical_ontology/icd10_vietnam_standard.json`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/data/clinical_ontology/icd10_vietnam_standard.json) — Gắn đủ `urgencyHint` (`3` `EMERGENCY`, `17` `URGENT`, `40` `ROUTINE`) và `initialGuidance` (chăm sóc không dùng thuốc chuẩn y khoa, Zero-Prescription) cho cả 60/60 bệnh.
+- `[MOD]` [`ClinicalKnowledgeRagService.java`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/backend/src/main/java/com/mediassist/service/ClinicalKnowledgeRagService.java) & [`TriageService.java`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/backend/src/main/java/com/mediassist/service/TriageService.java) — Bỏ `URGENT_ICD10_PREFIXES` hardcode trong Java; đọc trực tiếp `urgencyHint` & nhúng kèm `initialGuidance` vào khối vector `clinical_knowledge_chunks` (tự re-embed qua `IS DISTINCT FROM`).
+- `[MOD]` [`ClinicalOntologyServiceTest.java`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/backend/src/test/java/com/mediassist/service/ClinicalOntologyServiceTest.java), [`ClinicalKnowledgeRagServiceTest.java`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/backend/src/test/java/com/mediassist/service/ClinicalKnowledgeRagServiceTest.java), [`DATABASE_DESIGN.md`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/docs/DATABASE_DESIGN.md).
+
+### 2. Bằng chứng kiểm thử & Database
+- **Backend Full Test (`cd backend; mvn test`):** `Tests run: 391, Failures: 0, Errors: 0, Skipped: 0 — BUILD SUCCESS`.
+- **PostgreSQL `pgvector` thực tế (`clinical_knowledge_chunks`):** `102/102` vectorized (`60` ICD-10 + `30` LOINC + `12` Phác đồ); tổng phân bố `urgency_hint`: **`3` `EMERGENCY`, `23` `URGENT`, `76` `ROUTINE`** (chính xác `60` ICD-10 gồm `3 EMERGENCY`, `17 URGENT`, `40 ROUTINE`).
+
+---
+
 ## [2026-11-29 20:09:00] - HOÀN TẤT MỤC A MỨC 2 (ẨN KHO TRI THỨC KHỎI WEB PUBLIC & KHÓA API) VÀ MỤC B (CHƯNG CẤT 150K CA -> 60 ICD-10 + 30 LOINC = 102 VECTOR CHUNKS)
 
 - **Tác giả / AI Assistant:** Senior Fullstack & Clinical RAG Architect
