@@ -4,6 +4,7 @@ import com.mediassist.common.AppException;
 import com.mediassist.dto.DoctorMatchDto;
 import com.mediassist.dto.TriageRequest;
 import com.mediassist.dto.TriageResponse;
+import com.mediassist.dto.clinical.ClinicalKnowledgeChunkDto;
 import com.mediassist.model.entity.*;
 import com.mediassist.repository.SpecialtyRepository;
 import com.mediassist.repository.TriageSessionRepository;
@@ -32,6 +33,7 @@ public class TriageService {
 
     private final AiUsageAnalyticsService aiUsageAnalyticsService;
     private final ClinicalSafetyGuardrailService clinicalSafetyGuardrailService;
+    private ClinicalKnowledgeRagService clinicalKnowledgeRagService;
 
     public TriageService(RedFlagService redFlagService,
                          DoctorSemanticSearchService doctorSemanticSearchService,
@@ -66,6 +68,11 @@ public class TriageService {
                 : new ClinicalSafetyGuardrailService();
     }
 
+    @Autowired(required = false)
+    public void setClinicalKnowledgeRagService(ClinicalKnowledgeRagService clinicalKnowledgeRagService) {
+        this.clinicalKnowledgeRagService = clinicalKnowledgeRagService;
+    }
+
     public TriageResponse assessSymptoms(TriageRequest request, String userEmail) {
         if (request == null || request.getSymptoms() == null || request.getSymptoms().isBlank()) {
             throw new AppException(HttpStatus.BAD_REQUEST, "INVALID_INPUT", "Mô tả triệu chứng không được để trống");
@@ -95,18 +102,62 @@ public class TriageService {
         boolean hasPatientLocation = (request.getLatitude() != null && request.getLongitude() != null)
                 || (request.getLocation() != null && !request.getLocation().isBlank());
 
-        // 2. Pre-RAG Semantic Retrieval: Fetch doctor candidates from pgvector BEFORE calling LLM
-        //    so that Gemini receives real doctor profiles and can make a personalized recommendation.
+        // 2a. Strict Vector-RAG Clinical Knowledge Retrieval (pgvector HNSW over WHO ICD-10, LOINC, MOH Guidelines)
+        List<ClinicalKnowledgeChunkDto> evidenceSources = (clinicalKnowledgeRagService != null)
+                ? clinicalKnowledgeRagService.retrieveRelevantKnowledge(symptoms, 5)
+                : Collections.emptyList();
+        log.info("📚 [STRICT VECTOR-RAG] Retrieved {} verified clinical knowledge chunks from pgvector",
+                evidenceSources != null ? evidenceSources.size() : 0);
+
+        // 2b. Pre-RAG Semantic Retrieval: Fetch doctor candidates from pgvector BEFORE calling LLM
+        //     so that Gemini receives real doctor profiles and can make a personalized recommendation.
         List<DoctorMatchDto> preRagCandidates = hasPatientLocation
                 ? doctorSemanticSearchService.searchDoctors(symptoms, 4, request.getLatitude(), request.getLongitude(), request.getLocation())
                 : doctorSemanticSearchService.searchDoctors(symptoms, 4);
         log.info("🧠 [PRE-RAG] Found {} doctor candidates from pgvector for symptom-based broad search", preRagCandidates != null ? preRagCandidates.size() : 0);
 
-        // 3. AI-First Clinical Reasoning via LLM with real doctor candidates injected
-        com.mediassist.ai.ClinicalAiResult ragResult = clinicalRagService.performTriageRagAnalysis(
-                symptoms, preRagCandidates != null ? preRagCandidates : Collections.emptyList());
+        // 3. Strict Vector-RAG Synthesis: LLM paraphrases & formats verified evidence + recommends matched doctor
+        List<DoctorMatchDto> safePreRagDoctors = preRagCandidates != null ? preRagCandidates : Collections.emptyList();
+        com.mediassist.ai.ClinicalAiResult ragResult = (evidenceSources != null && !evidenceSources.isEmpty())
+                ? clinicalRagService.performTriageRagAnalysis(symptoms, null, safePreRagDoctors, evidenceSources)
+                : clinicalRagService.performTriageRagAnalysis(symptoms, safePreRagDoctors);
 
         boolean isMedical = ragResult.isMedicalRelated();
+
+        // Ground deterministic offline fallback in retrieved pgvector evidence when LLM providers are unavailable
+        boolean isOfflineFallback = ragResult.getModelUsed() != null
+                && ragResult.getModelUsed().contains("local-deterministic-engine");
+        if (isMedical && isOfflineFallback && evidenceSources != null && !evidenceSources.isEmpty()) {
+            ClinicalKnowledgeChunkDto topEvidence = evidenceSources.get(0);
+            if (topEvidence.getSpecialtySlug() != null && !topEvidence.getSpecialtySlug().isBlank()) {
+                ragResult.setRecommendedSpecialtySlug(topEvidence.getSpecialtySlug());
+                ragResult.setRecommendedSpecialtyName(topEvidence.getSpecialtyName() != null
+                        ? topEvidence.getSpecialtyName()
+                        : MedicalDocumentAnalysisService.getSpecialtyDisplayName(topEvidence.getSpecialtySlug()));
+            }
+            if (topEvidence.getUrgencyHint() != null && !topEvidence.getUrgencyHint().isBlank()) {
+                ragResult.setUrgencyLevel(topEvidence.getUrgencyHint());
+            }
+            ragResult.setSbarSummary(String.format("""
+                    • Situation (Tình huống): Bệnh nhân mô tả triệu chứng "%s".
+                    • Background (Chứng cứ Vector DB): Đối soát pgvector ghi nhận tài liệu [%s] %s (%s).
+                    • Assessment (Định hướng chuyên khoa): Chuyên khoa mục tiêu %s (mức độ: %s).
+                    • Recommendation (Khuyến nghị): Theo dõi diễn tiến, không tự ý dùng thuốc và đặt lịch khám chuyên khoa bên dưới để bác sĩ chẩn đoán chính xác.""",
+                    symptoms,
+                    topEvidence.getCodeRef(),
+                    topEvidence.getTitle(),
+                    topEvidence.getSourceAuthority(),
+                    ragResult.getRecommendedSpecialtyName(),
+                    ragResult.getUrgencyLevel()
+            ));
+            ragResult.setAiAdvice(String.format(
+                    "Dựa trên đối soát Kho Tri thức Y khoa Chuẩn (%s - mã %s: %s), triệu chứng của bạn được định hướng tham khảo thuộc chuyên khoa %s. Vui lòng nghỉ ngơi, theo dõi sinh hiệu và kết nối với Bác sĩ chuyên khoa được hệ thống đề xuất bên dưới để được thăm khám trực tiếp.",
+                    topEvidence.getSourceAuthority(),
+                    topEvidence.getCodeRef(),
+                    topEvidence.getTitle(),
+                    ragResult.getRecommendedSpecialtyName()
+            ));
+        }
 
         String specialtySlug;
         String specialtyName;
@@ -255,6 +306,7 @@ public class TriageService {
         response.setDoctorRecommendationReason(ragResult.getDoctorRecommendationReason());
         response.setPiiProtected(ragResult.isPiiProtected());
         response.setPiiEntitiesCount(ragResult.getPiiEntitiesCount());
+        response.setEvidenceSources(isMedical && evidenceSources != null ? evidenceSources : Collections.emptyList());
         // 7. Record AI FinOps Token Usage
         try {
             int promptTokens = Math.max(80, (symptoms.length() / 4) + 120);

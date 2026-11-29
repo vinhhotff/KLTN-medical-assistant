@@ -3,6 +3,7 @@ import com.mediassist.ai.AiModelRouter;
 import com.mediassist.ai.ClinicalAiResult;
 import com.mediassist.dto.AbnormalIndicatorDto;
 import com.mediassist.dto.DoctorMatchDto;
+import com.mediassist.dto.clinical.ClinicalKnowledgeChunkDto;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -228,13 +229,19 @@ public class ClinicalRagService {
     }
 
     public ClinicalAiResult performTriageRagAnalysis(String symptoms, List<DoctorMatchDto> candidateDoctors) {
-        return performTriageRagAnalysis(symptoms, null, candidateDoctors);
+        return performTriageRagAnalysis(symptoms, null, candidateDoctors, Collections.emptyList());
     }
 
     public ClinicalAiResult performTriageRagAnalysis(String symptoms, String urgencyHint, List<DoctorMatchDto> candidateDoctors) {
+        return performTriageRagAnalysis(symptoms, urgencyHint, candidateDoctors, Collections.emptyList());
+    }
+
+    public ClinicalAiResult performTriageRagAnalysis(String symptoms, String urgencyHint,
+                                                     List<DoctorMatchDto> candidateDoctors,
+                                                     List<ClinicalKnowledgeChunkDto> knowledgeChunks) {
         String systemPrompt = """
                 Bạn là Trợ Lý Phân Luồng & Triage Lâm Sàng Trực Tuyến MediAssist-AI (Senior Clinical Triage Specialist).
-                Nhiệm vụ của bạn là phân tích mô tả của người dùng và thực hiện đánh giá theo các bước:
+                Nhiệm vụ của bạn là phân tích mô tả của người dùng theo mô hình Strict Vector-RAG (Truy xuất từ Kho Tri thức Y khoa Chuẩn đã xác thực trong pgvector và biên tập lại ngôn ngữ tự nhiên cho dễ hiểu):
 
                 BƯỚC 1: XÁC ĐỊNH PHẠM VI Y TẾ (isMedicalRelated):
                 - Đặt "isMedicalRelated": true nếu nội dung mô tả triệu chứng sức khỏe, cảm giác cơ thể bất thường, vấn đề tâm lý, bệnh lý, đơn thuốc, hoặc thắc mắc y tế.
@@ -254,6 +261,9 @@ public class ClinicalRagService {
                   ]
 
                 BƯỚC 3: NẾU THUỘC PHẠM VI Y TẾ ("isMedicalRelated": true):
+                0. NGUYÊN TẮC STRICT VECTOR-RAG (CHỐNG ẢO GIÁC):
+                   - Sử dụng tối đa dữ liệu y khoa chuẩn (ICD-10, LOINC / QĐ 3280/QĐ-BYT, Hướng dẫn phân luồng Bộ Y Tế) được truy xuất từ Vector DB đính kèm trong prompt làm cơ sở chứng cứ gốc.
+                   - Vai trò của bạn là CHUẨN HÓA, DIỄN ĐẠT LẠI một cách tự nhiên, ân cần, dễ hiểu bằng tiếng Việt (không copy thô cứng), có thể nhắc tới mã/nguồn tham khảo phù hợp mà không bịa thêm bệnh lý ngoài bằng chứng.
                 1. Đánh giá mức độ khẩn cấp (urgencyLevel):
                    - EMERGENCY: Dấu hiệu nguy kịch tức thời đe dọa tính mạng (đau ngực dữ dội, khó thở cấp, liệt mặt/chi đột ngột, sốc phản vệ, hôn mê, xuất huyết ồ ạt).
                    - URGENT: Triệu chứng cấp tính hoặc nặng cần bác sĩ thăm khám trong ngày (sốt cao liên tục, đau bụng cấp dữ dội, đau quặn dữ dội, co giật, hoa mắt chóng mặt nhiều).
@@ -274,7 +284,7 @@ public class ClinicalRagService {
                    - general-internal-medicine: General Internal Medicine (Nội Tổng Quát)
 
                 3. Biên soạn SBAR (sbarSummary): Đầy đủ 4 phần Situation, Background, Assessment, Recommendation.
-                4. Lời khuyên y tế (aiAdvice): Ân cần, an toàn, dễ hiểu.
+                4. Lời khuyên y tế (aiAdvice): Ân cần, an toàn, dễ hiểu, bám sát kho tri thức đã truy xuất.
                 5. 2-3 câu hỏi làm rõ triệu chứng (clarifyingQuestions).
                 6. Đề xuất bác sĩ từ danh sách ứng viên (nếu có) và lý do lâm sàng cụ thể.
 
@@ -308,6 +318,23 @@ public class ClinicalRagService {
             }
         }
 
+        StringBuilder knowledgeContext = new StringBuilder();
+        if (knowledgeChunks != null && !knowledgeChunks.isEmpty()) {
+            for (ClinicalKnowledgeChunkDto chunk : knowledgeChunks) {
+                knowledgeContext.append(String.format(
+                        "\n- [%s | %s | Điểm Vector: %.3f] %s — Chuyên khoa: %s (%s) | Nội dung chuẩn: %s | Nguồn: %s",
+                        chunk.getChunkType(),
+                        chunk.getCodeRef(),
+                        chunk.getSimilarityScore(),
+                        chunk.getTitle(),
+                        chunk.getSpecialtyName(),
+                        chunk.getSpecialtySlug(),
+                        chunk.getContent(),
+                        chunk.getSourceAuthority()
+                ));
+            }
+        }
+
         // Medical PII De-identification (Decree 13/2023/ND-CP & HIPAA Privacy Shield)
         com.mediassist.dto.DeidentificationResult piiResult = medicalPiiService.maskPii(symptoms);
         String safeSymptoms = piiResult.getMaskedText();
@@ -321,11 +348,17 @@ public class ClinicalRagService {
         if (urgencyHint != null && !urgencyHint.isBlank()) {
             userPrompt.append("\nGợi ý mức độ tham khảo ban đầu: ").append(urgencyHint);
         }
+        if (knowledgeContext.length() > 0) {
+            userPrompt.append("\n\nKHO TRI THỨC Y KHOA CHUẨN ĐÃ TRUY XUẤT TỪ PGVECTOR (WHO ICD-10 / LOINC / QĐ 3280/QĐ-BYT):").append(knowledgeContext);
+        }
         if (docsContext.length() > 0) {
             userPrompt.append("\n\nDanh sách Bác sĩ ứng viên khả dụng:").append(docsContext);
         }
 
         ClinicalAiResult result = aiModelRouter.routeTriageAnalysis(systemPrompt, userPrompt.toString());
+        if (knowledgeChunks != null && !knowledgeChunks.isEmpty()) {
+            result.setEvidenceSources(knowledgeChunks);
+        }
 
         // Populate PII Protection stats and unmask tokens if present in advice/sbar
         result.setPiiProtected(piiResult.isPiiProtected());

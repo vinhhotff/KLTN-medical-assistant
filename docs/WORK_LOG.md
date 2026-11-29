@@ -7,6 +7,31 @@
 
 ---
 
+## [2026-11-29 18:52:00] - TRIỂN KHAI KHO TRI THỨC Y KHOA CHUẨN STRICT VECTOR-RAG (`pgvector` V31) & GIAO DIỆN TRÌNH CHIẾU HỘI ĐỒNG (`/clinical-knowledge`)
+
+- **Tác giả / AI Assistant:** Senior Fullstack & AI RAG Architect
+- **Phân nhánh Git:** `feature/functionall`
+
+### 1. Danh sách tệp tin thay đổi
+- `[NEW]` [`V31__clinical_knowledge_vector_kb.sql`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/backend/src/main/resources/db/migration/V31__clinical_knowledge_vector_kb.sql) — Tạo bảng `clinical_knowledge_chunks` (`vector(1536)`) cùng chỉ mục `idx_clinical_knowledge_hnsw_cosine` (HNSW Cosine) lưu trữ tri thức chuẩn hóa từ WHO ICD-10, LOINC / QĐ 3280/QĐ-BYT và phác đồ phân luồng Bộ Y Tế.
+- `[NEW]` [`ClinicalKnowledgeChunkDto.java`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/backend/src/main/java/com/mediassist/dto/clinical/ClinicalKnowledgeChunkDto.java), [`ClinicalOntologySummaryDto.java`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/backend/src/main/java/com/mediassist/dto/clinical/ClinicalOntologySummaryDto.java), [`ClinicalKnowledgeRagService.java`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/backend/src/main/java/com/mediassist/service/ClinicalKnowledgeRagService.java) — Tự động đồng bộ & vector hóa 72 khối tri thức y khoa (36 bệnh ICD-10 + 24 chỉ số LOINC + 12 phác đồ phân luồng) vào PostgreSQL `pgvector` khi khởi động; cung cấp hàm truy xuất lai (`0.65 * pgvector_cosine + 0.35 * lexical_precision`).
+- `[MOD]` [`ClinicalOntologyController.java`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/backend/src/main/java/com/mediassist/controller/ClinicalOntologyController.java) — Mở thêm 3 endpoint công khai `GET /summary`, `GET /knowledge-chunks`, và `GET /retrieve` (truy xuất trực tiếp Vector DB không gọi LLM phục vụ kiểm chứng Hội đồng).
+- `[MOD]` [`ClinicalAiResult.java`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/backend/src/main/java/com/mediassist/ai/ClinicalAiResult.java), [`TriageResponse.java`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/backend/src/main/java/com/mediassist/dto/TriageResponse.java), [`ClinicalRagService.java`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/backend/src/main/java/com/mediassist/service/ClinicalRagService.java), [`TriageService.java`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/backend/src/main/java/com/mediassist/service/TriageService.java) — Nâng cấp luồng Triage sang **Strict Vector-RAG**: truy xuất song song Top-5 `clinical_knowledge_chunks` + `doctor_profiles` từ `pgvector` trước khi gọi LLM chuẩn hóa câu trả lời, đồng thời trả về `evidenceSources` truy vết nguồn xác thực và tăng cường fallback dựa trên chứng cứ Vector DB khi ngoại tuyến.
+- `[NEW]` [`ClinicalKnowledgeBasePage.tsx`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/frontend/src/pages/common/ClinicalKnowledgeBasePage.tsx) — Trang trình chiếu **"Kho Dữ Liệu Y Khoa Chuẩn"** (`/clinical-knowledge`) dùng bảng màu Clinical Teal với KPI tổng quan, sơ đồ 4 bước Strict Vector-RAG, bộ mô phỏng **Truy Xuất Vector DB trực tiếp (0 LLM call)** và 3 tab tra cứu toàn bộ Vector Chunks / WHO ICD-10 / LOINC QĐ 3280.
+- `[MOD]` [`App.tsx`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/frontend/src/App.tsx), [`LandingPage.tsx`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/frontend/src/pages/LandingPage.tsx), [`AdminLayout.tsx`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/frontend/src/layouts/AdminLayout.tsx), [`PatientLayout.tsx`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/frontend/src/layouts/PatientLayout.tsx), [`SymptomTriagePage.tsx`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/frontend/src/pages/patient/SymptomTriagePage.tsx) — Gắn kết route `/clinical-knowledge`, bổ sung thẻ **"Chứng cứ Y khoa đã đối soát từ Vector DB"** ngay trên kết quả phân luồng Triage, và đồng bộ toàn bộ accent tím (`indigo-*`) còn sót lại trên `SymptomTriagePage` & `PatientLayout` về **Clinical Teal (`teal-*`)**.
+- `[NEW/MOD]` [`ClinicalKnowledgeRagServiceTest.java`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/backend/src/test/java/com/mediassist/service/ClinicalKnowledgeRagServiceTest.java), [`TriageServiceTest.java`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/backend/src/test/java/com/mediassist/TriageServiceTest.java).
+
+### 2. Tài liệu đã đồng bộ
+- [`docs/DATABASE_DESIGN.md`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/docs/DATABASE_DESIGN.md) — Bổ sung Mục 18 mô tả bảng `clinical_knowledge_chunks` & chỉ mục HNSW (`V31`).
+- [`docs/USE_CASES.md`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/docs/USE_CASES.md) — Cập nhật ánh xạ kỹ thuật `UC-PAT-01` và bổ sung đặc tả `UC-ONT-01`.
+
+### 3. Bằng chứng kiểm thử & Vận hành
+- **Backend Full Test Suite (`mvn test`):** `Tests run: 391, Failures: 0, Errors: 0, Skipped: 0 — BUILD SUCCESS`.
+- **Frontend Production Build (`npm run build`):** **0 lỗi TypeScript**, `✓ 2358 modules transformed`, `built in 14.23s`.
+- **Điểm nóng Tech Lead cần Review:** Kiểm tra trang `/clinical-knowledge` trước Hội đồng (có nút truy cập từ Landing Page, Admin Sidebar và trang Trợ lý AI `/patient/triage`).
+
+---
+
 ## [2026-11-29 17:35:00] - HỢP NHẤT TOÀN BỘ TÍNH NĂNG CÒN LẠI TỪ `feature/telehealth-stripe-storage` (MINIO S3, GPS V30, AI SAFETY GUARDRAIL, PAYMENT GATING) VÀO `feature/functionall`
 
 - **Tác giả / AI Assistant:** Senior Fullstack & Database AI Pair Programmer

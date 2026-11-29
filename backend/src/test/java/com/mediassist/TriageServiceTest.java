@@ -228,4 +228,49 @@ class TriageServiceTest {
         assertNotNull(response.getAiAdvice());
         assertNotNull(response.getClarifyingQuestions());
     }
+
+    @Test
+    @DisplayName("Should pass pgvector evidence chunks into Strict Vector-RAG analysis and return citations + doctors")
+    void testAssessSymptomsStrictVectorRagWithEvidenceSources() {
+        when(redFlagService.evaluateRedFlag(anyString())).thenReturn(Optional.empty());
+
+        com.mediassist.service.ClinicalKnowledgeRagService kbService = mock(com.mediassist.service.ClinicalKnowledgeRagService.class);
+        com.mediassist.dto.clinical.ClinicalKnowledgeChunkDto chunk = new com.mediassist.dto.clinical.ClinicalKnowledgeChunkDto(
+                UUID.randomUUID(), "ICD10-K21.9", "ICD10_DISEASE", "K21.9",
+                "Bệnh trào ngược dạ dày - thực quản không có viêm thực quản",
+                "gastroenterology", "Gastroenterology (Tiêu Hóa - Gan Mật)", "ROUTINE",
+                "Mã WHO ICD-10: K21.9 | Triệu chứng: ợ nóng, ợ chua, đau thượng vị.",
+                "WHO ICD-10 & Danh mục Bệnh Bộ Y Tế Việt Nam", true, 0.91
+        );
+        when(kbService.retrieveRelevantKnowledge(anyString(), eq(5))).thenReturn(List.of(chunk));
+        triageService.setClinicalKnowledgeRagService(kbService);
+
+        DoctorMatchDto gastroDoc = new DoctorMatchDto(
+                UUID.randomUUID(), "ThS. BS. Lê Thị Hoa", "Chuyên gia Tiêu hóa",
+                "009911/BYT-CCHN", 12, new BigDecimal("300000"), 0.94,
+                List.of("Gastroenterology (Tiêu Hóa - Gan Mật)")
+        );
+        when(doctorSemanticSearchService.searchDoctors(anyString(), eq(4))).thenReturn(List.of(gastroDoc));
+
+        com.mediassist.ai.ClinicalAiResult strictResult = new com.mediassist.ai.ClinicalAiResult();
+        strictResult.setModelUsed("gemini-3.8-flash");
+        strictResult.setRecommendedSpecialtySlug("gastroenterology");
+        strictResult.setRecommendedSpecialtyName("Gastroenterology (Tiêu Hóa - Gan Mật)");
+        strictResult.setUrgencyLevel("ROUTINE");
+        strictResult.setSbarSummary("SBAR grounded in ICD-10 K21.9");
+        strictResult.setAiAdvice("Triệu chứng phù hợp định hướng Tiêu hóa - Gan Mật theo mã tham khảo ICD-10 K21.9.");
+        strictResult.setEvidenceSources(List.of(chunk));
+        when(clinicalRagService.performTriageRagAnalysis(anyString(), any(), anyList(), anyList()))
+                .thenReturn(strictResult);
+
+        TriageResponse response = triageService.assessSymptoms(new TriageRequest("Tôi bị đau thượng vị và ợ chua", null), null);
+
+        assertFalse(response.isEmergency());
+        assertEquals("gastroenterology", response.getPrimarySpecialtySlug());
+        assertNotNull(response.getEvidenceSources());
+        assertEquals(1, response.getEvidenceSources().size());
+        assertEquals("K21.9", response.getEvidenceSources().get(0).getCodeRef());
+        assertFalse(response.getMatchedDoctors().isEmpty());
+        verify(clinicalRagService).performTriageRagAnalysis(eq("Tôi bị đau thượng vị và ợ chua"), isNull(), anyList(), eq(List.of(chunk)));
+    }
 }

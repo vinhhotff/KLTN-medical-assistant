@@ -1252,3 +1252,35 @@ ALTER TABLE users ALTER COLUMN version SET NOT NULL;
 ```
 
 Song song ở tầng JPA Entity (`User.java`, `Appointment.java`, `PaymentTransaction.java`), cột `version` được đánh dấu `@Column(name = "version", nullable = false)` kèm getter/setter phòng vệ null (`return version != null ? version : 0L;` và fallback `0L` khi gán `null`).
+
+---
+
+## 18. Kho Tri Thức Y Khoa Chuẩn Hóa & Vector Hóa Strict Vector-RAG (Flyway V31)
+
+Bản di trú [`V31__clinical_knowledge_vector_kb.sql`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/backend/src/main/resources/db/migration/V31__clinical_knowledge_vector_kb.sql) tạo bảng **`clinical_knowledge_chunks`** lưu trữ toàn bộ tri thức y khoa đã xác thực (`WHO ICD-10`, `LOINC v2.76 / QĐ 3280/QĐ-BYT`, và `12 Phác đồ Phân luồng Bộ Y Tế`) ở dạng vector nhúng **1536 chiều (`pgvector`)** phục vụ kiến trúc **Strict Vector-RAG**:
+
+```sql
+CREATE TABLE IF NOT EXISTS clinical_knowledge_chunks (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    chunk_code VARCHAR(80) NOT NULL UNIQUE,
+    chunk_type VARCHAR(30) NOT NULL CHECK (chunk_type IN ('ICD10_DISEASE', 'LOINC_LAB', 'TRIAGE_GUIDELINE')),
+    code_ref VARCHAR(50),
+    title VARCHAR(255) NOT NULL,
+    specialty_slug VARCHAR(100),
+    specialty_name VARCHAR(150),
+    urgency_hint VARCHAR(30),
+    content TEXT NOT NULL,
+    source_authority VARCHAR(255) NOT NULL,
+    embedding vector(1536),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_clinical_knowledge_hnsw_cosine
+    ON clinical_knowledge_chunks
+    USING hnsw (embedding vector_cosine_ops)
+    WITH (m = 16, ef_construction = 64);
+```
+
+- **Tự động đồng bộ & vector hóa khi khởi động (`ClinicalKnowledgeRagService`):** Khi Spring Boot khởi chạy (`ApplicationReadyEvent`), service tự động upsert toàn bộ danh mục từ `icd10_vietnam_standard.json` (`36` bệnh lý), `lab_indicators_loinc_byt.json` (`24` chỉ số xét nghiệm) và `12` phác đồ phân luồng chuẩn theo chuyên khoa, sau đó gọi `EmbeddingService` tạo vector `1536` chiều cho mọi bản ghi chưa có embedding.
+- **Chiến lược truy xuất:** Sử dụng chỉ mục **HNSW (`hnsw.ef_search = 100`)** kết hợp chấm điểm lai ngữ nghĩa (`0.65 * cosine + 0.35 * lexical_precision`), giúp cung cấp chứng cứ y khoa chuẩn (`evidenceSources`) trước khi gọi LLM biên tập câu trả lời và ghép nối bác sĩ.

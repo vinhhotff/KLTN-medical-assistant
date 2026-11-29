@@ -39,6 +39,7 @@ const AppointmentDetailPage = lazy(() => import('./pages/patient/AppointmentDeta
 const PaymentSuccessPage = lazy(() => import('./pages/patient/PaymentSuccessPage').then((m) => ({ default: m.PaymentSuccessPage })));
 const StripeCheckoutPage = lazy(() => import('./pages/patient/StripeCheckoutPage').then((m) => ({ default: m.StripeCheckoutPage })));
 const ConsultationPage = lazy(() => import('./components/telehealth/ConsultationPage').then((m) => ({ default: m.ConsultationPage })));
+const ClinicalKnowledgeBasePage = lazy(() => import('./pages/common/ClinicalKnowledgeBasePage').then((m) => ({ default: m.ClinicalKnowledgeBasePage })));
 
 const RouteFallback = () => (
   <div className="min-h-[50vh] flex items-center justify-center" role="status" aria-label="Đang tải trang">
@@ -67,6 +68,7 @@ export function App() {
           <Route path="/forgot-password" element={<ForgotPasswordPage />} />
           <Route path="/reset-password" element={<ResetPasswordPage />} />
           <Route path="/verify-email" element={<VerifyEmailPage />} />
+          <Route path="/clinical-knowledge" element={<ClinicalKnowledgeBasePage />} />
 
           {/* OAuth2 Callback — Backend redirect ve day sau khi Google xac thuc thanh cong */}
           <Route path="/oauth2/callback" element={<OAuth2CallbackPage />} />

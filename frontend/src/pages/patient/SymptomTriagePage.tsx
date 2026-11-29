@@ -17,6 +17,7 @@ import {
   Lock,
   User,
   CalendarDays,
+  BookOpen,
 } from 'lucide-react';
 import { api } from '../../services/api';
 import { BookingModal, type BookableDoctor } from '../../components/booking/BookingModal';
@@ -47,6 +48,17 @@ interface DoctorMatch {
 
 type Urgency = 'ROUTINE' | 'URGENT' | 'EMERGENCY';
 
+interface EvidenceSource {
+  chunkCode: string;
+  chunkType: string;
+  codeRef: string;
+  title: string;
+  specialtySlug?: string;
+  specialtyName?: string;
+  sourceAuthority: string;
+  similarityScore: number;
+}
+
 interface TriageResponseData {
   sessionId: string;
   emergency: boolean;
@@ -59,6 +71,7 @@ interface TriageResponseData {
   aiAdvice: string;
   clarifyingQuestions: string[];
   matchedDoctors: DoctorMatch[];
+  evidenceSources?: EvidenceSource[];
   modelUsed?: string;
   doctorRecommendationReason?: string;
 }
@@ -75,6 +88,7 @@ interface ChatMessage {
   isEmergency?: boolean;
   medicalRelated?: boolean;
   matchedDoctors?: DoctorMatch[];
+  evidenceSources?: EvidenceSource[];
   sbarSummary?: string;
   urgencyLevel?: Urgency;
   sessionId?: string;
@@ -242,6 +256,7 @@ export const SymptomTriagePage: React.FC = () => {
             isEmergency: !!data.emergency,
             medicalRelated: data.medicalRelated,
             matchedDoctors: data.matchedDoctors || [],
+            evidenceSources: data.evidenceSources || [],
             sbarSummary: data.sbarSummary,
             urgencyLevel: data.urgencyLevel,
             sessionId: data.sessionId,
@@ -401,7 +416,14 @@ export const SymptomTriagePage: React.FC = () => {
             Mô tả triệu chứng bằng lời của bạn. Trợ lý sẽ hỏi thêm vài câu, kiểm tra dấu hiệu nguy hiểm, rồi gợi ý chuyên khoa và bác sĩ phù hợp.
           </p>
         </div>
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <Link
+            to="/clinical-knowledge"
+            className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-lg border border-teal-200 bg-teal-50/70 text-sm font-medium text-teal-800 hover:bg-teal-100/70 transition"
+          >
+            <BookOpen className="w-4 h-4" aria-hidden />
+            Kho dữ liệu y khoa
+          </Link>
           <Link
             to="/patient/history"
             className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border border-slate-200 bg-white text-sm font-medium text-slate-800 hover:bg-slate-50 transition"
@@ -412,7 +434,7 @@ export const SymptomTriagePage: React.FC = () => {
           <button
             type="button"
             onClick={handleResetChat}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold transition cursor-pointer"
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold transition cursor-pointer"
           >
             <Plus className="w-4 h-4" aria-hidden />
             Phiên mới
@@ -425,13 +447,13 @@ export const SymptomTriagePage: React.FC = () => {
         <section className="bg-white rounded-2xl border border-slate-200 flex flex-col min-h-[560px]">
           <header className="flex items-center justify-between gap-3 px-5 py-4 border-b border-slate-200">
             <div className="flex items-center gap-3">
-              <span className="w-9 h-9 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center">
+              <span className="w-9 h-9 rounded-lg bg-teal-50 text-teal-600 flex items-center justify-center">
                 <Sparkles className="w-4 h-4" aria-hidden />
               </span>
               <div className="leading-tight">
                 <p className="font-semibold text-slate-900 text-sm">Trợ lý MediAssist</p>
                 <p className={cn('text-xs', latestResult ? 'text-emerald-700' : 'text-slate-500')}>
-                  {isTyping ? 'Đang phân tích…' : latestResult ? 'Đã hoàn tất phân luồng' : 'Sẵn sàng lắng nghe'}
+                  {isTyping ? 'Đang truy xuất Vector DB & phân tích…' : latestResult ? 'Đã hoàn tất phân luồng' : 'Sẵn sàng lắng nghe'}
                 </p>
               </div>
             </div>
@@ -449,7 +471,7 @@ export const SymptomTriagePage: React.FC = () => {
               if (msg.role === 'user') {
                 return (
                   <div key={msg.id} className="flex justify-end">
-                    <div className="max-w-[85%] sm:max-w-[75%] rounded-xl bg-indigo-600 text-white px-4 py-3 text-sm leading-relaxed whitespace-pre-line">
+                    <div className="max-w-[85%] sm:max-w-[75%] rounded-xl bg-teal-600 text-white px-4 py-3 text-sm leading-relaxed whitespace-pre-line">
                       {msg.content}
                     </div>
                   </div>
@@ -459,7 +481,7 @@ export const SymptomTriagePage: React.FC = () => {
               const result = hasResult(msg);
               return (
                 <div key={msg.id} className="flex items-start gap-3">
-                  <span className="w-6 h-6 mt-1 rounded-md bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0" aria-hidden>
+                  <span className="w-6 h-6 mt-1 rounded-md bg-teal-50 text-teal-600 flex items-center justify-center shrink-0" aria-hidden>
                     <Sparkles className="w-3.5 h-3.5" />
                   </span>
 
@@ -491,7 +513,7 @@ export const SymptomTriagePage: React.FC = () => {
                               type="button"
                               disabled={isTyping}
                               onClick={() => handleSend(chip)}
-                              className="text-left px-3 py-1.5 rounded-full border border-indigo-200 bg-white text-xs font-medium text-indigo-700 hover:bg-indigo-50 transition cursor-pointer disabled:opacity-50"
+                              className="text-left px-3 py-1.5 rounded-full border border-teal-200 bg-white text-xs font-medium text-teal-800 hover:bg-teal-50 transition cursor-pointer disabled:opacity-50"
                             >
                               {chip}
                             </button>
@@ -506,14 +528,14 @@ export const SymptomTriagePage: React.FC = () => {
 
             {isTyping && (
               <div className="flex items-start gap-3" role="status">
-                <span className="w-6 h-6 mt-1 rounded-md bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0" aria-hidden>
+                <span className="w-6 h-6 mt-1 rounded-md bg-teal-50 text-teal-600 flex items-center justify-center shrink-0" aria-hidden>
                   <Sparkles className="w-3.5 h-3.5" />
                 </span>
                 <div className="rounded-xl bg-slate-100 px-4 py-3 flex items-center gap-1.5">
                   {[0, 150, 300].map((d) => (
-                    <span key={d} className="w-2 h-2 rounded-full bg-indigo-400 animate-bounce" style={{ animationDelay: `${d}ms` }} />
+                    <span key={d} className="w-2 h-2 rounded-full bg-teal-500 animate-bounce" style={{ animationDelay: `${d}ms` }} />
                   ))}
-                  <span className="ml-1.5 text-xs text-slate-500">AI đang phân tích triệu chứng…</span>
+                  <span className="ml-1.5 text-xs text-slate-500">AI đang truy xuất Vector DB &amp; phân tích…</span>
                 </div>
               </div>
             )}
@@ -543,12 +565,12 @@ export const SymptomTriagePage: React.FC = () => {
                 placeholder={
                   latestResult ? 'Hỏi thêm, ví dụ: tôi có nên nhịn ăn trước khi khám không?' : 'Mô tả triệu chứng, ví dụ: tôi đau bụng vùng trên rốn 3 ngày nay…'
                 }
-                className="flex-1 min-h-[44px] max-h-40 px-3.5 py-2.5 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent resize-y disabled:bg-slate-100"
+                className="flex-1 min-h-[44px] max-h-40 px-3.5 py-2.5 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent resize-y disabled:bg-slate-100"
               />
               <button
                 type="submit"
                 disabled={!inputText.trim() || isTyping}
-                className="w-11 h-11 inline-flex items-center justify-center rounded-lg bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-300 text-white transition cursor-pointer disabled:cursor-not-allowed shrink-0"
+                className="w-11 h-11 inline-flex items-center justify-center rounded-lg bg-teal-600 hover:bg-teal-700 disabled:bg-slate-300 text-white transition cursor-pointer disabled:cursor-not-allowed shrink-0"
                 title="Gửi (Enter)"
                 aria-label="Gửi"
               >
@@ -637,13 +659,14 @@ interface ResultCardProps {
 
 const ResultCard: React.FC<ResultCardProps> = ({ msg, expanded, onToggleSbar, onBook, shareSummary, onShareSummaryChange }) => {
   const doctors = (msg.matchedDoctors || []).slice(0, 3);
+  const evidence = (msg.evidenceSources || []).slice(0, 3);
   const specialtyQuery = encodeURIComponent(msg.recommendedSpecialtySlug || msg.recommendedSpecialty || '');
 
   return (
-    <div className="flex-1 min-w-0 rounded-xl border border-indigo-200 overflow-hidden">
-      <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 bg-indigo-50 border-b border-indigo-100">
-        <h3 className="font-semibold text-indigo-900">Kết quả phân luồng</h3>
-        <span className="text-xs text-indigo-700">Thông tin tham khảo, không phải chẩn đoán</span>
+    <div className="flex-1 min-w-0 rounded-xl border border-teal-200 overflow-hidden">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 bg-teal-50 border-b border-teal-100">
+        <h3 className="font-semibold text-teal-900">Kết quả phân luồng</h3>
+        <span className="text-xs text-teal-800">Thông tin tham khảo dựa trên Vector DB chuẩn · không thay chẩn đoán bác sĩ</span>
       </div>
 
       <div className="p-4 space-y-5 bg-white">
@@ -678,9 +701,42 @@ const ResultCard: React.FC<ResultCardProps> = ({ msg, expanded, onToggleSbar, on
 
         <p className="text-sm text-slate-800 leading-relaxed whitespace-pre-line">{msg.content}</p>
 
+        {evidence.length > 0 && (
+          <div className="rounded-xl border border-teal-200/80 bg-teal-50/40 p-3.5 space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <p className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-teal-900">
+                <ShieldCheck className="w-3.5 h-3.5 text-teal-700" aria-hidden />
+                Chứng cứ Y khoa đã đối soát từ Vector DB
+              </p>
+              <Link
+                to="/clinical-knowledge"
+                className="text-xs font-medium text-teal-700 underline underline-offset-2 hover:text-teal-900"
+              >
+                Xem Kho Dữ Liệu Chuẩn
+              </Link>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              {evidence.map((ev) => (
+                <div key={ev.chunkCode} className="rounded-lg border border-teal-200/70 bg-white px-2.5 py-2 space-y-1">
+                  <div className="flex items-center justify-between gap-1">
+                    <span className="px-1.5 py-0.5 rounded bg-slate-900 text-white font-mono text-[10px] font-bold">
+                      {ev.codeRef}
+                    </span>
+                    <span className="text-[10px] font-bold text-emerald-700">
+                      {Math.round(ev.similarityScore * 100)}% khớp
+                    </span>
+                  </div>
+                  <p className="text-xs font-semibold text-slate-900 line-clamp-2">{ev.title}</p>
+                  <p className="text-[10px] text-slate-500 truncate">{ev.sourceAuthority}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
         {msg.recommendedSpecialty && (
           <div className="flex items-start gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
-            <span className="w-9 h-9 rounded-lg bg-indigo-100 text-indigo-600 flex items-center justify-center shrink-0">
+            <span className="w-9 h-9 rounded-lg bg-teal-100 text-teal-700 flex items-center justify-center shrink-0">
               <Stethoscope className="w-4 h-4" aria-hidden />
             </span>
             <div className="min-w-0">
@@ -697,7 +753,7 @@ const ResultCard: React.FC<ResultCardProps> = ({ msg, expanded, onToggleSbar, on
               type="button"
               onClick={onToggleSbar}
               aria-expanded={expanded}
-              className="inline-flex items-center gap-1.5 text-sm font-medium text-indigo-700 hover:text-indigo-900 cursor-pointer"
+              className="inline-flex items-center gap-1.5 text-sm font-medium text-teal-700 hover:text-teal-900 cursor-pointer"
             >
               Tóm tắt cho bác sĩ (SBAR)
               {expanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
@@ -715,7 +771,7 @@ const ResultCard: React.FC<ResultCardProps> = ({ msg, expanded, onToggleSbar, on
             <div className="flex items-center justify-between gap-2">
               <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Bác sĩ phù hợp nhất</p>
               {specialtyQuery && (
-                <Link to={`/patient/doctors?specialty=${specialtyQuery}`} className="text-xs font-medium text-indigo-700 underline underline-offset-2">
+                <Link to={`/patient/doctors?specialty=${specialtyQuery}`} className="text-xs font-medium text-teal-700 underline underline-offset-2">
                   Xem tất cả bác sĩ {msg.recommendedSpecialty}
                 </Link>
               )}
@@ -730,7 +786,7 @@ const ResultCard: React.FC<ResultCardProps> = ({ msg, expanded, onToggleSbar, on
                 ].filter(Boolean);
                 return (
                   <li key={doc.doctorId} className="flex flex-col sm:flex-row sm:items-center gap-3 rounded-xl border border-slate-200 p-3.5">
-                    <span className="w-10 h-10 rounded-full bg-indigo-50 text-indigo-700 text-sm font-bold flex items-center justify-center shrink-0">
+                    <span className="w-10 h-10 rounded-full bg-teal-50 text-teal-800 text-sm font-bold flex items-center justify-center shrink-0">
                       {initialsOf(doc.fullName)}
                     </span>
                     <div className="flex-1 min-w-0">
@@ -763,7 +819,7 @@ const ResultCard: React.FC<ResultCardProps> = ({ msg, expanded, onToggleSbar, on
                       <button
                         type="button"
                         onClick={() => onBook(doc)}
-                        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold transition cursor-pointer"
+                        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold transition cursor-pointer"
                       >
                         <CalendarDays className="w-4 h-4" aria-hidden />
                         Đặt lịch
@@ -778,7 +834,7 @@ const ResultCard: React.FC<ResultCardProps> = ({ msg, expanded, onToggleSbar, on
                 type="checkbox"
                 checked={shareSummary}
                 onChange={(e) => onShareSummaryChange(e.target.checked)}
-                className="w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                className="w-4 h-4 rounded border-slate-300 text-teal-600 focus:ring-teal-500"
               />
               Gửi kèm bản tóm tắt triệu chứng cho bác sĩ khi đặt lịch
             </label>

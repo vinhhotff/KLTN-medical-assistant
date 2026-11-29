@@ -291,9 +291,9 @@ graph TD
 > **ÁNH XẠ KỸ THUẬT 1-TO-1 (TECHNICAL TRACEABILITY MAPPING)**
 > - **Backend Controller & Endpoint:** `TriageController` $\rightarrow$ `POST /api/v1/triage/assess` (Quyền: `PUBLIC / AUTH_DEFAULT`)
 > - **Frontend Tuyến & Giao Diện:** Tuyến `/patient/triage, /` $\rightarrow$ Màn hình `SymptomTriagePage.tsx, LandingPage.tsx (Live Triage Simulator)`
-> - **Cơ Sở Dữ Liệu & Di Trú Flyway:** Bảng `triage_sessions, specialties, doctor_profiles` $\rightarrow$ Bản di trú `V1__initial_schema.sql, V15__add_triage_session_and_refund_to_appointments.sql, V19__optimize_clinical_pgvector_hnsw_and_hybrid_gin.sql`
-> - **Tầng Dịch Vụ & Kho Dữ Liệu:** `TriageService, RedFlagService, ClinicalRagService, ClinicalOntologyService, TriageRateLimiterService` $\rightarrow$ `TriageSessionRepository, SpecialtyRepository, DoctorProfileRepository`
-> - **Kiểm Thử Tự Động (Unit / Integration Test):** `TriageServiceTest.java, RedFlagServiceTest.java` (**100% PASS**)
+> - **Cơ Sở Dữ Liệu & Di Trú Flyway:** Bảng `triage_sessions, specialties, doctor_profiles, clinical_knowledge_chunks` $\rightarrow$ Bản di trú `V1__initial_schema.sql, V15__add_triage_session_and_refund_to_appointments.sql, V19__optimize_clinical_pgvector_hnsw_and_hybrid_gin.sql, V31__clinical_knowledge_vector_kb.sql`
+> - **Tầng Dịch Vụ & Kho Dữ Liệu:** `TriageService, RedFlagService, ClinicalKnowledgeRagService, ClinicalRagService, ClinicalOntologyService, TriageRateLimiterService` $\rightarrow$ `TriageSessionRepository, SpecialtyRepository, DoctorProfileRepository`
+> - **Kiểm Thử Tự Động (Unit / Integration Test):** `TriageServiceTest.java, ClinicalKnowledgeRagServiceTest.java, RedFlagServiceTest.java` (**100% PASS**)
 
 | Attribute | Specification Details |
 | :--- | :--- |
@@ -1714,6 +1714,26 @@ graph TD
 | **Business Rules** | - BR-34: Audit logs are append-only and strictly immutable. Deletions/updates blocked. |
 | **Data Entities Involved** | `audit_logs`. |
 | **User Interface Controls** | Audit data table, action filter dropdown, JSON inspector. |
+
+---
+
+#### UC-ONT-01: Trình Chiếu Kho Dữ Liệu Y Khoa Chuẩn & Kiểm Chứng Strict Vector-RAG (Clinical Knowledge Showcase & Retrieval Simulator)
+
+> [!IMPORTANT]
+> **ÁNH XẠ KỸ THUẬT 1-TO-1 (TECHNICAL TRACEABILITY MAPPING)**
+> - **Backend Controller & Endpoint:** `ClinicalOntologyController` $\rightarrow$ `GET /api/v1/clinical/ontology/summary`, `GET /api/v1/clinical/ontology/knowledge-chunks`, `GET /api/v1/clinical/ontology/retrieve`, `GET /api/v1/clinical/ontology/icd10`, `GET /api/v1/clinical/ontology/lab-indicators` (`PUBLIC / permitAll` cho `GET`)
+> - **Frontend Tuyến & Giao Diện:** Tuyến `/clinical-knowledge` $\rightarrow$ Màn hình `ClinicalKnowledgeBasePage.tsx` (bảng màu Clinical Teal) & Chứng cứ Grounding trên `SymptomTriagePage.tsx`
+> - **Cơ Sở Dữ Liệu & Di Trú Flyway:** Bảng `clinical_knowledge_chunks` (`vector(1536)` + HNSW Index `idx_clinical_knowledge_hnsw_cosine`), `doctor_profiles` $\rightarrow$ Bản di trú `V31__clinical_knowledge_vector_kb.sql`
+> - **Tầng Dịch Vụ & Kho Dữ Liệu:** `ClinicalKnowledgeRagService`, `ClinicalOntologyService`, `EmbeddingService`
+> - **Kiểm Thử Tự Động (Unit / Integration Test):** `ClinicalKnowledgeRagServiceTest.java`, `ClinicalOntologyServiceTest.java`, `TriageServiceTest.java` (**100% PASS**)
+
+| Attribute | Specification Details |
+| :--- | :--- |
+| **Use Case ID** | `UC-ONT-01` |
+| **Use Case Name** | Clinical Ontology Showcase & Strict Vector-RAG Verification |
+| **Primary Actor** | Tech Lead / Capstone Council / Admin / Patient |
+| **Description** | Cho phép Hội đồng kiểm chứng trực tiếp kho dữ liệu y khoa chuẩn (`WHO ICD-10`, `LOINC / QĐ 3280/QĐ-BYT`, `12 Phác đồ BYT`) đã vector hóa 1536 chiều trong `pgvector`, đồng thời chạy mô phỏng truy xuất vector thuần túy (0 LLM call) trước khi trình bày luồng Triage & Gợi ý Bác sĩ. |
+| **Normal Flow** | Step 1: Người dùng mở tuyến công khai `/clinical-knowledge` (từ Landing Page, Admin Sidebar hoặc nút *"Kho dữ liệu y khoa"* tại `/patient/triage`).<br>Step 2: Frontend gọi song song `/clinical/ontology/summary`, `/knowledge-chunks`, `/icd10`, `/lab-indicators` hiển thị KPI (tổng vector chunks, số lượng bác sĩ đã nhúng vector, HNSW index, nguồn Bộ Y Tế / WHO).<br>Step 3: Người trình bày nhập triệu chứng thử nghiệm tại khung *"Kiểm Chứng Trực Tiếp Truy Xuất Vector DB"* $\rightarrow$ gọi `GET /api/v1/clinical/ontology/retrieve?query=...&limit=4` để chứng minh chứng cứ được lấy từ `pgvector` với độ tương đồng Cosine trước khi qua LLM biên tập. |
 
 
 

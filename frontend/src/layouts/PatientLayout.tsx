@@ -21,7 +21,7 @@ const ICON: Record<Accent, string> = {
 
 const PATIENT_NAV_ITEMS: { to: string; label: string; compact: string; short: string; icon: typeof CalendarDays; accent: Accent; end?: boolean }[] = [
   { to: '/patient', label: 'Lịch hẹn', compact: 'Lịch hẹn', short: 'Lịch hẹn', icon: CalendarDays, accent: 'teal', end: true },
-  { to: '/patient/triage', label: 'Trợ lý triệu chứng AI', compact: 'Trợ lý AI', short: 'Trợ lý AI', icon: MessageSquare, accent: 'indigo' },
+  { to: '/patient/triage', label: 'Trợ lý triệu chứng AI', compact: 'Trợ lý AI', short: 'Trợ lý AI', icon: MessageSquare, accent: 'teal' },
   { to: '/patient/documents', label: 'Tóm tắt bệnh án', compact: 'Bệnh án', short: 'Bệnh án', icon: UploadCloud, accent: 'teal' },
   { to: '/patient/doctors', label: 'Tìm & đặt bác sĩ', compact: 'Tìm bác sĩ', short: 'Bác sĩ', icon: Search, accent: 'teal' },
   { to: '/patient/history', label: 'Lịch sử sức khỏe', compact: 'Lịch sử', short: 'Lịch sử', icon: History, accent: 'teal' },

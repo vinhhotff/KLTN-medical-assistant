@@ -1,6 +1,7 @@
 package com.mediassist.ai;
 
 import com.mediassist.dto.AbnormalIndicatorDto;
+import com.mediassist.dto.clinical.ClinicalKnowledgeChunkDto;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -42,7 +43,15 @@ public class ClinicalAiResult {
     // Clinical Scope / Relevance Guard
     private boolean medicalRelated = true;
 
+    // Strict Vector-RAG Verified Knowledge Evidence
+    private List<ClinicalKnowledgeChunkDto> evidenceSources = new ArrayList<>();
+
     public ClinicalAiResult() {}
+
+    public List<ClinicalKnowledgeChunkDto> getEvidenceSources() { return evidenceSources; }
+    public void setEvidenceSources(List<ClinicalKnowledgeChunkDto> evidenceSources) {
+        this.evidenceSources = evidenceSources != null ? evidenceSources : new ArrayList<>();
+    }
 
     public boolean isMedicalRelated() { return medicalRelated; }
     public void setMedicalRelated(boolean medicalRelated) { this.medicalRelated = medicalRelated; }
