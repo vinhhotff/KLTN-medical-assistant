@@ -492,9 +492,9 @@ export const PatientDashboard: React.FC = () => {
             </Link>
             <Link
               to="/patient/doctors?mode=ONLINE"
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-display font-semibold text-xs sm:text-sm transition shadow-clinical-sm active:scale-[0.98]"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-teal-200 text-teal-700 font-display font-semibold text-xs sm:text-sm hover:border-teal-400 hover:bg-teal-50 transition shadow-clinical-sm active:scale-[0.98]"
             >
-              <Video className="w-4 h-4" />
+              <Video className="w-4 h-4 text-teal-600" />
               Khám Online (Telehealth)
             </Link>
             <Link
@@ -992,7 +992,7 @@ export const PatientDashboard: React.FC = () => {
                                 <button
                                   type="button"
                                   onClick={() => setVideoRoomAppointment(apt)}
-                                  className="px-3 py-1.5 text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl font-semibold transition flex items-center gap-1.5 cursor-pointer shadow-2xs"
+                                  className="px-3 py-1.5 text-white bg-teal-600 hover:bg-teal-700 rounded-xl font-semibold transition flex items-center gap-1.5 cursor-pointer shadow-2xs"
                                   title="Vào phòng khám Video Call trực tuyến với bác sĩ"
                                 >
                                   <Video className="w-3.5 h-3.5" />
@@ -1002,10 +1002,10 @@ export const PatientDashboard: React.FC = () => {
                               <button
                                 type="button"
                                 onClick={() => setChatAppointment(apt)}
-                                className="px-3 py-1.5 text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded-xl font-semibold transition flex items-center gap-1.5 cursor-pointer shadow-2xs"
+                                className="px-3 py-1.5 text-teal-700 bg-teal-50 hover:bg-teal-100 border border-teal-200 rounded-xl font-semibold transition flex items-center gap-1.5 cursor-pointer shadow-2xs"
                                 title="Nhắn tin trao đổi với bác sĩ"
                               >
-                                <MessageSquare className="w-3.5 h-3.5" />
+                                <MessageSquare className="w-3.5 h-3.5 text-teal-600" />
                                 <span>Chat Tư Vấn</span>
                               </button>
                             </>

@@ -206,7 +206,7 @@ export function StripeCheckoutPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col justify-between selection:bg-indigo-500 selection:text-white">
+    <div className="min-h-screen bg-slate-50 flex flex-col justify-between selection:bg-teal-500 selection:text-white">
       {/* Top Test Mode Banner */}
       <div className="bg-amber-500 text-amber-950 px-4 py-2 text-xs font-semibold flex items-center justify-center gap-2 border-b border-amber-600/20 shadow-xs">
         <span className="px-1.5 py-0.5 bg-amber-950 text-amber-100 rounded text-[10px] font-bold tracking-wide uppercase">
@@ -232,8 +232,8 @@ export function StripeCheckoutPage() {
                 <ArrowLeft className="w-4 h-4" />
                 <span>Quay lại MediAssist</span>
               </button>
-              <div className="flex items-center gap-1.5 text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-full text-xs font-bold border border-indigo-100">
-                <ShieldCheck className="w-4 h-4 text-indigo-600" />
+              <div className="flex items-center gap-1.5 text-teal-700 bg-teal-50 px-2.5 py-1 rounded-full text-xs font-bold border border-teal-100">
+                <ShieldCheck className="w-4 h-4 text-teal-600" />
                 <span>Stripe Verified</span>
               </div>
             </div>
@@ -243,7 +243,7 @@ export function StripeCheckoutPage() {
                 Thanh toán dịch vụ y tế
               </p>
               <h1 className="text-2xl font-black text-slate-900 mt-1">MediAssist-AI</h1>
-              <p className="text-3xl font-extrabold text-indigo-950 mt-3 font-mono">
+              <p className="text-3xl font-extrabold text-slate-900 mt-3 font-mono">
                 {loadingTx ? (
                   <span className="inline-flex items-center gap-2 text-slate-400 text-lg">
                     <Loader2 className="w-5 h-5 animate-spin" /> Đang tải...
@@ -275,7 +275,7 @@ export function StripeCheckoutPage() {
               </div>
               <div className="flex justify-between items-center pt-2 font-bold text-sm text-slate-900">
                 <span>Tổng thanh toán:</span>
-                <span className="font-mono text-indigo-700">{formatMoney(amount)}</span>
+                <span className="font-mono text-teal-700">{formatMoney(amount)}</span>
               </div>
             </div>
 
@@ -317,13 +317,13 @@ export function StripeCheckoutPage() {
           </div>
 
           {/* Quick Sandbox Autofill Chips */}
-          <div className="mb-6 p-3.5 bg-indigo-50/70 rounded-2xl border border-indigo-100 space-y-2">
+          <div className="mb-6 p-3.5 bg-teal-50/70 rounded-2xl border border-teal-100 space-y-2">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-indigo-950 flex items-center gap-1.5">
-                <Sparkles className="w-4 h-4 text-indigo-600" />
+              <span className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
+                <Sparkles className="w-4 h-4 text-teal-600" />
                 Điền nhanh thẻ thử nghiệm Stripe Sandbox:
               </span>
-              <span className="text-[10px] bg-indigo-200/60 text-indigo-800 px-2 py-0.5 rounded-full font-bold">
+              <span className="text-[10px] bg-teal-200/60 text-teal-800 px-2 py-0.5 rounded-full font-bold">
                 1-Click Test
               </span>
             </div>
@@ -371,7 +371,7 @@ export function StripeCheckoutPage() {
                   onChange={handleCardNumberChange}
                   disabled={submitting}
                   placeholder="4242  4242  4242  4242"
-                  className="w-full pl-10 pr-24 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-mono tracking-wider text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:border-indigo-600 transition"
+                  className="w-full pl-10 pr-24 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-mono tracking-wider text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-600 focus:border-teal-600 transition"
                 />
                 <CreditCard className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] font-bold text-slate-400 bg-slate-200/80 px-2 py-0.5 rounded">
@@ -391,7 +391,7 @@ export function StripeCheckoutPage() {
                   onChange={handleExpiryChange}
                   disabled={submitting}
                   placeholder="MM / YY"
-                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-mono text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:border-indigo-600 transition"
+                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-mono text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-600 focus:border-teal-600 transition"
                 />
               </div>
               <div>
@@ -405,7 +405,7 @@ export function StripeCheckoutPage() {
                     onChange={handleCvcChange}
                     disabled={submitting}
                     placeholder="123"
-                    className="w-full pl-3.5 pr-8 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-mono text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:border-indigo-600 transition"
+                    className="w-full pl-3.5 pr-8 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-mono text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-600 focus:border-teal-600 transition"
                   />
                   <Lock className="w-3.5 h-3.5 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2" />
                 </div>
@@ -422,7 +422,7 @@ export function StripeCheckoutPage() {
                 onChange={(e) => setCardholderName(e.target.value.toUpperCase())}
                 disabled={submitting}
                 placeholder="NGUYEN VAN A"
-                className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-900 font-semibold uppercase placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:border-indigo-600 transition"
+                className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-900 font-semibold uppercase placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-600 focus:border-teal-600 transition"
               />
             </div>
 
@@ -434,7 +434,7 @@ export function StripeCheckoutPage() {
                   value={country}
                   onChange={(e) => setCountry(e.target.value)}
                   disabled={submitting}
-                  className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:border-indigo-600 transition appearance-none cursor-pointer"
+                  className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-600 focus:border-teal-600 transition appearance-none cursor-pointer"
                 >
                   <option value="VN">Việt Nam (Vietnam)</option>
                   <option value="US">Hoa Kỳ (United States)</option>
@@ -452,7 +452,7 @@ export function StripeCheckoutPage() {
               <button
                 type="submit"
                 disabled={submitting || cancelling || loadingTx}
-                className="w-full py-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white font-bold text-sm shadow-md hover:shadow-lg transition flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+                className="w-full py-3.5 rounded-2xl bg-teal-600 hover:bg-teal-700 active:scale-[0.99] text-white font-bold text-sm shadow-md hover:shadow-lg transition flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
               >
                 {submitting ? (
                   <>
@@ -471,9 +471,9 @@ export function StripeCheckoutPage() {
 
           {/* Real Stripe Note */}
           <div className="mt-6 pt-5 border-t border-slate-100 flex items-start gap-2.5 text-xs text-slate-500">
-            <Info className="w-4 h-4 text-indigo-500 shrink-0 mt-0.5" />
+            <Info className="w-4 h-4 text-teal-500 shrink-0 mt-0.5" />
             <p className="leading-relaxed text-[11px]">
-              <strong>Ghi chú tích hợp Stripe:</strong> Khi bạn cung cấp mã API Key thật của Stripe (<code className="bg-slate-100 px-1 py-0.5 rounded text-indigo-700 font-mono">sk_test_...</code>) trong tệp <code className="bg-slate-100 px-1 py-0.5 rounded text-indigo-700 font-mono">.env</code>, hệ thống sẽ tự động chuyển hướng người dùng trực tiếp sang trang hosted chính thức <code className="bg-slate-100 px-1 py-0.5 rounded text-indigo-700 font-mono">checkout.stripe.com</code> của Stripe.
+              <strong>Ghi chú tích hợp Stripe:</strong> Khi bạn cung cấp mã API Key thật của Stripe (<code className="bg-slate-100 px-1 py-0.5 rounded text-teal-700 font-mono">sk_test_...</code>) trong tệp <code className="bg-slate-100 px-1 py-0.5 rounded text-teal-700 font-mono">.env</code>, hệ thống sẽ tự động chuyển hướng người dùng trực tiếp sang trang hosted chính thức <code className="bg-slate-100 px-1 py-0.5 rounded text-teal-700 font-mono">checkout.stripe.com</code> của Stripe.
             </p>
           </div>
         </div>

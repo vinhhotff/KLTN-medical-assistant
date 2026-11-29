@@ -212,7 +212,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
               <dt className="text-slate-500">Hình thức khám</dt>
               <dd>
                 {bookedType === 'ONLINE' ? (
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-teal-50 text-teal-700 border border-teal-200">
                     <Video className="w-3.5 h-3.5" /> Khám Online (Video Call &amp; Chat)
                   </span>
                 ) : (
@@ -225,7 +225,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
             {bookedType === 'ONLINE' && booked.meetingRoomCode && (
               <div className="flex justify-between gap-3">
                 <dt className="text-slate-500">Mã phòng Video</dt>
-                <dd className="font-mono font-bold text-indigo-700">{booked.meetingRoomCode}</dd>
+                <dd className="font-mono font-bold text-teal-700">{booked.meetingRoomCode}</dd>
               </div>
             )}
             <div className="flex justify-between gap-3">
@@ -305,11 +305,11 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                 onClick={() => setConsultationType('ONLINE')}
                 className={`text-left p-3 rounded-2xl border-2 transition cursor-pointer flex items-start gap-2.5 ${
                   consultationType === 'ONLINE'
-                    ? 'border-indigo-600 bg-indigo-50/70 shadow-2xs'
+                    ? 'border-teal-600 bg-teal-50/70 shadow-2xs'
                     : 'border-slate-200 bg-white hover:border-slate-300'
                 }`}
               >
-                <div className={`p-2 rounded-xl shrink-0 ${consultationType === 'ONLINE' ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-500'}`}>
+                <div className={`p-2 rounded-xl shrink-0 ${consultationType === 'ONLINE' ? 'bg-teal-600 text-white' : 'bg-slate-100 text-slate-500'}`}>
                   <Video className="w-4 h-4" />
                 </div>
                 <div className="min-w-0">

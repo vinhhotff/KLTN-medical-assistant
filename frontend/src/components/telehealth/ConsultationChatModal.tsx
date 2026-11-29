@@ -65,7 +65,7 @@ export const ConsultationChatModal: React.FC<ConsultationChatModalProps> = ({
                   {appointment.appointmentCode}
                 </span>
                 {appointment.meetingRoomCode && (
-                  <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-indigo-500/30 text-indigo-200">
+                  <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-teal-500/30 text-teal-200">
                     {appointment.meetingRoomCode}
                   </span>
                 )}
@@ -82,7 +82,7 @@ export const ConsultationChatModal: React.FC<ConsultationChatModalProps> = ({
                   onClose();
                   onOpenVideoRoom(appointment);
                 }}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition cursor-pointer"
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-bold transition cursor-pointer"
               >
                 <Video className="w-3.5 h-3.5" />
                 <span>Video Call</span>

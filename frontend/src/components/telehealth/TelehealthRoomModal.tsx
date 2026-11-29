@@ -994,7 +994,7 @@ export const TelehealthRoomModal: React.FC<TelehealthRoomModalProps> = ({
                 <button
                   type="button"
                   onClick={handleCopyRoomCode}
-                  className="hidden sm:inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-indigo-500/15 border border-indigo-400/25 text-[11px] font-mono font-medium text-indigo-200 hover:bg-indigo-500/25 transition cursor-pointer"
+                  className="hidden sm:inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-teal-500/15 border border-teal-400/25 text-[11px] font-mono font-medium text-teal-200 hover:bg-teal-500/25 transition cursor-pointer"
                   title="Sao chép mã phòng Video"
                 >
                   <span>Phòng: {displayRoomCode}</span>
@@ -1122,7 +1122,7 @@ export const TelehealthRoomModal: React.FC<TelehealthRoomModalProps> = ({
                 {/* Remote Placeholder */}
                 {(!remoteHasVideo || !remoteCamOn) && (
                   <div className="flex flex-col items-center justify-center text-center p-6 space-y-3">
-                    <div className="w-24 h-24 rounded-full bg-gradient-to-br from-teal-500/20 to-indigo-500/20 border-2 border-teal-400/30 flex items-center justify-center text-teal-300 shadow-xl">
+                    <div className="w-24 h-24 rounded-full bg-gradient-to-br from-teal-500/20 to-teal-500/20 border-2 border-teal-400/30 flex items-center justify-center text-teal-300 shadow-xl">
                       <User className="w-12 h-12" />
                     </div>
                     <div>
@@ -1204,7 +1204,7 @@ export const TelehealthRoomModal: React.FC<TelehealthRoomModalProps> = ({
                     <button
                       type="button"
                       onClick={() => void initiateOffer()}
-                      className="w-11 h-11 rounded-full bg-indigo-600 hover:bg-indigo-500 text-white flex items-center justify-center transition cursor-pointer shadow-md"
+                      className="w-11 h-11 rounded-full bg-teal-600 hover:bg-teal-500 text-white flex items-center justify-center transition cursor-pointer shadow-md"
                       title="Kết nối lại luồng Video"
                     >
                       <RefreshCw className="w-4 h-4" />

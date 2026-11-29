@@ -7,6 +7,20 @@
 
 ---
 
+## [2026-11-29 08:37:00] - ĐỒNG BỘ BẢNG MÀU CLINICAL TEAL CHO PHÂN HỆ TELEHEALTH & STRIPE CHECKOUT (`feature/functionall`)
+
+- **Tác giả / AI Assistant:** Senior Frontend Architect
+- **Phân nhánh Git:** `feature/functionall`
+
+### 1. Danh sách tệp tin thay đổi
+- `[MOD]` [`PatientDashboard.tsx`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/frontend/src/pages/patient/PatientDashboard.tsx), [`DoctorDashboard.tsx`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/frontend/src/pages/doctor/DoctorDashboard.tsx) — Chuyển toàn bộ các nút hành động Telehealth (*"Khám Online (Telehealth)"*, *"Vào Phòng Khám Online"*, *"Chat Tư Vấn"*, *"Vào Video Call"*) từ màu `indigo-*` sang bảng màu chuẩn **`teal-*`** đồng bộ với Design System.
+- `[MOD]` [`BookingModal.tsx`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/frontend/src/components/booking/BookingModal.tsx), [`TelehealthRoomModal.tsx`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/frontend/src/components/telehealth/TelehealthRoomModal.tsx), [`ConsultationChatModal.tsx`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/frontend/src/components/telehealth/ConsultationChatModal.tsx), [`StripeCheckoutPage.tsx`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/frontend/src/pages/patient/StripeCheckoutPage.tsx) — Đồng bộ badge, thẻ chọn hình thức khám, khung Video Call/PiP và trang thanh toán Stripe sang `teal-*` / `slate-*`.
+
+### 2. Bằng chứng kiểm thử
+- `npm run build` $\rightarrow$ **0 lỗi TypeScript**, biên dịch thành công trong `5.89s`.
+
+---
+
 ## [2026-11-29 08:18:00] - TẠO NHÁNH `feature/functionall` TÍCH HỢP CÓ CHỌN LỌC PHÒNG KHÁM TELEHEALTH VIDEO/CHAT & THANH TOÁN STRIPE SANDBOX (V29)
 
 - **Tác giả / AI Assistant:** Senior Fullstack & Database AI Pair Programmer

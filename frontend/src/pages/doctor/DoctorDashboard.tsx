@@ -1876,7 +1876,7 @@ export const DoctorDashboard: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => setVideoRoomAppointment(apt)}
-                            className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl transition cursor-pointer shadow-2xs"
+                            className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-teal-600 hover:bg-teal-700 rounded-xl transition cursor-pointer shadow-2xs"
                           >
                             <Video className="w-3.5 h-3.5" />
                             <span>Vào Video Call</span>
@@ -1884,9 +1884,9 @@ export const DoctorDashboard: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => setChatAppointment(apt)}
-                            className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded-xl transition cursor-pointer"
+                            className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-teal-700 bg-teal-50 hover:bg-teal-100 border border-teal-200 rounded-xl transition cursor-pointer"
                           >
-                            <MessageSquare className="w-3.5 h-3.5" />
+                            <MessageSquare className="w-3.5 h-3.5 text-teal-600" />
                             <span>Chat Tư Vấn</span>
                           </button>
                         </>
