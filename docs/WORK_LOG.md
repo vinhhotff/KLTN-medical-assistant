@@ -7,6 +7,24 @@
 
 ---
 
+## [2026-11-29 19:46:00] - NÂNG CẤP PIPELINE MEDDIES ĐỌC TRỌN VẸN 150.000 CA TỪ PARQUET (`pyarrow` / `datasets`)
+
+- **Tác giả / AI Assistant:** Senior Data & AI Pipeline Engineer
+- **Phân nhánh Git:** `feature/functionall`
+
+### 1. Danh sách tệp tin thay đổi
+- `[MOD]` [`fetch_dataset.py`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/scripts/meddies_pipeline/fetch_dataset.py) — Chuyển từ API phân trang `datasets-server/rows` (trước đây chỉ lấy 500 dòng) sang tải và đọc trực tiếp 2 shard Parquet chính thức (`0.parquet`, `1.parquet`) của `Meddies/meddies-persona-vie` qua `pyarrow.parquet` / Hugging Face `datasets`; bổ sung hàm dùng chung `iter_persona_cases(...)` đọc streaming `.jsonl` / `.parquet` / `.json`.
+- `[MOD]` [`train_augment_doctors.py`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/scripts/meddies_pipeline/train_augment_doctors.py), [`benchmark_hnsw.py`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/scripts/meddies_pipeline/benchmark_hnsw.py), [`run_meddies_pipeline.py`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/scripts/run_meddies_pipeline.py) — Kết nối hàm đọc streaming `iter_persona_cases` để xử lý trọn vẹn 150.000 ca không tràn RAM.
+- `[MOD]` [`.gitignore`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/.gitignore) — Loại trừ các tệp dữ liệu lớn (`data/meddies/parquet/`, `data/meddies/*.parquet`, `data/meddies/persona_full_*.jsonl`) khỏi Git để không vượt giới hạn 100MB của GitHub.
+- `[NEW]` [`persona_150k_stats.json`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/data/meddies/persona_150k_stats.json) & `[MOD]` [`persona_benchmark_vietnamese.json`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/data/meddies/persona_benchmark_vietnamese.json) (mẫu phân tầng 2.355 ca cân bằng 12 chuyên khoa).
+
+### 2. Kết quả chạy thực tế (150.000 / 150.000 ca)
+- Tải thành công `0.parquet` (`199.4 MB`, `75.000` dòng) + `1.parquet` (`198.3 MB`, `75.000` dòng).
+- Xuất đủ **`150.000` dòng** vào tệp cục bộ `data/meddies/persona_full_150k_vietnamese.jsonl` (`234.7 MB`) và xác minh đọc bằng `datasets.load_dataset('parquet', ...)` đạt `150000` dòng.
+- Phủ đủ 12/12 chuyên khoa (`general-internal-medicine`: `47.476`, `pediatrics`: `22.622`, `gastroenterology`: `17.687`, `endocrinology`: `12.167`, `dermatology`: `9.553`, `cardiology`: `9.505`, `orthopedics`: `9.267`, `neurology`: `8.409`, `ent`: `5.381`, `nephrology`: `4.028`, `pulmonology`: `3.750`, `obstetrics-gynecology`: `155`).
+
+---
+
 ## [2026-11-29 18:52:00] - TRIỂN KHAI KHO TRI THỨC Y KHOA CHUẨN STRICT VECTOR-RAG (`pgvector` V31) & GIAO DIỆN TRÌNH CHIẾU HỘI ĐỒNG (`/clinical-knowledge`)
 
 - **Tác giả / AI Assistant:** Senior Fullstack & AI RAG Architect

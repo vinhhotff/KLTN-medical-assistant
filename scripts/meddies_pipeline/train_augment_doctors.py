@@ -9,41 +9,37 @@ import collections
 import json
 import os
 import sys
-from typing import Any, Dict, List, Set, Tuple
+from typing import Any, Dict, List, Optional, Set, Tuple
 import psycopg2
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "../..")))
 
+from scripts.meddies_pipeline.fetch_dataset import iter_persona_cases
 from scripts.meddies_pipeline.vector_engine import VectorEmbeddingEngine
 
 sys.stdout.reconfigure(encoding="utf-8")
 
 
 def extract_symptom_clusters_from_meddies(
-    benchmark_file: str = "data/meddies/persona_benchmark_vietnamese.json"
+    benchmark_file: Optional[str] = None
 ) -> Dict[str, Dict[str, Any]]:
     """
-    Groups real patient chief complaints and symptoms from Meddies by clinical specialty.
+    Streams patient chief complaints and symptoms from the full Meddies corpus (.jsonl / .parquet / .json)
+    and aggregates them by clinical specialty without loading everything into memory at once.
     """
-    if not os.path.exists(benchmark_file):
-        raise FileNotFoundError(f"Benchmark file not found: {benchmark_file}")
-
-    with open(benchmark_file, "r", encoding="utf-8") as f:
-        cases: List[Dict[str, Any]] = json.load(f)
-
     specialty_clusters: Dict[str, Dict[str, Any]] = collections.defaultdict(lambda: {
         "symptoms": collections.Counter(),
         "complaints": [],
         "conditions": collections.Counter()
     })
 
-    for case in cases:
+    for case in iter_persona_cases(benchmark_file):
         slug = case.get("ground_truth_specialty_slug")
         if not slug or slug == "general-internal-medicine":
             continue
 
         complaint = case.get("chief_complaint")
-        if complaint:
+        if complaint and len(specialty_clusters[slug]["complaints"]) < 25:
             specialty_clusters[slug]["complaints"].append(complaint)
 
         for s in case.get("presenting_symptoms", []):

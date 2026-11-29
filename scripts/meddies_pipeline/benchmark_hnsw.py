@@ -15,6 +15,7 @@ import numpy as np
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "../..")))
 
+from scripts.meddies_pipeline.fetch_dataset import iter_persona_cases
 from scripts.meddies_pipeline.vector_engine import VectorEmbeddingEngine, ClinicalQueryDefenseEnginePython
 
 sys.stdout.reconfigure(encoding="utf-8")
@@ -45,18 +46,15 @@ class HNSWClinicalBenchmark:
 
     def run_benchmark(
         self,
-        benchmark_file: str = "data/meddies/persona_benchmark_vietnamese.json",
+        benchmark_file: Optional[str] = None,
         limit_queries: Optional[int] = None
     ) -> Dict[str, Any]:
-        """Runs evaluation over the benchmark persona queries."""
-        if not os.path.exists(benchmark_file):
-            raise FileNotFoundError(f"Benchmark file not found: {benchmark_file}")
-
-        with open(benchmark_file, "r", encoding="utf-8") as f:
-            cases: List[Dict[str, Any]] = json.load(f)
-
-        if limit_queries and limit_queries > 0:
-            cases = cases[:limit_queries]
+        """Runs evaluation over streamed benchmark persona queries (.jsonl / .parquet / .json)."""
+        cases: List[Dict[str, Any]] = []
+        for c in iter_persona_cases(benchmark_file):
+            cases.append(c)
+            if limit_queries and limit_queries > 0 and len(cases) >= limit_queries:
+                break
 
         print(f"🚀 Initializing pgvector HNSW Benchmark over {len(cases)} clinical cases...")
         print(f"   PostgreSQL: {self.db_config['host']}:{self.db_config['port']} | DB: {self.db_config['dbname']}")
