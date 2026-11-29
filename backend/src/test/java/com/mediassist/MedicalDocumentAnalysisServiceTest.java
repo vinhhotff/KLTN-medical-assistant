@@ -516,7 +516,7 @@ class MedicalDocumentAnalysisServiceTest {
                 analysisService.analyzeDocument(file, "patient@mediassist.local")
         );
 
-        // Crucial: deleteDocument must be invoked to eliminate orphan file on Supabase!
+        // Crucial: deleteDocument must be invoked to eliminate orphan file on MinIO!
         verify(storageService).deleteDocument(eq(uploadedUrl));
         verify(rateLimiterService).recordFailedUpload("patient@mediassist.local");
     }

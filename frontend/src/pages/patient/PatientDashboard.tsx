@@ -403,10 +403,10 @@ export const PatientDashboard: React.FC = () => {
       if (uploadedUrl) {
         setEditForm((prev) => ({ ...prev, avatarUrl: uploadedUrl }));
         await refreshCurrentUser();
-        toast.success('Đã tải ảnh đại diện lên Supabase thành công!');
+        toast.success('Đã tải ảnh đại diện lên MinIO thành công!');
       }
     } catch (err) {
-      toast.error(getApiErrorMessage(err, 'Không thể tải ảnh đại diện lên Supabase.'));
+      toast.error(getApiErrorMessage(err, 'Không thể tải ảnh đại diện lên MinIO.'));
     } finally {
       setUploadingPatientAvatar(false);
       if (patientAvatarRef.current) patientAvatarRef.current.value = '';
@@ -1516,12 +1516,12 @@ export const PatientDashboard: React.FC = () => {
                       {uploadingPatientAvatar ? (
                         <>
                           <Loader2 className="w-3.5 h-3.5 animate-spin text-indigo-600" />
-                          <span>Đang tải lên Supabase...</span>
+                          <span>Đang tải lên MinIO...</span>
                         </>
                       ) : (
                         <>
                           <Camera className="w-3.5 h-3.5 text-indigo-600" />
-                          <span>Tải ảnh từ máy lên Supabase</span>
+                          <span>Tải ảnh từ máy lên MinIO</span>
                         </>
                       )}
                     </button>
@@ -1534,7 +1534,7 @@ export const PatientDashboard: React.FC = () => {
                     />
                   </div>
                   <p className="text-[11px] text-slate-500">
-                    Ảnh chân dung định dạng JPG/PNG/WEBP (tối đa 10MB), tự động lưu trữ trên Supabase Cloud Storage.
+                    Ảnh chân dung định dạng JPG/PNG/WEBP (tối đa 10MB), tự động lưu trữ trên Kho lưu trữ bảo mật MinIO.
                   </p>
                 </div>
               </div>

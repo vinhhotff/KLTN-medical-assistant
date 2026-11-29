@@ -35,7 +35,7 @@ import java.util.concurrent.TimeUnit;
 
 @RestController
 @RequestMapping("/api/v1/storage")
-@Tag(name = "Cloud Storage & Media Upload", description = "Quản lý upload hình ảnh, avatar bác sĩ/bệnh nhân và chứng chỉ CCHN lên Supabase Cloud Storage")
+@Tag(name = "Cloud Storage & Media Upload", description = "Quản lý upload hình ảnh, avatar bác sĩ/bệnh nhân và chứng chỉ CCHN lên MinIO Object Storage")
 public class StorageController {
 
     private static final Logger log = LoggerFactory.getLogger(StorageController.class);
@@ -65,7 +65,7 @@ public class StorageController {
 
     @PostMapping(value = "/upload", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @PreAuthorize("isAuthenticated()")
-    @Operation(summary = "Upload tệp hoặc hình ảnh lên Supabase Cloud Storage",
+    @Operation(summary = "Upload tệp hoặc hình ảnh lên MinIO Object Storage",
             description = "Hỗ trợ category: avatar, license, medical_document, general. Trả về public URL trực tiếp.")
     public ResponseEntity<ApiResponse<FileUploadResult>> upload(
             @AuthenticationPrincipal UserPrincipal principal,
@@ -96,7 +96,7 @@ public class StorageController {
     @PreAuthorize("isAuthenticated()")
     @Transactional
     @Operation(summary = "Upload ảnh đại diện (Avatar) cho Bác sĩ hoặc Bệnh nhân",
-            description = "Tải ảnh chân dung lên Supabase Storage và tự động cập nhật avatarUrl vào tài khoản người dùng.")
+            description = "Tải ảnh chân dung lên MinIO Object Storage và tự động cập nhật avatarUrl vào tài khoản người dùng.")
     public ResponseEntity<ApiResponse<FileUploadResult>> uploadAvatar(
             @AuthenticationPrincipal UserPrincipal principal,
             @RequestParam("file") MultipartFile file) {
@@ -136,7 +136,7 @@ public class StorageController {
     @PreAuthorize("hasRole('DOCTOR')")
     @Transactional
     @Operation(summary = "Bác sĩ upload bản scan / ảnh chụp Chứng chỉ hành nghề (CCHN)",
-            description = "Tải tài liệu CCHN (PDF hoặc ảnh) lên Supabase Storage và tự động cập nhật licenseDocumentUrl.")
+            description = "Tải tài liệu CCHN (PDF hoặc ảnh) lên MinIO Object Storage và tự động cập nhật licenseDocumentUrl.")
     public ResponseEntity<ApiResponse<FileUploadResult>> uploadDoctorLicense(
             @AuthenticationPrincipal UserPrincipal principal,
             @RequestParam("file") MultipartFile file) {
@@ -173,7 +173,7 @@ public class StorageController {
     }
 
     @GetMapping("/files/{folder}/{owner}/{filename}")
-    @Operation(summary = "Phục vụ tệp fallback cục bộ cho avatars/licenses khi Supabase chưa cấu hình")
+    @Operation(summary = "Phục vụ tệp fallback cục bộ cho avatars/licenses khi MinIO chưa cấu hình")
     public ResponseEntity<Resource> serveLocalFile(
             @PathVariable("folder") String folder,
             @PathVariable("owner") String owner,

@@ -447,14 +447,14 @@ export const DoctorRegisterForm: React.FC = () => {
         </div>
       </div>
 
-      {/* Real Image & Document Upload Section (Supabase Storage) */}
+      {/* Real Image & Document Upload Section (MinIO Object Storage) */}
       <div className="space-y-3 p-4 rounded-2xl bg-[#FCFBF8] border border-slate-200">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-wider font-bold text-teal-700">
             <Camera className="w-3.5 h-3.5" />
             <span>Hồ sơ hình ảnh thực tế (Tùy chọn khi đăng ký)</span>
           </div>
-          <span className="text-[10px] font-mono text-slate-500">Tải trực tiếp lên Supabase</span>
+          <span className="text-[10px] font-mono text-slate-500">Tải trực tiếp lên MinIO</span>
         </div>
 
         {fileError && (
@@ -786,7 +786,7 @@ export const DoctorRegisterForm: React.FC = () => {
             <Loader2 className="w-4 h-4 animate-spin" />
             <span>
               {avatarFile || licenseFile
-                ? 'Đang tải ảnh lên Supabase & tạo tài khoản...'
+                ? 'Đang tải ảnh lên MinIO & tạo tài khoản...'
                 : 'Đang tạo tài khoản & gửi email xác thực...'}
             </span>
           </>

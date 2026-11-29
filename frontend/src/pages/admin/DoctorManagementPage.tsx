@@ -133,7 +133,7 @@ const LicenseUploadField: React.FC<LicenseUploadFieldProps> = ({ value, onChange
         onChange(url);
       }
     } catch (err) {
-      setUploadError(getApiErrorMessage(err, 'Không thể tải tệp lên Supabase.'));
+      setUploadError(getApiErrorMessage(err, 'Không thể tải tệp lên MinIO.'));
     } finally {
       setUploading(false);
       if (fileRef.current) fileRef.current.value = '';

@@ -4,10 +4,10 @@ import java.time.Instant;
 import java.util.UUID;
 
 /**
- * Lưu trữ tệp y tế và hình ảnh hệ thống (Supabase Cloud Storage & Local Fallback).
+ * Lưu trữ tệp y tế và hình ảnh hệ thống (MinIO Object Storage & Local Fallback).
  * Quy ước giá trị storage path:
  * - Bắt đầu bằng "/uploads/": tệp local (fallback môi trường dev).
- * - Còn lại: object key trong bucket Supabase (ví dụ patients/{userId}/{random}_{tên}, avatars/...).
+ * - Còn lại: object key trong bucket MinIO (ví dụ patients/{userId}/{random}_{tên}, avatars/...).
  */
 public interface StorageService {
 
@@ -15,9 +15,9 @@ public interface StorageService {
     String ERROR_STORAGE_UNAVAILABLE = "STORAGE_UNAVAILABLE";
 
     /**
-     * Uploads medical document binary to private cloud storage (Supabase) or local fallback.
+     * Uploads medical document binary to private cloud storage (MinIO) or local fallback.
      *
-     * @return object key trên Supabase, đường dẫn local "/uploads/...", hoặc null nếu không lưu được tệp
+     * @return object key trên MinIO, đường dẫn local "/uploads/...", hoặc null nếu không lưu được tệp
      */
     String uploadDocument(byte[] fileBytes, String fileName, String contentType, UUID userId);
 
@@ -45,7 +45,7 @@ public interface StorageService {
      * Tạo signed URL ngắn hạn cho object trên bucket private.
      *
      * @throws com.mediassist.common.AppException 404 FILE_NOT_AVAILABLE khi object không tồn tại,
-     *                                            503 STORAGE_UNAVAILABLE khi Supabase lỗi / chưa cấu hình
+     *                                            503 STORAGE_UNAVAILABLE khi MinIO lỗi / chưa cấu hình
      */
     SignedUrl createSignedUrl(String objectKey, boolean download, String downloadFileName);
 

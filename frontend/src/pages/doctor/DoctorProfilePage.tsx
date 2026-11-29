@@ -127,7 +127,7 @@ export const DoctorProfilePage: React.FC = () => {
   const [attempted, setAttempted] = useState(false);
   const [savedBannerMsg, setSavedBannerMsg] = useState<string | null>(null);
 
-  // Upload Supabase Storage States
+  // Upload MinIO Object Storage States
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [uploadingLicense, setUploadingLicense] = useState(false);
   const [draggingAvatar, setDraggingAvatar] = useState(false);
@@ -159,10 +159,10 @@ export const DoctorProfilePage: React.FC = () => {
         setAvatarUrl(uploadedUrl);
         setAvatarImgError(false);
         await refreshCurrentUser();
-        toast.success('Đã tải ảnh đại diện lên Supabase thành công!');
+        toast.success('Đã tải ảnh đại diện lên MinIO thành công!');
       }
     } catch (err) {
-      toast.error(getApiErrorMessage(err, 'Không thể tải ảnh lên Supabase.'));
+      toast.error(getApiErrorMessage(err, 'Không thể tải ảnh lên MinIO.'));
     } finally {
       setUploadingAvatar(false);
       if (avatarFileRef.current) avatarFileRef.current.value = '';
@@ -194,10 +194,10 @@ export const DoctorProfilePage: React.FC = () => {
       const uploadedUrl = res.data?.data?.url;
       if (uploadedUrl) {
         setLicenseDocumentUrl(uploadedUrl);
-        toast.success('Đã tải bản scan CCHN lên Supabase thành công!');
+        toast.success('Đã tải bản scan CCHN lên MinIO thành công!');
       }
     } catch (err) {
-      toast.error(getApiErrorMessage(err, 'Không thể tải bản scan CCHN lên Supabase.'));
+      toast.error(getApiErrorMessage(err, 'Không thể tải bản scan CCHN lên MinIO.'));
     } finally {
       setUploadingLicense(false);
       if (licenseFileRef.current) licenseFileRef.current.value = '';
@@ -582,7 +582,7 @@ export const DoctorProfilePage: React.FC = () => {
                     Ảnh chân dung bác sĩ (áo blouse trắng)
                   </span>
                   <p className="text-[11px] text-slate-500 mt-0.5">
-                    Kéo thả ảnh vào đây hoặc bấm nút để tải trực tiếp lên Supabase Storage (JPG, PNG, WEBP, tối đa 10MB).
+                    Kéo thả ảnh vào đây hoặc bấm nút để tải trực tiếp lên Kho lưu trữ bảo mật MinIO (JPG, PNG, WEBP, tối đa 10MB).
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
@@ -907,7 +907,7 @@ export const DoctorProfilePage: React.FC = () => {
                         Kéo thả ảnh chụp / file PDF CCHN vào đây hoặc bấm chọn tệp
                       </p>
                       <p className="text-[11px] text-slate-500 mt-0.5">
-                        Hỗ trợ PDF, JPG, PNG, WEBP (tối đa 10MB) — lưu trữ an toàn trên Supabase Storage.
+                        Hỗ trợ PDF, JPG, PNG, WEBP (tối đa 10MB) — lưu trữ an toàn trên Kho lưu trữ bảo mật MinIO.
                       </p>
                     </div>
                   </div>

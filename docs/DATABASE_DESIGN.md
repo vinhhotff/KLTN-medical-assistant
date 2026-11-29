@@ -471,7 +471,7 @@ CREATE TABLE medical_documents (
     file_size_bytes BIGINT NOT NULL,
     content_type VARCHAR(100) NOT NULL,
     storage_path VARCHAR(500),                   -- Đường dẫn lưu trữ nội bộ
-    storage_url TEXT,                            -- Đường dẫn công khai / presigned Supabase Storage Cloud EMR
+    storage_url TEXT,                            -- Đường dẫn công khai / presigned MinIO Object Storage EMR
     file_hash VARCHAR(64),                       -- Mã băm SHA-256 chống trùng lặp và lãng phí token
     is_valid_medical BOOLEAN NOT NULL DEFAULT TRUE, -- Cờ xác thực tài liệu y khoa từ Gatekeeper Sieve
     status VARCHAR(50) NOT NULL DEFAULT 'PROCESSED', -- PENDING, PROCESSING, PROCESSED, FAILED
@@ -650,7 +650,7 @@ CREATE INDEX idx_audit_created ON audit_logs(created_at DESC);
 
 > **Action email & xác thực tài khoản (WORK_LOG #083, UC-24/UC-29):** `PASSWORD_RESET_REQUESTED` (chỉ khi email tồn tại; metadata ghi có gửi mail hay không), `PASSWORD_RESET_COMPLETED`, `EMAIL_VERIFIED`, `ACCOUNT_GOOGLE_LINKED_PASSWORD_CLEARED` (liên kết Google vào tài khoản chưa xác thực → xóa mật khẩu). Kèm IP, User-Agent; không bao giờ lưu token hay liên kết.
 >
-> **Action `DOCUMENT_SIGNED_URL_ISSUED` (UC-28, V20):** Được ghi mỗi khi backend cấp liên kết xem / tải tệp y tế gốc (`GET /documents/{id}/signed-url` hoặc redirect 302 của `GET /documents/{id}/file`) cho **MỌI role**, kể cả bệnh nhân tự xem. Chỉ ghi **sau khi** đã ký được URL (Supabase lỗi 404/503 thì không ghi). Các cột: `user_id` (người xem), `resource` = `medical_documents/{id}`, `ip_address`, `user_agent`, `metadata` = `Role: PATIENT, PatientId: {uuid}, Download: false, TtlSeconds: 900, Storage: SUPABASE|LOCAL`. Không bao giờ lưu signed URL/token. Với DOCTOR/ADMIN, một lần xem tệp sinh 2 dòng: `VIEW_PATIENT_RECORD` (mở hồ sơ) + `DOCUMENT_SIGNED_URL_ISSUED` (cấp link tệp).
+> **Action `DOCUMENT_SIGNED_URL_ISSUED` (UC-28, V20):** Được ghi mỗi khi backend cấp liên kết xem / tải tệp y tế gốc (`GET /documents/{id}/signed-url` hoặc redirect 302 của `GET /documents/{id}/file`) cho **MỌI role**, kể cả bệnh nhân tự xem. Chỉ ghi **sau khi** đã ký được URL (MinIO lỗi 404/503 thì không ghi). Các cột: `user_id` (người xem), `resource` = `medical_documents/{id}`, `ip_address`, `user_agent`, `metadata` = `Role: PATIENT, PatientId: {uuid}, Download: false, TtlSeconds: 900, Storage: MINIO|LOCAL`. Không bao giờ lưu signed URL/token. Với DOCTOR/ADMIN, một lần xem tệp sinh 2 dòng: `VIEW_PATIENT_RECORD` (mở hồ sơ) + `DOCUMENT_SIGNED_URL_ISSUED` (cấp link tệp).
 >
 > **Action `VIEW_PATIENT_RECORD` (UC-27):** Được ghi mỗi khi `DOCTOR`/`ADMIN` được `PatientAccessGuard` cấp quyền mở hồ sơ bệnh nhân. Các cột sử dụng: `user_id` (người xem), `resource` (ví dụ `medical_documents/{id}/file`, `triage_sessions/patient/{patientId}`), `ip_address`, `user_agent`, `metadata` (`Role: DOCTOR, PatientId: {uuid}`). Không thay đổi schema.
 >
@@ -760,9 +760,9 @@ spring.flyway.table=flyway_schema_history
 
 ---
 
-## 7. Kiến Trúc Dual-Tier Supabase Cloud Database & Storage
+## 7. Kiến Trúc Dual-Tier Database & MinIO Object Storage
 
-Để đáp ứng cả hai mô hình triển khai: **On-Premise / Local Development** (PostgreSQL 16 Docker tại `localhost:5433`) và **Cloud Enterprise Production** (Supabase Managed PostgreSQL & Supabase Cloud Storage), hệ thống tích hợp cơ chế Dual-Tier linh hoạt:
+Để đáp ứng cả hai mô hình triển khai: **On-Premise / Local Development** (PostgreSQL 16 Docker tại `localhost:5433` + MinIO Object Storage tại `localhost:9000`) và **Cloud Enterprise Production** (Supabase Managed PostgreSQL / S3-compatible Object Storage), hệ thống tích hợp cơ chế Dual-Tier linh hoạt:
 
 ### 7.1. Cấu Hình Supabase Database Pooler (`application-supabase.properties`)
 Supabase cung cấp PostgreSQL 16 tích hợp sẵn `pgvector`. Do mạng IPv4/IPv6 chuyển tiếp, hệ thống sử dụng **Supabase Connection Pooler** (cổng `6543`, chế độ Session Pooling):
@@ -771,13 +771,12 @@ Supabase cung cấp PostgreSQL 16 tích hợp sẵn `pgvector`. Do mạng IPv4/I
 * **Username Format:** `postgres.wakgzrzchmqdqyrgxlaq` (Project ref định danh rõ tenant).
 * **HikariCP Pool Sizing:** Tối ưu `maximum-pool-size: 10`, `minimum-idle: 3` nhằm tương thích giới hạn connection của Supabase Free/Pro tier mà không gây nghẽn socket.
 
-### 7.2. Supabase Cloud Storage Bucket (`medical-documents`)
-Tài liệu y tế (đơn thuốc, hình ảnh triệu chứng, phiếu xét nghiệm PDF, ảnh đại diện bác sĩ) được upload đa tầng:
-1. **Cloud Tier:** Supabase Storage Bucket `medical-documents`.
-   - **Endpoint:** `https://wakgzrzchmqdqyrgxlaq.supabase.co/storage/v1/object/medical-documents/`
-   - **Public Access URL:** `https://wakgzrzchmqdqyrgxlaq.supabase.co/storage/v1/object/public/medical-documents/{filename}`
-   - **Chính sách phân quyền RLS / Bucket:** Public Read cho bệnh nhân và bác sĩ xem ảnh đơn thuốc/xét nghiệm; Authenticated Write cho backend service upload.
-2. **Local Fallback Tier:** Khi `supabase.enabled=false` hoặc khi bucket chưa khởi tạo / mạng cloud timeout, `SupabaseStorageService` tự động chuyển tiếp an toàn sang lưu trữ cục bộ tại `backend/uploads/medical_documents/` kèm log hướng dẫn quản trị viên khởi tạo bucket mà không làm gián đoạn trải nghiệm người dùng hay làm sập giao diện.
+### 7.2. MinIO Object Storage Bucket (`medical-documents`)
+Tài liệu y tế (đơn thuốc, hình ảnh triệu chứng, phiếu xét nghiệm PDF, ảnh đại diện bác sĩ, bản scan CCHN) được lưu trữ an toàn qua giao thức S3-compatible:
+1. **Object Storage Tier (MinIO):** Container `mediassist_minio` (`cgr.dev/chainguard/minio:latest`, API cổng `9000`, Web Console cổng `9001`, volume `minio_data:/data`), bucket mặc định `medical-documents` (private, tự động tạo nếu chưa tồn tại).
+   - **Cấu hình:** `minio.endpoint` (mặc định `http://localhost:9000`), `minio.public-url` (mặc định bằng endpoint), `minio.access-key`, `minio.secret-key`, `minio.bucket=medical-documents`, `minio.enabled=true|false`.
+   - **Truy cập bảo mật:** Cấp Presigned GET URL có thời hạn (`app.storage.signed-url-ttl-seconds=900`, 15 phút) kèm `response-content-disposition` (`inline` hoặc `attachment`) thông qua `MinioStorageService`.
+2. **Local Fallback Tier:** Khi `minio.enabled=false` hoặc khi MinIO chưa khởi tạo / mất kết nối, `MinioStorageService` tự động chuyển tiếp an toàn sang lưu trữ cục bộ tại `backend/uploads/` (giữ nguyên kiểm tra path-traversal) mà không làm gián đoạn trải nghiệm người dùng.
 
 ### 7.3. Phân Trang Limit / Offset Tránh Quá Tải Bộ Nhớ (Zero Layout Shift Pagination)
 Hệ thống chuẩn hóa DTO `PageResponse<T>` và tích hợp phân trang limit/offset ở tất cả các danh sách:

@@ -205,7 +205,7 @@ const ClinicalEmbeddedFileViewer: React.FC<{
 
       let rawBlob: Blob;
       if (/^https?:\/\//i.test(access.url)) {
-        // Supabase signed URL: fetch without app credentials/Authorization header to avoid CORS rejection
+        // MinIO signed URL: fetch without app credentials/Authorization header to avoid CORS rejection
         const resp = await fetch(access.url, { credentials: 'omit' });
         if (!resp.ok) {
           throw new Error(`HTTP ${resp.status}`);

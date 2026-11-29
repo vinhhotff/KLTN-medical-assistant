@@ -57,7 +57,7 @@ class StorageControllerTest {
     @DisplayName("Upload file hợp lệ -> trả về 200 OK với FileUploadResult")
     void upload_ValidFile_ReturnsSuccess() {
         MockMultipartFile file = new MockMultipartFile("file", "avatar.png", "image/png", new byte[]{1, 2, 3});
-        FileUploadResult result = new FileUploadResult("https://supabase.co/img.png", "avatars/u/img.png", "avatar.png", 3, "image/png");
+        FileUploadResult result = new FileUploadResult("http://localhost:9000/medical-documents/img.png", "avatars/u/img.png", "avatar.png", 3, "image/png");
 
         when(storageService.uploadFile(any(), eq("avatar.png"), eq("image/png"), eq("avatars"), eq(userId)))
                 .thenReturn(result);
@@ -66,7 +66,7 @@ class StorageControllerTest {
 
         assertEquals(HttpStatus.OK, resp.getStatusCode());
         assertNotNull(resp.getBody());
-        assertEquals("https://supabase.co/img.png", resp.getBody().getData().url());
+        assertEquals("http://localhost:9000/medical-documents/img.png", resp.getBody().getData().url());
     }
 
     @Test
@@ -93,7 +93,7 @@ class StorageControllerTest {
     @DisplayName("Upload Avatar -> lưu avatarUrl vào User và trả về 200")
     void uploadAvatar_UpdatesUserAvatar() {
         MockMultipartFile file = new MockMultipartFile("file", "me.jpg", "image/jpeg", new byte[]{1, 2, 3, 4});
-        FileUploadResult result = new FileUploadResult("https://supabase.co/me.jpg", "avatars/u/me.jpg", "me.jpg", 4, "image/jpeg");
+        FileUploadResult result = new FileUploadResult("http://localhost:9000/medical-documents/me.jpg", "avatars/u/me.jpg", "me.jpg", 4, "image/jpeg");
 
         when(storageService.uploadFile(any(), eq("me.jpg"), eq("image/jpeg"), eq("avatars"), eq(userId)))
                 .thenReturn(result);
@@ -102,7 +102,7 @@ class StorageControllerTest {
         ResponseEntity<ApiResponse<FileUploadResult>> resp = controller.uploadAvatar(userPrincipal, file);
 
         assertEquals(HttpStatus.OK, resp.getStatusCode());
-        assertEquals("https://supabase.co/me.jpg", mockUser.getAvatarUrl());
+        assertEquals("http://localhost:9000/medical-documents/me.jpg", mockUser.getAvatarUrl());
         verify(userRepository).save(mockUser);
     }
 
@@ -120,7 +120,7 @@ class StorageControllerTest {
         docProfile.setId(UUID.randomUUID());
 
         MockMultipartFile file = new MockMultipartFile("file", "cchn.pdf", "application/pdf", new byte[]{1, 2, 3});
-        FileUploadResult result = new FileUploadResult("https://supabase.co/cchn.pdf", "licenses/u/cchn.pdf", "cchn.pdf", 3, "application/pdf");
+        FileUploadResult result = new FileUploadResult("http://localhost:9000/medical-documents/cchn.pdf", "licenses/u/cchn.pdf", "cchn.pdf", 3, "application/pdf");
 
         when(storageService.uploadFile(any(), eq("cchn.pdf"), eq("application/pdf"), eq("licenses"), eq(userId)))
                 .thenReturn(result);
@@ -129,7 +129,7 @@ class StorageControllerTest {
         ResponseEntity<ApiResponse<FileUploadResult>> resp = controller.uploadDoctorLicense(doctorPrincipal, file);
 
         assertEquals(HttpStatus.OK, resp.getStatusCode());
-        assertEquals("https://supabase.co/cchn.pdf", docProfile.getLicenseDocumentUrl());
+        assertEquals("http://localhost:9000/medical-documents/cchn.pdf", docProfile.getLicenseDocumentUrl());
         verify(doctorProfileRepository).save(docProfile);
     }
 

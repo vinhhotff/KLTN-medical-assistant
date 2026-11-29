@@ -97,7 +97,7 @@ class AuthServiceDoctorRegistrationTest {
 
         when(storageService.uploadFile(any(), eq("portrait.jpg"), eq("image/jpeg"), eq("avatars"), eq(newUserId)))
                 .thenReturn(new StorageService.FileUploadResult(
-                        "https://wakgzrzchmqdqyrgxlaq.supabase.co/storage/v1/object/public/medical-documents/avatars/portrait.jpg",
+                        "http://localhost:9000/medical-documents/avatars/portrait.jpg",
                         "avatars/portrait.jpg", "portrait.jpg", 3, "image/jpeg"));
         when(storageService.uploadFile(any(), eq("cchn.pdf"), eq("application/pdf"), eq("licenses"), eq(newUserId)))
                 .thenReturn(new StorageService.FileUploadResult(
@@ -109,7 +109,7 @@ class AuthServiceDoctorRegistrationTest {
         assertNotNull(response);
         assertEquals("jwt-doctor-token", response.getToken());
         assertEquals(
-                "https://wakgzrzchmqdqyrgxlaq.supabase.co/storage/v1/object/public/medical-documents/avatars/portrait.jpg",
+                "http://localhost:9000/medical-documents/avatars/portrait.jpg",
                 response.getUser().getAvatarUrl());
 
         verify(doctorProfileRepository).save(argThat(profile ->

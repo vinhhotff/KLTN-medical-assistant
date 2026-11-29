@@ -3,7 +3,7 @@ import { api, isPatientAccessDenied, PATIENT_ACCESS_DENIED_MESSAGE } from './api
 
 /**
  * Quyền xem tệp y tế gốc do backend cấp (UC-28).
- * - Tệp trên Supabase bucket PRIVATE: url là signed URL hết hạn sau expiresInSeconds giây.
+ * - Tệp trên MinIO bucket PRIVATE: url là signed URL hết hạn sau expiresInSeconds giây.
  * - Tệp local (fallback dev): url là /api/v1/documents/{id}/file, expiresAt = null.
  */
 export interface DocumentFileAccess {
