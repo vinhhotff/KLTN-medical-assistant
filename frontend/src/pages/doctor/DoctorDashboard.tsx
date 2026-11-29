@@ -33,7 +33,9 @@ import {
   ChevronRight,
   List,
   Download,
-  Loader2
+  Loader2,
+  Video,
+  MessageSquare
 } from 'lucide-react';
 import { useAuthStore } from '../../store/useAuthStore';
 import { api, isPatientAccessDenied } from '../../services/api';
@@ -41,6 +43,8 @@ import { PatientAccessDeniedNotice } from '../../components/common/PatientAccess
 import { Pagination } from '../../components/common/Pagination';
 import { useDebounce } from '../../hooks/useDebounce';
 import { DocumentAnalysisModal } from '../../components/common/DocumentAnalysisModal';
+import { TelehealthRoomModal } from '../../components/telehealth/TelehealthRoomModal';
+import { ConsultationChatModal } from '../../components/telehealth/ConsultationChatModal';
 import { DocumentFileAccessError, openDocumentFile, downloadDocumentFile } from '../../services/documentFileService';
 import {
   evaluateBloodPressure,
@@ -139,6 +143,9 @@ interface DoctorAppointment {
   triageSbarSummary?: string;
   triageUrgencyLevel?: string;
   checkedInAt?: string;
+  consultationType?: 'IN_PERSON' | 'ONLINE';
+  meetingRoomCode?: string | null;
+  meetingUrl?: string | null;
 }
 
 interface PrescriptionItem {
@@ -346,6 +353,10 @@ export const DoctorDashboard: React.FC = () => {
   // Active Clinical Encounter Modal State
   const [activeEncounterAppointment, setActiveEncounterAppointment] = useState<DoctorAppointment | null>(null);
   const [submittingEncounter, setSubmittingEncounter] = useState(false);
+
+  // Telehealth Video Call & Chat Drawer State
+  const [videoRoomAppointment, setVideoRoomAppointment] = useState<DoctorAppointment | null>(null);
+  const [chatAppointment, setChatAppointment] = useState<DoctorAppointment | null>(null);
 
   // Clinical Form Fields
   const [bpSystolic, setBpSystolic] = useState('');
@@ -1860,6 +1871,26 @@ export const DoctorDashboard: React.FC = () => {
 
                     {/* Action buttons */}
                     <div className="flex flex-wrap sm:flex-nowrap sm:flex-col gap-2 sm:flex-shrink-0">
+                      {apt.consultationType === 'ONLINE' && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => setVideoRoomAppointment(apt)}
+                            className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl transition cursor-pointer shadow-2xs"
+                          >
+                            <Video className="w-3.5 h-3.5" />
+                            <span>Vào Video Call</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setChatAppointment(apt)}
+                            className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded-xl transition cursor-pointer"
+                          >
+                            <MessageSquare className="w-3.5 h-3.5" />
+                            <span>Chat Tư Vấn</span>
+                          </button>
+                        </>
+                      )}
                       {apt.status === 'SCHEDULED' && (
                         <button
                           type="button"
@@ -3693,6 +3724,36 @@ export const DoctorDashboard: React.FC = () => {
         documentId={docModalId}
         initialFileName={docModalFileName}
         onInsertToEncounter={activeEncounterAppointment ? handleInsertDocumentAnalysisToEncounter : undefined}
+      />
+
+      {/* Telehealth Video Call & EMR Room Modal */}
+      {videoRoomAppointment && (
+        <TelehealthRoomModal
+          open={!!videoRoomAppointment}
+          appointmentId={videoRoomAppointment.id}
+          initialAppointment={videoRoomAppointment}
+          currentUserId={user?.id}
+          currentUserRole={user?.role}
+          onClose={() => setVideoRoomAppointment(null)}
+          onStatusUpdated={(apptId, newStatus) => {
+            setAppointments((prev) =>
+              prev.map((a) => (a.id === apptId ? { ...a, status: newStatus as DoctorAppointment['status'] } : a))
+            );
+          }}
+        />
+      )}
+
+      {/* Standalone Consultation Chat Drawer/Modal */}
+      <ConsultationChatModal
+        open={!!chatAppointment}
+        appointment={chatAppointment}
+        currentUserId={user?.id}
+        currentUserRole={user?.role}
+        onClose={() => setChatAppointment(null)}
+        onOpenVideoRoom={(apt) => {
+          const matched = appointments.find((a) => a.id === apt.id);
+          if (matched) setVideoRoomAppointment(matched);
+        }}
       />
 
       {fileOpenError && (

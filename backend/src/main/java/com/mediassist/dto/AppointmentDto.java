@@ -2,6 +2,7 @@ package com.mediassist.dto;
 
 import com.mediassist.model.entity.Appointment;
 import com.mediassist.model.entity.AppointmentStatus;
+import com.mediassist.model.entity.ConsultationType;
 import com.mediassist.model.entity.PaymentStatus;
 
 import java.math.BigDecimal;
@@ -56,6 +57,9 @@ public class AppointmentDto {
     private Integer refundPercentage;
     private LocalDateTime refundedAt;
     private String refundPolicyNote;
+    private ConsultationType consultationType = ConsultationType.IN_PERSON;
+    private String meetingRoomCode;
+    private String meetingUrl;
 
     public AppointmentDto() {}
 
@@ -100,6 +104,9 @@ public class AppointmentDto {
         dto.setRefundPercentage(a.getRefundPercentage());
         dto.setRefundedAt(a.getRefundedAt());
         dto.setRefundPolicyNote(a.getRefundPolicyNote());
+        dto.setConsultationType(a.getConsultationType() != null ? a.getConsultationType() : ConsultationType.IN_PERSON);
+        dto.setMeetingRoomCode(a.getMeetingRoomCode());
+        dto.setMeetingUrl(a.getMeetingUrl());
         return dto;
     }
 
@@ -245,4 +252,17 @@ public class AppointmentDto {
 
     public String getRefundPolicyNote() { return refundPolicyNote; }
     public void setRefundPolicyNote(String refundPolicyNote) { this.refundPolicyNote = refundPolicyNote; }
+
+    public ConsultationType getConsultationType() {
+        return consultationType != null ? consultationType : ConsultationType.IN_PERSON;
+    }
+    public void setConsultationType(ConsultationType consultationType) {
+        this.consultationType = consultationType != null ? consultationType : ConsultationType.IN_PERSON;
+    }
+
+    public String getMeetingRoomCode() { return meetingRoomCode; }
+    public void setMeetingRoomCode(String meetingRoomCode) { this.meetingRoomCode = meetingRoomCode; }
+
+    public String getMeetingUrl() { return meetingUrl; }
+    public void setMeetingUrl(String meetingUrl) { this.meetingUrl = meetingUrl; }
 }

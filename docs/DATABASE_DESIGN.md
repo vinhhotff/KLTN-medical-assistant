@@ -550,6 +550,11 @@ CREATE TABLE appointments (
     refund_percentage INT,                       -- [V28] Tỉ lệ phần trăm hoàn tiền (100, 80 hoặc 0) theo chính sách
     refunded_at TIMESTAMP,                       -- [V28] Thời điểm kích hoạt hoàn tiền tự động qua cổng thanh toán
     refund_policy_note VARCHAR(300),             -- [V28] Ghi chú lý do / điều kiện áp dụng hoàn tiền
+    consultation_type VARCHAR(20) NOT NULL DEFAULT 'IN_PERSON'
+        CHECK (consultation_type IN ('IN_PERSON', 'ONLINE')), -- [V29] Hình thức khám trực tiếp hoặc trực tuyến Video Call
+    meeting_room_code VARCHAR(100),              -- [V29] Mã phòng Video Call (VD: ROOM-YYYYMMDD-XXXXXX)
+    meeting_url VARCHAR(500),                    -- [V29] Đường dẫn vào phòng khám trực tuyến (/consultation/{id})
+    checked_in_at TIMESTAMPTZ,                   -- [V29] Thời điểm bệnh nhân check-in trực tuyến/tại quầy
     version BIGINT NOT NULL DEFAULT 0,           -- Optimistic Locking chống đặt trùng slot
     created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -563,6 +568,28 @@ WHERE status NOT IN ('CANCELLED');
 
 CREATE INDEX idx_appointments_patient ON appointments(patient_id);
 CREATE INDEX idx_appointments_doctor ON appointments(doctor_id);
+CREATE INDEX idx_appointments_consultation_type ON appointments(consultation_type);
+CREATE INDEX idx_appointments_meeting_room_code ON appointments(meeting_room_code) WHERE meeting_room_code IS NOT NULL;
+
+#### Bảng `consultation_messages` [V29]
+Lưu trữ tin nhắn tư vấn thời gian thực giữa Bác sĩ và Bệnh nhân trong phiên khám Telehealth (WebSocket/STOMP).
+
+```sql
+CREATE TABLE consultation_messages (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    appointment_id UUID NOT NULL REFERENCES appointments(id) ON DELETE CASCADE,
+    sender_id UUID NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+    sender_role VARCHAR(30) NOT NULL CHECK (sender_role IN ('PATIENT', 'DOCTOR', 'ADMIN')),
+    sender_name VARCHAR(150) NOT NULL,
+    message_type VARCHAR(30) NOT NULL DEFAULT 'TEXT'
+        CHECK (message_type IN ('TEXT', 'IMAGE', 'PRESCRIPTION_NOTE')),
+    content TEXT,
+    attachment_url TEXT,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX idx_consultation_messages_appt_created ON consultation_messages(appointment_id, created_at ASC);
+```
 CREATE INDEX idx_appointments_status ON appointments(status);
 CREATE INDEX idx_appointments_medical_document_id ON appointments(medical_document_id);
 CREATE INDEX idx_appointments_icd_code ON appointments(icd_code) WHERE icd_code IS NOT NULL;

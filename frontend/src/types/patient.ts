@@ -40,6 +40,9 @@ export interface AppointmentItem {
   cancellationReason?: string;
   queueNumber?: string;
   clinicRoom?: string;
+  consultationType?: 'IN_PERSON' | 'ONLINE';
+  meetingRoomCode?: string | null;
+  meetingUrl?: string | null;
   chiefComplaint?: string;
   treatmentPlan?: string;
   followUpDate?: string;

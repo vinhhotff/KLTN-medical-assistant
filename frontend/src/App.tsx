@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react';
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { ErrorBoundary } from './components/common/ErrorBoundary';
 import { ToastProvider } from './components/ui';
 import { ProtectedRoute } from './components/common/ProtectedRoute';
@@ -37,12 +37,21 @@ const PatientProfilePage = lazy(() => import('./pages/patient/PatientProfilePage
 const HealthHistoryPage = lazy(() => import('./pages/patient/HealthHistoryPage').then((m) => ({ default: m.HealthHistoryPage })));
 const AppointmentDetailPage = lazy(() => import('./pages/patient/AppointmentDetailPage').then((m) => ({ default: m.AppointmentDetailPage })));
 const PaymentSuccessPage = lazy(() => import('./pages/patient/PaymentSuccessPage').then((m) => ({ default: m.PaymentSuccessPage })));
+const StripeCheckoutPage = lazy(() => import('./pages/patient/StripeCheckoutPage').then((m) => ({ default: m.StripeCheckoutPage })));
+const ConsultationPage = lazy(() => import('./components/telehealth/ConsultationPage').then((m) => ({ default: m.ConsultationPage })));
 
 const RouteFallback = () => (
   <div className="min-h-[50vh] flex items-center justify-center" role="status" aria-label="Đang tải trang">
     <div className="w-8 h-8 rounded-full border-4 border-teal-200 border-t-teal-600 animate-spin" />
   </div>
 );
+
+const PaymentCancelRedirect = () => {
+  const location = useLocation();
+  const params = new URLSearchParams(location.search);
+  params.set('cancelled', '1');
+  return <Navigate to={`/payment/success?${params.toString()}`} replace />;
+};
 
 export function App() {
   return (
@@ -63,8 +72,9 @@ export function App() {
           <Route path="/oauth2/callback" element={<OAuth2CallbackPage />} />
 
           {/* Payment Callback & Receipt Verification */}
+          <Route path="/payment/stripe-checkout" element={<StripeCheckoutPage />} />
           <Route path="/payment/success" element={<PaymentSuccessPage />} />
-          <Route path="/payment/cancel" element={<Navigate to="/patient/documents" replace />} />
+          <Route path="/payment/cancel" element={<PaymentCancelRedirect />} />
 
           {/* Admin Protected Routes */}
           <Route element={<ProtectedRoute allowedRoles={['ADMIN']} />}>
@@ -103,6 +113,11 @@ export function App() {
               <Route path="profile" element={<PatientProfilePage />} />
               <Route path="appointments/:id" element={<AppointmentDetailPage />} />
             </Route>
+          </Route>
+
+          {/* Hybrid Telehealth Video Consultation Room */}
+          <Route element={<ProtectedRoute allowedRoles={['PATIENT', 'DOCTOR', 'ADMIN']} />}>
+            <Route path="/consultation/:id" element={<ConsultationPage />} />
           </Route>
 
           {/* Fallback */}

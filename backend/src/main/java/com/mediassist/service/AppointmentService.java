@@ -162,6 +162,16 @@ public class AppointmentService {
         String randomSuffix = UUID.randomUUID().toString().substring(0, 6).toUpperCase();
         String appointmentCode = "AP-" + datePrefix + "-" + randomSuffix;
 
+        ConsultationType consultationType = request.getConsultationType() != null
+                ? request.getConsultationType()
+                : ConsultationType.IN_PERSON;
+
+        String meetingRoomCode = null;
+        if (consultationType == ConsultationType.ONLINE) {
+            String roomSuffix = UUID.randomUUID().toString().substring(0, 6).toUpperCase();
+            meetingRoomCode = "ROOM-" + datePrefix + "-" + roomSuffix;
+        }
+
         Appointment appointment = Appointment.builder()
                 .appointmentCode(appointmentCode)
                 .patient(patient)
@@ -169,6 +179,8 @@ public class AppointmentService {
                 .scheduledStart(scheduledStart)
                 .scheduledEnd(scheduledEnd)
                 .status(AppointmentStatus.SCHEDULED)
+                .consultationType(consultationType)
+                .meetingRoomCode(meetingRoomCode)
                 .feeAmount(fee)
                 .paymentStatus(PaymentStatus.UNPAID)
                 .consultationNotes(request.getNotes())
@@ -186,9 +198,14 @@ public class AppointmentService {
                 doctor.getId(), apptDate.atStartOfDay(), apptDate.atTime(23, 59, 59));
         appointment.setQueueNumber("STT " + String.format("%02d", activeCountToday + 1));
 
-        String room = (doctorProfile.getDepartment() != null && !doctorProfile.getDepartment().isBlank())
-                ? "Phòng Khám - " + doctorProfile.getDepartment().trim()
-                : "Phòng Khám 204 - Khoa Chuyên Môn";
+        String room;
+        if (consultationType == ConsultationType.ONLINE) {
+            room = "Phòng Khám Trực Tuyến (Online) - " + meetingRoomCode;
+        } else {
+            room = (doctorProfile.getDepartment() != null && !doctorProfile.getDepartment().isBlank())
+                    ? "Phòng Khám - " + doctorProfile.getDepartment().trim()
+                    : "Phòng Khám 204 - Khoa Chuyên Môn";
+        }
         appointment.setClinicRoom(room);
         appointment.setChiefComplaint(request.getNotes() != null && !request.getNotes().isBlank() ? request.getNotes() : "Đăng ký khám tư vấn chuyên khoa");
 
@@ -200,12 +217,17 @@ public class AppointmentService {
             throw new AppException(HttpStatus.CONFLICT, "SLOT_CONFLICT", "Khung giờ này đã có bệnh nhân khác nhanh tay đặt trước. Vui lòng chọn khung giờ khác.");
         }
 
+        if (consultationType == ConsultationType.ONLINE && saved.getId() != null) {
+            saved.setMeetingUrl("/consultation/" + saved.getId());
+        }
+
         // Record Audit Log
         AuditLog audit = new AuditLog();
         audit.setUserId(patientId);
         audit.setAction("APPOINTMENT_BOOKED");
         audit.setResource("appointments/" + saved.getId());
-        audit.setMetadata("Code: " + appointmentCode + ", Doctor: " + doctor.getFullName());
+        audit.setMetadata("Code: " + appointmentCode + ", Type: " + consultationType + ", Doctor: " + doctor.getFullName()
+                + (meetingRoomCode != null ? ", Room: " + meetingRoomCode : ""));
         auditLogRepository.save(audit);
 
         // Email xac nhan (benh nhan) + bao lich moi (bac si) - gui sau khi transaction commit
@@ -214,19 +236,22 @@ public class AppointmentService {
         // In-app Notification: Notify Doctor & Patient immediately
         if (notificationService != null) {
             String apptTime = scheduledStart.format(DateTimeFormatter.ofPattern("HH:mm dd/MM/yyyy"));
-            String meta = "{\"appointmentId\":\"" + saved.getId() + "\",\"appointmentCode\":\"" + appointmentCode + "\"}";
+            String meta = buildAppointmentNotificationMeta(saved);
+            String modeLabel = consultationType == ConsultationType.ONLINE
+                    ? "Khám Online (Video Call) - " + saved.getClinicRoom()
+                    : saved.getClinicRoom();
             notificationService.sendNotification(
                     doctor.getId(),
                     "APPOINTMENT_NEW",
                     "Lịch Hẹn Mới: " + appointmentCode,
-                    "Bệnh nhân " + patient.getFullName() + " vừa đặt lịch khám với bạn vào lúc " + apptTime + " (" + saved.getClinicRoom() + ").",
+                    "Bệnh nhân " + patient.getFullName() + " vừa đặt lịch khám với bạn vào lúc " + apptTime + " (" + modeLabel + ").",
                     meta
             );
             notificationService.sendNotification(
                     patient.getId(),
                     "APPOINTMENT_CONFIRMED",
                     "Đặt Khám Thành Công: " + appointmentCode,
-                    "Lịch khám với BS. " + doctor.getFullName() + " vào lúc " + apptTime + " (" + saved.getClinicRoom() + ") đã được xác nhận.",
+                    "Lịch khám với BS. " + doctor.getFullName() + " vào lúc " + apptTime + " (" + modeLabel + ") đã được xác nhận.",
                     meta
             );
         }
@@ -750,37 +775,55 @@ public class AppointmentService {
         dto.setSttNumber(stt);
 
         // 2. Room & Clinic Info (prefer real doctor clinicAddress / hospitalAffiliation when available)
+        boolean isOnline = dto.getConsultationType() == ConsultationType.ONLINE;
         DoctorProfile doctorProfile = (a.getDoctor() != null && doctorProfileRepository != null)
                 ? doctorProfileRepository.findByUserId(a.getDoctor().getId()).orElse(null)
                 : null;
-        String room = (a.getClinicRoom() != null && !a.getClinicRoom().isBlank())
-                ? a.getClinicRoom()
-                : (doctorProfile != null && doctorProfile.getDepartment() != null && !doctorProfile.getDepartment().isBlank())
-                        ? "Phòng Khám - " + doctorProfile.getDepartment().trim()
-                        : "Phòng Khám 205 - Chuyên Khoa Nội";
-        dto.setClinicRoom(room);
-        dto.setClinicFloor("Tầng 2");
-        String building = (doctorProfile != null && doctorProfile.getHospitalAffiliation() != null && !doctorProfile.getHospitalAffiliation().isBlank())
-                ? doctorProfile.getHospitalAffiliation().trim()
-                : "Tòa A - Bệnh viện Đa Khoa MediAssist FPT";
-        dto.setClinicBuilding(building);
-        String address = (doctorProfile != null && doctorProfile.getClinicAddress() != null && !doctorProfile.getClinicAddress().isBlank())
-                ? doctorProfile.getClinicAddress().trim()
-                : "Lô E2a-7, Đường D1, Khu Công Nghệ Cao, TP. Thủ Đức, TP. Hồ Chí Minh";
-        dto.setClinicAddress(address);
-        try {
-            dto.setClinicMapUrl("https://maps.google.com/?q=" + URLEncoder.encode(address, StandardCharsets.UTF_8));
-        } catch (Exception ignored) {
-            dto.setClinicMapUrl("https://maps.google.com/?q=" + address);
+        String room;
+        if (isOnline) {
+            String roomCode = dto.getMeetingRoomCode() != null && !dto.getMeetingRoomCode().isBlank()
+                    ? dto.getMeetingRoomCode()
+                    : ("ROOM-" + stt);
+            room = "Phòng Khám Trực Tuyến (Online) - " + roomCode;
+            dto.setClinicRoom(room);
+            dto.setClinicFloor("Trực tuyến (Video/Chat)");
+            dto.setClinicBuilding("Hệ thống Telehealth MediAssist-AI");
+            dto.setClinicAddress("Phòng khám trực tuyến bảo mật WebRTC");
+            dto.setClinicMapUrl(dto.getMeetingUrl() != null ? dto.getMeetingUrl() : ("/consultation/" + a.getId()));
+            dto.setPreVisitInstructions(List.of(
+                    "Kiểm tra kết nối Internet ổn định, micro và camera trước giờ khám",
+                    "Chuẩn bị sẵn các kết quả xét nghiệm hoặc đơn thuốc gần nhất để gửi qua khung chat",
+                    "Chọn không gian yên tĩnh, đầy đủ ánh sáng để bác sĩ quan sát rõ",
+                    "Nhấn 'Vào Phòng Khám Online' trước giờ hẹn 5-10 phút để check-in trực tuyến"
+            ));
+        } else {
+            room = (a.getClinicRoom() != null && !a.getClinicRoom().isBlank())
+                    ? a.getClinicRoom()
+                    : (doctorProfile != null && doctorProfile.getDepartment() != null && !doctorProfile.getDepartment().isBlank())
+                            ? "Phòng Khám - " + doctorProfile.getDepartment().trim()
+                            : "Phòng Khám 205 - Chuyên Khoa Nội";
+            dto.setClinicRoom(room);
+            dto.setClinicFloor("Tầng 2");
+            String building = (doctorProfile != null && doctorProfile.getHospitalAffiliation() != null && !doctorProfile.getHospitalAffiliation().isBlank())
+                    ? doctorProfile.getHospitalAffiliation().trim()
+                    : "Tòa A - Bệnh viện Đa Khoa MediAssist FPT";
+            dto.setClinicBuilding(building);
+            String address = (doctorProfile != null && doctorProfile.getClinicAddress() != null && !doctorProfile.getClinicAddress().isBlank())
+                    ? doctorProfile.getClinicAddress().trim()
+                    : "Lô E2a-7, Đường D1, Khu Công Nghệ Cao, TP. Thủ Đức, TP. Hồ Chí Minh";
+            dto.setClinicAddress(address);
+            try {
+                dto.setClinicMapUrl("https://maps.google.com/?q=" + URLEncoder.encode(address, StandardCharsets.UTF_8));
+            } catch (Exception ignored) {
+                dto.setClinicMapUrl("https://maps.google.com/?q=" + address);
+            }
+            dto.setPreVisitInstructions(List.of(
+                    "Mang theo CCCD / Căn cước công dân bản gốc để đối chiếu thủ tục",
+                    "Mang theo thẻ BHYT (nếu có) để hưởng quyền lợi bảo hiểm y tế",
+                    "Nhịn ăn ít nhất 4 tiếng nếu có chỉ định xét nghiệm máu hoặc nội soi",
+                    "Đến trước giờ hẹn 15 phút tại bàn đón tiếp để nhận số phòng khám"
+            ));
         }
-
-        // 3. Pre-visit Instructions
-        dto.setPreVisitInstructions(List.of(
-                "Mang theo CCCD / Căn cước công dân bản gốc để đối chiếu thủ tục",
-                "Mang theo thẻ BHYT (nếu có) để hưởng quyền lợi bảo hiểm y tế",
-                "Nhịn ăn ít nhất 4 tiếng nếu có chỉ định xét nghiệm máu hoặc nội soi",
-                "Đến trước giờ hẹn 15 phút tại bàn đón tiếp để nhận số phòng khám"
-        ));
 
         // 4. QR Code Data
         String patientName = (a.getPatient() != null && a.getPatient().getFullName() != null)
@@ -798,23 +841,46 @@ public class AppointmentService {
             qrMap.put("doctor", doctorName);
             qrMap.put("datetime", startStr);
             qrMap.put("room", room);
+            qrMap.put("consultationType", dto.getConsultationType().name());
+            if (isOnline && dto.getMeetingRoomCode() != null) {
+                qrMap.put("meetingRoomCode", dto.getMeetingRoomCode());
+            }
+            if (isOnline && dto.getMeetingUrl() != null) {
+                qrMap.put("meetingUrl", dto.getMeetingUrl());
+            }
 
             ObjectMapper mapper = this.objectMapper != null ? this.objectMapper : new ObjectMapper();
             dto.setQrCodeData(mapper.writeValueAsString(qrMap));
         } catch (Exception ex) {
             log.warn("⚠️ Error serializing QR JSON via ObjectMapper, using fallback: {}", ex.getMessage());
             String qrJson = String.format(
-                    "{\"appointmentId\":\"%s\",\"code\":\"%s\",\"stt\":\"%s\",\"patient\":\"%s\",\"doctor\":\"%s\",\"datetime\":\"%s\",\"room\":\"%s\"}",
+                    "{\"appointmentId\":\"%s\",\"code\":\"%s\",\"stt\":\"%s\",\"patient\":\"%s\",\"doctor\":\"%s\",\"datetime\":\"%s\",\"room\":\"%s\",\"consultationType\":\"%s\"}",
                     a.getId() != null ? a.getId().toString() : "",
                     a.getAppointmentCode() != null ? a.getAppointmentCode() : "",
                     stt,
                     escapeJson(patientName),
                     escapeJson(doctorName),
                     startStr,
-                    escapeJson(room)
+                    escapeJson(room),
+                    dto.getConsultationType().name()
             );
             dto.setQrCodeData(qrJson);
         }
+    }
+
+    private String buildAppointmentNotificationMeta(Appointment a) {
+        StringBuilder sb = new StringBuilder("{");
+        sb.append("\"appointmentId\":\"").append(a.getId()).append("\",");
+        sb.append("\"appointmentCode\":\"").append(escapeJson(a.getAppointmentCode())).append("\",");
+        sb.append("\"consultationType\":\"").append(a.getConsultationType().name()).append("\"");
+        if (a.getMeetingRoomCode() != null) {
+            sb.append(",\"meetingRoomCode\":\"").append(escapeJson(a.getMeetingRoomCode())).append("\"");
+        }
+        if (a.getMeetingUrl() != null) {
+            sb.append(",\"meetingUrl\":\"").append(escapeJson(a.getMeetingUrl())).append("\"");
+        }
+        sb.append("}");
+        return sb.toString();
     }
 
     private String escapeJson(String raw) {

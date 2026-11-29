@@ -18,7 +18,8 @@ import {
   CreditCard,
   Star,
   QrCode,
-  RotateCcw
+  RotateCcw,
+  Video
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import gsap from 'gsap';
@@ -32,6 +33,8 @@ import { useEmailVerification } from '../../hooks/useEmailVerification';
 import { Pagination } from '../../components/common/Pagination';
 import { DoctorReviewModal } from '../../components/common/DoctorReviewModal';
 import { AdmissionTicketModal } from '../../components/patient/AdmissionTicketModal';
+import { TelehealthRoomModal } from '../../components/telehealth/TelehealthRoomModal';
+import { ConsultationChatModal } from '../../components/telehealth/ConsultationChatModal';
 import { SlotPicker, slotStart, type DoctorSlot } from '../../components/booking/SlotPicker';
 import { Button, ErrorState, Missing, Modal, SkeletonList, useToast } from '../../components/ui';
 import { VitalValue } from '../../components/clinical/VitalValue';
@@ -77,6 +80,9 @@ interface AppointmentItem {
   cancellationReason?: string;
   queueNumber?: string;
   clinicRoom?: string;
+  consultationType?: 'IN_PERSON' | 'ONLINE';
+  meetingRoomCode?: string | null;
+  meetingUrl?: string | null;
   chiefComplaint?: string;
   vitalSignsJson?: string;
   icd10Code?: string;
@@ -186,6 +192,10 @@ export const PatientDashboard: React.FC = () => {
 
   // Admission Ticket Modal State
   const [selectedTicketAppointment, setSelectedTicketAppointment] = useState<AppointmentItem | null>(null);
+
+  // Telehealth Video Call & Chat Modal State
+  const [videoRoomAppointment, setVideoRoomAppointment] = useState<AppointmentItem | null>(null);
+  const [chatAppointment, setChatAppointment] = useState<AppointmentItem | null>(null);
 
   const openReschedule = (apt: AppointmentItem) => {
     setReschedulingAppointment(apt);
@@ -969,6 +979,31 @@ export const PatientDashboard: React.FC = () => {
                         </span>
 
                         <div className="flex flex-wrap items-center gap-2">
+                          {apt.consultationType === 'ONLINE' && apt.status !== 'CANCELLED' && apt.status !== 'NO_SHOW' && (
+                            <>
+                              {apt.status !== 'COMPLETED' && (
+                                <button
+                                  type="button"
+                                  onClick={() => setVideoRoomAppointment(apt)}
+                                  className="px-3 py-1.5 text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl font-semibold transition flex items-center gap-1.5 cursor-pointer shadow-2xs"
+                                  title="Vào phòng khám Video Call trực tuyến với bác sĩ"
+                                >
+                                  <Video className="w-3.5 h-3.5" />
+                                  <span>Vào Phòng Khám Online</span>
+                                </button>
+                              )}
+                              <button
+                                type="button"
+                                onClick={() => setChatAppointment(apt)}
+                                className="px-3 py-1.5 text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded-xl font-semibold transition flex items-center gap-1.5 cursor-pointer shadow-2xs"
+                                title="Nhắn tin trao đổi với bác sĩ"
+                              >
+                                <MessageSquare className="w-3.5 h-3.5" />
+                                <span>Chat Tư Vấn</span>
+                              </button>
+                            </>
+                          )}
+
                           {apt.status !== 'CANCELLED' && apt.status !== 'NO_SHOW' && (
                             <button
                               type="button"
@@ -1811,6 +1846,36 @@ export const PatientDashboard: React.FC = () => {
           onClose={() => setSelectedTicketAppointment(null)}
         />
       )}
+
+      {/* Telehealth Video Call & Chat Room Modal */}
+      {videoRoomAppointment && (
+        <TelehealthRoomModal
+          open={!!videoRoomAppointment}
+          appointmentId={videoRoomAppointment.id}
+          initialAppointment={videoRoomAppointment}
+          currentUserId={user?.id}
+          currentUserRole={user?.role}
+          onClose={() => setVideoRoomAppointment(null)}
+          onStatusUpdated={(apptId, newStatus) => {
+            setAppointments((prev) =>
+              prev.map((a) => (a.id === apptId ? { ...a, status: newStatus as AppointmentItem['status'] } : a))
+            );
+          }}
+        />
+      )}
+
+      {/* Standalone Consultation Chat Drawer/Modal */}
+      <ConsultationChatModal
+        open={!!chatAppointment}
+        appointment={chatAppointment}
+        currentUserId={user?.id}
+        currentUserRole={user?.role}
+        onClose={() => setChatAppointment(null)}
+        onOpenVideoRoom={(apt) => {
+          const matched = appointments.find((a) => a.id === apt.id);
+          if (matched) setVideoRoomAppointment(matched);
+        }}
+      />
     </div>
   );
 };
