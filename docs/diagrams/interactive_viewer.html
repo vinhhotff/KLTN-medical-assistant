@@ -551,7 +551,7 @@ const DIAGRAMS = {
     subgraph Tier4["4. Persistence, Cache & Cloud Storage"]
         DB[("PostgreSQL 16 LTS<br/>+ pgvector HNSW (V1-V24)")]
         Cache[("Redis 7 L2 Cache<br/>+ Caffeine L1 (XFetch)")]
-        S3[("Supabase S3<br/>Private 15m HMAC")]
+        S3[("MinIO Object Storage<br/>mediassist_minio (15m Presigned)")]
     end
 
     subgraph Tier5["5. External Cloud Integration"]
@@ -1133,7 +1133,7 @@ const DIAGRAMS = {
     subgraph Infrastructure_Tier["4. Infrastructure & Persistence Layer"]
         Repositories["Spring Data JPA Repositories (Native Queries + pgvector HNSW)"]
         Cache["TwoLayerCacheService (Caffeine L1 + Redis L2)"]
-        Storage["SupabaseStorageService (Private S3 Bucket + 15-min HMAC Signed URLs)"]
+        Storage["MinioStorageService (Private MinIO S3 Bucket + 15-min Presigned URLs)"]
         Mail["EmailService (@Async mailExecutor + Email Outbox)"]
         RateLimit["SecurityRateLimiterService, TriageRateLimiterService"]
         FlywayEngine["Flyway Database Migration Engine (V1 - V22)"]
@@ -1235,7 +1235,7 @@ const DIAGRAMS = {
         +set(String key, Object val, long ttlSec) void
         +evict(String key) void
     }
-    class SupabaseStorageService {
+    class MinioStorageService {
         <<Private S3 V20>>
         +uploadDocument(byte[] bytes, String name, String mime, UUID userId) String
         +createSignedUrl(String key, boolean download, String name) SignedUrl
@@ -1289,7 +1289,7 @@ const DIAGRAMS = {
     DoctorSemanticSearchService --> TwoLayerCacheService
     AppointmentService --> PatientAccessGuard
     MedicalDocumentAnalysisService --> AiModelRouter
-    MedicalDocumentAnalysisService --> SupabaseStorageService
+    MedicalDocumentAnalysisService --> MinioStorageService
     AdminVettingService --> DoctorSemanticSearchService
     AdminVettingService --> TwoLayerCacheService
 
@@ -1504,7 +1504,7 @@ const DIAGRAMS = {
         -MedicalPiiService piiService
         -AiModelRouter aiModelRouter
         -ClinicalOntologyService ontologyService
-        -SupabaseStorageService storageService
+        -MinioStorageService storageService
         -AiUsageAnalyticsService finOpsService
         +analyzeDocuments(List~MultipartFile~ files, String email) DocumentAnalysisResponse
         +getDocumentAnalysis(UUID docId) DocumentAnalysisResponse
@@ -1513,7 +1513,7 @@ const DIAGRAMS = {
     class MedicalDocumentFileAccessService {
         <<V20 Signed Access>>
         -PatientAccessGuard patientAccessGuard
-        -SupabaseStorageService storageService
+        -MinioStorageService storageService
         +issueAccess(User actor, UUID docId, boolean download) DocumentFileAccessDto
     }
     class PatientAccessGuard {
@@ -1532,7 +1532,7 @@ const DIAGRAMS = {
         +fuzzyMatchIndicator(String ocrName) Optional~LabIndicatorDto~
         +getLabIndicatorByLoinc(String code) Optional~LabIndicatorDto~
     }
-    class SupabaseStorageService {
+    class MinioStorageService {
         <<Private S3 15-min HMAC>>
         +uploadDocument(byte[] bytes, String name, String mime, UUID userId) String
         +createSignedUrl(String objectKey, boolean download, String name) SignedUrl
@@ -1565,9 +1565,9 @@ const DIAGRAMS = {
     MedicalDocumentController --> MedicalDocumentFileAccessService
     MedicalDocumentAnalysisService --> MedicalPiiService
     MedicalDocumentAnalysisService --> ClinicalOntologyService
-    MedicalDocumentAnalysisService --> SupabaseStorageService
+    MedicalDocumentAnalysisService --> MinioStorageService
     MedicalDocumentFileAccessService --> PatientAccessGuard
-    MedicalDocumentFileAccessService --> SupabaseStorageService
+    MedicalDocumentFileAccessService --> MinioStorageService
     PatientAccessGuard --> AuditLog : appends immutable log
     MedicalDocumentAnalysisService --> MedicalDocument
     MedicalDocument "1" -- "0..1" DocumentAnalysis : produces`,
@@ -1800,7 +1800,7 @@ const DIAGRAMS = {
     participant Svc as MedicalDocumentFileAccessService
     participant Guard as PatientAccessGuard
     participant DB as PostgreSQL (appointments, audit_logs)
-    participant S3 as Supabase S3 Storage
+    participant S3 as MinIO Object Storage (mediassist_minio)
 
     Doctor->>UI: Bấm vào tệp xét nghiệm của bệnh nhân trong ca khám đang diễn ra
     UI->>Ctrl: GET /api/v1/documents/{id}/signed-url
@@ -1813,7 +1813,7 @@ const DIAGRAMS = {
     Guard->>DB: INSERT INTO audit_logs (action='VIEW_PATIENT_RECORD', actor=doctorId, resource='medical_documents/'+id, ip_address=ip)
     Guard-->>Svc: Phân quyền Hợp lệ
     Svc->>S3: generatePresignedUrl(storagePath, Duration.ofMinutes(15))
-    S3-->>Svc: Presigned URL: "https://supabase.co/storage/v1/object/sign/medical-documents/...&token=HMAC_SHA256"
+    S3-->>Svc: Presigned URL: "http://localhost:9000/medical-documents/...?X-Amz-Signature=..."
     Svc-->>Ctrl: DocumentFileAccessDto(signedUrl, expiresInSeconds=900)
     Ctrl-->>UI: 200 OK + DocumentFileAccessDto
     UI-->>Doctor: Tự động mở xem tệp PDF an toàn trong tab trình duyệt`,

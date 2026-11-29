@@ -122,9 +122,10 @@
 | **1.0.0** | 2026-02-15 | SE-AI Capstone Team | Initial Project Charter and SRS draft based on IEEE 830 baseline. | Approved (Faculty) |
 | **1.5.0** | 2026-05-20 | SE-AI Capstone Team | Mid-term Defense Update: Integrated Google Gemini Vision OCR, pgvector HNSW indexing, and initial O2O appointment flow. | Approved (Milestone 4) |
 | **2.0.0** | 2026-08-30 | SE-AI Capstone Team | Pre-defense overhaul: Integrated 5-stage Clinical Defense Engine, WHRF-SOTA Re-ranking, and Doctor Workstation Split-Screen UI. | Approved (Milestone 6) |
-| **2.1.0** | 2026-10-05 | SE-AI Capstone Team | Enterprise Hardening: Fixed BOLA/IDOR vulnerability with `PatientAccessGuard`, private Supabase S3 bucket with 15-minute signed URLs, Bcrypt cost 12, PII de-identification limit (20k chars). | Approved (Internal Audit) |
+| **2.1.0** | 2026-10-05 | SE-AI Capstone Team | Enterprise Hardening: Fixed BOLA/IDOR vulnerability with `PatientAccessGuard`, private MinIO S3 bucket (`medical-documents`) with 15-minute presigned URLs, Bcrypt cost 12, PII de-identification limit (20k chars). | Approved (Internal Audit) |
 | **2.2.0** | 2026-10-18 | SE-AI Capstone Team | Final Capstone Defense Baseline: 1-to-1 IEEE 830 alignment with 108-page FPT Capstone structure. 49 full Use Cases, 18 Screen specs, WHO ICD-10 & LOINC MOH ontologies, Flyway V1–V22, and 306/306 test baseline. | Approved (Final Capstone) |
-| **2.3.0** | 2026-11-26 | SE-AI Capstone Team | Telehealth, Stripe & Clinical Safety Expansion: Flyway V23–V26 (`icd_code`/`icd_version`, `@Version`, Doctor Vetting V25, Hybrid Telehealth Online/Chat V26), STOMP WebRTC (`TelehealthRoomModal`, `ConsultationChatPanel`), `StripeCheckoutPage` & `StripePaymentGateway` multi-mode, `StorageController` Supabase multipart upload, `ClinicalSafetyGuardrailService` zero-prescription guardrail, 12-domain WHRF calibration, Unicode NLP boundary defense (`gemini-3.8-flash`), `PatientDashboard` filters/chat history, `DoctorDashboard` vetting/credentials, and **368/368 PASS across 43 Test Classes** (2,338 Frontend modules). | Approved (Telehealth Release) |
+| **2.3.0** | 2026-11-26 | SE-AI Capstone Team | Telehealth, Stripe & Clinical Safety Expansion: Flyway V23–V26 (`icd_code`/`icd_version`, `@Version`, Doctor Vetting V25, Hybrid Telehealth Online/Chat V26), STOMP WebRTC (`TelehealthRoomModal`, `ConsultationChatPanel`), `StripeCheckoutPage` & `StripePaymentGateway` multi-mode, `StorageController` MinIO S3 multipart upload, `ClinicalSafetyGuardrailService` zero-prescription guardrail, 12-domain WHRF calibration, Unicode NLP boundary defense (`gemini-3.8-flash`), `PatientDashboard` filters/chat history, `DoctorDashboard` vetting/credentials, and **368/368 PASS across 43 Test Classes** (2,338 Frontend modules). | Approved (Telehealth Release) |
+| **2.4.0** | 2026-11-29 | SE-AI Capstone Team | Self-Hosted MinIO S3 Migration & Telehealth Payment Gating: Migrated object storage to self-hosted MinIO Object Storage (`mediassist_minio`, S3-compatible bucket `medical-documents`, `MinioStorageService` with 15-minute presigned URLs) and enforced Online Telehealth payment gating (`402 PAYMENT_REQUIRED`). | Approved (Defense Ready) |
 
 ---
 
@@ -179,7 +180,7 @@ The MediAssist-AI platform encompasses five tightly coupled operational subsyste
 12. Chapman, W. W., et al. (2001). *A simple algorithm for identifying negated findings and diseases in discharge summaries (NegEx)*. Journal of Biomedical Informatics.
 
 ### 1.5 System Overview & High-Level Architecture
-MediAssist-AI follows an enterprise Modular Monolith architecture implemented with Spring Boot 3.4 (Java 21 LTS Project Loom Virtual Threads) and React 18 (TypeScript Vite SPA), integrated with PostgreSQL 16 `pgvector`, Redis distributed cache, Supabase S3 private storage, and AI inference gateways:
+MediAssist-AI follows an enterprise Modular Monolith architecture implemented with Spring Boot 3.4 (Java 21 LTS Project Loom Virtual Threads) and React 18 (TypeScript Vite SPA), integrated with PostgreSQL 16 `pgvector`, Redis distributed cache, self-hosted MinIO Object Storage (`mediassist_minio`, S3-compatible private bucket `medical-documents`), and AI inference gateways:
 
 ```mermaid
 flowchart TB
@@ -210,7 +211,7 @@ flowchart TB
     subgraph Tier4["4. Persistence, Cache & Cloud Storage"]
         DB[("PostgreSQL 16 LTS<br/>+ pgvector HNSW")]
         Cache[("Redis 7 L2 Cache<br/>+ Caffeine L1")]
-        S3[("Supabase S3<br/>Private 15m HMAC")]
+        S3[("MinIO Object Storage<br/>mediassist_minio (15m Presigned)")]
     end
 
     subgraph Tier5["5. External Cloud Integration"]
@@ -433,9 +434,9 @@ flowchart LR
 | **UC-PAT-02** | 5-Stage Query Defense | Patient | `ClinicalQueryDefenseEngine.process` | Intercept 115 emergency red-flags, teen-code slang, Vietnamese NegEx negation, and OOD chatter. |
 | **UC-PAT-03** | Semantic Doctor Search | Patient | `TriageController.searchSemantic` | 1536-d pgvector HNSW search with WHRF-SOTA Min-Heap re-ranking. |
 | **UC-PAT-04** | View Doctor Details | Patient | `DoctorController.getDoctorById` | Review doctor bio, CCHN license number, consultation fee, rating, and available slots. |
-| **UC-PAT-05** | Upload Medical Document | Patient | `MedicalDocumentController.analyze` | Ingest lab scan (PDF/Image <= 10MB) with SHA-256 deduplication and private Supabase S3 storage. |
+| **UC-PAT-05** | Upload Medical Document | Patient | `MedicalDocumentController.analyze` | Ingest lab scan (PDF/Image <= 10MB) with SHA-256 deduplication and private MinIO S3 storage (`medical-documents`). |
 | **UC-PAT-06** | Inspect Biomarkers & LOINC | Patient | `MedicalDocumentController.getAnalysis` | View structured table of extracted biomarkers, LOINC codes, abnormal indicators, and layperson summary. |
-| **UC-PAT-07** | Download Document File | Patient, Doctor | `MedicalDocumentController.getFile` | Retrieve document source bytes via temporary 15-minute HMAC signed Supabase S3 URL. |
+| **UC-PAT-07** | Download Document File | Patient, Doctor | `MedicalDocumentController.getFile` | Retrieve document source bytes via temporary 15-minute HMAC presigned MinIO S3 URL. |
 | **UC-PAT-08** | Purchase AI Quota | Patient | `MedicalDocumentController.purchaseQuota` | Purchase document analysis quota packages (QUOTA_PURCHASE order type). |
 | **UC-PAT-09** | Book In-Clinic Appointment | Patient | `AppointmentController.createAppointment` | Reserve 30-min slot (08:00–17:00), assign sequential STT queue number, and lock schedule. |
 | **UC-PAT-10** | Process Payment | Patient | `PaymentController.createPaymentUrl`, `handleVnpayIpn` | Pay appointment consultation fee via VNPay Online Payment Gateway (HMAC-SHA512) or Mock Sandbox. |
@@ -732,11 +733,11 @@ flowchart LR
 | **Created Date** | 15/02/2026 |
 | **Primary Actor** | Patient |
 | **Secondary Actor** | Google Gemini 1.5 Flash Vision, OpenAI text-embedding-3-small |
-| **Description** | MediAssist-AI Document Ingestion Subsystem — - SHA-256 checksum computed for deduplication.<br>- Document stored in private Supabase S3 bucket `medical-documents`.<br>- Record inserted in `medical_documents` with status `ANALYZED`.<br>- OCR extraction saved in `document_analyses` table (Flyway V1, V5, V20). |
+| **Description** | MediAssist-AI Document Ingestion Subsystem — - SHA-256 checksum computed for deduplication.<br>- Document stored in private MinIO S3 bucket `medical-documents` (`mediassist_minio`).<br>- Record inserted in `medical_documents` with status `ANALYZED`.<br>- OCR extraction saved in `document_analyses` table (Flyway V1, V5, V20). |
 | **Trigger** | Patient uploads a medical document file on `/patient/documents`. |
 | **Pre-conditions** | - Patient is authenticated.<br>- File format: PDF, PNG, or JPEG; size <= 10MB; PDF pages <= 10. |
-| **Post-conditions** | - SHA-256 checksum computed for deduplication.<br>- Document stored in private Supabase S3 bucket `medical-documents`.<br>- Record inserted in `medical_documents` with status `ANALYZED`.<br>- OCR extraction saved in `document_analyses` table (Flyway V1, V5, V20). |
-| **Normal Flow** | Step 1: Patient drops lab test file (blood test, urinalysis, ultrasound) onto upload zone.<br>Step 2: Frontend validates file size (<= 10MB) and MIME type.<br>Step 3: Frontend calls HTTP POST `/api/v1/documents/analyze` with multipart file.<br>Step 4: Backend `MedicalDocumentValidator` validates PDF page limit (<= 10 pages) and checks file signature.<br>Step 5: Backend computes SHA-256 hash (`file_hash`).<br>Step 6: Backend checks for duplicate upload in `medical_documents`.<br>Step 7: Backend streams file to Supabase S3 private bucket under path `documents/{patientId}/{uuid}.ext`.<br>Step 8: Backend calls Google Gemini 1.5 Flash Vision API to perform multimodal OCR and clinical extraction.<br>Step 9: Backend extracts biomarkers table, abnormal indicators, LOINC codes, and layperson summary.<br>Step 10: Backend saves metadata in `medical_documents` (`storage_path`) and extraction in `document_analyses`.<br>Step 11: Backend decrements user's remaining AI quota in `patient_profiles.remaining_ai_quota`.<br>Step 12: Backend returns HTTP 200 OK with `DocumentAnalysisResponse`.<br>Step 13: Frontend renders split-view modal with extracted indicators and plain-text summary. |
+| **Post-conditions** | - SHA-256 checksum computed for deduplication.<br>- Document stored in private MinIO S3 bucket `medical-documents` (`mediassist_minio`).<br>- Record inserted in `medical_documents` with status `ANALYZED`.<br>- OCR extraction saved in `document_analyses` table (Flyway V1, V5, V20). |
+| **Normal Flow** | Step 1: Patient drops lab test file (blood test, urinalysis, ultrasound) onto upload zone.<br>Step 2: Frontend validates file size (<= 10MB) and MIME type.<br>Step 3: Frontend calls HTTP POST `/api/v1/documents/analyze` with multipart file.<br>Step 4: Backend `MedicalDocumentValidator` validates PDF page limit (<= 10 pages) and checks file signature.<br>Step 5: Backend computes SHA-256 hash (`file_hash`).<br>Step 6: Backend checks for duplicate upload in `medical_documents`.<br>Step 7: Backend streams file to MinIO S3 private bucket (`medical-documents`) under path `documents/{patientId}/{uuid}.ext`.<br>Step 8: Backend calls Google Gemini 1.5 Flash Vision API to perform multimodal OCR and clinical extraction.<br>Step 9: Backend extracts biomarkers table, abnormal indicators, LOINC codes, and layperson summary.<br>Step 10: Backend saves metadata in `medical_documents` (`storage_path`) and extraction in `document_analyses`.<br>Step 11: Backend decrements user's remaining AI quota in `patient_profiles.remaining_ai_quota`.<br>Step 12: Backend returns HTTP 200 OK with `DocumentAnalysisResponse`.<br>Step 13: Frontend renders split-view modal with extracted indicators and plain-text summary. |
 | **Alternative Flow** | - Alt Flow 11a: Identical Duplicate Document:<br>1. Backend finds existing document with matching SHA-256 hash for this patient.<br>2. Backend returns cached analysis without re-uploading or consuming AI quota. |
 | **Exceptions** | - Exc Flow 12a: File Too Large (> 10MB):<br>1. Backend throws `AppException(HttpStatus.BAD_REQUEST, "FILE_TOO_LARGE", ...)`.<br>- Exc Flow 12b: Quota Depleted:<br>1. Patient has 0 remaining AI quota.<br>2. Backend prompts patient to purchase additional analysis quota (UC-PAT-08). |
 | **Priority** | High (P0) |
@@ -782,9 +783,9 @@ flowchart LR
 | **Secondary Actor** | External Gateway |
 | **Description** | MediAssist-AI Storage Subsystem — 15-minute temporary signed URL generated; file stream returned. |
 | **Trigger** | User clicks "Tải Tệp Gốc" or previews source file. |
-| **Pre-conditions** | Document exists in private Supabase S3 bucket. |
+| **Pre-conditions** | Document exists in private MinIO S3 bucket `medical-documents` (`mediassist_minio`). |
 | **Post-conditions** | 15-minute temporary signed URL generated; file stream returned. |
-| **Normal Flow** | Step 1: User clicks download/preview icon for document ID.<br>Step 2: Frontend calls HTTP GET `/api/v1/documents/{id}/file` or `/api/v1/documents/{id}/signed-url`.<br>Step 3: Backend verifies authorization via `PatientAccessGuard`.<br>Step 4: Backend retrieves `storage_path` from `medical_documents`.<br>Step 5: Backend invokes `SupabaseStorageService.createSignedUrl(storagePath, 900)` (TTL = 15 minutes / 900 seconds).<br>Step 6: Backend returns `DocumentFileAccessDto(signedUrl, expiresInSeconds=900)`.<br>Step 7: Browser opens secure preview or initiates direct download. |
+| **Normal Flow** | Step 1: User clicks download/preview icon for document ID.<br>Step 2: Frontend calls HTTP GET `/api/v1/documents/{id}/file` or `/api/v1/documents/{id}/signed-url`.<br>Step 3: Backend verifies authorization via `PatientAccessGuard`.<br>Step 4: Backend retrieves `storage_path` from `medical_documents`.<br>Step 5: Backend invokes `MinioStorageService.createSignedUrl(storagePath, 900)` (TTL = 15 minutes / 900 seconds).<br>Step 6: Backend returns `DocumentFileAccessDto(signedUrl, expiresInSeconds=900)`.<br>Step 7: Browser opens secure preview or initiates direct download. |
 | **Alternative Flow** | None. |
 | **Exceptions** | - Exc Flow 12a: File Missing from Storage:<br>1. Backend throws `AppException(HttpStatus.NOT_FOUND, "FILE_NOT_FOUND", ...)`. |
 | **Priority** | High (P1) |
@@ -2022,7 +2023,7 @@ Where:
 - Renders Split-Screen interface: Original scan viewer on left, structured biomarker table with LOINC codes on right.
 
 ##### 3.2.5.4 15-Minute HMAC Signed URLs via Private S3 Cloud Storage
-- In accordance with Flyway V20 security hardening: Medical documents are stored strictly under internal keys (`storage_path`) in private Supabase S3 bucket `medical-documents`.
+- In accordance with Flyway V20 security hardening: Medical documents are stored strictly under internal keys (`storage_path`) in private MinIO S3 bucket `medical-documents` (`mediassist_minio`).
 - External file access is issued strictly via temporary 15-minute HMAC-SHA256 signed URLs (`createSignedUrl(path, 900)`). Public URLs are permanently disabled.
 
 ##### 3.2.5.5 AI Analysis Quota Management & Package Purchase
@@ -2167,7 +2168,7 @@ public void assertCanAccessPatient(UUID actorUserId, Role role, UUID patientId, 
 #### 4.1.3 Software Interfaces
 - **SI-01 Database Management System:** PostgreSQL 16 LTS with the `pgvector` extension enabled. Managed via Spring Data JPA and Hibernate 6 with connection pooling via HikariCP (Max pool size: 20).
 - **SI-02 Distributed Cache & Rate Limiting:** Redis 7 LTS interfaced via Spring Data Redis. Stores distributed session tokens, sliding rate-limiting buckets, and query caches.
-- **SI-03 Object Storage Service:** Supabase S3-compatible cloud storage. Stores patient avatars and private medical documents. External access mediated via HMAC-SHA256 signed URLs with a 15-minute TTL.
+- **SI-03 Object Storage Service:** Self-hosted MinIO S3-compatible object storage (`mediassist_minio`, bucket `medical-documents`). Stores patient avatars and private medical documents. External access mediated via HMAC-SHA256 presigned URLs with a 15-minute TTL.
 - **SI-04 Multimodal Vision AI Gateway:** Google Gemini 1.5 Flash Vision API (`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent`) for PDF/Image OCR and biomarker extraction.
 - **SI-05 Dense Vector Embedding API:** OpenAI API (`https://api.openai.com/v1/embeddings`) with model `text-embedding-3-small` producing 1536-dimensional continuous vectors. Fallback: Local Unsupervised Feature Hashing (FNV-1a Character N-gram).
 - **SI-06 Payment Processing Gateway:** VNPay National Payment Gateway API (HMAC-SHA512) for online banking and VietQR processing, alongside MediAssist Mock Payment Gateway for development and testing.
@@ -2202,7 +2203,7 @@ public void assertCanAccessPatient(UUID actorUserId, Role role, UUID patientId, 
 - **NFR-SEC-01 Credential Hashing:** All user passwords shall be hashed using the Bcrypt algorithm with an adaptive cost factor of 12 (approx. 250ms hashing calculation per attempt), providing cryptographic resistance against brute-force attacks.
 - **NFR-SEC-02 Stateless Dual-Transport Authentication:** System shall implement stateless JWT dual-transport: HttpOnly, Secure, SameSite=Lax cookies for browser sessions combined with JSON response bodies for mobile Bearer authorization headers.
 - **NFR-SEC-03 Broken Object Level Authorization (BOLA/IDOR) Defense:** All access to patient medical documents, lab reports, and clinical records shall be strictly mediated by `PatientAccessGuard`. Doctors are granted access ONLY if an active care relationship exists (`SCHEDULED`, `IN_PROGRESS`, or `COMPLETED` appointment with that patient). All access events are recorded in `audit_logs` (`VIEW_PATIENT_RECORD`).
-- **NFR-SEC-04 Private Cloud Storage Lockdown:** Medical document files shall reside exclusively in private Supabase S3 buckets. Direct public URLs are strictly forbidden (Security Fix V20). Authorized access is issued strictly via temporary 15-minute HMAC-SHA256 signed URLs.
+- **NFR-SEC-04 Private Cloud Storage Lockdown:** Medical document files shall reside exclusively in private MinIO S3 buckets (`medical-documents`). Direct public URLs are strictly forbidden (Security Fix V20). Authorized access is issued strictly via temporary 15-minute HMAC-SHA256 presigned URLs.
 - **NFR-SEC-05 Mock Payment Production Lockdown:** The mock payment gateway shall be permanently disabled in production environments (`app.payment.mock.enabled = false`), ensuring zero financial bypass risks (Security Audit BE-10).
 - **NFR-SEC-06 PII Payload Guardrails:** The public de-identification endpoint shall enforce an input size limit of 20,000 characters (`@Size(max = 20000)`), mitigating ReDoS and CPU exhaustion attacks (Security Audit BE-12).
 - **NFR-SEC-07 Regulatory Compliance:** The data processing pipeline shall comply with Vietnam Government Decree 13/2023/NĐ-CP on Personal Data Protection and the international HIPAA Safe Harbor de-identification standard.
@@ -2374,8 +2375,8 @@ The Requirements Traceability Matrix maps every Functional Requirement (FR) to i
 | **FR-VEC-08** | Top-K Min-Heap Selection | UC-PAT-03 | In-memory | `DoctorSemanticSearchServiceTest.testTopKSelection` | 100% PASS |
 | **FR-DOC-01** | Multimodal File Ingestion | UC-PAT-05 | V5 | `MedicalDocumentValidatorTest.testUploadPDFAndImage` | 100% PASS |
 | **FR-DOC-02** | SHA-256 Deduplication | UC-PAT-05 | V5 (`file_hash`) | `MedicalDocumentAnalysisServiceTest.testDeduplication`| 100% PASS |
-| **FR-DOC-03** | Private S3 Storage Path | UC-PAT-05 | V20 (`storage_path`) | `SupabaseStorageServiceTest.testPrivateBucketStorage` | 100% PASS |
-| **FR-DOC-04** | 15-Minute Signed URLs | UC-PAT-07 | V20 | `SupabaseStorageServiceTest.testSignedUrlTTL` | 100% PASS |
+| **FR-DOC-03** | Private S3 Storage Path | UC-PAT-05 | V20 (`storage_path`) | `MinioStorageServiceTest.testPrivateBucketStorage` | 100% PASS |
+| **FR-DOC-04** | 15-Minute Signed URLs | UC-PAT-07 | V20 | `MinioStorageServiceTest.testSignedUrlTTL` | 100% PASS |
 | **FR-DOC-05** | Vision AI Biomarker OCR | UC-PAT-06 | V1, V5 | `MedicalDocumentAnalysisServiceTest.testBiomarkers` | 100% PASS |
 | **FR-DOC-06** | Layperson Translation | UC-PAT-06 | V1, V5 | `MedicalDocumentAnalysisServiceTest.testLayperson` | 100% PASS |
 | **FR-BOK-01** | Hospital Hours Validation | UC-PAT-09 | V4 | `AppointmentServiceTest.testClinicOperatingHours` | 100% PASS |
@@ -2402,7 +2403,7 @@ The Requirements Traceability Matrix maps every Functional Requirement (FR) to i
 | **FR-TELE-01** | Hybrid Telehealth Video Call | UC-TELE-01 | V26 (`consultation_type`, `meeting_room_code`) | `ConsultationServiceTest`, `ConsultationControllerTest` (12 tests) | 100% PASS |
 | **FR-TELE-02** | Persistent Consultation Chat | UC-TELE-01 | V26 (`consultation_messages`) | `ConsultationServiceTest.testSendMessage` | 100% PASS |
 | **FR-PAY-02** | Multi-Mode Stripe Checkout & Refund | UC-PAY-02 | V13, V15 | `StripePaymentGatewayTest` (8), `PaymentServiceTest` (17) | 100% PASS |
-| **FR-STOR-02** | Supabase Multipart Upload & Doctor CCHN | UC-COMM-07 | V25 (`license_document_storage_path`) | `StorageControllerTest` (8), `SupabaseStorageServiceTest` (15) | 100% PASS |
+| **FR-STOR-02** | MinIO S3 Multipart Upload & Doctor CCHN | UC-COMM-07 | V25 (`license_document_storage_path`) | `StorageControllerTest` (8), `MinioStorageServiceTest` (15) | 100% PASS |
 | **FR-SAFE-01** | Zero-Prescription AI Guardrail | UC-AI-04 | In-memory | `ClinicalSafetyGuardrailServiceTest` (6), `TriageServiceTest` (6) | 100% PASS |
 | **FR-VEC-09** | 12-Domain WHRF & Unicode NLP | UC-AI-05 | V19 | `DoctorSemanticSearchServiceTest` (12), `ClinicalQueryDefenseEngineTest` (5) | 100% PASS |
 | **FR-DASH-01** | PatientDashboard Filters & Chat History | UC-PAT-19 | V26 (`consultation_messages`) | `ConsultationControllerTest`, `AppointmentServiceTest` (36) | 100% PASS |

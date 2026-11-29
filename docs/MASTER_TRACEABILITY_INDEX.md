@@ -150,7 +150,7 @@ Cơ sở dữ liệu PostgreSQL 16 tích hợp extension `pgvector` được di 
 | **V17** | `V17__create_doctor_reviews_and_rating_system.sql` | Bảng `doctor_reviews`, tính điểm trung bình và số lượng đánh giá của bác sĩ | Đánh giá bác sĩ |
 | **V18** | `V18__align_ai_token_usage_schema.sql` | Bảng `ai_token_usage`, lưu trữ prompt tokens, completion tokens và chi phí FinOps | FinOps Quản trị AI |
 | **V19** | `V19__optimize_clinical_pgvector_hnsw_and_hybrid_gin.sql` | Nâng cấp HNSW Index (`m=24, ef_construction=128`) và GIN Trigram index | Vector Search nâng cao |
-| **V20** | `V20__private_document_storage_path.sql` | Thêm cột `storage_path`, chuyển đổi sang Supabase Private S3 Storage | Bảo mật tài liệu riêng tư |
+| **V20** | `V20__private_document_storage_path.sql` | Thêm cột `storage_path`, chuyển đổi sang Private S3 Storage (hiện vận hành trên MinIO Object Storage `medical-documents`) | Bảo mật tài liệu riêng tư |
 | **V21** | `V21__password_reset_token_hash.sql` | Lưu trữ `token_hash` SHA-256 thay vì token thô chống rò rỉ dữ liệu | Bảo mật Zero-Trust |
 | **V22** | `V22__email_verification.sql` | Bảng `email_verification_tokens`, xác thực email người dùng khi đăng ký | Kích hoạt tài khoản |
 | **V23** | `V23__refactor_icd_code_and_version.sql` | Tái cấu trúc mã chẩn đoán ICD-10 và chuẩn hóa danh mục bệnh QĐ 7603/QĐ-BYT | Chuẩn hóa chẩn đoán lâm sàng |
@@ -304,7 +304,7 @@ Dưới đây là **toàn bộ 87 endpoints gốc** cùng **16 REST endpoints + 
 | 13 | `EmbeddingService` | Tạo vector nhúng 1536 chiều từ mô hình OpenAI text-embedding-3-small hoặc Fallback | **UC-PAT-03, UC-DOC-12, UC-ADM-03, UC-ADM-04** |
 | 14 | `MeddiesPdfGeneratorService` | Xuất phiếu khám bệnh và đơn thuốc điện tử ra định dạng PDF chuẩn Meddies | **UC-DOC-13** |
 | 15 | `MedicalDocumentAnalysisService` | Bóc tách OCR đa phương thức phiếu xét nghiệm, trích xuất biomarkers và tóm tắt AI | **UC-PAT-05, UC-PAT-06, UC-PAT-08** |
-| 16 | `MedicalDocumentFileAccessService` | Kiểm soát truy cập tệp y tế và cấp Signed URL ngắn hạn 15 phút từ Supabase S3 | **UC-PAT-07, UC-DOC-04** |
+| 16 | `MedicalDocumentFileAccessService` | Kiểm soát truy cập tệp y tế và cấp Signed URL ngắn hạn 15 phút từ MinIO S3 | **UC-PAT-07, UC-DOC-04** |
 | 17 | `MedicalDocumentValidator` | Kiểm tra tính hợp lệ của tệp y tế (PDF/ảnh, dung lượng <= 10MB, định dạng cho phép) | **UC-PAT-05** |
 | 18 | `MedicalPiiService` | Khử định danh PII y tế (CCCD, SĐT, tên) theo Nghị định 13/2023/NĐ-CP và HIPAA | **UC-PAT-18** |
 | 19 | `NotificationService` | Gửi và quản lý thông báo nội bộ thời gian thực cho người dùng trong toàn viện | **UC-COMM-04, UC-PAT-09..15, UC-DOC-03, UC-DOC-08..10, UC-ADM-05** |
@@ -315,8 +315,8 @@ Dưới đây là **toàn bộ 87 endpoints gốc** cùng **16 REST endpoints + 
 | 24 | `RedFlagService` | Bộ quy tắc nhận diện nhanh 115 cờ đỏ cấp cứu y tế để chuyển hướng khẩn cấp | **UC-PAT-01, UC-PAT-02** |
 | 25 | `SecurityRateLimiterService` | Chống tấn công Brute-force và khóa tài khoản người dùng sau 5 lần thất bại | **UC-COMM-01, UC-COMM-05..06, UC-ADM-07** |
 | 26 | `StorageService` | Giao diện trừu tượng hóa dịch vụ lưu trữ tệp tin y tế | **UC-PAT-05** |
-| 27 | `SupabaseStorageService` | Hiện thực hóa lưu trữ tệp y tế trên Supabase Private Storage Bucket S3-compatible | **UC-PAT-05, UC-PAT-07** |
-| 28 | `SupabaseStorageUrls` | Xử lý và tạo liên kết ký số bảo mật ngắn hạn cho tệp Supabase Storage | **UC-PAT-07, UC-DOC-04** |
+| 27 | `MinioStorageService` | Hiện thực hóa lưu trữ tệp y tế trên MinIO Private Storage Bucket S3-compatible (`mediassist_minio`, `medical-documents`) | **UC-PAT-05, UC-PAT-07** |
+| 28 | `MinioClient` (`io.minio`) | Client S3 self-hosted kết nối Docker `mediassist_minio` (ports 9000/9001) cấp presigned URL ngắn hạn 15 phút | **UC-PAT-07, UC-DOC-04** |
 | 29 | `TriageRateLimiterService` | Giới hạn tần suất gọi AI phân luồng triệu chứng tránh cạn kiệt tài nguyên | **UC-PAT-01** |
 | 30 | `TriageService` | Quản lý phiên hội thoại phân luồng triệu chứng và xuất báo cáo lâm sàng SBAR | **UC-PAT-01, UC-PAT-17, UC-DOC-04, UC-ADM-10** |
 | 31 | `TwoLayerCacheService` | Bộ đệm 2 lớp: L1 In-Memory Caffeine (<1ms) + L2 Redis Distributed (1-3ms) kèm XFetch | **UC-PAT-03..04, UC-PAT-16, UC-DOC-06..07, UC-DOC-12, UC-ADM-01..08** |
@@ -415,7 +415,7 @@ Hệ thống duy trì bộ kiểm thử tự động toàn diện đạt tỷ l�
 | 31 | `RedFlagServiceTest.java` | `com.mediassist.service` | **12 tests** | Nhận diện từ khóa khẩn cấp y tế và sinh chỉ thị cấp cứu 115 lập tức |
 | 32 | `SecurityHardeningTest.java` | `com.mediassist.security` | **8 tests** | Bảo mật tài khoản, chống brute-force và kiểm tra phân quyền RBAC |
 | 33 | `SecurityRateLimiterEmailFlowTest.java` | `com.mediassist.security` | **6 tests** | Giới hạn tần suất yêu cầu gửi email đặt lại mật khẩu và xác thực |
-| 34 | `SupabaseStorageServiceTest.java` | `com.mediassist.service` | **7 tests** | Tương tác Supabase S3 bucket, upload tệp riêng tư và sinh signed URL |
+| 34 | `MinioStorageServiceTest.java` | `com.mediassist.service` | **10 tests** | Tương tác MinIO S3 bucket (`medical-documents`), upload tệp riêng tư, sinh presigned URL và local fallback |
 | 35 | `SystemConfigControllerTest.java` | `com.mediassist.controller` | **6 tests** | Bật tắt chế độ AI Engine, kích hoạt đồng bộ vector toàn hệ thống |
 | 36 | `TriageServiceTest.java` | `com.mediassist.service` | **14 tests** | Quy trình phân luồng triệu chứng AI, lưu trữ phiên hội thoại và tạo SBAR |
 | 37 | `TwoLayerCacheServiceTest.java` | `com.mediassist.service` | **11 tests** | Bộ đệm Caffeine L1 + Redis L2 và thuật toán chống bão tuyết XFetch |

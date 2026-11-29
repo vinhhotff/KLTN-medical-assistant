@@ -939,7 +939,7 @@ sequenceDiagram
     participant Frontend as React Frontend
     participant API as Spring Boot API
     participant Quota as QuotaService<br/>(scan_quota check)
-    participant Storage as Supabase Storage<br/>(Private Bucket)
+    participant Storage as MinIO Object Storage<br/>(Private Bucket: medical-documents)
     participant Gemini as Gemini 1.5 Flash Vision<br/>(Multimodal OCR)
     participant DB as PostgreSQL 16<br/>(medical_documents,<br/>document_analyses)
 
@@ -1247,7 +1247,7 @@ Toàn bộ lược đồ CSDL được quản lý qua **Flyway Community 10.x/11
 | :---: | :--- | :--- | :--- |
 | **Khởi tạo** | V1, V2 | Tạo 12 bảng cốt lõi + Extensions (uuid-ossp, vector, pg_trgm) + Nạp dữ liệu bệnh viện mẫu (12 chuyên khoa, 12 BS, 840 slots, 5 EMR, 8 ca khám ICD-10) | BC1–BC6 |
 | **Bảo mật** | V3, V6, V8 | Brute-Force lockout + Optimistic Locking @Version + Nullable password_hash (OAuth2) | BC1 |
-| **Lưu trữ** | V4, V5, V20 | Cloud Storage Supabase + Metadata JSON + Private Bucket & Signed URL 15 phút | BC6 |
+| **Lưu trữ** | V4, V5, V20 | MinIO Object Storage S3 (`mediassist_minio`, bucket `medical-documents`) + Metadata JSON + Private Bucket & Presigned URL 15 phút | BC6 |
 | **Chống xung đột** | V7, V14, V15 | Partial Unique Index chống trùng slot + SHA-256 dedup tệp + Liên kết triage→appointment | BC4, BC6 |
 | **Hiệu năng** | V10, V11, V12, V19 | HNSW Partial Index Verified + Composite indexes (N+1 elimination) + GIN Full-Text + GIN Trigram + HNSW m=24, ef_construction=128 | BC3, BC4 |
 | **Tài chính** | V13 | Bảng sổ cái `payment_transactions` đa kênh (VNPAY, Stripe, MoMo) | BC7 |

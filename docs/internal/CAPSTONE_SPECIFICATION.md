@@ -34,7 +34,7 @@ graph TD
     Gateway --> AIService[Tầng Điều Phối AI: Google Gemini Vision / OpenAI API]
     Gateway --> DB[(PostgreSQL 16 + pgvector)]
     Gateway --> Cache[(Redis Cache & Session Queue)]
-    Gateway --> Storage[Cloud Storage / Supabase Object Storage]
+    Gateway --> Storage[Object Storage / MinIO S3-Compatible]
 ```
 
 ### 2.1. Phân Quyền 3 Vai Trò Người Dùng (RBAC)

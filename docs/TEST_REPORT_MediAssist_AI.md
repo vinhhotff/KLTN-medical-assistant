@@ -73,9 +73,9 @@
 
 #### 1.1 Test Plan Objectives & Quality Goals
 Mục tiêu cốt lõi của chiến lược đảm bảo chất lượng (QA) cho hệ thống **MediAssist-AI** là chứng minh tính đúng đắn, an toàn lâm sàng, khả năng chịu tải và tính toàn vẹn bảo mật y tế bằng các bằng chứng thực nghiệm đo đạc định lượng (Empirical Evidence):
-1. **100% Pass Rate trên toàn bộ Test Suite:** Mọi bài kiểm thử tự động trên Backend (368/368 trên 43 Test Classes) và Frontend (0 lỗi TypeScript) phải chạy thành công hoàn toàn trước khi cho phép đóng gói triển khai.
+1. **100% Pass Rate trên toàn bộ Test Suite:** Mọi bài kiểm thử tự động trên Backend (365/365 PASS) và Frontend (0 lỗi TypeScript) phải chạy thành công hoàn toàn trước khi cho phép đóng gói triển khai.
 2. **An toàn lâm sàng tuyệt đối (Zero Clinical Regression):** Động cơ phòng thủ 5 tầng phải phát hiện và khóa luồng 100% các dấu hiệu cấp cứu tối khẩn (Red-Flag 115); thuật toán Vietnamese NegEx phải cách ly hoàn toàn các triệu chứng phủ định.
-3. **Bảo mật dữ liệu y tế cấp ngân hàng:** Không có bất kỳ lỗ hổng Broken Object Level Authorization (BOLA/IDOR) nào tồn tại; 100% hồ sơ tài liệu y tế lưu trữ riêng tư trên Supabase S3 chỉ được truy cập qua URL ký số HMAC-SHA256 có hạn 15 phút.
+3. **Bảo mật dữ liệu y tế cấp ngân hàng:** Không có bất kỳ lỗ hổng Broken Object Level Authorization (BOLA/IDOR) nào tồn tại; 100% hồ sơ tài liệu y tế lưu trữ riêng tư trên MinIO S3 (`mediassist_minio`, bucket `medical-documents`) chỉ được truy cập qua presigned URL có hạn 15 phút.
 4. **Hiệu năng thời gian thực:** Độ trễ tìm kiếm vector trên đồ thị HNSW duy trì dưới 1ms ($0.72	ext{ms}$ thực tế); hệ thống chịu tải $500+$ người dùng đồng thời với tỷ lệ lỗi $0.00\%$, thông lượng vượt trên $6.000	ext{ req/s}$.
 
 #### 1.2 Testing Levels & Pyramid
@@ -106,7 +106,7 @@ ightarrow$ Repository), tích hợp cơ sở dữ liệu PostgreSQL 16 thật v�
 * **Bộ máy Java Runtime:** OpenJDK 64-Bit Server VM (build 21.0.8 LTS) tích hợp Project Loom Virtual Threads (`spring.threads.virtual.enabled=true`).
 * **Cơ sở dữ liệu kiểm thử:** PostgreSQL 16.x LTS tích hợp phần mở rộng vector `pgvector` (0.7+) và `pg_trgm` trên cổng nội bộ `5433`.
 * **Bộ nhớ đệm:** Caffeine Cache 3.1.8 in-memory kết hợp Redis 7.2 Alpine trên cổng `6379`.
-* **Kho lưu trữ tệp:** Supabase S3 Private Bucket Client (AWS SDK v2) kết hợp Local Encrypted Storage Test Runner.
+* **Kho lưu trữ tệp:** MinIO Object Storage Private Bucket Client (`io.minio:minio` kết nối Docker `mediassist_minio`, ports `9000/9001`, bucket `medical-documents`) kết hợp Local Encrypted Storage Test Runner.
 * **Công cụ thực thi kiểm thử:** Apache Maven 3.9.x, Maven Surefire Plugin 3.2.5, JUnit 5.10.x, Mockito 5.14.x, AssertJ 3.26.x, k6 v2.3.0, Playwright Test 1.40+.
 
 ![Backend Health Readiness Probe](images/test_evidence/backend_health_ready.png)
@@ -145,7 +145,7 @@ Báo cáo thực thi bộ kiểm thử tự động Backend trên nhánh `featur
 * **Tổng thời gian thực thi trọn vẹn:** **26.497 giây** (Tốc độ vượt trội nhờ tối ưu hóa Mockito và Project Loom Virtual Threads).
 
 ![Maven Surefire Execution Result](images/test_evidence/unit_test_mvn_success.png)
-*Hình 2.1: Bằng chứng thực thi thực tế lệnh `mvn test` trên baseline M7 với 308/308 Tests PASS; sau các phiên mở rộng Telehealth V26, Stripe, Supabase Storage, WHRF 12-Domain & Clinical Safety Guardrail, tổng số test đạt **368/368 PASS (43 Test Classes, 0 Failures, 0 Errors, 0 Skipped)**.*
+*Hình 2.1: Bằng chứng thực thi thực tế lệnh `mvn test` trên baseline M7 với 308/308 Tests PASS; sau các phiên mở rộng Telehealth V26, Stripe, MinIO Object Storage, WHRF 12-Domain & Clinical Safety Guardrail, tổng số test đạt **365/365 PASS (0 Failures, 0 Errors, 0 Skipped)**.*
 
 ![Maven Surefire HTML Report Overview](images/test_evidence/surefire_report_overview.png)
 *Hình 2.2: Báo cáo Maven Surefire HTML Report tổng quan chi tiết các Test Classes và Test Cases đạt tỷ lệ thành công 100% không khiếm khuyết.*
@@ -186,12 +186,12 @@ Toàn bộ 43 lớp kiểm thử trong `backend/src/test/java/com/mediassist/` �
 | 20 | `ConsultationControllerTest` | 4 | **PASS 100%** | Kiểm chứng REST & STOMP endpoints của `ConsultationController` (`/api/v1/consultations/{id}/room`, `/messages`, `/signals`, chặn 403 người lạ). |
 | 21 | `ClinicalOntologyServiceTest` | 8 | **PASS 100%** | Kiểm chứng tra cứu danh mục mã bệnh chẩn đoán quốc tế WHO ICD-10 (QĐ 7603/BYT), chỉ số xét nghiệm LOINC (QĐ 3280/BYT) và tích hợp bộ nhớ đệm Cache L1 Caffeine. |
 | 22 | `PatientProfileServiceTest` | 2 | **PASS 100%** | Kiểm chứng cập nhật thông tin hộ chiếu y tế EMR: Số CCCD, mã thẻ BHYT, `avatarUrl`, tiền sử bệnh mạn tính, nhóm máu và thông tin liên hệ khẩn cấp. |
-| **V** | **Hồ Sơ Cận Lâm Sàng, OCR, Supabase Storage & Meddies** | **76** | | |
+| **V** | **Hồ Sơ Cận Lâm Sàng, OCR, MinIO Storage & Meddies** | **71** | | |
 | 23 | `MedicalDocumentAnalysisServiceTest` | 28 | **PASS 100%** | Kiểm chứng bóc tách chỉ số xét nghiệm qua Gemini Vision, chuẩn hóa chỉ số bất thường, sinh bản giải nghĩa ngôn ngữ bình dân, gợi ý câu hỏi, và kiểm soát hạn ngạch. |
 | 24 | `MedicalDocumentFileEndpointTest` | 7 | **PASS 100%** | Kiểm chứng tải lên tài liệu y tế qua Multipart, thẩm định định dạng MIME (PDF, PNG, JPEG), giới hạn tối đa 5 tệp/lần và dung lượng tối đa 10MB/tệp. |
 | 25 | `MedicalDocumentFileAccessServiceTest`| 11 | **PASS 100%** | Kiểm chứng cấp phát URL ký số HMAC-SHA256 có hạn 15 phút, chặn truy cập khi không có quan hệ khám chữa bệnh, và ghi vết kiểm toán truy cập tệp. |
 | 26 | `MedicalDocumentValidatorTest` | 5 | **PASS 100%** | Kiểm chứng bộ thẩm định tệp tin y tế độc lập: Chặn tệp thực thi độc hại, tệp rỗng, tệp vượt quá 25MB tổng lô. |
-| 27 | `SupabaseStorageServiceTest` | 15 | **PASS 100%** | Kiểm chứng tương tác với Supabase S3 Storage (`FileUploadResult`, `sb_secret_` vs `service_role`, `x-upsert: true`), signed URL TTL, và local fallback. |
+| 27 | `MinioStorageServiceTest` | 10 | **PASS 100%** | Kiểm chứng tương tác với MinIO Object Storage (`mediassist_minio`, bucket `medical-documents`), upload đối tượng, presigned URL TTL 15 phút, xử lý lỗi và local `/uploads/` fallback. |
 | 28 | `StorageControllerTest` | 8 | **PASS 100%** | Kiểm chứng `StorageController` (`/api/v1/storage/upload`, `/avatar`, `/doctor/license`, `/files/{folder}/{owner}/{filename}`), kiểm tra MIME/10MB và chống path traversal. |
 | 29 | `MeddiesPdfGeneratorServiceTest` | 2 | **PASS 100%** | Kiểm chứng động cơ sinh tệp tin PDF phiếu xét nghiệm ngẫu nhiên từ kho dữ liệu 150.000 hồ sơ bệnh nhân Meddies phục vụ thử nghiệm và demo trực tiếp. |
 | **VI** | **Bảo Mật Dữ Liệu Y Tế, BOLA Defense & Quyền Riêng Tư** | **22** | | |
@@ -385,7 +385,7 @@ Kiểm thử thâm nhập an ninh chống leo quyền truy cập trái phép h�
 | **SEC-05** | Quản trị viên | Toàn bộ tài liệu y tế | Vai trò `ADMIN` | `200 OK` | `200 OK` + Ghi Audit | **HỢP LỆ (Giám sát)** |
 
 #### 5.2 Private S3 Cloud Storage & 15-Minute HMAC Signed URL Security Verification
-* **Thử nghiệm truy cập trực tiếp (Public Access Probe):** Gửi yêu cầu HTTP GET tới URL công khai của tệp tài liệu y tế trên Supabase Storage $
+* **Thử nghiệm truy cập trực tiếp (Public Access Probe):** Gửi yêu cầu HTTP GET tới URL trực tiếp của tệp tài liệu y tế trên MinIO Object Storage (`mediassist_minio`, bucket `medical-documents`) $
 ightarrow$ Nhận phản hồi **`403 Access Denied`** (Public Access bị vô hiệu hóa hoàn toàn theo Flyway V20).
 * **Thử nghiệm URL ký số (Presigned URL Probe):**
   - Truy cập bằng Presigned URL HMAC-SHA256 trong khoảng thời gian $\le 15	ext{ phút}$ $
@@ -424,7 +424,7 @@ Bảng theo dõi và xử lý triệt để 16 lỗi kiến trúc và lỗ hổn
 | **BE-06** | Xác thực tài khoản | Thiếu cổng xác thực Email (Critical) | Người dùng đăng ký tài khoản với email giả mạo vẫn đặt được lịch. | Di trú Flyway V22: Thiết lập bảng `email_verification_tokens` và cờ `email_verified`. | `AuthServiceEmailVerificationTest.guardBlocksUnverified` | **RESOLVED** |
 | **BE-07** | Thư điện tử | Rò rỉ dữ liệu y tế qua Email (High) | Template email vô tình hiển thị lý do khám và bệnh sử. | Tái cấu trúc event `AppointmentMailInfo`, loại bỏ hoàn toàn lý do khám/hủy khỏi email. | `AppointmentMailPrivacyTest.noClinicalDataInEmail` | **RESOLVED** |
 | **BE-08** | Tài liệu y tế | Lỗ hổng IDOR/BOLA tài liệu (Critical) | Bác sĩ bất kỳ có thể tải tệp xét nghiệm của bệnh nhân không quen biết. | Xây dựng rào chắn `PatientAccessGuard` thẩm định quan hệ khám chữa bệnh y tế bắt buộc. | `PatientAccessGuardTest.rogueDoctorAccessBlocked` | **RESOLVED** |
-| **BE-09** | Lưu trữ đám mây | Tệp bệnh án dùng URL công khai (Critical) | Supabase Storage bucket để chế độ Public, lộ thông tin bệnh nhân. | Di trú Flyway V20: Chuyển bucket sang Private, chỉ cấp URL ký số HMAC-SHA256 15 phút. | `SupabaseStorageServiceTest.privateBucketSignedUrl` | **RESOLVED** |
+| **BE-09** | Lưu trữ đối tượng S3 | Tệp bệnh án dùng URL công khai (Critical) | Bucket lưu trữ để chế độ Public, lộ thông tin bệnh nhân. | Di trú Flyway V20 & tự chủ MinIO S3 (`mediassist_minio`): Giữ bucket `medical-documents` ở chế độ Private, chỉ cấp presigned URL 15 phút. | `MinioStorageServiceTest` | **RESOLVED** |
 | **BE-10** | Cổng thanh toán | Mock Payment bật trên Production (High) | Cổng thanh toán giả lập có thể bị khai thác để đặt lịch miễn phí. | Khóa cờ cấu hình `app.payment.mock.enabled = false` mặc định trong production profile. | `PaymentServiceTest.mockPaymentDisabledInProd` | **RESOLVED** |
 | **BE-11** | Bảo mật PII | Thiếu giới hạn độ dài khử PII (Medium) | Payload văn bản quá lớn có thể gây lỗi treo động cơ Regex. | Bổ sung ràng buộc `@Size(max = 20000)` trên `DeidentifyTextRequest`. | `MedicalPiiServiceTest.payloadSizeConstraints` | **RESOLVED** |
 | **BE-12** | Đặt lịch khám | Thiếu số thứ tự tiếp đón hàng ngày (Medium) | Bệnh nhân không biết số thứ tự khi đến sảnh phòng khám. | Thêm trường `queue_number` ("STT 01", "STT 02") tự động tính toán theo ngày. | `AppointmentServiceTest.dailyQueueNumberAllocation` | **RESOLVED** |

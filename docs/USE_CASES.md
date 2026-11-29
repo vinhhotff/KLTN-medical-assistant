@@ -424,8 +424,8 @@ graph TD
 > - **Backend Controller & Endpoint:** `MedicalDocumentController` $\rightarrow$ `POST /api/v1/documents/analyze, POST /api/v1/documents/analyze-preview` (Quyền: `PUBLIC / AUTH_DEFAULT`)
 > - **Frontend Tuyến & Giao Diện:** Tuyến `/patient/documents` $\rightarrow$ Màn hình `DocumentSummarizerPage.tsx, DocumentAnalysisModal.tsx`
 > - **Cơ Sở Dữ Liệu & Di Trú Flyway:** Bảng `medical_documents, document_analyses, users` $\rightarrow$ Bản di trú `V4__cloud_storage_and_quota_management.sql, V5__add_document_analysis_metadata.sql, V20__private_document_storage_path.sql`
-> - **Tầng Dịch Vụ & Kho Dữ Liệu:** `MedicalDocumentAnalysisService, MedicalDocumentValidator, PdfExtractionService, SupabaseStorageService, StorageService` $\rightarrow$ `MedicalDocumentRepository, DocumentAnalysisRepository, UserRepository`
-> - **Kiểm Thử Tự Động (Unit / Integration Test):** `MedicalDocumentAnalysisServiceTest.java, MedicalDocumentValidatorTest.java, SupabaseStorageServiceTest.java` (**100% PASS**)
+> - **Tầng Dịch Vụ & Kho Dữ Liệu:** `MedicalDocumentAnalysisService, MedicalDocumentValidator, PdfExtractionService, MinioStorageService, StorageService` $\rightarrow$ `MedicalDocumentRepository, DocumentAnalysisRepository, UserRepository`
+> - **Kiểm Thử Tự Động (Unit / Integration Test):** `MedicalDocumentAnalysisServiceTest.java, MedicalDocumentValidatorTest.java, MinioStorageServiceTest.java` (**100% PASS**)
 
 | Attribute | Specification Details |
 | :--- | :--- |
@@ -435,11 +435,11 @@ graph TD
 | **Created Date** | 15/02/2026 |
 | **Primary Actor** | Patient |
 | **Secondary Actor** | Google Gemini 1.5 Flash Vision, OpenAI text-embedding-3-small |
-| **Description** | MediAssist-AI Document Ingestion Subsystem — - SHA-256 checksum computed for deduplication.<br>- Document stored in private Supabase S3 bucket `medical-documents`.<br>- Record inserted in `medical_documents` with status `ANALYZED`.<br>- OCR extraction saved in `document_analyses` table (Flyway V1, V5, V20). |
+| **Description** | MediAssist-AI Document Ingestion Subsystem — - SHA-256 checksum computed for deduplication.<br>- Document stored in private MinIO S3 bucket `medical-documents` (`mediassist_minio`, ports 9000/9001).<br>- Record inserted in `medical_documents` with status `ANALYZED`.<br>- OCR extraction saved in `document_analyses` table (Flyway V1, V5, V20). |
 | **Trigger** | Patient uploads a medical document file on `/patient/documents`. |
 | **Pre-conditions** | - Patient is authenticated.<br>- File format: PDF, PNG, or JPEG; size <= 10MB; PDF pages <= 10. |
-| **Post-conditions** | - SHA-256 checksum computed for deduplication.<br>- Document stored in private Supabase S3 bucket `medical-documents`.<br>- Record inserted in `medical_documents` with status `ANALYZED`.<br>- OCR extraction saved in `document_analyses` table (Flyway V1, V5, V20). |
-| **Normal Flow** | Step 1: Patient drops lab test file (blood test, urinalysis, ultrasound) onto upload zone.<br>Step 2: Frontend validates file size (<= 10MB) and MIME type.<br>Step 3: Frontend calls HTTP POST `/api/v1/documents/analyze` with multipart file.<br>Step 4: Backend `MedicalDocumentValidator` validates PDF page limit (<= 10 pages) and checks file signature.<br>Step 5: Backend computes SHA-256 hash (`file_hash`).<br>Step 6: Backend checks for duplicate upload in `medical_documents`.<br>Step 7: Backend streams file to Supabase S3 private bucket under path `documents/{patientId}/{uuid}.ext`.<br>Step 8: Backend calls Google Gemini 1.5 Flash Vision API to perform multimodal OCR and clinical extraction.<br>Step 9: Backend extracts biomarkers table, abnormal indicators, LOINC codes, and layperson summary.<br>Step 10: Backend saves metadata in `medical_documents` (`storage_path`) and extraction in `document_analyses`.<br>Step 11: Backend decrements user's remaining AI quota in `patient_profiles.remaining_ai_quota`.<br>Step 12: Backend returns HTTP 200 OK with `DocumentAnalysisResponse`.<br>Step 13: Frontend renders split-view modal with extracted indicators and plain-text summary. |
+| **Post-conditions** | - SHA-256 checksum computed for deduplication.<br>- Document stored in private MinIO S3 bucket `medical-documents` (`mediassist_minio`, ports 9000/9001).<br>- Record inserted in `medical_documents` with status `ANALYZED`.<br>- OCR extraction saved in `document_analyses` table (Flyway V1, V5, V20). |
+| **Normal Flow** | Step 1: Patient drops lab test file (blood test, urinalysis, ultrasound) onto upload zone.<br>Step 2: Frontend validates file size (<= 10MB) and MIME type.<br>Step 3: Frontend calls HTTP POST `/api/v1/documents/analyze` with multipart file.<br>Step 4: Backend `MedicalDocumentValidator` validates PDF page limit (<= 10 pages) and checks file signature.<br>Step 5: Backend computes SHA-256 hash (`file_hash`).<br>Step 6: Backend checks for duplicate upload in `medical_documents`.<br>Step 7: Backend streams file to MinIO S3 private bucket (`medical-documents`) under path `documents/{patientId}/{uuid}.ext`.<br>Step 8: Backend calls Google Gemini 1.5 Flash Vision API to perform multimodal OCR and clinical extraction.<br>Step 9: Backend extracts biomarkers table, abnormal indicators, LOINC codes, and layperson summary.<br>Step 10: Backend saves metadata in `medical_documents` (`storage_path`) and extraction in `document_analyses`.<br>Step 11: Backend decrements user's remaining AI quota in `patient_profiles.remaining_ai_quota`.<br>Step 12: Backend returns HTTP 200 OK with `DocumentAnalysisResponse`.<br>Step 13: Frontend renders split-view modal with extracted indicators and plain-text summary. |
 | **Alternative Flow** | - Alt Flow 11a: Identical Duplicate Document:<br>1. Backend finds existing document with matching SHA-256 hash for this patient.<br>2. Backend returns cached analysis without re-uploading or consuming AI quota. |
 | **Exceptions** | - Exc Flow 12a: File Too Large (> 10MB):<br>1. Backend throws `AppException(HttpStatus.BAD_REQUEST, "FILE_TOO_LARGE", ...)`.<br>- Exc Flow 12b: Quota Depleted:<br>1. Patient has 0 remaining AI quota.<br>2. Backend prompts patient to purchase additional analysis quota (UC-PAT-08). |
 | **Priority** | High (P0) |
@@ -490,7 +490,7 @@ graph TD
 > - **Backend Controller & Endpoint:** `MedicalDocumentController` $\rightarrow$ `GET /api/v1/documents/{id}/signed-url, GET /api/v1/documents/{id}/file` (Quyền: `PUBLIC / AUTH_DEFAULT`)
 > - **Frontend Tuyến & Giao Diện:** Tuyến `/patient/documents, /doctor/patients` $\rightarrow$ Màn hình `DocumentSummarizerPage.tsx, DoctorPatientRecordsPage.tsx`
 > - **Cơ Sở Dữ Liệu & Di Trú Flyway:** Bảng `medical_documents, audit_logs` $\rightarrow$ Bản di trú `V20__private_document_storage_path.sql, V1__initial_schema.sql`
-> - **Tầng Dịch Vụ & Kho Dữ Liệu:** `MedicalDocumentFileAccessService, SupabaseStorageService, PatientAccessGuard` $\rightarrow$ `MedicalDocumentRepository, AuditLogRepository`
+> - **Tầng Dịch Vụ & Kho Dữ Liệu:** `MedicalDocumentFileAccessService, MinioStorageService, PatientAccessGuard` $\rightarrow$ `MedicalDocumentRepository, AuditLogRepository`
 > - **Kiểm Thử Tự Động (Unit / Integration Test):** `MedicalDocumentFileAccessServiceTest.java, MedicalDocumentFileEndpointTest.java, PatientAccessGuardTest.java` (**100% PASS**)
 
 | Attribute | Specification Details |
@@ -503,9 +503,9 @@ graph TD
 | **Secondary Actor** | External Gateway |
 | **Description** | MediAssist-AI Storage Subsystem — 15-minute temporary signed URL generated; file stream returned. |
 | **Trigger** | User clicks "Tải Tệp Gốc" or previews source file. |
-| **Pre-conditions** | Document exists in private Supabase S3 bucket. |
+| **Pre-conditions** | Document exists in private MinIO S3 bucket (`mediassist_minio`, bucket `medical-documents`). |
 | **Post-conditions** | 15-minute temporary signed URL generated; file stream returned. |
-| **Normal Flow** | Step 1: User clicks download/preview icon for document ID.<br>Step 2: Frontend calls HTTP GET `/api/v1/documents/{id}/file` or `/api/v1/documents/{id}/signed-url`.<br>Step 3: Backend verifies authorization via `PatientAccessGuard`.<br>Step 4: Backend retrieves `storage_path` from `medical_documents`.<br>Step 5: Backend invokes `SupabaseStorageService.createSignedUrl(storagePath, 900)` (TTL = 15 minutes / 900 seconds).<br>Step 6: Backend returns `DocumentFileAccessDto(signedUrl, expiresInSeconds=900)`.<br>Step 7: Browser opens secure preview or initiates direct download. |
+| **Normal Flow** | Step 1: User clicks download/preview icon for document ID.<br>Step 2: Frontend calls HTTP GET `/api/v1/documents/{id}/file` or `/api/v1/documents/{id}/signed-url`.<br>Step 3: Backend verifies authorization via `PatientAccessGuard`.<br>Step 4: Backend retrieves `storage_path` from `medical_documents`.<br>Step 5: Backend invokes `MinioStorageService.createSignedUrl(storagePath, 900)` (TTL = 15 minutes / 900 seconds).<br>Step 6: Backend returns `DocumentFileAccessDto(signedUrl, expiresInSeconds=900)`.<br>Step 7: Browser opens secure preview or initiates direct download. |
 | **Alternative Flow** | None. |
 | **Exceptions** | - Exc Flow 12a: File Missing from Storage:<br>1. Backend throws `AppException(HttpStatus.NOT_FOUND, "FILE_NOT_FOUND", ...)`. |
 | **Priority** | High (P1) |
@@ -1255,8 +1255,8 @@ graph TD
 > - **Backend Controller & Endpoint:** `DoctorController` $\rightarrow$ `PUT /api/v1/doctors/me/profile` (Quyền: `hasRole('DOCTOR')`), `StorageController` $\rightarrow$ `POST /api/v1/storage/avatar` & `POST /api/v1/storage/doctor/license`
 > - **Frontend Tuyến & Giao Diện:** Tuyến `/doctor/profile` $\rightarrow$ Màn hình `DoctorProfilePage.tsx`
 > - **Cơ Sở Dữ Liệu & Di Trú Flyway:** Bảng `doctor_profiles, users` $\rightarrow$ Bản di trú `V1__initial_schema.sql, V10__optimize_doctor_hnsw_index.sql`
-> - **Tầng Dịch Vụ & Kho Dữ Liệu:** `DoctorService, StorageService, SupabaseStorageService, EmbeddingService, TwoLayerCacheService` $\rightarrow$ `DoctorProfileRepository, UserRepository`
-> - **Kiểm Thử Tự Động (Unit / Integration Test):** `DoctorServiceTest.java, StorageControllerTest.java, SupabaseStorageServiceTest.java` (**100% PASS**)
+> - **Tầng Dịch Vụ & Kho Dữ Liệu:** `DoctorService, StorageService, MinioStorageService, EmbeddingService, TwoLayerCacheService` $\rightarrow$ `DoctorProfileRepository, UserRepository`
+> - **Kiểm Thử Tự Động (Unit / Integration Test):** `DoctorServiceTest.java, StorageControllerTest.java, MinioStorageServiceTest.java` (**100% PASS**)
 
 | Attribute | Specification Details |
 | :--- | :--- |
@@ -1729,14 +1729,15 @@ graph TD
 > - **Cơ Sở Dữ Liệu & Di Trú Flyway:** `appointments.consultation_type`, `meeting_room_code`, `meeting_url`, `checked_in_at`; bảng `consultation_messages` (`V26__telehealth_online_and_chat.sql`)
 > - **Kiểm Thử Tự Động:** `ConsultationServiceTest.java`, `ConsultationControllerTest.java`, `AppointmentServiceTest.java` (**PASS 100%**)
 
-- **Pre-conditions:** Người dùng đã đăng nhập (`PATIENT` sở hữu lịch hẹn, `DOCTOR` phụ trách lịch hẹn hoặc `ADMIN`). Nếu đặt mới trên `BookingModal`, chọn hình thức `ONLINE` hoặc `IN_PERSON`.
+- **Pre-conditions:** Người dùng đã đăng nhập (`PATIENT` sở hữu lịch hẹn, `DOCTOR` phụ trách lịch hẹn hoặc `ADMIN`). Nếu đặt mới trên `BookingModal`, chọn hình thức `ONLINE` hoặc `IN_PERSON`. Với lịch khám `ONLINE`, trạng thái thanh toán bắt buộc phải là `PAID` trước khi vào phòng khám (`joinRoom`) hoặc bắt đầu ca khám (`startConsultation`).
 - **Happy Path:**
-  1. Bệnh nhân đặt lịch chọn **Khám Online (Video Call & Chat)** $\rightarrow$ hệ thống cấp `meetingRoomCode` (`MA-YYYYMMDD-XXXXXX`) và `meetingUrl` (`/consultation/{id}`).
+  1. Bệnh nhân đặt lịch chọn **Khám Online (Video Call & Chat)** $\rightarrow$ hệ thống cấp `meetingRoomCode` (`MA-YYYYMMDD-XXXXXX`) và `meetingUrl` (`/consultation/{id}`), đồng thời yêu cầu hoàn tất thanh toán (`PAID`).
   2. Từ `PatientDashboard` hoặc `DoctorDashboard`, cả hai bấm **Vào Phòng Khám Online / Video Call** (`TelehealthRoomModal`). Hệ thống tự động cấp media theo thứ tự fallback `video-audio` $\rightarrow$ `audio-only` $\rightarrow$ `chat-only`, gọi `POST /consultations/{id}/join` (tự động check-in ca `ONLINE` cho bệnh nhân) và kết nối STOMP WebSocket (`/api/v1/ws`) kèm REST polling fallback.
   3. Bác sĩ khởi tạo WebRTC `OFFER`, bệnh nhân phản hồi `ANSWER` và trao đổi `ICE_CANDIDATE` để thiết lập cuộc gọi P2P thời gian thực; Bác sĩ bấm **Bắt đầu khám** (`IN_PROGRESS`) và có thể mở song song hồ sơ bệnh án EMR (`onOpenEmr`).
   4. Hai bên trao đổi tin nhắn văn bản hoặc đính kèm ảnh/PDF xét nghiệm (`category=consultation` lưu vào thư mục `consultations`) bền vững trong `consultation_messages`, dùng được cả trước, trong và sau buổi khám để giữ chân bệnh nhân theo dõi dài hạn.
 - **Alternative / Exception Flow:**
   - Người lạ không thuộc cuộc hẹn truy cập room/chat/STOMP topic $\rightarrow$ bị chặn `403 FORBIDDEN`.
+  - Lịch khám `ONLINE` chưa thanh toán (`payment_status = UNPAID`) khi gọi `joinRoom` hoặc `startConsultation` $\rightarrow$ `ConsultationService` chặn với `402 PAYMENT_REQUIRED`.
   - Lịch hẹn đã `CANCELLED` hoặc `NO_SHOW` không được phép vào phòng gọi Video (`400 Bad Request`).
   - Thiết bị không có Camera/Micro vẫn vào phòng ở chế độ `audio-only` hoặc `chat-only` để xem/nghe và nhắn tin với bác sĩ.
 

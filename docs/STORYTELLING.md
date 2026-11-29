@@ -97,7 +97,7 @@ Trong các ứng dụng y tế thông thường, nhà phát triển thường m�
    - Tự động khử định danh toàn bộ 6 nhóm thực thể nhạy cảm (`human_name`, `id_number` CCCD/CMND/BHYT/Mã BN, `phone_number`, `address`, `date` ngày sinh, `email`) trước khi gửi dữ liệu sang các mô hình AI đám mây (Gemini / OpenRouter).
    - Đảm bảo LLM bên ngoài chỉ tiếp nhận các token ẩn danh (`[BỆNH_NHÂN_1]`, `[SỐ_ĐỊNH_DANH_1]`, `[SĐT_1]`), triệt tiêu 100% nguy cơ rò rỉ dữ liệu cá nhân y tế qua mạng.
    - Khi nhận phản hồi từ LLM, hệ thống tự động hoàn nguyên (Re-identification) trên bộ nhớ RAM của client để mang lại trải nghiệm thân thiện cho người bệnh mà không lưu vết danh tính lên các dịch vụ đám mây bên thứ ba.
-   - Ảnh chụp hồ sơ bệnh án được lưu trữ trên vùng nhớ mã hóa Supabase EMR Storage và URL truy cập tệp chỉ có hiệu lực tạm thời (Pre-signed URL).
+   - Ảnh chụp hồ sơ bệnh án được lưu trữ trên vùng nhớ riêng tư MinIO Object Storage (`mediassist_minio`, bucket `medical-documents`) và URL truy cập tệp chỉ có hiệu lực tạm thời (Pre-signed URL 15 phút).
 4. **Không Hallucination (Kiểm soát suy đoán vô căn cứ):** Sử dụng kỹ thuật Prompt Engineering chặt chẽ, bắt buộc mô hình trích dẫn trực tiếp từ văn bản hình ảnh được tải lên, nghiêm cấm việc suy đoán phỏng đoán chỉ số xét nghiệm nếu hình ảnh mờ không đọc được.
 
 ---
