@@ -303,7 +303,7 @@ export const DoctorVettingPage: React.FC = () => {
                       type="button"
                       onClick={() => handleInspectLicense(doc)}
                       className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-teal-800 bg-teal-50 hover:bg-teal-100 rounded-xl transition border border-teal-200 cursor-pointer shadow-xs"
-                      title="Xem bản scan CCHN lưu trên Supabase Storage"
+                      title="Xem bản scan CCHN lưu trên MinIO Storage (S3)"
                     >
                       <Eye className="w-3.5 h-3.5 text-teal-600" />
                       <span>Xem Bản Scan CCHN</span>
@@ -338,7 +338,7 @@ export const DoctorVettingPage: React.FC = () => {
         )}
       </div>
 
-      {/* DOCUMENT INSPECTION MODAL (SUPABASE CLOUD STORAGE) */}
+      {/* DOCUMENT INSPECTION MODAL (MinIO S3 Storage) */}
       {inspectingDoctor && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/70 backdrop-blur-xs">
           <div className="bg-white w-full max-w-4xl max-h-[92vh] rounded-3xl border border-slate-200 shadow-2xl overflow-hidden flex flex-col animate-scaleUp">
@@ -395,7 +395,7 @@ export const DoctorVettingPage: React.FC = () => {
               {loadingDocUrl ? (
                 <div className="flex flex-col items-center gap-2 text-slate-500">
                   <RefreshCw className="w-6 h-6 animate-spin text-teal-600" />
-                  <p className="text-xs">Đang sinh signed URL bảo mật từ Supabase Storage...</p>
+                  <p className="text-xs">Đang sinh signed URL bảo mật từ MinIO Storage (S3)...</p>
                 </div>
               ) : inspectUrl ? (
                 inspectUrl.includes('.pdf') || inspectUrl.includes('application%2Fpdf') || inspectUrl.includes('format=pdf') ? (
@@ -421,7 +421,7 @@ export const DoctorVettingPage: React.FC = () => {
 
             <div className="px-6 py-3.5 border-t border-slate-200 bg-slate-50 flex items-center justify-between">
               <span className="text-xs text-slate-500">
-                Lưu trữ Supabase Private Bucket · Audit log đã ghi nhận lượt đối soát.
+                Lưu trữ MinIO Private Bucket (S3) · Audit log đã ghi nhận lượt đối soát.
               </span>
               <div className="flex items-center gap-2">
                 <button

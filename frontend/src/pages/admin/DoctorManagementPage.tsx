@@ -132,7 +132,7 @@ export const DoctorManagementPage: React.FC = () => {
   const [rejectingDoctor, setRejectingDoctor] = useState<Doctor | null>(null);
   const [rejectionReason, setRejectionReason] = useState('');
 
-  // Xem tệp CCHN lưu trên Supabase Storage
+  // Xem tệp CCHN lưu trên MinIO Storage (S3)
   const [inspectingDoctor, setInspectingDoctor] = useState<Doctor | null>(null);
   const [inspectUrl, setInspectUrl] = useState<string | null>(null);
   const [loadingDocUrl, setLoadingDocUrl] = useState(false);
@@ -814,7 +814,7 @@ export const DoctorManagementPage: React.FC = () => {
                             className="inline-flex items-center gap-1 text-[11px] font-semibold text-teal-700 hover:text-teal-900 hover:underline mt-1 cursor-pointer"
                           >
                             <Eye className="w-3 h-3" />
-                            <span>Xem bản scan CCHN (Supabase)</span>
+                            <span>Xem bản scan CCHN (MinIO S3)</span>
                           </button>
                         </div>
                         <div>
@@ -1091,7 +1091,7 @@ export const DoctorManagementPage: React.FC = () => {
         </div>
       )}
 
-      {/* MODAL 5: INSPECT CCHN DOCUMENT MODAL (SUPABASE CLOUD STORAGE) */}
+      {/* MODAL 5: INSPECT CCHN DOCUMENT MODAL (MinIO S3 Storage) */}
       {inspectingDoctor && (
         <div className="fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white w-full max-w-4xl max-h-[92vh] rounded-3xl border border-slate-200 shadow-2xl overflow-hidden flex flex-col animate-scaleUp">
@@ -1134,7 +1134,7 @@ export const DoctorManagementPage: React.FC = () => {
               {loadingDocUrl ? (
                 <div className="flex flex-col items-center gap-2 text-slate-500">
                   <div className="w-6 h-6 border-2 border-teal-600 border-t-transparent rounded-full animate-spin" />
-                  <p className="text-xs">Đang sinh signed URL bảo mật từ Supabase Storage...</p>
+                  <p className="text-xs">Đang sinh signed URL bảo mật từ MinIO Storage (S3)...</p>
                 </div>
               ) : inspectUrl ? (
                 inspectUrl.includes('.pdf') || inspectUrl.includes('application%2Fpdf') || inspectUrl.includes('format=pdf') ? (
@@ -1160,7 +1160,7 @@ export const DoctorManagementPage: React.FC = () => {
 
             <div className="px-6 py-3.5 border-t border-slate-200 bg-slate-50 flex items-center justify-between">
               <span className="text-xs text-slate-500">
-                Lưu trữ Supabase Private Bucket · Signed URL tạm thời 15 phút.
+                Lưu trữ MinIO Private Bucket (S3) · Signed URL tạm thời 15 phút.
               </span>
               <button
                 type="button"

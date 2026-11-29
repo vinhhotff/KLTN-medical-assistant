@@ -38,7 +38,7 @@ import static org.mockito.Mockito.*;
 class MedicalDocumentFileAccessServiceTest {
 
     private static final String OBJECT_KEY = "patients/owner/abcd1234_xet-nghiem.pdf";
-    private static final String SIGNED = "https://demo.supabase.co/storage/v1/object/sign/medical-documents/" + OBJECT_KEY + "?token=t";
+    private static final String SIGNED = "http://localhost:9000/medical-documents/" + OBJECT_KEY + "?X-Amz-Expires=900";
 
     @Mock private MedicalDocumentRepository medicalDocumentRepository;
     @Mock private AppointmentRepository appointmentRepository;
@@ -177,8 +177,8 @@ class MedicalDocumentFileAccessServiceTest {
     }
 
     @Test
-    @DisplayName("Object đã bị xóa trên Supabase → 404 FILE_NOT_AVAILABLE và KHÔNG ghi audit")
-    void objectMissingOnSupabase_Gets404WithoutAudit() {
+    @DisplayName("Object đã bị xóa trên MinIO → 404 FILE_NOT_AVAILABLE và KHÔNG ghi audit")
+    void objectMissingOnMinio_Gets404WithoutAudit() {
         givenDocument(OBJECT_KEY);
         when(storageService.createSignedUrl(OBJECT_KEY, false, "xet-nghiem.pdf"))
                 .thenThrow(new AppException(HttpStatus.NOT_FOUND, "FILE_NOT_AVAILABLE", "x"));
@@ -191,7 +191,7 @@ class MedicalDocumentFileAccessServiceTest {
     }
 
     @Test
-    @DisplayName("Supabase lỗi / timeout → 503 STORAGE_UNAVAILABLE và KHÔNG ghi audit")
+    @DisplayName("MinIO lỗi / timeout → 503 STORAGE_UNAVAILABLE và KHÔNG ghi audit")
     void storageDown_Gets503WithoutAudit() {
         givenDocument(OBJECT_KEY);
         when(storageService.createSignedUrl(OBJECT_KEY, false, "xet-nghiem.pdf"))

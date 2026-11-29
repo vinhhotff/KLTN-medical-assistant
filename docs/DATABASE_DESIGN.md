@@ -410,6 +410,10 @@ CREATE TABLE doctor_profiles (
     hospital_affiliation VARCHAR(150),           -- Bệnh viện công tác: BV Đại Học Y Dược, BV Chợ Rẫy
     department VARCHAR(150),                     -- Khoa chuyên môn trực thuộc: Khoa Tim Mạch Can Thiệp
     clinic_address VARCHAR(300),                 -- [V27] Địa chỉ phòng khám / cơ sở tiếp đón bệnh nhân trực tiếp
+    city VARCHAR(100),                           -- [V30] Tỉnh/Thành phố (TP. Quy Nhơn, TP. Hồ Chí Minh, Hà Nội...)
+    district VARCHAR(100),                       -- [V30] Quận/Huyện/Tỉnh
+    latitude DOUBLE PRECISION,                   -- [V30] Vĩ độ GPS phục vụ xếp hạng bác sĩ theo khoảng cách Haversine
+    longitude DOUBLE PRECISION,                  -- [V30] Kinh độ GPS phục vụ xếp hạng bác sĩ theo khoảng cách Haversine
     license_issued_by VARCHAR(150),              -- Đơn vị cấp CCHN: Cục Quản lý Khám chữa bệnh - Bộ Y Tế / Sở Y Tế
     rating DOUBLE PRECISION DEFAULT 4.9,         -- Điểm đánh giá hài lòng người bệnh (1.0 - 5.0)
     review_count INT NOT NULL DEFAULT 0,         -- [V17] Tổng số lượt đánh giá thực tế của người bệnh

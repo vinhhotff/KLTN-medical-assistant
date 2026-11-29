@@ -170,12 +170,19 @@ public class DoctorSemanticSearchService {
      * 5. Multi-Criteria Weighted Re-Ranking (WHRF) with Bounded Min-Heap O(M log K).
      */
     public List<DoctorMatchDto> searchDoctors(String queryText, int limit) {
+        return searchDoctors(queryText, limit, null, null, null);
+    }
+
+    public List<DoctorMatchDto> searchDoctors(String queryText, int limit, Double patientLat, Double patientLng, String patientLocation) {
         if (queryText == null || queryText.isBlank()) {
             return Collections.emptyList();
         }
 
         int effectiveLimit = Math.max(1, Math.min(20, limit));
-        String cacheKey = queryText.trim().toLowerCase() + "::limit=" + effectiveLimit;
+        String locKey = (patientLat != null && patientLng != null)
+                ? String.format(Locale.ROOT, "%.2f,%.2f", patientLat, patientLng)
+                : (patientLocation != null ? patientLocation.trim().toLowerCase(Locale.ROOT) : "");
+        String cacheKey = queryText.trim().toLowerCase() + "::limit=" + effectiveLimit + "::loc=" + locKey;
         List<DoctorMatchDto> cached = doctorSearchCache.getIfPresent(cacheKey);
         if (cached != null) {
             log.debug("⚡ [L1 CACHE HIT] Doctor semantic search for query: '{}'", queryText);
@@ -192,14 +199,15 @@ public class DoctorSemanticSearchService {
         float[] queryVector = embeddingService.generateEmbedding(cleansedSymptom);
         String vectorSql = embeddingService.toVectorSqlString(queryVector);
 
-        // Candidate pool for WHRF Re-Ranking
-        int candidateLimit = Math.max(effectiveLimit, Math.min(30, effectiveLimit * 3));
+        // Candidate pool for WHRF Re-Ranking (ample depth for precision recall)
+        int candidateLimit = Math.max(20, effectiveLimit * 4);
 
         // High-Precision Hybrid Query with pgvector HNSW Cosine Similarity & Correlated Specialty Aggregation
         String sql = """
             SELECT u.id AS doctor_user_id, dp.id AS doctor_profile_id, u.full_name, dp.bio, dp.license_number,
                    dp.years_of_experience, dp.consultation_fee,
                    dp.academic_title, dp.hospital_affiliation,
+                   dp.city, dp.district, dp.clinic_address, dp.latitude, dp.longitude,
                    dp.rating, dp.review_count,
                    (1 - (dp.bio_embedding <=> CAST(? AS vector))) AS similarity_score,
                    COALESCE((
@@ -250,12 +258,19 @@ public class DoctorSemanticSearchService {
                                         .collect(Collectors.toList())
                                 : Collections.emptyList();
 
-                        return new DoctorMatchDto(docUserId, fullName, bio, license, exp, fee, similarityScore, specs, academicTitle, hospitalAffiliation, docRating, reviewCount);
+                        DoctorMatchDto dto = new DoctorMatchDto(docUserId, fullName, bio, license, exp, fee, similarityScore, specs, academicTitle, hospitalAffiliation, docRating, reviewCount);
+                        dto.setCity(rs.getString("city"));
+                        dto.setDistrict(rs.getString("district"));
+                        dto.setClinicAddress(rs.getString("clinic_address"));
+                        dto.setLatitude(rs.getObject("latitude") != null ? rs.getDouble("latitude") : null);
+                        dto.setLongitude(rs.getObject("longitude") != null ? rs.getDouble("longitude") : null);
+                        return dto;
                     },
                     vectorSql, vectorSql, candidateLimit
             );
 
-            List<DoctorMatchDto> results = rankDoctors(candidates, cleansedSymptom, effectiveLimit);
+            String scoringQuery = (queryText + " " + cleansedSymptom).trim();
+            List<DoctorMatchDto> results = rankDoctors(candidates, scoringQuery, effectiveLimit, patientLat, patientLng, patientLocation);
 
             // Stamp clinical input defense metadata onto candidates
             for (DoctorMatchDto doc : results) {
@@ -304,40 +319,153 @@ public class DoctorSemanticSearchService {
      * 4. WHRF Professional Merit: Dynamic patient review credibility damper + academic prestige + years of experience.
      */
     public List<DoctorMatchDto> rankDoctors(List<DoctorMatchDto> candidates, String queryText, int limit) {
+        return rankDoctors(candidates, queryText, limit, null, null, null);
+    }
+
+    /**
+     * Clinical-First Proximity-Aware WHRF Re-Ranking:
+     * Tier 1 (Exact Specialty Match) > Tier 2 (Allied / General Internal) > Tier 3 (Divergent Specialty).
+     * Within the same Clinical Tier, when patient coordinates or location are provided,
+     * nearby doctors are prioritized first, then farther doctors progressively by Haversine distance.
+     * Unrelated specialties NEVER jump ahead of matching specialists regardless of proximity.
+     */
+    public List<DoctorMatchDto> rankDoctors(List<DoctorMatchDto> candidates, String queryText, int limit,
+                                            Double patientLat, Double patientLng, String patientLocation) {
         if (candidates == null || candidates.isEmpty()) {
             return Collections.emptyList();
         }
         int effectiveLimit = Math.max(1, limit);
+        double[] patientCoords = resolvePatientCoordinates(patientLat, patientLng, patientLocation);
+        boolean hasLocation = patientCoords != null;
 
-        // Bounded Min-Heap PriorityQueue: stores at most effectiveLimit candidates
-        PriorityQueue<DoctorMatchDto> minHeap = new PriorityQueue<>(
+        record ScoredCandidate(DoctorMatchDto dto, double rankingKey) {}
+
+        PriorityQueue<ScoredCandidate> minHeap = new PriorityQueue<>(
                 effectiveLimit,
-                Comparator.comparingDouble(DoctorMatchDto::getSimilarityScore)
+                Comparator.comparingDouble(ScoredCandidate::rankingKey)
         );
 
         for (DoctorMatchDto candidate : candidates) {
-            double compositeScore = calculateCompositeScore(candidate, queryText);
-            candidate.setSimilarityScore(Math.round(compositeScore * 1000.0) / 1000.0);
+            double clinicalScore = calculateCompositeScore(candidate, queryText);
+            candidate.setSimilarityScore(Math.round(clinicalScore * 1000.0) / 1000.0);
+
+            double specialtyAlignment = computeSpecialtyAlignment(candidate, queryText);
+            int clinicalTier;
+            if (specialtyAlignment >= 0.15 || (specialtyAlignment >= 0.0 && clinicalScore >= 0.65)) {
+                clinicalTier = 2; // Tier 1 (Highest): Clinically matched specialty
+            } else if (specialtyAlignment >= 0.0) {
+                clinicalTier = 1; // Tier 2: Allied or General Internal Medicine
+            } else {
+                clinicalTier = 0; // Tier 3 (Lowest): Divergent / unrelated specialty
+            }
+
+            Double distanceKm = null;
+            if (hasLocation) {
+                double[] docCoords = resolveDoctorCoordinates(candidate);
+                if (docCoords != null) {
+                    distanceKm = haversineKm(patientCoords[0], patientCoords[1], docCoords[0], docCoords[1]);
+                    candidate.setDistanceKm(Math.round(distanceKm * 10.0) / 10.0);
+                }
+            } else {
+                candidate.setDistanceKm(null);
+            }
+
+            double withinTierScore;
+            if (distanceKm != null) {
+                double proximityScore = 1.0 / (1.0 + (distanceKm / 10.0));
+                withinTierScore = (0.55 * proximityScore) + (0.45 * clinicalScore);
+            } else {
+                withinTierScore = clinicalScore;
+            }
+
+            double rankingKey = clinicalTier + withinTierScore;
+            ScoredCandidate sc = new ScoredCandidate(candidate, rankingKey);
 
             if (minHeap.size() < effectiveLimit) {
-                minHeap.offer(candidate);
-            } else if (candidate.getSimilarityScore() > minHeap.peek().getSimilarityScore()) {
+                minHeap.offer(sc);
+            } else if (sc.rankingKey() > minHeap.peek().rankingKey()) {
                 minHeap.poll();
-                minHeap.offer(candidate);
+                minHeap.offer(sc);
             }
         }
 
-        // Extract elements from Min-Heap and sort in descending order (O(K log K))
-        List<DoctorMatchDto> ranked = new ArrayList<>(minHeap);
-        ranked.sort((a, b) -> Double.compare(b.getSimilarityScore(), a.getSimilarityScore()));
+        List<ScoredCandidate> sorted = new ArrayList<>(minHeap);
+        sorted.sort((a, b) -> Double.compare(b.rankingKey(), a.rankingKey()));
+        List<DoctorMatchDto> ranked = sorted.stream().map(ScoredCandidate::dto).collect(Collectors.toList());
 
-        // Assign AI recommendation to top doctor if score is sufficiently high (>= 0.55)
         if (!ranked.isEmpty() && ranked.get(0).getSimilarityScore() >= 0.55) {
             ranked.get(0).setAiRecommended(true);
-            ranked.get(0).setAiRecommendationReason("Bác sĩ được đề xuất hàng đầu dựa trên sự tương thích ngữ nghĩa lâm sàng và năng lực chuyên môn.");
+            String reason = ranked.get(0).getDistanceKm() != null
+                    ? String.format(Locale.ROOT, "Bác sĩ phù hợp chuyên môn nhất và gần bạn (~%.1f km).", ranked.get(0).getDistanceKm())
+                    : "Bác sĩ được đề xuất hàng đầu dựa trên sự tương thích ngữ nghĩa lâm sàng và năng lực chuyên môn.";
+            ranked.get(0).setAiRecommendationReason(reason);
         }
 
         return ranked;
+    }
+
+    static double haversineKm(double lat1, double lon1, double lat2, double lon2) {
+        final double R = 6371.0;
+        double dLat = Math.toRadians(lat2 - lat1);
+        double dLon = Math.toRadians(lon2 - lon1);
+        double a = Math.sin(dLat / 2) * Math.sin(dLat / 2)
+                + Math.cos(Math.toRadians(lat1)) * Math.cos(Math.toRadians(lat2))
+                * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+        double c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+        return R * c;
+    }
+
+    static double[] resolvePatientCoordinates(Double lat, Double lng, String locationText) {
+        if (lat != null && lng != null && Double.isFinite(lat) && Double.isFinite(lng)) {
+            return new double[]{lat, lng};
+        }
+        return inferVietnamCityCoordinates(locationText);
+    }
+
+    static double[] resolveDoctorCoordinates(DoctorMatchDto doc) {
+        if (doc.getLatitude() != null && doc.getLongitude() != null) {
+            return new double[]{doc.getLatitude(), doc.getLongitude()};
+        }
+        String combined = ((doc.getCity() != null ? doc.getCity() : "") + " " +
+                (doc.getDistrict() != null ? doc.getDistrict() : "") + " " +
+                (doc.getHospitalAffiliation() != null ? doc.getHospitalAffiliation() : "")).trim();
+        return inferVietnamCityCoordinates(combined);
+    }
+
+    static double[] inferVietnamCityCoordinates(String text) {
+        if (text == null || text.isBlank()) return null;
+        String lower = text.toLowerCase(Locale.ROOT);
+        if (lower.contains("bạch mai")) return new double[]{21.0023, 105.8412};
+        if (lower.contains("việt đức")) return new double[]{21.0268, 105.8467};
+        if (lower.contains("108") || lower.contains("quân y")) return new double[]{21.0185, 105.8602};
+        if (lower.contains("hà nội") || lower.contains("ha noi") || lower.contains("đống đa") || lower.contains("hoàn kiếm") || lower.contains("cầu giấy")) {
+            return new double[]{21.0278, 105.8342};
+        }
+        if (lower.contains("đại học y dược") || lower.contains("chợ rẫy") || lower.contains("quận 5")) {
+            return new double[]{10.7564, 106.6615};
+        }
+        if (lower.contains("nhi đồng 1") || lower.contains("quận 10")) {
+            return new double[]{10.7689, 106.6697};
+        }
+        if (lower.contains("từ dũ") || lower.contains("quận 1")) {
+            return new double[]{10.7675, 106.6836};
+        }
+        if (lower.contains("hồ chí minh") || lower.contains("ho chi minh") || lower.contains("tp.hcm") || lower.contains("tphcm") || lower.contains("hcm") || lower.contains("sài gòn")) {
+            return new double[]{10.7769, 106.7009};
+        }
+        if (lower.contains("đà nẵng") || lower.contains("da nang")) {
+            return new double[]{16.0544, 108.2022};
+        }
+        if (lower.contains("cần thơ") || lower.contains("can tho")) {
+            return new double[]{10.0452, 105.7469};
+        }
+        if (lower.contains("hải phòng") || lower.contains("hai phong")) {
+            return new double[]{20.8449, 106.6881};
+        }
+        if (lower.contains("bình dương") || lower.contains("binh duong")) {
+            return new double[]{10.9804, 106.6519};
+        }
+        return null;
     }
 
     public double calculateCompositeScore(DoctorMatchDto doc) {
@@ -348,32 +476,32 @@ public class DoctorSemanticSearchService {
         double rawCosine = doc.getSimilarityScore();
 
         // 1. Sigmoid Contrastive Sharpening: amplifies high-confidence semantic matches
-        // Centered at 0.65 with slope 8.0, mapping [0, 1] non-linearly to separate top doctors
-        double calibratedDense = 1.0 / (1.0 + Math.exp(-8.0 * (rawCosine - 0.65)));
+        // Centered at 0.50 with slope 10.0, mapping [0, 1] non-linearly to separate top clinical matches
+        double calibratedDense = 1.0 / (1.0 + Math.exp(-10.0 * (rawCosine - 0.50)));
 
         // 2. Sparse Lexical Relevance (Token & Substring overlap)
         double lexicalScore = computeLexicalRelevance(doc, queryText);
 
-        // 3. Specialty Alignment Bonus & Divergence Penalty
+        // 3. Specialty Alignment Bonus & Contrastive Divergence Penalty
         double specialtyModifier = computeSpecialtyAlignment(doc, queryText);
 
         // 4. Clinical Experience & Academic Prestige
         double expScore = Math.min(1.0, Math.max(0, doc.getYearsOfExperience()) / 25.0);
         double academicScore = computeAcademicScore(doc.getAcademicTitle());
 
-        // 5. Patient Rating & Credibility Damper (20% weight in baseline WHRF)
+        // 5. Patient Rating & Credibility Damper
         double ratingVal = doc.getRating() != null ? doc.getRating() : 4.5;
         double ratingScore = Math.max(0.0, Math.min(1.0, ratingVal / 5.0));
         int reviews = doc.getReviewCount();
         double credibility = reviews >= 5 ? 1.0 : (0.70 + 0.06 * reviews);
         double adjustedRating = ratingScore * credibility;
 
-        // Weighted Composite SOTA Fusion
-        double composite = (0.50 * calibratedDense)
-                         + (0.20 * lexicalScore)
-                         + (0.15 * adjustedRating)
-                         + (0.08 * expScore)
-                         + (0.07 * academicScore)
+        // Weighted Composite SOTA Fusion (Optimized clinical separation)
+        double composite = (0.45 * calibratedDense)
+                         + (0.25 * lexicalScore)
+                         + (0.12 * adjustedRating)
+                         + (0.06 * expScore)
+                         + (0.05 * academicScore)
                          + specialtyModifier;
 
         return Math.min(1.0, Math.max(0.0, composite));
@@ -405,14 +533,54 @@ public class DoctorSemanticSearchService {
             }
         }
 
+        if (matches == 0) {
+            return 0.05; // zero token overlap gives near-zero lexical contribution
+        }
+
         double tokenOverlap = Math.min(1.0, (double) matches / Math.min(5, tokens.length));
-        return 0.30 + (0.70 * tokenOverlap);
+        return 0.20 + (0.80 * tokenOverlap);
     }
 
     /**
-     * Contrastive Specialty Semantic Alignment:
-     * Grants bonus (+0.12) if symptoms align with doctor's primary specialty.
-     * Applies penalty (-0.10) if symptoms strongly indicate an unrelated opposite specialty.
+     * Domain representation of the 12 clinical specialties in MediAssist-AI.
+     */
+    public enum SpecialtyDomain {
+        NEUROLOGY("thần kinh", "neurology"),
+        CARDIOLOGY("tim mạch", "cardiology", "tim"),
+        GASTROENTEROLOGY("tiêu hóa", "gan mật", "gastroenterology"),
+        DERMATOLOGY("da liễu", "dermatology"),
+        ORTHOPEDICS("cơ xương khớp", "chấn thương chỉnh hình", "orthopedics"),
+        PULMONOLOGY("hô hấp", "phổi", "pulmonology"),
+        OBGYN("sản phụ khoa", "phụ sản", "sản khoa", "phụ khoa", "obstetrics", "gynecology"),
+        PEDIATRICS("nhi khoa", "nhi", "pediatrics"),
+        NEPHROLOGY("thận", "tiết niệu", "nephrology"),
+        ENDOCRINOLOGY("nội tiết", "đái tháo đường", "endocrinology"),
+        ENT("tai mũi họng", "ent", "otolaryngology"),
+        GENERAL_INTERNAL("nội tổng quát", "nội khoa", "general-internal-medicine", "general internal medicine");
+
+        private final String[] keywords;
+        SpecialtyDomain(String... keywords) {
+            this.keywords = keywords;
+        }
+
+        public boolean matches(String text) {
+            if (text == null || text.isBlank()) return false;
+            String lower = text.toLowerCase();
+            for (String kw : keywords) {
+                if (lower.contains(kw)) return true;
+            }
+            return false;
+        }
+    }
+
+    /**
+     * Contrastive Specialty Semantic Alignment & Divergence Penalty:
+     * - Grants bonus (+0.28) if doctor matches the explicitly targeted specialty from AI Triage or query.
+     * - Grants bonus (+0.22) if doctor matches the top symptom-inferred specialty.
+     * - Grants baseline (+0.05) to General Internal Medicine (Nội tổng quát) as valid diagnostic fallback.
+     * - Keeps allied specialties neutral (0.00, e.g. Cardiopulmonary overlap or Neuro-ENT dizziness overlap).
+     * - Applies severe penalty (-0.35) if doctor belongs to an unrelated divergent specialty
+     *   (e.g., Ob/Gyn or Gastroenterology for Neurology complaints).
      */
     private double computeSpecialtyAlignment(DoctorMatchDto doc, String queryText) {
         if (queryText == null || queryText.isBlank() || doc.getSpecialties() == null || doc.getSpecialties().isEmpty()) {
@@ -420,44 +588,177 @@ public class DoctorSemanticSearchService {
         }
 
         String lowerQuery = queryText.toLowerCase();
-        String specStr = String.join(" ", doc.getSpecialties()).toLowerCase();
+        SpecialtyDomain docDomain = detectDoctorDomain(doc);
 
-        // Cardiology Alignment
-        boolean queryCardio = lowerQuery.contains("tim") || lowerQuery.contains("ngực") || lowerQuery.contains("mạch") || lowerQuery.contains("huyết áp");
-        boolean docCardio = specStr.contains("tim") || specStr.contains("mạch");
-        if (queryCardio && docCardio) return 0.12;
+        // Case 1: Query contains an explicit target specialty (e.g. from Triage focused query or explicit search)
+        SpecialtyDomain targetDomain = detectExplicitTargetSpecialty(lowerQuery);
+        if (targetDomain != null) {
+            if (docDomain == targetDomain) {
+                return 0.28; // Direct Specialist Target Hit (+28%)
+            }
+            if (docDomain == SpecialtyDomain.GENERAL_INTERNAL) {
+                return 0.05; // Primary Care Baseline Option (+5%)
+            }
+            if (isAlliedSpecialty(targetDomain, docDomain)) {
+                return 0.00; // Allied Specialist: clinically reasonable overlap, no penalty
+            }
+            return -0.35; // Severe Divergence Penalty (-35%)
+        }
 
-        // Gastroenterology Alignment
-        boolean queryGastro = lowerQuery.contains("dạ dày") || lowerQuery.contains("tiêu hóa") || lowerQuery.contains("bụng") || lowerQuery.contains("ợ chua") || lowerQuery.contains("đại tràng");
-        boolean docGastro = specStr.contains("tiêu hóa") || specStr.contains("gan mật");
-        if (queryGastro && docGastro) return 0.12;
+        // Case 2: Raw symptom query without explicit target specialty
+        Map<SpecialtyDomain, Integer> affinity = computeSymptomAffinity(lowerQuery);
+        if (affinity.isEmpty()) {
+            return docDomain == SpecialtyDomain.GENERAL_INTERNAL ? 0.05 : 0.0;
+        }
 
-        // Musculoskeletal Alignment
-        boolean queryOrtho = lowerQuery.contains("xương") || lowerQuery.contains("khớp") || lowerQuery.contains("gối") || lowerQuery.contains("cột sống");
-        boolean docOrtho = specStr.contains("xương") || specStr.contains("khớp");
-        if (queryOrtho && docOrtho) return 0.12;
+        SpecialtyDomain topDomain = null;
+        int maxMatches = 0;
+        for (Map.Entry<SpecialtyDomain, Integer> entry : affinity.entrySet()) {
+            if (entry.getValue() > maxMatches) {
+                maxMatches = entry.getValue();
+                topDomain = entry.getKey();
+            }
+        }
 
-        // Dermatology Alignment
-        boolean queryDerma = lowerQuery.contains("da") || lowerQuery.contains("ngứa") || lowerQuery.contains("mẩn") || lowerQuery.contains("mụn");
-        boolean docDerma = specStr.contains("da liễu");
-        if (queryDerma && docDerma) return 0.12;
-
-        // Pulmonology Alignment
-        boolean queryPulmo = lowerQuery.contains("phổi") || lowerQuery.contains("hô hấp") || lowerQuery.contains("ho ") || lowerQuery.contains("thở");
-        boolean docPulmo = specStr.contains("hô hấp") || specStr.contains("phổi");
-        if (queryPulmo && docPulmo) return 0.12;
-
-        // Neurology Alignment
-        boolean queryNeuro = lowerQuery.contains("thần kinh") || lowerQuery.contains("đầu") || lowerQuery.contains("chóng mặt") || lowerQuery.contains("mất ngủ");
-        boolean docNeuro = specStr.contains("thần kinh");
-        if (queryNeuro && docNeuro) return 0.12;
-
-        // Contrastive Divergence Penalty: e.g. severe cardiac symptom but doctor is dermatology or odontology
-        if (queryCardio && (specStr.contains("da liễu") || specStr.contains("răng hàm mặt") || specStr.contains("mắt"))) {
-            return -0.10;
+        if (topDomain != null && maxMatches > 0) {
+            if (docDomain == topDomain) {
+                return 0.22; // Symptom-aligned specialist match (+22%)
+            }
+            if (docDomain == SpecialtyDomain.GENERAL_INTERNAL) {
+                return 0.05; // Primary Care Fallback (+5%)
+            }
+            if (isAlliedSpecialty(topDomain, docDomain)) {
+                return 0.00; // Allied specialty: neutral
+            }
+            return -0.32; // Unrelated specialty: contrastive penalty (-32%)
         }
 
         return 0.0;
+    }
+
+    private SpecialtyDomain detectDoctorDomain(DoctorMatchDto doc) {
+        if (doc.getSpecialties() == null || doc.getSpecialties().isEmpty()) {
+            return SpecialtyDomain.GENERAL_INTERNAL;
+        }
+        String specStr = String.join(" ", doc.getSpecialties()).toLowerCase();
+        for (SpecialtyDomain domain : SpecialtyDomain.values()) {
+            if (domain.matches(specStr)) {
+                return domain;
+            }
+        }
+        return SpecialtyDomain.GENERAL_INTERNAL;
+    }
+
+    private SpecialtyDomain detectExplicitTargetSpecialty(String lowerQuery) {
+        // High confidence target specialty detection (ordered from compound to general)
+        if (lowerQuery.contains("tai mũi họng") || lowerQuery.contains("otolaryngology") || lowerQuery.contains("ent.") || lowerQuery.contains("ent ")) {
+            return SpecialtyDomain.ENT;
+        }
+        if (lowerQuery.contains("cơ xương khớp") || lowerQuery.contains("chấn thương chỉnh hình") || lowerQuery.contains("orthopedics")) {
+            return SpecialtyDomain.ORTHOPEDICS;
+        }
+        if (lowerQuery.contains("sản phụ khoa") || lowerQuery.contains("phụ sản") || lowerQuery.contains("obstetrics") || lowerQuery.contains("gynecology")) {
+            return SpecialtyDomain.OBGYN;
+        }
+        if (lowerQuery.contains("nội tiết") || lowerQuery.contains("đái tháo đường") || lowerQuery.contains("endocrinology")) {
+            return SpecialtyDomain.ENDOCRINOLOGY;
+        }
+        if (lowerQuery.contains("thần kinh") || lowerQuery.contains("neurology")) {
+            return SpecialtyDomain.NEUROLOGY;
+        }
+        if (lowerQuery.contains("tim mạch") || lowerQuery.contains("cardiology")) {
+            return SpecialtyDomain.CARDIOLOGY;
+        }
+        if (lowerQuery.contains("tiêu hóa") || lowerQuery.contains("gan mật") || lowerQuery.contains("gastroenterology")) {
+            return SpecialtyDomain.GASTROENTEROLOGY;
+        }
+        if (lowerQuery.contains("hô hấp") || lowerQuery.contains("phổi") || lowerQuery.contains("pulmonology")) {
+            return SpecialtyDomain.PULMONOLOGY;
+        }
+        if (lowerQuery.contains("da liễu") || lowerQuery.contains("dermatology")) {
+            return SpecialtyDomain.DERMATOLOGY;
+        }
+        if (lowerQuery.contains("nhi khoa") || lowerQuery.contains("pediatrics")) {
+            return SpecialtyDomain.PEDIATRICS;
+        }
+        if (lowerQuery.contains("thận") || lowerQuery.contains("tiết niệu") || lowerQuery.contains("nephrology")) {
+            return SpecialtyDomain.NEPHROLOGY;
+        }
+        if (lowerQuery.contains("nội tổng quát") || lowerQuery.contains("general-internal-medicine") || lowerQuery.contains("general internal medicine")) {
+            return SpecialtyDomain.GENERAL_INTERNAL;
+        }
+        return null;
+    }
+
+    private boolean isAlliedSpecialty(SpecialtyDomain a, SpecialtyDomain b) {
+        if (a == b) return true;
+        // Cardiopulmonary synergy (chest discomfort, shortness of breath, dyspnea)
+        if ((a == SpecialtyDomain.CARDIOLOGY && b == SpecialtyDomain.PULMONOLOGY) ||
+            (a == SpecialtyDomain.PULMONOLOGY && b == SpecialtyDomain.CARDIOLOGY)) return true;
+        // Neuro-otologic synergy (dizziness, vestibular, vertigo, tinnitus)
+        if ((a == SpecialtyDomain.NEUROLOGY && b == SpecialtyDomain.ENT) ||
+            (a == SpecialtyDomain.ENT && b == SpecialtyDomain.NEUROLOGY)) return true;
+        // Respiratory-ENT synergy (airway, cough, sore throat, sinuses)
+        if ((a == SpecialtyDomain.PULMONOLOGY && b == SpecialtyDomain.ENT) ||
+            (a == SpecialtyDomain.ENT && b == SpecialtyDomain.PULMONOLOGY)) return true;
+        // Metabolic-Renal synergy (diabetes, kidney function, hypertension)
+        if ((a == SpecialtyDomain.ENDOCRINOLOGY && b == SpecialtyDomain.NEPHROLOGY) ||
+            (a == SpecialtyDomain.NEPHROLOGY && b == SpecialtyDomain.ENDOCRINOLOGY)) return true;
+        return false;
+    }
+
+    private Map<SpecialtyDomain, Integer> computeSymptomAffinity(String lowerQuery) {
+        Map<SpecialtyDomain, Integer> scores = new EnumMap<>(SpecialtyDomain.class);
+
+        addSymptomMatches(scores, SpecialtyDomain.NEUROLOGY, lowerQuery,
+                "đau đầu", "nửa đầu", "chóng mặt", "mất ngủ", "tiền đình", "đột quỵ", "tê bì", "co giật", "tai biến", "choáng váng");
+
+        addSymptomMatches(scores, SpecialtyDomain.CARDIOLOGY, lowerQuery,
+                "đau thắt ngực", "tức ngực", "đánh trống ngực", "hồi hộp", "mạch nhanh", "mạch chậm", "huyết áp cao", "suy tim", "loạn nhịp");
+
+        addSymptomMatches(scores, SpecialtyDomain.GASTROENTEROLOGY, lowerQuery,
+                "dạ dày", "đau bụng", "ợ chua", "ợ nóng", "trào ngược", "đại tràng", "men gan", "viêm gan", "tiêu chảy", "táo bón", "nội soi");
+
+        addSymptomMatches(scores, SpecialtyDomain.DERMATOLOGY, lowerQuery,
+                "ngứa", "mẩn ngứa", "mẩn đỏ", "mụn", "dị ứng da", "viêm da", "mề đay", "vảy nến", "chàm", "nấm da", "phát ban");
+
+        addSymptomMatches(scores, SpecialtyDomain.ORTHOPEDICS, lowerQuery,
+                "xương", "khớp", "thoái hóa", "thoát vị", "đau lưng", "đau gối", "đau vai", "cột sống", "gãy xương", "bong gân");
+
+        addSymptomMatches(scores, SpecialtyDomain.PULMONOLOGY, lowerQuery,
+                "ho kéo dài", "ho có đờm", "ho đờm", "ho khan", "khó thở", "hen suyễn", "hen phế quản", "copd", "viêm phế quản", "viêm phổi");
+
+        addSymptomMatches(scores, SpecialtyDomain.OBGYN, lowerQuery,
+                "thai kỳ", "mang thai", "ốm nghén", "kinh nguyệt", "rong kinh", "chậm kinh", "buồng trứng", "tử cung", "tiền sản", "u xơ", "viêm âm đạo");
+
+        addSymptomMatches(scores, SpecialtyDomain.PEDIATRICS, lowerQuery,
+                "trẻ em", "trẻ nhỏ", "bé sốt", "sơ sinh", "tiêm chủng", "tay chân miệng", "sởi");
+
+        addSymptomMatches(scores, SpecialtyDomain.NEPHROLOGY, lowerQuery,
+                "sỏi thận", "tiểu buốt", "tiểu rắt", "tiểu ra máu", "tiểu đêm", "suy thận", "phù nề", "protein niệu");
+
+        addSymptomMatches(scores, SpecialtyDomain.ENDOCRINOLOGY, lowerQuery,
+                "tiểu đường", "đường huyết", "glucose", "tuyến giáp", "bướu cổ", "basedow", "khát nước nhiều");
+
+        addSymptomMatches(scores, SpecialtyDomain.ENT, lowerQuery,
+                "viêm họng", "đau họng", "amidan", "viêm xoang", "xoang", "viêm tai", "ù tai", "khàn tiếng", "ngạt mũi", "chảy nước mũi");
+
+        addSymptomMatches(scores, SpecialtyDomain.GENERAL_INTERNAL, lowerQuery,
+                "khám tổng quát", "tầm soát", "mệt mỏi", "sụt cân");
+
+        return scores;
+    }
+
+    private void addSymptomMatches(Map<SpecialtyDomain, Integer> scores, SpecialtyDomain domain, String text, String... phrases) {
+        int count = 0;
+        for (String phrase : phrases) {
+            if (text.contains(phrase)) {
+                count++;
+            }
+        }
+        if (count > 0) {
+            scores.put(domain, count);
+        }
     }
 
     private double computeAcademicScore(String title) {

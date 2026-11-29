@@ -101,7 +101,7 @@ export const DoctorProfilePage: React.FC = () => {
   const [phone, setPhone] = useState('');
   const [avatarUrl, setAvatarUrl] = useState('');
 
-  // Nhóm 2: Pháp lý & Bằng cấp (Chuẩn Bộ Y Tế & Supabase Storage)
+  // Nhóm 2: Pháp lý & Bằng cấp (Chuẩn Bộ Y Tế & MinIO Storage (S3))
   const [licenseNumber, setLicenseNumber] = useState('');
   const [licenseIssuedBy, setLicenseIssuedBy] = useState('');
   const [licenseDocumentUrl, setLicenseDocumentUrl] = useState('');
@@ -307,7 +307,7 @@ export const DoctorProfilePage: React.FC = () => {
         if (data.verificationStatus) {
           setVerificationStatus(data.verificationStatus as VerificationStatusType);
         }
-        toast.success(`Đã tải lên bản scan CCHN (${file.name}) lên Supabase Storage bảo mật thành công!`);
+        toast.success(`Đã tải lên bản scan CCHN (${file.name}) lên MinIO Storage (S3) bảo mật thành công!`);
       }
     } catch (err) {
       toast.error(getApiErrorMessage(err, 'Tải lên bản scan CCHN thất bại. Vui lòng thử lại.'));
@@ -526,7 +526,7 @@ export const DoctorProfilePage: React.FC = () => {
             <span>Hồ Sơ Đang Trong Hàng Đợi Thẩm Định (Pending Vetting)</span>
           </div>
           <p className="text-sm text-indigo-800 leading-relaxed">
-            Chứng chỉ hành nghề và hồ sơ chuyên môn của Bác sĩ đã được lưu trữ an toàn trên <strong>Supabase Cloud Storage</strong>. Quản trị viên y tế đang tiến hành đối chiếu với Cổng thông tin Quốc gia về Khám chữa bệnh (Bộ Y Tế).
+            Chứng chỉ hành nghề và hồ sơ chuyên môn của Bác sĩ đã được lưu trữ an toàn trên <strong>MinIO S3 Storage</strong>. Quản trị viên y tế đang tiến hành đối chiếu với Cổng thông tin Quốc gia về Khám chữa bệnh (Bộ Y Tế).
           </p>
           <p className="text-xs text-indigo-600">
             ⏱️ Quá trình xác thực thường hoàn tất trong vòng 12 - 24 giờ làm việc. Bác sĩ sẽ nhận được thông báo in-app ngay khi hoàn tất.
@@ -612,7 +612,7 @@ export const DoctorProfilePage: React.FC = () => {
             </p>
           </div>
 
-          {/* License & Credentials Section (Chuẩn Bộ Y Tế & Supabase Storage) */}
+          {/* License & Credentials Section (Chuẩn Bộ Y Tế & MinIO Storage (S3)) */}
           <section id="license" className="px-5 sm:px-6 py-6 border-b border-slate-200">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div>
@@ -701,7 +701,7 @@ export const DoctorProfilePage: React.FC = () => {
                 <p className="mt-1 text-xs text-slate-500">Phạm vi chuyên môn được phép hành nghề ghi trên chứng chỉ.</p>
               </div>
 
-              {/* UPLOAD ZONE: TẢI LÊN SUPABASE STORAGE */}
+              {/* UPLOAD ZONE: TẢI LÊN MinIO Storage (S3) */}
               <div className="sm:col-span-2">
                 <label className={label}>
                   Bản scan / Ảnh Chứng chỉ hành nghề (CCHN) <span className="text-rose-600">*</span>
@@ -733,7 +733,7 @@ export const DoctorProfilePage: React.FC = () => {
                             {uploadedLicenseName || (licenseDocumentStoragePath ? licenseDocumentStoragePath.split('/').pop() : 'Bản scan CCHN')}
                           </span>
                           <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-teal-100 text-teal-800 border border-teal-200 shrink-0">
-                            Supabase Cloud Storage
+                            MinIO S3 Storage
                           </span>
                         </div>
                         <p className="text-xs text-slate-500 mt-0.5 flex items-center gap-1">
@@ -786,7 +786,7 @@ export const DoctorProfilePage: React.FC = () => {
                     </div>
                     <div>
                       <p className="text-sm font-semibold text-slate-800">
-                        {uploadingLicense ? 'Đang tải tệp lên Supabase Storage bảo mật...' : 'Kéo thả hoặc bấm để tải lên bản scan CCHN'}
+                        {uploadingLicense ? 'Đang tải tệp lên MinIO Storage (S3) bảo mật...' : 'Kéo thả hoặc bấm để tải lên bản scan CCHN'}
                       </p>
                       <p className="text-xs text-slate-500 mt-1">
                         Hỗ trợ định dạng PDF, JPEG, PNG, WEBP (Dung lượng tối đa 10MB)
@@ -810,7 +810,7 @@ export const DoctorProfilePage: React.FC = () => {
 
                 <p className="mt-2 flex items-center gap-1.5 text-xs text-slate-500">
                   <Lock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                  <span>Tệp lưu trữ tại Supabase Private Bucket. Bệnh nhân không nhìn thấy tệp này; chỉ Quản trị viên y tế xem khi đối soát cấp phép.</span>
+                  <span>Tệp lưu trữ tại MinIO Private Bucket (S3). Bệnh nhân không nhìn thấy tệp này; chỉ Quản trị viên y tế xem khi đối soát cấp phép.</span>
                 </p>
               </div>
             </div>
@@ -1020,7 +1020,7 @@ export const DoctorProfilePage: React.FC = () => {
                 <FileText className="w-5 h-5 text-teal-700" />
                 <div>
                   <h3 className="font-bold text-slate-900 text-sm sm:text-base">Bản Scan Chứng Chỉ Hành Nghề (CCHN)</h3>
-                  <p className="text-xs text-slate-500">Lưu trữ an toàn trên Supabase Private Bucket · Signed URL có hiệu lực 15 phút</p>
+                  <p className="text-xs text-slate-500">Lưu trữ an toàn trên MinIO Private Bucket (S3) · Signed URL có hiệu lực 15 phút</p>
                 </div>
               </div>
               <div className="flex items-center gap-2">

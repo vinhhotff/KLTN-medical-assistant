@@ -79,6 +79,7 @@ public class SecurityConfig {
                         .requestMatchers("/oauth2/**", "/login/oauth2/**").permitAll()
                         .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/system/ai-mode").permitAll()
                         .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/payments/packages", "/api/v1/payments/config").permitAll()
+                        .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/storage/files/avatars/**", "/api/v1/storage/files/general/**").permitAll()
                         .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/clinical/ontology/**").permitAll()
                         .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/specialties/**").permitAll()
                         .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/doctors", "/api/v1/doctors/{id}", "/api/v1/doctors/{id}/slots", "/api/v1/doctors/{id}/reviews").permitAll()

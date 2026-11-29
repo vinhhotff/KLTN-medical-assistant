@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Search, Calendar, BadgeCheck, CheckCircle2, Building2, MapPin, Star, Filter, Sparkles, Loader2, Zap, PowerOff, Wrench } from 'lucide-react';
+import { Search, Calendar, BadgeCheck, CheckCircle2, Building2, MapPin, Navigation, Star, Filter, Sparkles, Loader2, Zap, PowerOff, Wrench } from 'lucide-react';
 import gsap from 'gsap';
 import { useGSAP } from '@gsap/react';
 import { api } from '../../services/api';
@@ -51,6 +51,11 @@ interface DoctorDetail extends ClinicalDefenseMeta {
   totalConsultations?: number | null;
   reviewCount?: number | null;
   similarityScore?: number;
+  city?: string | null;
+  district?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
+  distanceKm?: number | null;
 }
 
 /** Semantic search returns DoctorMatchDto (doctorId) while /doctors returns DoctorDetailDto (id). */
@@ -85,6 +90,9 @@ export const DoctorSearchPage: React.FC = () => {
   const [doctors, setDoctors] = useState<DoctorDetail[]>([]);
   const [specialtiesList, setSpecialtiesList] = useState<{ id: string; name: string; slug: string }[]>([]);
   const [selectedSpecialty, setSelectedSpecialty] = useState<string>('ALL');
+  const [locationCity, setLocationCity] = useState<string>('');
+  const [gpsCoords, setGpsCoords] = useState<{ lat: number; lng: number } | null>(null);
+  const [locatingGps, setLocatingGps] = useState(false);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
@@ -104,6 +112,27 @@ export const DoctorSearchPage: React.FC = () => {
   const [bookingDoctor, setBookingDoctor] = useState<DoctorDetail | null>(null);
   const [viewingReviewsDoctor, setViewingReviewsDoctor] = useState<DoctorDetail | null>(null);
 
+  const handleDetectGps = () => {
+    if (!navigator.geolocation) {
+      toast.info('Trình duyệt không hỗ trợ định vị GPS.');
+      return;
+    }
+    setLocatingGps(true);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setGpsCoords({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+        setLocationCity('GPS');
+        setLocatingGps(false);
+        toast.success('Đã xác định vị trí GPS hiện tại để ưu tiên bác sĩ gần bạn.');
+      },
+      () => {
+        setLocatingGps(false);
+        toast.info('Không thể truy cập GPS. Bạn có thể chọn tỉnh/thành phố thủ công.');
+      },
+      { timeout: 8000 }
+    );
+  };
+
   const executeSemanticSearch = useCallback(async (query: string) => {
     const trimmed = query.trim();
     if (trimmed.length < 3 || !user) {
@@ -112,9 +141,14 @@ export const DoctorSearchPage: React.FC = () => {
     }
     try {
       setSearchingSemantic(true);
-      const res = await api.get('/triage/search/semantic', {
-        params: { query: trimmed, limit: 12 }
-      });
+      const params: Record<string, string | number> = { query: trimmed, limit: 12 };
+      if (gpsCoords && locationCity === 'GPS') {
+        params.latitude = gpsCoords.lat;
+        params.longitude = gpsCoords.lng;
+      } else if (locationCity && locationCity !== 'GPS') {
+        params.location = locationCity;
+      }
+      const res = await api.get('/triage/search/semantic', { params });
       setSemanticResults(Array.isArray(res.data?.data) ? res.data.data.map(normalizeDoctor) : null);
       setSemanticQuery(trimmed);
     } catch (err) {
@@ -124,7 +158,7 @@ export const DoctorSearchPage: React.FC = () => {
     } finally {
       setSearchingSemantic(false);
     }
-  }, [user]);
+  }, [user, gpsCoords, locationCity]);
 
   const loadAiModeStatus = useCallback(async () => {
     try {
@@ -228,7 +262,13 @@ export const DoctorSearchPage: React.FC = () => {
       const matchesSpecialty =
         selectedSpecialty === 'ALL' ||
         d.specialties?.some((s) => s.toLowerCase().includes(selectedSpecialty.toLowerCase()));
-      if (semanticResults !== null) return matchesSpecialty;
+      const matchesLocation =
+        !locationCity ||
+        locationCity === 'GPS' ||
+        d.city?.toLowerCase().includes(locationCity.toLowerCase()) ||
+        d.clinicAddress?.toLowerCase().includes(locationCity.replace('TP. ', '').toLowerCase()) ||
+        d.hospitalAffiliation?.toLowerCase().includes(locationCity.replace('TP. ', '').toLowerCase());
+      if (semanticResults !== null) return matchesSpecialty && matchesLocation;
 
       const term = searchTerm.toLowerCase();
       const matchesSearch =
@@ -238,13 +278,13 @@ export const DoctorSearchPage: React.FC = () => {
         d.clinicAddress?.toLowerCase().includes(term) ||
         d.department?.toLowerCase().includes(term) ||
         d.specialties?.some((s) => s.toLowerCase().includes(term));
-      return matchesSearch && matchesSpecialty;
+      return matchesSearch && matchesSpecialty && matchesLocation;
     });
-  }, [displaySource, selectedSpecialty, semanticResults, searchTerm]);
+  }, [displaySource, selectedSpecialty, locationCity, semanticResults, searchTerm]);
 
   useEffect(() => {
     setPage(1);
-  }, [searchTerm, selectedSpecialty, semanticResults]);
+  }, [searchTerm, selectedSpecialty, locationCity, semanticResults]);
 
   const paginatedDoctors = useMemo(() => {
     const start = (page - 1) * pageSize;
@@ -349,6 +389,40 @@ export const DoctorSearchPage: React.FC = () => {
         </div>
       </div>
 
+      {/* Location / GPS Proximity Toolbar */}
+      <div className="gsap-doc-search flex flex-wrap items-center gap-2.5">
+        <div className="bg-white px-3 py-2 rounded-2xl border border-slate-200/90 shadow-2xs flex items-center gap-2">
+          <MapPin className="w-4 h-4 text-teal-600 flex-shrink-0" aria-hidden />
+          <select
+            aria-label="Chọn khu vực ưu tiên"
+            value={locationCity}
+            onChange={(e) => {
+              const val = e.target.value;
+              if (val !== 'GPS') setGpsCoords(null);
+              setLocationCity(val);
+            }}
+            className="text-xs font-semibold text-slate-700 bg-transparent outline-none cursor-pointer"
+          >
+            <option value="">Tất cả khu vực</option>
+            {gpsCoords && <option value="GPS">Vị trí GPS hiện tại</option>}
+            <option value="TP. Quy Nhơn">TP. Quy Nhơn</option>
+            <option value="TP. Hồ Chí Minh">TP. Hồ Chí Minh</option>
+            <option value="Hà Nội">Hà Nội</option>
+            <option value="Đà Nẵng">Đà Nẵng</option>
+          </select>
+        </div>
+        <button
+          type="button"
+          onClick={handleDetectGps}
+          disabled={locatingGps}
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-2xl bg-teal-50 hover:bg-teal-100 text-teal-700 border border-teal-200 text-xs font-semibold transition cursor-pointer disabled:opacity-50"
+          title="Tìm bác sĩ gần vị trí GPS hiện tại"
+        >
+          <Navigation className="w-3.5 h-3.5" />
+          <span>{locatingGps ? 'Đang định vị...' : 'Gần tôi (GPS)'}</span>
+        </button>
+      </div>
+
       <ClinicalDefenseBar defense={defense} />
 
       {loading ? (
@@ -393,6 +467,11 @@ export const DoctorSearchPage: React.FC = () => {
                         <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-teal-50 text-teal-700 border border-teal-200 flex items-center gap-1">
                           <Sparkles className="w-3 h-3" />
                           Phù hợp {(doc.similarityScore * 100).toFixed(0)}%
+                        </span>
+                      )}
+                      {doc.distanceKm != null && (
+                        <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-sky-50 text-sky-700 border border-sky-200 flex items-center gap-1 tabular-nums">
+                          <MapPin className="w-3 h-3" />~{doc.distanceKm.toFixed(1)} km
                         </span>
                       )}
                     </div>

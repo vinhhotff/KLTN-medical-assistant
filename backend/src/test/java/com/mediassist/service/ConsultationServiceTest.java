@@ -11,6 +11,7 @@ import com.mediassist.model.entity.AppointmentStatus;
 import com.mediassist.model.entity.ConsultationMessage;
 import com.mediassist.model.entity.ConsultationMessageType;
 import com.mediassist.model.entity.ConsultationType;
+import com.mediassist.model.entity.PaymentStatus;
 import com.mediassist.model.entity.Role;
 import com.mediassist.model.entity.User;
 import com.mediassist.model.entity.UserStatus;
@@ -107,6 +108,7 @@ class ConsultationServiceTest {
                 .scheduledEnd(LocalDateTime.now().plusHours(1).plusMinutes(30))
                 .status(AppointmentStatus.SCHEDULED)
                 .consultationType(ConsultationType.ONLINE)
+                .paymentStatus(PaymentStatus.PAID)
                 .meetingRoomCode("ROOM-20261125-XYZ789")
                 .meetingUrl("/consultation/" + appointmentId)
                 .build();
@@ -134,6 +136,26 @@ class ConsultationServiceTest {
                 () -> consultationService.getRoomInfo(appointmentId, strangerId, Role.PATIENT));
         assertEquals(HttpStatus.FORBIDDEN, ex.getStatus());
         assertEquals("FORBIDDEN", ex.getCode());
+    }
+
+    @Test
+    @DisplayName("joinRoom & startConsultation: unpaid ONLINE appointment throws 402 PAYMENT_REQUIRED")
+    void joinAndStart_UnpaidOnlineAppointment_ThrowsPaymentRequired() {
+        onlineAppointment.setPaymentStatus(PaymentStatus.UNPAID);
+        when(appointmentRepository.findByIdWithUsers(appointmentId)).thenReturn(Optional.of(onlineAppointment));
+
+        ConsultationRoomDto info = consultationService.getRoomInfo(appointmentId, patientId, Role.PATIENT);
+        assertFalse(info.isCanJoinCall());
+
+        AppException joinEx = assertThrows(AppException.class,
+                () -> consultationService.joinRoom(appointmentId, patientId, Role.PATIENT));
+        assertEquals(HttpStatus.PAYMENT_REQUIRED, joinEx.getStatus());
+        assertEquals("PAYMENT_REQUIRED", joinEx.getCode());
+
+        AppException startEx = assertThrows(AppException.class,
+                () -> consultationService.startConsultation(appointmentId, doctorId, Role.DOCTOR));
+        assertEquals(HttpStatus.PAYMENT_REQUIRED, startEx.getStatus());
+        assertEquals("PAYMENT_REQUIRED", startEx.getCode());
     }
 
     @Test

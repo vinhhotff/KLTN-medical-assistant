@@ -10,11 +10,13 @@ import com.mediassist.repository.TriageSessionRepository;
 import com.mediassist.repository.UserRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.*;
+import java.util.stream.Collectors;
 
 @Service
 public class TriageService {
@@ -29,6 +31,7 @@ public class TriageService {
     private final ClinicalRagService clinicalRagService;
 
     private final AiUsageAnalyticsService aiUsageAnalyticsService;
+    private final ClinicalSafetyGuardrailService clinicalSafetyGuardrailService;
 
     public TriageService(RedFlagService redFlagService,
                          DoctorSemanticSearchService doctorSemanticSearchService,
@@ -37,6 +40,20 @@ public class TriageService {
                          UserRepository userRepository,
                          ClinicalRagService clinicalRagService,
                          AiUsageAnalyticsService aiUsageAnalyticsService) {
+        this(redFlagService, doctorSemanticSearchService, triageSessionRepository,
+                specialtyRepository, userRepository, clinicalRagService, aiUsageAnalyticsService,
+                new ClinicalSafetyGuardrailService());
+    }
+
+    @Autowired
+    public TriageService(RedFlagService redFlagService,
+                         DoctorSemanticSearchService doctorSemanticSearchService,
+                         TriageSessionRepository triageSessionRepository,
+                         SpecialtyRepository specialtyRepository,
+                         UserRepository userRepository,
+                         ClinicalRagService clinicalRagService,
+                         AiUsageAnalyticsService aiUsageAnalyticsService,
+                         ClinicalSafetyGuardrailService clinicalSafetyGuardrailService) {
         this.redFlagService = redFlagService;
         this.doctorSemanticSearchService = doctorSemanticSearchService;
         this.triageSessionRepository = triageSessionRepository;
@@ -44,6 +61,9 @@ public class TriageService {
         this.userRepository = userRepository;
         this.clinicalRagService = clinicalRagService;
         this.aiUsageAnalyticsService = aiUsageAnalyticsService;
+        this.clinicalSafetyGuardrailService = clinicalSafetyGuardrailService != null
+                ? clinicalSafetyGuardrailService
+                : new ClinicalSafetyGuardrailService();
     }
 
     public TriageResponse assessSymptoms(TriageRequest request, String userEmail) {
@@ -72,9 +92,14 @@ public class TriageService {
             return handleEmergency(symptoms, redFlag.get(), patientUser);
         }
 
+        boolean hasPatientLocation = (request.getLatitude() != null && request.getLongitude() != null)
+                || (request.getLocation() != null && !request.getLocation().isBlank());
+
         // 2. Pre-RAG Semantic Retrieval: Fetch doctor candidates from pgvector BEFORE calling LLM
         //    so that Gemini receives real doctor profiles and can make a personalized recommendation.
-        List<DoctorMatchDto> preRagCandidates = doctorSemanticSearchService.searchDoctors(symptoms, 4);
+        List<DoctorMatchDto> preRagCandidates = hasPatientLocation
+                ? doctorSemanticSearchService.searchDoctors(symptoms, 4, request.getLatitude(), request.getLongitude(), request.getLocation())
+                : doctorSemanticSearchService.searchDoctors(symptoms, 4);
         log.info("🧠 [PRE-RAG] Found {} doctor candidates from pgvector for symptom-based broad search", preRagCandidates != null ? preRagCandidates.size() : 0);
 
         // 3. AI-First Clinical Reasoning via LLM with real doctor candidates injected
@@ -134,19 +159,41 @@ public class TriageService {
                             ? ragResult.getSuggestedQuestions()
                             : defaultClarifyingQuestions());
 
+            // 4b. Layer 2 Clinical Safety Guardrail: Zero-Prescription & Dosage Output Filter
+            sbar = clinicalSafetyGuardrailService.sanitizePatientAdvice(sbar).sanitizedText();
+            aiAdvice = clinicalSafetyGuardrailService.sanitizePatientAdvice(aiAdvice).sanitizedText();
+            clarifyingQuestions = clinicalSafetyGuardrailService.sanitizeClarifyingQuestions(clarifyingQuestions);
+            if (clarifyingQuestions == null || clarifyingQuestions.isEmpty()) {
+                clarifyingQuestions = defaultClarifyingQuestions();
+            }
+
             // 5. Focused pgvector Doctor Retrieval based on AI-reasoned specialty (clean query, no noise)
             String focusedDoctorQuery = buildFocusedTriageDoctorQuery(specialtySlug, specialtyName, symptoms);
-            matchedDoctors = doctorSemanticSearchService.searchDoctors(focusedDoctorQuery, 4);
+            matchedDoctors = hasPatientLocation
+                    ? doctorSemanticSearchService.searchDoctors(focusedDoctorQuery, 4, request.getLatitude(), request.getLongitude(), request.getLocation())
+                    : doctorSemanticSearchService.searchDoctors(focusedDoctorQuery, 4);
 
             // Fallback to pre-RAG candidates if focused search yields nothing
             if ((matchedDoctors == null || matchedDoctors.isEmpty()) && preRagCandidates != null && !preRagCandidates.isEmpty()) {
                 matchedDoctors = preRagCandidates;
             }
 
+            // Clinical specialty relevance filter: suppress severely divergent doctors (< 0.35)
+            // Ensures patients are never shown unrelated specialties (e.g. Ob/Gyn or Gastro for Neurology)
+            if (matchedDoctors != null && !matchedDoctors.isEmpty()) {
+                List<DoctorMatchDto> qualified = matchedDoctors.stream()
+                        .filter(d -> d.getSimilarityScore() >= 0.35)
+                        .collect(Collectors.toList());
+                if (!qualified.isEmpty()) {
+                    matchedDoctors = qualified;
+                }
+            }
+
             if (matchedDoctors != null && !matchedDoctors.isEmpty()) {
                 matchedDoctors = new ArrayList<>(matchedDoctors);
-                // If AI explicitly recommended a doctor from pre-RAG candidates, align display order so that doctor is index 0
-                if (ragResult.getRecommendedDoctorId() != null) {
+                // If AI explicitly recommended a doctor and no location filter is active, align display order so that doctor is index 0.
+                // When location is provided, preserve Clinical-First Proximity-Aware ordering (nearest matching specialist first).
+                if (!hasPatientLocation && ragResult.getRecommendedDoctorId() != null) {
                     UUID recId = ragResult.getRecommendedDoctorId();
                     int recIdx = -1;
                     for (int i = 0; i < matchedDoctors.size(); i++) {
@@ -214,7 +261,7 @@ public class TriageService {
             int completionTokens = Math.max(120, ((sbar != null ? sbar.length() : 0) + (aiAdvice != null ? aiAdvice.length() : 0)) / 4);
             aiUsageAnalyticsService.recordUsage(
                     com.mediassist.model.entity.AiTokenUsage.ServiceType.TRIAGE,
-                    ragResult.getModelUsed() != null ? ragResult.getModelUsed() : "gemini-2.5-flash",
+                    ragResult.getModelUsed() != null ? ragResult.getModelUsed() : "gemini-3.8-flash",
                     promptTokens,
                     completionTokens,
                     com.mediassist.model.entity.AiTokenUsage.RequestStatus.SUCCESS,

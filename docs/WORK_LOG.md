@@ -7,6 +7,24 @@
 
 ---
 
+## [2026-11-29 17:35:00] - HỢP NHẤT TOÀN BỘ TÍNH NĂNG CÒN LẠI TỪ `feature/telehealth-stripe-storage` (MINIO S3, GPS V30, AI SAFETY GUARDRAIL, PAYMENT GATING) VÀO `feature/functionall`
+
+- **Tác giả / AI Assistant:** Senior Fullstack & Database AI Pair Programmer
+- **Phân nhánh Git:** `feature/functionall`
+
+### 1. Danh sách tệp tin thay đổi
+- `[NEW]` [`V30__add_doctor_location_coordinates.sql`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/backend/src/main/resources/db/migration/V30__add_doctor_location_coordinates.sql) — Đổi số từ `V27` của nhánh kia sang **V30**; thêm `city`, `district`, `latitude`, `longitude` và backfill tọa độ cho đủ 36 bác sĩ (24 Quy Nhơn + 12 TP.HCM) mà không ghi đè `clinic_address`.
+- `[NEW/MOD]` **MinIO S3 Object Storage:** [`MinioStorageService.java`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/backend/src/main/java/com/mediassist/service/MinioStorageService.java), [`StorageController.java`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/backend/src/main/java/com/mediassist/controller/StorageController.java), [`StorageService.java`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/backend/src/main/java/com/mediassist/service/StorageService.java), [`docker-compose.yml`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/docker-compose.yml) (container `mediassist_minio`), [`pom.xml`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/backend/pom.xml) (`io.minio:minio:8.5.14`), [`.env.example`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/.env.example).
+- `[MOD]` **GPS Proximity Ranking & AI Safety:** [`DoctorProfile.java`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/backend/src/main/java/com/mediassist/model/entity/DoctorProfile.java), [`DoctorDetailDto.java`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/backend/src/main/java/com/mediassist/dto/DoctorDetailDto.java), [`DoctorSemanticSearchService.java`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/backend/src/main/java/com/mediassist/service/DoctorSemanticSearchService.java), [`TriageService.java`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/backend/src/main/java/com/mediassist/service/TriageService.java), [`ClinicalSafetyGuardrailService.java`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/backend/src/main/java/com/mediassist/service/ClinicalSafetyGuardrailService.java), [`ClinicalQueryDefenseEngine.java`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/backend/src/main/java/com/mediassist/service/ClinicalQueryDefenseEngine.java), [`GeminiAiProvider.java`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/backend/src/main/java/com/mediassist/ai/GeminiAiProvider.java) (`gemini-3.8-flash`).
+- `[MOD]` **Telehealth Payment Gating & Frontend Geolocation:** [`ConsultationService.java`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/backend/src/main/java/com/mediassist/service/ConsultationService.java), [`TelehealthRoomModal.tsx`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/frontend/src/components/telehealth/TelehealthRoomModal.tsx), [`DoctorSearchPage.tsx`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/frontend/src/pages/patient/DoctorSearchPage.tsx) (bộ lọc GPS / Quy Nhơn & badge khoảng cách `~X.X km`), cập nhật nhãn MinIO S3 (giữ nguyên bảng màu Clinical Teal).
+
+### 2. Bằng chứng kiểm thử
+- **Backend Tests (`mvn test`):** `Tests run: 136, Failures: 0, Errors: 0, Skipped: 0 — BUILD SUCCESS`.
+- **Frontend Build (`npm run build`):** **0 lỗi TypeScript**, biên dịch sạch trong `8.46s`.
+- **Flyway & Docker:** `mediassist_minio` chạy healthy; `V30` áp dụng thành công, đủ 36/36 bác sĩ (24 Quy Nhơn + 12 TP.HCM) có tọa độ GPS và địa chỉ phòng khám.
+
+---
+
 ## [2026-11-29 08:37:00] - ĐỒNG BỘ BẢNG MÀU CLINICAL TEAL CHO PHÂN HỆ TELEHEALTH & STRIPE CHECKOUT (`feature/functionall`)
 
 - **Tác giả / AI Assistant:** Senior Frontend Architect

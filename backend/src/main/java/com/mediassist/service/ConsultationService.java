@@ -11,6 +11,7 @@ import com.mediassist.model.entity.AppointmentStatus;
 import com.mediassist.model.entity.ConsultationMessage;
 import com.mediassist.model.entity.ConsultationMessageType;
 import com.mediassist.model.entity.ConsultationType;
+import com.mediassist.model.entity.PaymentStatus;
 import com.mediassist.model.entity.Role;
 import com.mediassist.model.entity.User;
 import com.mediassist.repository.AppointmentRepository;
@@ -106,6 +107,11 @@ public class ConsultationService {
                     "Cuộc hẹn ở trạng thái " + appt.getStatus() + ", không thể tham gia phòng khám.");
         }
 
+        if (appt.getConsultationType() == ConsultationType.ONLINE && appt.getPaymentStatus() != PaymentStatus.PAID) {
+            throw new AppException(HttpStatus.PAYMENT_REQUIRED, "PAYMENT_REQUIRED",
+                    "Lịch khám Online cần được thanh toán trước khi vào phòng khám trực tuyến.");
+        }
+
         boolean isPatient = appt.getPatient() != null && userId.equals(appt.getPatient().getId());
         if (appt.getConsultationType() == ConsultationType.ONLINE
                 && isPatient
@@ -147,6 +153,11 @@ public class ConsultationService {
         boolean isAdmin = role == Role.ADMIN;
         if (!isDoctor && !isAdmin) {
             throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN", "Chỉ bác sĩ phụ trách hoặc quản trị viên mới có thể bắt đầu ca khám.");
+        }
+
+        if (appt.getConsultationType() == ConsultationType.ONLINE && appt.getPaymentStatus() != PaymentStatus.PAID) {
+            throw new AppException(HttpStatus.PAYMENT_REQUIRED, "PAYMENT_REQUIRED",
+                    "Bệnh nhân chưa thanh toán phí khám Online, chưa thể bắt đầu phòng khám.");
         }
 
         AppointmentDto dto;
@@ -350,6 +361,7 @@ public class ConsultationService {
         dto.setScheduledEnd(appt.getScheduledEnd());
         dto.setCheckedInAt(appt.getCheckedInAt());
         boolean canJoin = appt.getConsultationType() == ConsultationType.ONLINE
+                && appt.getPaymentStatus() == PaymentStatus.PAID
                 && appt.getStatus() != AppointmentStatus.CANCELLED
                 && appt.getStatus() != AppointmentStatus.NO_SHOW;
         dto.setCanJoinCall(canJoin);
