@@ -8,15 +8,36 @@ from __future__ import annotations
 import copy
 import glob
 import os
+import subprocess
 import xml.etree.ElementTree as ET
 from pathlib import Path
 import openpyxl
+from openpyxl.styles import Alignment
 from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.hyperlink import Hyperlink
 
 ROOT = Path(__file__).resolve().parent.parent
-SRC_TEST_REPORT = Path(r"C:\Users\ADmin\Downloads\Report5_Test_Report.xlsx")
-SRC_UNIT_TEST = Path(r"C:\Users\ADmin\Downloads\Report5_Unit_Test.xlsx")
+_UPLOADED_DIR = Path(
+    r"C:\Users\ADmin\.gemini\antigravity\brain\6d874942-9b32-4dbd-9420-04bc32e01257\.user_uploaded"
+)
+SRC_TEST_REPORT = (
+    _UPLOADED_DIR / "media_1796026384935_594d8fc2.xlsx"
+    if (_UPLOADED_DIR / "media_1796026384935_594d8fc2.xlsx").exists()
+    else (
+        Path(r"C:\Users\ADmin\Downloads\Report5_Test_Report.xlsx")
+        if Path(r"C:\Users\ADmin\Downloads\Report5_Test_Report.xlsx").exists()
+        else ROOT / "report_5" / "Report5_Test_Report.xlsx"
+    )
+)
+SRC_UNIT_TEST = (
+    _UPLOADED_DIR / "media_1796026392516_053ac737.xlsx"
+    if (_UPLOADED_DIR / "media_1796026392516_053ac737.xlsx").exists()
+    else (
+        Path(r"C:\Users\ADmin\Downloads\Report5_Unit_Test.xlsx")
+        if Path(r"C:\Users\ADmin\Downloads\Report5_Unit_Test.xlsx").exists()
+        else ROOT / "report_5" / "Report5_Unit_Test.xlsx"
+    )
+)
 OUT_TEST_REPORT = ROOT / "report_5" / "Report5_Test_Report.xlsx"
 OUT_UNIT_TEST = ROOT / "report_5" / "Report5_Unit_Test.xlsx"
 
@@ -106,6 +127,20 @@ def write_sc_row(ws, row: int, template_row: int, values: list) -> None:
     for col_idx in range(1, 18):
         copy_cell_style(ws.cell(template_row, col_idx), ws.cell(row, col_idx))
         ws.cell(row, col_idx).value = values[col_idx - 1]
+
+
+def upsert_sc_row(ws, values: list) -> None:
+    """Idempotently insert or update a TC- row by its ID in column 1."""
+    tid = values[0]
+    next_r = 12
+    for r in range(12, ws.max_row + 1):
+        val = str(ws.cell(r, 1).value or "")
+        if val == tid:
+            write_sc_row(ws, r, max(12, r - 1), values)
+            return
+        if val.startswith("TC-"):
+            next_r = r + 1
+    write_sc_row(ws, next_r, max(12, next_r - 1), values)
 
 
 def clear_sc_trailing_rows(ws, start_row: int) -> None:
@@ -452,13 +487,9 @@ def update_test_report(inventory: dict[str, dict]) -> dict:
 
     for sname, rows_to_add in extra_tcs.items():
         ws = wb[sname]
-        next_r = 12
-        while str(ws.cell(next_r, 1).value or "").startswith("TC-"):
-            next_r += 1
-        tmpl_r = max(12, next_r - 1)
         for tid, desc, proc, exp, pre, note in rows_to_add:
-            write_sc_row(
-                ws, next_r, tmpl_r,
+            upsert_sc_row(
+                ws,
                 [
                     tid, desc, proc, exp, pre,
                     "Passed", TEST_DATE_TODAY, "QA",
@@ -469,7 +500,6 @@ def update_test_report(inventory: dict[str, dict]) -> dict:
                     "frontend_build_success.png" if ".spec.ts" in note else "unit_test_mvn_success.png",
                 ],
             )
-            next_r += 1
 
     # 4. Update 'Test Cases' sheet rows 9..37 (SC01..SC29)
     tc_ws = wb["Test Cases"]
@@ -519,12 +549,33 @@ def update_test_report(inventory: dict[str, dict]) -> dict:
     # 5. Update 'Test Statistics' sheet for 29 modules (rows 11..39), Sub total row 41
     ts_ws = wb["Test Statistics"]
     ts_ws["C5"] = '=C4&"_Test Report_v3.1"'
-    ts_ws["B6"] = (
+    copy_cell_style(ts_ws["H3"], ts_ws["G3"])
+    copy_cell_style(ts_ws["H4"], ts_ws["G4"])
+    copy_cell_style(ts_ws["H5"], ts_ws["G5"])
+    ts_ws["G3"] = "=Cover!F4"
+    ts_ws["G4"] = "Tech Lead & Solution Architect"
+    ts_ws["G5"] = "=Cover!F5"
+    for coord in ("H3", "H4", "H5"):
+        ts_ws[coord].value = None
+    existing_merges = {str(r) for r in ts_ws.merged_cells.ranges}
+    for rng in ("G3:H3", "G4:H4", "G5:H5"):
+        if rng not in existing_merges:
+            ts_ws.merge_cells(rng)
+
+    copy_cell_style(ts_ws["B5"], ts_ws["B6"])
+    ts_ws["B6"] = "Scope"
+    ts_ws["C6"] = (
         "1-to-1 coverage across ALL 30 MediAssist-AI Frontend UI Pages / 28 Screen Sheets (SC01-SC22, SC24-SC29) "
         "+ Perf/Security/Maven/Playwright Benchmarks (SC23): 125 Test Cases (125/125 PASS), 73/73 Playwright E2E, "
         "Cal.com Schedule V26, V31 Strict Vector-RAG & MinIO S3."
     )
-    ts_ws["C6"] = None
+    ts_ws["C6"].alignment = Alignment(horizontal="left", vertical="center", wrap_text=True)
+    ts_ws.row_dimensions[6].height = 44
+    ts_ws.column_dimensions["C"].width = 46
+    ts_ws.column_dimensions["D"].width = 14
+    ts_ws.column_dimensions["E"].width = 14
+    ts_ws.column_dimensions["G"].width = 12
+    ts_ws.column_dimensions["H"].width = 24
     unmerge_row_range(ts_ws, 9)
     # Copy template styles before overwriting bottom summary rows
     tmpl_data_row = 11
@@ -570,6 +621,8 @@ def update_test_report(inventory: dict[str, dict]) -> dict:
         ts_ws.cell(rr, 3).value = label
         ts_ws.cell(rr, 5).value = formula
         ts_ws.cell(rr, 6).value = "%"
+
+    ts_ws.print_area = f"B1:H{cov2_row}"
 
     wb.save(OUT_TEST_REPORT)
     total_tcs = sum(
@@ -759,11 +812,15 @@ def update_unit_test_workbook(inventory: dict[str, dict]) -> dict:
 
     # 3. Rebuild Statistics sheet rows 12..59 + Sub total row 61 + Percentages rows 63..67
     stat = wb["Statistics"]
-    stat["D6"] = '=B5&"_UnitTest_Report_v3.1"'
+    stat["B6"] = '=B5&"_UnitTest_Report_v3.1"'
+    stat["D6"] = "Issue Date"
     stat["B7"] = (
         "Complete 48 Backend JUnit 5/Mockito Test Classes (450/450 PASS 100%, "
         "0 Failures, 0 Errors, 0 Skipped — mvn clean test on feature/functionall 2026-11-30)."
     )
+    stat["B7"].alignment = Alignment(horizontal="left", vertical="center", wrap_text=True)
+    stat.row_dimensions[7].height = 30
+    stat.column_dimensions["B"].width = 45
     unmerge_row_range(stat, 11)
     tmpl_stat_row = 12
     sub_styles = [copy.copy(stat.cell(56, c)) for c in range(1, 10)]
@@ -811,6 +868,8 @@ def update_unit_test_workbook(inventory: dict[str, dict]) -> dict:
         stat.cell(rr, 4).value = formula
         stat.cell(rr, 5).value = "%"
 
+    stat.print_area = f"A1:I{sub_r + 6}"
+
     wb.save(OUT_UNIT_TEST)
     return {
         "classes": len(catalog),
@@ -819,11 +878,45 @@ def update_unit_test_workbook(inventory: dict[str, dict]) -> dict:
     }
 
 
+def recalculate_with_excel_com(paths: list[Path]) -> None:
+    """Recalculate all workbook formulas via Windows Excel COM so cached <v> values populate."""
+    ps_paths = ",".join(f"'{str(p.resolve()).replace(chr(39), chr(39)*2)}'" for p in paths)
+    ps_script = f"""
+$ErrorActionPreference = 'Stop'
+$excel = New-Object -ComObject Excel.Application
+$excel.Visible = $false
+$excel.DisplayAlerts = $false
+try {{
+    foreach ($p in @({ps_paths})) {{
+        $wb = $excel.Workbooks.Open($p)
+        try {{
+            $wb.ForceFullCalculation = $true
+            $excel.CalculateFullRebuild()
+            $wb.Save()
+        }} finally {{
+            $wb.Close($false)
+            [System.Runtime.Interopservices.Marshal]::ReleaseComObject($wb) | Out-Null
+        }}
+    }}
+}} finally {{
+    $excel.Quit()
+    [System.Runtime.Interopservices.Marshal]::ReleaseComObject($excel) | Out-Null
+    [GC]::Collect()
+    [GC]::WaitForPendingFinalizers()
+}}
+"""
+    subprocess.run(
+        ["powershell", "-NoProfile", "-Command", ps_script],
+        check=True,
+    )
+
+
 def main() -> None:
     inv = load_live_test_inventory()
     assert len(inv) == 48, f"Expected 48 test classes, found {len(inv)}"
     res_tr = update_test_report(inv)
     res_ut = update_unit_test_workbook(inv)
+    recalculate_with_excel_com([OUT_TEST_REPORT, OUT_UNIT_TEST])
     print("[SUCCESS] Report5_Test_Report.xlsx:", res_tr)
     print("[SUCCESS] Report5_Unit_Test.xlsx:", res_ut)
 

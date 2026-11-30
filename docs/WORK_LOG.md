@@ -7,6 +7,18 @@
 
 ---
 
+## [2026-11-30 21:00:00] - FIX CACHED FORMULA VALUES (EXCEL COM) & BỐ CỤC `Test Statistics` / `Statistics` TRÊN 2 FILE EXCEL `v3.1`
+- **Thời gian & Tiêu đề:** `2026-11-30 21:00:00` — Khắc phục hiện tượng các ô công thức hiển thị trống khi mở trên Excel (Protected View / viewer chỉ đọc cached values) do `openpyxl` xóa giá trị `<v>` khi lưu, đồng thời xử lý tràn chữ ở `Test Statistics!B6` và nhầm ô `Statistics!D6`.
+- **Danh sách tệp tin đã cập nhật:**
+  - `[MOD]` `scripts/update_report5_excel.py`:
+    - Bổ sung bước `recalculate_with_excel_com` (Microsoft Excel COM `CalculateFullRebuild()` + `Save()`) tính và lưu sẵn **100% giá trị `<v>`** cho toàn bộ `566` công thức (`Report5_Test_Report.xlsx`) và `836` công thức (`Report5_Unit_Test.xlsx`).
+    - Chuẩn hóa nguồn gốc sạch + `upsert_sc_row` bảo đảm script chạy idempotent luôn giữ chính xác `125` Test Cases (`29` SC sheets).
+    - Chỉnh `Test Statistics` (`Scope` tại `B6`, mô tả gói chữ tại `C6:H6` cao `44pt`, gộp `G3:H5`, rộng cột `C=46`, đặt `print_area`) và `Statistics` (`B6` = `Document Code`, khôi phục nhãn `D6 = Issue Date`, gói chữ `B7` cao `30pt`, rộng cột `B=45`, `print_area = A1:I67`).
+  - `[MOD]` `report_5/Report5_Test_Report.xlsx` (`29` SC / `125/125` PASS, `missing_cached=0`, `formula_errors=[]`), `report_5/Report5_Unit_Test.xlsx` (`48` classes / `450/450` PASS, `missing_cached=0`, `formula_errors=[]`), `docs/WORK_LOG.md`.
+- **Bằng chứng kiểm thử:**
+  - `verify_excel.py`: `TR VERIFIED: 29 SC sheets, 125/125 Passed (100%)`, `UT VERIFIED: 48 classes, Total=450 P (N=231, A=140, B=79, N+A+B=450)`.
+  - Kiểm toán XML công thức `openpyxl(..., data_only=True)`: `missing_cached=0`, `formula_errors=[]` trên cả 2 file; đối soát trực quan PDF export từ Excel COM hoàn hảo.
+
 ## [2026-11-30 18:05:00] - BỔ SUNG +55 BACKEND UNIT TESTS, +39 TEST CASES, +5 PLAYWRIGHT E2E & SLIDE 13 `VERIFIED DATA & RETRIEVE-FIRST OPERATION` (`v3.1`)
 - **Thời gian & Tiêu đề:** `2026-11-30 18:05:00` — Mở rộng kiểm thử tự động thực thi cho các luồng refactored (MinIO S3, V31 Strict Vector-RAG, Offline Top-1 DB fallback, Zero-Rx guardrail, Schedule V2, GPS proximity, WHO ICD-10/LOINC controller, Admin vetting & FinOps), tái tạo 2 workbook `v3.1`, đồng bộ tài liệu toàn repo và chèn mới Slide 13 (`4. VERIFIED DATA & RETRIEVE-FIRST OPERATION`) vào Canva `DAHb4VpfAYA` (**20 -> 21 slides**).
 - **Danh sách tệp tin / Tài nguyên đã cập nhật:**
