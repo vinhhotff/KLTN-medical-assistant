@@ -135,47 +135,43 @@ Hệ thống **MediAssist-AI** được kiến trúc theo mô hình **Tiered Mic
 ##### 1.1.2 System Architecture Diagram
 
 ```mermaid
-flowchart TB
-    subgraph Tier1["1. Client Presentation Tier (React 18.3 SPA)"]
-        UI["Patient Portal & Doctor Workstation | Admin Operations Console"]
+flowchart LR
+    subgraph Tier1["1. Client SPA (React 18 + Vite 6)"]
+        T1_UI["TypeScript 5 · Tailwind · Zustand"]
+        T1_Roles["3 Role Portals (31 Pages)"]
+        T1_Tele["Telehealth: WebRTC P2P + STOMP"]
     end
 
-    subgraph Tier2["2. Edge Ingress & Security Filter"]
-        Sec["Nginx Reverse Proxy 1.25+ (SSL/TLS 1.3 & Rate Limiting)<br/>Spring Security 6 (Stateless JWT) & PatientAccessGuard (BOLA/IDOR)"]
+    subgraph Tier2["2. Edge Gateway"]
+        T2_Nginx["Nginx Reverse Proxy<br/>HTTPS / TLS 1.3 · Rate Limit · HSTS"]
     end
 
-    subgraph Tier3["3. Core Application Services (Spring Boot 3.4 Loom)"]
-        direction TB
-        subgraph SubAI["Clinical AI Engine"]
-            Svc_Triage["5-Stage Symptom Triage & NegEx"]
-            Svc_Search["Doctor Semantic Search (pgvector WHRF)"]
-        end
-        subgraph SubClinical["Telehealth & Encounter"]
-            Svc_Booking["Slot Booking & Daily Queue STT"]
-            Svc_EMR["Doctor EMR (WHO ICD-10 & LOINC)"]
-        end
-        subgraph SubOps["Diagnostics & Finance"]
-            Svc_OCR["Medical Document OCR (Gemini Flash)"]
-            Svc_Pay["VNPay Gateway & Async Mail Engine"]
-        end
+    subgraph Tier3["3. Spring Boot 3.4 / Java 21"]
+        T3_Sec["Spring Security 6 (JWT · Cookie · BOLA)"]
+        T3_AI["AI Triage & Safety (5-Stage NegEx · Zero-Rx · SBAR)"]
+        T3_RAG["Vector-RAG & OCR (V31 pgvector · Vision · LOINC)"]
+        T3_Book["Telehealth & Booking (STOMP · Schedule V2 · GPS)"]
+        T3_EMR["EMR, NEWS-2 & Billing (ICD-10 · DDI · V28 Refunds)"]
+        T3_L1["In-Memory L1 Cache (Caffeine < 1 ms · XFetch)"]
     end
 
-    subgraph Tier4["4. Persistence, Cache & Cloud Storage"]
-        DB[("PostgreSQL 16 LTS<br/>+ pgvector HNSW")]
-        Cache[("Redis 7 L2 Cache<br/>+ Caffeine L1")]
-        S3[("MinIO S3<br/>Private 15m HMAC")]
+    subgraph Tier4["4. Data & Storage (Docker)"]
+        DB[("PostgreSQL 16<br/>20 Tables · V1–V32 · pgvector HNSW")]
+        Cache[("Redis 7<br/>L2 Cache · Rate Limit · Penalty Guard")]
+        S3[("MinIO S3 Storage<br/>Private Bucket · 15-min Signed URL")]
     end
 
-    subgraph Tier5["5. External Cloud Integration"]
-        AI_Ext["OpenAI & Gemini 2.5 Flash (3-Tier AI Router)"]
-        Pay_Ext["VNPay National Gateway"]
-        Mail_Ext["SMTP Transactional Mail"]
+    subgraph Tier5["5. External APIs"]
+        AI_Ext["AI Model Router<br/>Gemini 3 Flash Preview · OpenRouter · Offline"]
+        Pay_Ext["Stripe & VietQR<br/>Checkout · Webhooks · V28 Audit"]
+        Mail_Ext["Google SSO & SMTP<br/>OAuth2 / OIDC · Mailpit / STARTTLS"]
     end
 
-    Tier1 --> Tier2
-    Tier2 --> Tier3
+    Tier1 -->|"HTTPS / TLS 1.3"| Tier2
+    Tier2 -->|"HTTP / 5001"| Tier3
     Tier3 --> Tier4
-    Tier3 --> Tier5
+    Tier3 -->|"HTTPS Outbound"| Tier5
+    Tier1 -.->|"Signed GET URL / 15-min TTL"| S3
 ```
 
 ##### Figure 1.1. MediAssist-AI Tiered Micro-Modular Monolith System Architecture
@@ -191,19 +187,19 @@ flowchart TB
 | No | Package / Component | Technology Stack & Version | Configuration Parameters & Protocols | Detailed Responsibility & Architectural Role |
 | :---: | :--- | :--- | :--- | :--- |
 | **1** | **React 18.3 SPA Client** | React 18.3.1, TypeScript 5.8, Vite 6.2, Tailwind CSS 3.4 | Single Page Application, Code-Splitting qua `React.lazy()` | Giao diện người dùng đơn trang phản hồi nhanh, phục vụ 4 vai trò (Guest, Patient, Doctor, Admin). Tải lười các phân hệ nặng (Bàn làm việc bác sĩ, 3D Landing, Bảng điều khiển admin), đạt chỉ số FCP < 0.8s. |
-| **2** | **Nginx Edge Ingress** | Nginx 1.25+ Alpine Linux | SSL/TLS 1.3, HTTP/2, Gzip, Rate Limiting 100 req/min | Cổng biên bảo mật tiếp nhận lưu lượng mạng: Kết thúc mã hóa SSL, giải nén tài nguyên tĩnh, giới hạn tần suất truy cập theo địa chỉ IP chống DoS, và định tuyến sang cổng nội bộ 8080. |
-| **3** | **Spring Boot 3.4 Core** | Java 21 LTS, Spring Boot 3.4.0, Project Loom | `spring.threads.virtual.enabled=true` | Tầng xử lý nghiệp vụ trung tâm. Khai thác luồng ảo Virtual Threads của Java 21, xử lý hàng ngàn tác vụ I/O đồng thời mà không bị nghẽn luồng hay tốn bộ nhớ hệ điều hành. |
+| **2** | **Nginx Edge Ingress** | Nginx Alpine Linux | SSL/TLS 1.3, HTTP/2, Gzip, Rate Limiting (`auth_limit 5r/m`, `api_limit 50r/s`) | Cổng biên bảo mật tiếp nhận lưu lượng mạng: Kết thúc mã hóa SSL, giải nén tài nguyên tĩnh, giới hạn tần suất truy cập theo địa chỉ IP chống DoS, và định tuyến sang cổng nội bộ `5001`. |
+| **3** | **Spring Boot 3.4 Core** | Java 21 LTS, Spring Boot 3.4.3, Project Loom | `spring.threads.virtual.enabled=true` | Tầng xử lý nghiệp vụ trung tâm. Khai thác luồng ảo Virtual Threads của Java 21, xử lý hàng ngàn tác vụ I/O đồng thời mà không bị nghẽn luồng hay tốn bộ nhớ hệ điều hành. |
 | **4** | **Dual-Transport Security** | Spring Security 6.x, JJWT 0.12.x | Bearer Header + HttpOnly Secure Cookie | Cơ chế xác thực phi trạng thái kép: Access Token (JWT, hạn 60 phút) truyền qua Header `Authorization: Bearer` cho API Client; Refresh Token (JWT, hạn 7 ngày) bọc trong Cookie `HttpOnly, Secure, SameSite=Lax` chống XSS. |
 | **5** | **PatientAccessGuard** | Aspect-Oriented Security Component | `@Component`, Spring AOP | Rào chắn phân quyền đối tượng BOLA/IDOR chuyên biệt cho y tế. Ngăn chặn bác sĩ hoặc người dùng truy cập trái phép bệnh án, xét nghiệm nếu không có quan hệ khám chữa bệnh (`CARE_RELATIONSHIP`). |
 | **6** | **WHRF SOTA Search Engine** | Vector Retrieval + Priority Queue Min-Heap | HNSW Cosine + Sigmoid Contrastive Sharpening | Động cơ tìm kiếm bác sĩ ngữ nghĩa đa tiêu chí: Kết hợp khoảng cách Cosine trên đồ thị HNSW với hàm làm sắc nét Sigmoid, điểm thưởng chuyên khoa, độ tin cậy đánh giá logarithm và phụ phí khám bệnh. |
 | **7** | **5-Stage Triage Pipeline** | Regex Engine + Vietnamese NegEx | 5 Stages: Hotline 115, Teen-code, NegEx, OOD, SBAR | Động cơ phân luồng triệu chứng 5 tầng: Phát hiện cấp cứu 115 (Stage 1), chuẩn hóa teen-code (Stage 2), bóc tách mệnh đề phủ định NegEx (Stage 3), chặn câu hỏi hành chính OOD (Stage 4), phân rã triệu chứng phức (Stage 5). |
 | **8** | **Clinical EMR Service** | JSONB + WHO ICD-10 & LOINC Standards | QĐ 7603/BYT (ICD-10) & QĐ 3280/BYT (LOINC) | Dịch vụ hồ sơ bệnh án điện tử hỗ trợ gợi ý chẩn đoán tự động theo danh mục ICD-10 quốc tế và chỉ số xét nghiệm LOINC của Bộ Y Tế Việt Nam, lưu trữ cấu trúc JSON trên bảng `appointments`. |
-| **9** | **Document OCR & Vision** | Google Gemini 2.5 Flash (3-Tier AI Router) Vision + Apache Tika | Multimodal LLM, Max 5 files/batch, 10MB/file | Trích xuất ký tự quang học (OCR) từ ảnh chụp đơn thuốc, phiếu xét nghiệm, giải nghĩa các chỉ số bất thường và tự động loại bỏ thông tin định danh cá nhân (PII De-identification). |
+| **9** | **Document OCR & Vision** | Google Gemini 3 Flash Preview (+ OpenRouter Fallback) & Apache PDFBox | Multimodal LLM, Max 10 pages/PDF, 10MB/file | Trích xuất ký tự quang học (OCR) từ ảnh chụp đơn thuốc, phiếu xét nghiệm, đối soát Vector-RAG V31, giải nghĩa chỉ số LOINC/CRITICAL_PANIC và tự động loại bỏ thông tin định danh cá nhân (PII De-identification). |
 | **10** | **Medical PII Privacy Shield** | Regex Classifier + Meddies-PII Schema | Nghị định 13/2023/NĐ-CP & HIPAA Privacy Rule | Dịch vụ khử định danh dữ liệu y tế nhạy cảm: Tự động phát hiện và che giấu (masking) tên bệnh nhân, số CMND/CCCD, mã BHYT, số điện thoại trước khi đưa vào mô hình AI. |
 | **11** | **Hybrid Caching Tier** | Caffeine Cache 3.x (L1) + Redis 7.x (L2) | TTL 60m (L1), TTL 24h (L2) | Kiến trúc Cache 2 tầng: Tầng L1 cục bộ trong JVM lưu trữ danh mục tra cứu tĩnh (ICD-10, chuyên khoa), tầng L2 Redis phân tán lưu trữ token đen và phân bổ slot lịch khám thời gian thực. |
 | **12** | **PostgreSQL 16 + pgvector** | PostgreSQL 16.x LTS, pgvector 0.7.x | HNSW Index: `m=24`, `ef_construction=128`, Cosine | Hệ quản trị cơ sở dữ liệu quan hệ chuẩn 3NF. Tích hợp chỉ mục HNSW vector 1536 chiều, kết hợp Full-Text Search tiếng Việt (`pg_trgm`) và hỗ trợ tính toán giao dịch ACID. |
-| **13** | **Private MinIO S3** | AWS S3 SDK v2, MinIO S3 Storage | AES-256 at Rest, 15-Min HMAC-SHA256 Presigned | Kho lưu trữ tài liệu y tế bảo mật cấp ngân hàng. Tệp tin được mã hóa tĩnh (AES-256), khóa truy cập công khai và chỉ cho phép tải về thông qua URL ký số HMAC-SHA256 có hạn sử dụng 15 phút. |
-| **14** | **VNPay Gateway Adapter** | VNPay Sandbox / Production API | HMAC-SHA512 Checksum, IPN Webhook Idempotent | Tích hợp cổng thanh toán trực tuyến quốc gia qua giao thức HMAC-SHA512. Tự động xử lý thông báo biến động số dư tức thời (IPN Webhook) với khóa chống trùng lặp giao dịch (Idempotency Lock). |
+| **13** | **Private MinIO S3** | MinIO Java SDK (`cgr.dev/chainguard/minio`), Private Bucket | S3 Private Bucket (`medical-documents`), 15-Min Presigned URL | Kho lưu trữ tài liệu y tế tự chủ hạ tầng (`:9000/:9001`). Tệp tin khóa truy cập công khai và chỉ cho phép xem/tải thông qua Presigned GET URL có thời hạn 15 phút (900 giây). |
+| **14** | **Stripe & VietQR Gateway** | Stripe Checkout Sandbox & Mock VietQR API | Webhook Signature + V28 Refund Audit Trail | Tích hợp cổng thanh toán trực tuyến qua `PaymentGatewayRouter`. Tự động xử lý trạng thái thanh toán, đối soát hoàn tiền V28 và chống trùng lặp giao dịch. |
 | **15** | **Async Email Engine** | Spring Mail, Project Loom TaskExecutor | `@Async("mailExecutor")`, Email Outbox Table | Động cơ phát tán thư điện tử giao dịch (Kích hoạt tài khoản, mã OTP, xác nhận lịch khám, hoàn tiền) chạy nền không chặn, tự động ghi nhận vào hộp thư chờ (Email Outbox) nếu mạng gặp sự cố. |
 | **16** | **Audit Trail Logging** | Spring AOP, Event Listeners | HIPAA Security Rule & Nghị định 13/2023/NĐ-CP | Hệ thống ghi vết kiểm toán an ninh bất biến, tự động lưu lại định danh người thực hiện, hành động, tài nguyên tác động, địa chỉ IP và dấu thời gian cho mọi thao tác y tế. |
 
@@ -241,7 +237,7 @@ flowchart TB
   - *Lợi ích:* 
     1. Virtual Threads tự động unmount khỏi OS Carrier Threads khi gặp I/O chặn (Database query, Cloud AI call), giúp 1 máy chủ duy nhất xử lý hơn 10.000 kết nối đồng thời với RAM tiêu thụ $< 512\text{MB}$, triệt tiêu $100\%$ lỗi Thread Pool Starvation.
     2. Toàn bộ 17 bảng CSDL nằm trong một Transactional Boundary ACID duy nhất, loại bỏ hoàn toàn rủi ro sai lệch dữ liệu tài chính/lịch hẹn.
-    3. Quy trình CI/CD cực kỳ tinh gọn: 1 lệnh đóng gói Docker duy nhất, thời gian kiểm thử tự động 306 bài test trên GitHub Actions hoàn tất chỉ trong $15.14\text{s}$.
+    3. Quy trình CI/CD cực kỳ tinh gọn: 1 lệnh đóng gói Docker duy nhất, thời gian kiểm thử tự động toàn bộ **47 Test Classes / 395 tests** (`mvn -f backend/pom.xml clean test`) hoàn tất suite JUnit/Mockito chỉ trong **$15.208\text{s}$** (`25.610s` tổng build sạch).
   - *Hạn chế (Trade-off):* Không thể scale độc lập một module cụ thể. Tuy nhiên, đo đạc tải thực tế cho thấy CPU của Droplet chỉ tải tối đa $28\%$ khi chạy 500 Virtual Users k6.
 * **Cơ chế xác thực (Verification):** Kịch bản k6 Load Test với 500 VUs đồng thời đạt tỷ lệ lỗi **$0.00\%$** và thông lượng $> 500\text{ req/s}$.
 

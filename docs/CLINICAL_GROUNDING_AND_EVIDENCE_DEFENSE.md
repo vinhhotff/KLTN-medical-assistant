@@ -204,7 +204,7 @@ Dưới đây là 6 câu hỏi "hóc búa" nhất mà Hội đồng KLTN thườ
 > 1. **Kiến trúc Pre-RAG và Đồ thị Vector cục bộ:** Nhóm cài đặt thuật toán tìm kiếm vector `pgvector HNSW` 1536 chiều trên PostgreSQL 16 và thuật toán tái xếp hạng `WHRF-SOTA` độc quyền để giải quyết bài toán Lệch ngữ nghĩa (Semantic Mismatch).  
 > 2. **Pipeline An toàn & Khử PII:** Bộ lọc `MedicalPiiService` tự động che giấu thông tin nhạy cảm của người bệnh theo Nghị định 13/2023/NĐ-CP trước khi gửi sang bất kỳ bên thứ ba nào.  
 > 3. **Cơ chế Hedged Requests & Failover đa tầng:** Module `AiModelRouter` tự động đua song song giữa Gemini và cụm mô hình mã nguồn mở trên OpenRouter khi độ trễ vượt mốc P95, giúp triệt tiêu 95% độ trễ đuôi và bảo vệ luồng xử lý không bị treo.  
-> 4. **Hệ thống phần mềm hoàn chỉnh O2O:** Bao gồm 49 Ca sử dụng (Use Cases), CSDL 17 bảng chuẩn hóa 3NF, tích hợp thanh toán VNPay, cấp số thứ tự điện tử và bàn làm việc Bác sĩ EMR được chứng thực bởi 306 bài test tự động vượt qua 100%."*
+> 4. **Hệ thống phần mềm hoàn chỉnh O2O:** Bao gồm đầy đủ Ca sử dụng (Use Cases), CSDL **20 bảng** chuẩn hóa 3NF (`V1–V32`), tích hợp thanh toán **Stripe/VietQR**, cấp số thứ tự điện tử và bàn làm việc Bác sĩ EMR được chứng thực bởi **395 bài test tự động qua 47 Test Classes vượt qua 100%**."*
 
 ---
 
@@ -237,4 +237,4 @@ Dưới đây là 6 câu hỏi "hóc búa" nhất mà Hội đồng KLTN thườ
 > **Trả lời tự tin:**  
 > *"Dạ thưa Thầy/Cô, nhóm kiên quyết tuân thủ chính sách **Zero-Mock Data Policy** (Không dùng dữ liệu tự chế).  
 > Nhóm sử dụng bộ dữ liệu lâm sàng mở chuẩn mực **Meddies Persona** (`Meddies/meddies-persona-vie` trên Hugging Face) với quy mô gốc 150.000 ca bệnh Việt Nam. Từ đó, nhóm trích xuất tập mẫu vàng (Gold Benchmark Set) gồm **$N = 500$ ca bệnh nhân đối chứng chuẩn**, bao phủ đầy đủ 12 chuyên khoa bệnh viện.  
-> Kết quả thực nghiệm đối soát phân luồng cho thấy hệ thống đạt tỷ lệ định tuyến chuyên khoa chính xác cao, và toàn bộ 306 bài test tự động bao gồm kiểm thử logic phân luồng, thuật toán xếp hạng WHRF, và rào chắn cấp cứu 115 đều đã chạy tự động trong pipeline CI/CD với tỷ lệ pass 100%."*
+> Kết quả thực nghiệm đối soát phân luồng trên **2,355 ca phân tầng (từ 150,000 ca Meddies)** cho thấy kho tri thức V31 đạt **57.62% Recall@5** (Doctors R@5 **42.08%**, 2.87ms), và toàn bộ **395 bài test tự động (47 Test Classes)** bao gồm kiểm thử logic phân luồng, thuật toán xếp hạng WHRF, và rào chắn cấp cứu 115 đều đã vượt qua 100%."*

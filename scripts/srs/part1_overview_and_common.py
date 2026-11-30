@@ -131,7 +131,8 @@ def get_content():
 | **1.5.0** | 2026-05-20 | SE-AI Capstone Team | Mid-term Defense Update: Integrated Google Gemini Vision OCR, pgvector HNSW indexing, and initial O2O appointment flow. | Approved (Milestone 4) |
 | **2.0.0** | 2026-08-30 | SE-AI Capstone Team | Pre-defense overhaul: Integrated 5-stage Clinical Defense Engine, WHRF-SOTA Re-ranking, and Doctor Workstation Split-Screen UI. | Approved (Milestone 6) |
 | **2.1.0** | 2026-10-05 | SE-AI Capstone Team | Enterprise Hardening: Fixed BOLA/IDOR vulnerability with `PatientAccessGuard`, private MinIO S3 bucket with 15-minute signed URLs, Bcrypt cost 12, PII de-identification limit (20k chars). | Approved (Internal Audit) |
-| **2.2.0** | 2026-10-18 | SE-AI Capstone Team | Final Capstone Defense Baseline: 1-to-1 IEEE 830 alignment with 108-page FPT Capstone structure. 49 full Use Cases, 18 Screen specs, WHO ICD-10 & LOINC MOH ontologies, Flyway V1–V22, and 306/306 test baseline. | Approved (Final Capstone) |
+| **2.2.0** | 2026-10-18 | SE-AI Capstone Team | Initial Capstone baseline: IEEE 830 alignment with FPT Capstone structure (superseded by V1–V32 / 395-test verification). | Historical Baseline |
+| **3.0.0** | 2026-11-30 | SE-AI Capstone Team | Current Production Baseline: 47 Test Classes (395/395 PASS), MinIO S3 Private Bucket, 102 Vector Chunks, Flyway V1–V32, Gemini 3 Flash Preview. | Approved (Final Defense) |
 
 ---
 

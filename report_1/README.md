@@ -40,6 +40,6 @@
 * **Report 2:** `docs/REQUIREMENTS_ANALYSIS_AND_DOMAIN_MODEL.md` (ISO 29148 & DDD)
 * **Report 3:** `docs/SRS_MediAssist_AI.md` (IEEE 830 - 49 Use Cases)
 * **Report 4:** `docs/SDD_MediAssist_AI.md` (IEEE 1016 - 88 Mermaid Diagrams)
-* **Report 5:** `docs/TEST_REPORT_MediAssist_AI.md` (IEEE 829 - 306/306 Passing Tests)
+* **Report 5:** `docs/TEST_REPORT_MediAssist_AI.md` (IEEE 829 - 395/395 Passing Tests trên 47 Test Classes)
 * **Slide Bảo Vệ:** `docs/CAPSTONE_PRESENTATION_SLIDES.md` (24 Slides)
 * **Hỏi Đáp Hội Đồng:** `docs/CAPSTONE_DEFENSE.md` (Top 25 Q&A)

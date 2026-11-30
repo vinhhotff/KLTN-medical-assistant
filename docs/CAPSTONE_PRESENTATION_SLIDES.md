@@ -34,7 +34,7 @@
   - Slide 19: Quản Trị Tài Chính AI FinOps & Bảng Kiểm Toán Chi Phí Token
 - **PHẦN 5: LIVE DEMO, KIỂM THỬ & KẾT LUẬN (Slide 20 - 24)**
   - Slide 20: Kịch Bản Live Demo 5 Phút Vàng Trước Hội Đồng
-  - Slide 21: Đảm Bảo Chất Lượng Toàn Diện (306 Tests Backend, 0 TS Error, k6 Load Test)
+  - Slide 21: Đảm Bảo Chất Lượng Toàn Diện (395 Tests Backend / 47 Classes, 0 TS Error, k6 Load Test)
   - Slide 22: Kế Hoạch Mở Rộng Hệ Thống Trên Máy Chủ 16GB RAM / 512GB SSD
   - Slide 23: Đóng Góp Khoa Học, Hạn Chế & Hướng Phát Triển
   - Slide 24: Kết Luận, Lời Cảm Ơn & Sẵn Sàng Trả Lời Phản Biện (Q&A)
@@ -474,18 +474,18 @@
 * **Thời lượng:** 50 giây
 * **Gợi ý thiết kế Visual:**
   - Huy hiệu chất lượng (Quality Badges):
-    - `306 / 306 Backend Tests PASS (100%)` (Màu xanh lá rực rỡ).
-    - `TypeScript Strict Mode: 0 Error, 0 Warning` (Build sạch 100%).
+    - `395 / 395 Backend Tests PASS trên 47 Test Classes (100%)` (Màu xanh lá rực rỡ).
+    - `TypeScript Strict Mode: 0 Error | Playwright E2E: 68 PASS` (Build sạch 100%).
     - Biểu đồ kết quả k6 Load Testing (500 Virtual Users, 0% Error Rate, Latency P95 $< 18\text{ms}$).
 * **Nội dung hiển thị trên Slide:**
   - **Kiểm thử tự động hóa toàn diện:**
-    - **306/306 Unit & Slice Tests Backend vượt qua 100% (`mvn test`):** Bao phủ toàn bộ các dịch vụ trọng yếu (`ClinicalQueryDefenseEngineTest`, `DoctorSemanticSearchServiceTest`, `ClinicalOntologyServiceTest`, `RedFlagServiceTest`, `PatientAccessGuardTest`, `MedicalDocumentFileAccessServiceTest`, `AuthServiceEmailVerificationTest`, `AuthServicePasswordResetTest`...).
-    - **Frontend Compile sạch 100% (`npm run build`):** 2.307 modules được biên dịch với 0 lỗi TypeScript dưới chế độ nghiêm ngặt và chia nhỏ bundle tự động (Code-splitting).
+    - **395/395 Unit & Slice Tests Backend trên 47 Test Classes vượt qua 100% (`mvn clean test`):** Bao phủ toàn bộ các dịch vụ trọng yếu (`AppointmentServiceTest`, `MedicalDocumentAnalysisServiceTest`, `AdminVettingServiceTest`, `AuthServiceEmailVerificationTest`, `DoctorSemanticSearchServiceTest`, `MinioStorageServiceTest`, `ClinicalKnowledgeRagServiceTest`, `PatientAccessGuardTest`...).
+    - **Frontend Compile sạch 100% (`npm run build`):** **2,357 modules** được biên dịch trong `5.25s` với 0 lỗi TypeScript dưới chế độ nghiêm ngặt và chia nhỏ bundle tự động (Code-splitting).
   - **Kiểm thử khả năng chịu tải (k6 Load Test):**
     - Duy trì ổn định ở mức 500 người dùng ảo đồng thời (Virtual Users).
     - Tỷ lệ lỗi giao dịch: **0.00%**, độ trễ $P95 < 18\text{ms}$ nhờ bộ nhớ đệm 2 lớp L1/L2.
 * **Kịch bản lời thoại (Speaker Notes):**
-  > *"Để đảm bảo chất lượng phần mềm chuẩn doanh nghiệp, nhóm duy trì bộ kiểm thử tự động với 306 trên 306 bài test Backend chạy thành công 100%, Frontend không có bất kỳ lỗi TypeScript nào. Thử nghiệm tải bằng k6 với 500 người dùng đồng thời cho tỷ lệ lỗi bằng 0% và độ trễ P95 dưới 18 mili-giây."*
+  > *"Để đảm bảo chất lượng phần mềm chuẩn doanh nghiệp, nhóm duy trì bộ kiểm thử tự động với **395 trên 395 bài test Backend qua 47 Test Classes** chạy thành công 100%, **68 kịch bản Playwright E2E PASS** và Frontend không có bất kỳ lỗi TypeScript nào. Thử nghiệm tải bằng k6 với 500 người dùng đồng thời cho tỷ lệ lỗi bằng 0% và độ trễ P95 dưới 18 mili-giây."*
 
 ---
 

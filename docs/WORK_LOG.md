@@ -7,6 +7,30 @@
 
 ---
 
+## [2026-11-30 14:55:00] - RÀ SOÁT, XÓA BÁO CÁO UNIT TEST CŨ (`SupabaseStorageServiceTest.xml`, `AuthServiceTest`, SỐ ĐẾM 306–337) & VIẾT LẠI ĐỒNG BỘ 47 TEST CLASSES / 395 TESTS TRÊN REPO + GOOGLE DOC
+
+- **Tác giả / AI Assistant:** Senior Pair Programming AI Assistant
+- **Phân nhánh Git:** `feature/functionall`
+
+### 1. Rà soát & Danh sách tệp tin đã cập nhật
+- **Dọn sạch Surefire XML thừa từ lớp test đã xóa:** Thực thi `mvn -f backend/pom.xml clean test` xóa sạch thư mục `target/`, loại bỏ hoàn toàn tệp XML tồn đọng `TEST-com.mediassist.service.SupabaseStorageServiceTest.xml` (47/47 XML hiện hành khớp 1:1 với 47 file `*Test.java`, tổng `395/395` tests PASS).
+- `[MOD]` **Viết lại toàn diện Báo cáo Kiểm thử Report 5 & Trình sinh:**
+  - `scripts/build_test_report.py`, `docs/TEST_REPORT_MediAssist_AI.md`, `report_5/REPORT_5_EXECUTIVE_SUMMARY.md` — Cập nhật đủ **47 Test Classes / 395 Unit Tests** theo **8 Miền Nghiệp vụ** (khớp 100% số lượng test và thời gian thực thi từng lớp từ Surefire XML; sửa `MinioStorageServiceTest` `15 -> 9`, bổ sung đủ 9 bộ test mới `AuthServiceDoctorRegistrationTest`, `ClinicalKnowledgeRagServiceTest`, `ClinicalSafetyGuardrailServiceTest`, `ConsultationControllerTest`, `ConsultationServiceTest`, `DoctorScheduleManagementTest`, `StorageControllerTest`, `StripePaymentGatewayTest`, `AppointmentRefundServiceTest`), chuẩn hóa Defect Log `BE-01..BE-16` theo đúng tên phương thức `@Test` có thật, bổ sung Playwright Chromium E2E (`68 passed, 0 failed`), Vite `2,357` modules và Neural HNSW benchmark (`2,355` ca phân tầng từ 150k).
+- `[MOD]` **Xóa tham chiếu test cũ (`AuthServiceTest`, `OAuth2AuthenticationSuccessHandlerTest`, `JwtTokenProviderTest`, `EmailVerificationGuardTest`, `SecurityRateLimiterServiceTest`, `AdminControllerTest`, `FlywayMigrationTest`, số đếm 306/308/322/331/337):**
+  - `docs/MASTER_TRACEABILITY_INDEX.md` — Thay `AuthServiceTest.java` ở `UC-COMM-01/02` thành `SecurityHardeningTest.java, OAuth2SecurityTest.java`, xóa dòng trùng `StorageService`, cập nhật danh mục `33` Services / `18` Repositories / `V1–V32` / **47 Lớp Test (`395` Unit Tests)** tại Mục 8.
+  - `docs/SRS_MediAssist_AI.md`, `scripts/srs/part1_overview_and_common.py`, `scripts/srs/part5_nfr_and_appendix.py` — Thay toàn bộ tên lớp test không tồn tại trong RTM Mục 5.5 sang các lớp/phương thức `@Test` thực tế, cập nhật NFR `395 tests / 47 classes`, `2,357` modules, `V1–V32`, `Gemini 3 Flash Preview`.
+  - `docs/SDD_MediAssist_AI.md`, `docs/USE_CASES.md`, `docs/PROJECT_CHARTER_AND_PLAN.md`, `docs/CAPSTONE_DEFENSE.md`, `docs/CAPSTONE_PRESENTATION_SLIDES.md`, `docs/CLINICAL_GROUNDING_AND_EVIDENCE_DEFENSE.md`, `docs/REPORT7_SECTION_III_ENHANCEMENT.md`, `docs/index.html`, `docs/README.md`, `report_1..5/README.md`, `report_1/REPORT_1_EXECUTIVE_SUMMARY.md`, `docs/internal/CAPSTONE_SPECIFICATION.md`, `docs/internal/HUONG_DAN_LAM_SLIDE_VA_SRS.md`.
+  - `scripts/compile_docs_bundle.py` — Cập nhật tiêu đề/badge Report 5 (`395 Tests`) & DB `20 Bảng`, đồng bộ lại toàn bộ `report_1..5/*` và 6 tệp `docs-bundle.js`.
+- **Google Doc Chính Thức ([`1HIUEEwv_fG8...`](https://docs.google.com/document/d/1HIUEEwv_fG8XVgPrE1etzOoqzTLK1tQwMQczcqqwlhI/edit?tab=t.0), `tab t.0`):**
+  - Thực thi `gdocs mutate batch` (`replace`) xóa toàn bộ **4 tham chiếu** `AuthServiceTest.java` tại thẻ `UC-COMM-01`, `UC-COMM-02` và bảng RTM (`OAuth2SecurityTest.java, SecurityHardeningTest.java`), xác minh lại qua read-back (`doc_v8_verified.json`): `AuthServiceTest = 0`, `SupabaseStorageServiceTest = 0`, Bảng 4.1 giữ nguyên chính xác **47 Test Classes / 395 Tests**.
+
+### 2. Bằng chứng kiểm thử & Rà soát
+- **Backend Unit Tests (`mvn -f backend/pom.xml clean test`):** Chạy sạch từ đầu `47/47` test classes, `395/395 PASS` (`0` Failures, `0` Errors, `0` Skipped).
+- **Frontend Production Build (`npm --prefix frontend run build`):** Biên dịch sạch `0` lỗi TypeScript (`2,357` modules).
+- **Quét chuỗi cũ trong tài liệu đang hiệu lực:** `0` tham chiếu `SupabaseStorageServiceTest`, `AuthServiceTest`, `OAuth2AuthenticationSuccessHandlerTest`, `JwtTokenProviderTest`, `EmailVerificationGuardTest`, `SecurityRateLimiterServiceTest`, `AdminControllerTest`, `FlywayMigrationTest` trên cả Google Doc và các tài liệu đặc tả/báo cáo chính thức.
+
+---
+
 ## [2026-11-30 13:20:00] - DỌN SẠCH HOÀN TOÀN SUPABASE CÒN SÓT TRONG CODE/TEST/UI/DOCS & CHUẨN HÓA SƠ ĐỒ KIẾN TRÚC 5 TẦNG MINIO S3
 
 - **Tác giả / AI Assistant:** Senior Pair Programming AI Assistant

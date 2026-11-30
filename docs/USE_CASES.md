@@ -8,7 +8,7 @@
 > 1. **Patient (Bệnh nhân / Người dùng cuối):** Tìm kiếm bác sĩ, trò chuyện triage triệu chứng, tải lên hồ sơ xét nghiệm, đặt lịch khám, đánh giá bác sĩ.
 > 2. **Doctor (Bác sĩ chuyên khoa):** Quản lý hồ sơ CCHN, xem tóm tắt lâm sàng AI, điều phối hàng đợi khám bệnh, kê đơn thuốc điện tử ICD-10.
 > 3. **Admin (Quản trị viên hệ thống):** Thẩm định bác sĩ, kiểm soát người dùng, giám sát vận hành toàn viện, FinOps AI Token, cấu hình chuyên khoa.
-> 4. **AI Gateway (Tác nhân bên ngoài):** Google Gemini 1.5 Pro / Flash, OpenAI text-embedding-3-small, OpenRouter & Local Hash Fallback.
+> 4. **AI Gateway (Tác nhân bên ngoài):** Google Gemini 3 Flash Preview (`gemini-3-flash-preview`), OpenAI text-embedding-3-small, OpenRouter & Local Hash Fallback.
 
 ---
 
@@ -122,7 +122,7 @@ graph TD
 > - **Frontend Tuyến & Giao Diện:** Tuyến `Tất cả layouts (AdminLayout, DoctorLayout, PatientLayout)` $\rightarrow$ Màn hình `Navbar / Sidebar Logout Button`
 > - **Cơ Sở Dữ Liệu & Di Trú Flyway:** Bảng `users` $\rightarrow$ Bản di trú `V1__initial_schema.sql`
 > - **Tầng Dịch Vụ & Kho Dữ Liệu:** `AuthService` $\rightarrow$ `UserRepository`
-> - **Kiểm Thử Tự Động (Unit / Integration Test):** `AuthServiceTest.java` (**100% PASS**)
+> - **Kiểm Thử Tự Động (Unit / Integration Test):** `SecurityHardeningTest.java`, `OAuth2SecurityTest.java` (**100% PASS**)
 
 | Attribute | Specification Details |
 | :--- | :--- |
