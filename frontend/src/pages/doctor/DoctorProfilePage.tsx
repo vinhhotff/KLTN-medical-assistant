@@ -115,7 +115,7 @@ export const DoctorProfilePage: React.FC = () => {
   const [rejectionAt, setRejectionAt] = useState<string | null>(null);
   const [hasSubmittedCchn, setHasSubmittedCchn] = useState(false);
 
-  // Upload tệp CCHN lên Supabase
+  // Upload tệp CCHN lên MinIO S3
   const [uploadingLicense, setUploadingLicense] = useState(false);
   const [uploadedLicenseName, setUploadedLicenseName] = useState<string | null>(null);
   const [previewSignedUrl, setPreviewSignedUrl] = useState<string | null>(null);
@@ -557,7 +557,7 @@ export const DoctorProfilePage: React.FC = () => {
           <div className="space-y-1 text-xs text-amber-900">
             <p className="font-bold text-sm">Bước 2/3: Hoàn tất khai báo thông tin CCHN &amp; Tải lên tệp chứng chỉ</p>
             <p className="leading-relaxed">
-              Theo Luật Khám bệnh, chữa bệnh 2023, Bác sĩ cần cung cấp Số CCHN, Ngày cấp và tải lên bản scan hợp lệ lên Supabase để Hội đồng y tế đối soát trước khi mở lịch khám.
+              Theo Luật Khám bệnh, chữa bệnh 2023, Bác sĩ cần cung cấp Số CCHN, Ngày cấp và tải lên bản scan hợp lệ lên hệ thống lưu trữ bảo mật (MinIO S3) để Hội đồng y tế đối soát trước khi mở lịch khám.
             </p>
           </div>
         </div>
@@ -1011,7 +1011,7 @@ export const DoctorProfilePage: React.FC = () => {
         </aside>
       </div>
 
-      {/* MODAL XEM BẢN SCAN CCHN (SUPABASE SIGNED URL) */}
+      {/* MODAL XEM BẢN SCAN CCHN (MINIO SIGNED URL) */}
       {previewModalOpen && previewSignedUrl && (
         <div className="fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white w-full max-w-4xl max-h-[90vh] rounded-3xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col animate-scaleUp">

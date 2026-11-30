@@ -121,7 +121,7 @@ public class AdminController {
 
     @GetMapping("/doctors/{id}/license-document/view")
     @Operation(summary = "Get short-lived signed URL for admin to inspect doctor CCHN scan",
-               description = "Issues a 15-minute secure signed URL from private Supabase Storage and records an audit log.")
+               description = "Issues a 15-minute secure signed URL from private MinIO S3 Storage and records an audit log.")
     public ResponseEntity<ApiResponse<com.mediassist.dto.DocumentFileAccessDto>> getDoctorLicenseDocumentForAdmin(
             @PathVariable("id") UUID id,
             @AuthenticationPrincipal UserPrincipal principal) {

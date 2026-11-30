@@ -792,7 +792,7 @@ sequenceDiagram
 
 ---
 
-#### 3.18 Medical Document Upload & Private Supabase S3 Storage
+#### 3.18 Medical Document Upload & Private MinIO S3 Storage
 
 ##### Context & Design Scope
 * **Tác nhân:** Bệnh nhân (Authenticated Patient).
@@ -830,8 +830,8 @@ classDiagram
 | Component Name | Architectural Layer | Responsibilities | Key Attributes & Method Signatures |
 | :--- | :--- | :--- | :--- |
 | `MedicalDocumentController` | Presentation (REST) | Cung cấp endpoint `POST /api/v1/documents/analyze`, xác thực định dạng MIME và kiểm tra giới hạn tải tệp. | `+ analyzeDocument(MultipartFile, List<MultipartFile>, Authentication): ResponseEntity<ApiResponse<DocumentAnalysisResponse>>` |
-| `MedicalDocumentAnalysisService` | Application Service | Lưu trữ tệp vào Supabase S3 Private Bucket, tạo bản ghi siêu dữ liệu trong bảng `medical_documents` và kích hoạt OCR. | `+ analyzeDocuments(List<MultipartFile>, String): DocumentAnalysisResponse` |
-| `StorageService` | Infrastructure Layer | Giao tiếp với Supabase S3 SDK, tạo đường dẫn nội bộ riêng tư và đẩy dữ liệu nhị phân. | `+ store(MultipartFile file, String path): String` |
+| `MedicalDocumentAnalysisService` | Application Service | Lưu trữ tệp vào MinIO S3 Private Bucket, tạo bản ghi siêu dữ liệu trong bảng `medical_documents` và kích hoạt OCR. | `+ analyzeDocuments(List<MultipartFile>, String): DocumentAnalysisResponse` |
+| `StorageService` | Infrastructure Layer | Giao tiếp với MinIO S3 SDK, tạo đường dẫn nội bộ riêng tư và đẩy dữ liệu nhị phân. | `+ store(MultipartFile file, String path): String` |
 
 ##### 3.18.2. Sequence Diagram: Multipart Upload & Private Storage Key Persistence
 ```mermaid
@@ -841,7 +841,7 @@ sequenceDiagram
     participant UI as React 18 SPA (DocumentSummarizerPage)
     participant Ctrl as MedicalDocumentController
     participant Svc as MedicalDocumentAnalysisService
-    participant S3 as Supabase S3 Private Storage
+    participant S3 as MinIO S3 Private Storage
     participant DB as PostgreSQL (medical_documents)
 
     Patient->>UI: Kéo thả tệp tin phiếu xét nghiệm máu (xet_nghiem.pdf, 4.2 MB), nhấn "Phân tích hồ sơ"
@@ -866,7 +866,7 @@ sequenceDiagram
 | **3** | Controller | Nội bộ | `validateBatchConstraints()` | `resolvedFiles` | Thẩm định số lượng tệp $\le 5$ và dung lượng $\le 10\text{MB}$. |
 | **4** | Controller | `MedicalDocumentAnalysisService` | `analyzeDocuments()` | `files, userEmail` | Khởi động quy trình lưu trữ và bóc tách. |
 | **5** | Service | Nội bộ | Tạo đường dẫn riêng tư | `userId, UUID` | `storagePath = "patients/{userId}/docs/{uuid}.ext"`. |
-| **6-7** | Service | Supabase S3 Client | `putObject()` | `storagePath, bytes` | Lưu dữ liệu vào Private S3 Bucket với mã hóa AES-256. |
+| **6-7** | Service | MinIO S3 Client | `putObject()` | `storagePath, bytes` | Lưu dữ liệu vào Private S3 Bucket với mã hóa AES-256. |
 | **8** | Service | `MedicalDocumentRepository` | `save(doc)` | `MedicalDocument` | `INSERT INTO medical_documents (storage_path=..., status='PROCESSED')`. |
 | **9-10**| Controller | Bệnh nhân | `200 OK` | `DocumentAnalysisResponse` | Trả về kết quả phân tích cho người dùng. |
 
@@ -1044,7 +1044,7 @@ classDiagram
     class MedicalDocumentFileAccessService {
         -MedicalDocumentRepository docRepo
         -PatientAccessGuard accessGuard
-        -SupabaseStorageService storageService
+        -MinioStorageService storageService
         +issueAccess(User actor, UUID documentId, boolean download) DocumentFileAccessDto
     }
 
@@ -1068,7 +1068,7 @@ sequenceDiagram
     participant Svc as MedicalDocumentFileAccessService
     participant Guard as PatientAccessGuard
     participant DB as PostgreSQL (appointments, audit_logs)
-    participant S3 as Supabase S3 Storage
+    participant S3 as MinIO S3 Storage
 
     Doctor->>UI: Bấm vào tệp xét nghiệm của bệnh nhân trong ca khám đang diễn ra
     UI->>Ctrl: GET /api/v1/documents/{id}/signed-url
@@ -1081,7 +1081,7 @@ sequenceDiagram
     Guard->>DB: INSERT INTO audit_logs (action='VIEW_PATIENT_RECORD', actor=doctorId, resource='medical_documents/'+id, ip_address=ip)
     Guard-->>Svc: Phân quyền Hợp lệ
     Svc->>S3: generatePresignedUrl(storagePath, Duration.ofMinutes(15))
-    S3-->>Svc: Presigned URL: "https://supabase.co/storage/v1/object/sign/medical-documents/...&token=HMAC_SHA256"
+    S3-->>Svc: Presigned URL: "http://localhost:9000/medical-documents/...?X-Amz-Algorithm=AWS4-HMAC-SHA256&token=HMAC_SHA256"
     Svc-->>Ctrl: DocumentFileAccessDto(signedUrl, expiresInSeconds=900)
     Ctrl-->>UI: 200 OK + DocumentFileAccessDto
     UI-->>Doctor: Tự động mở xem tệp PDF an toàn trong tab trình duyệt
@@ -1096,7 +1096,7 @@ sequenceDiagram
 | **4** | Service | `MedicalDocumentRepository` | `findById()` | `id` | Lấy siêu dữ liệu tài liệu và xác định chủ sở hữu `patientId`. |
 | **5-7** | Service | `PatientAccessGuard` | `assertCanAccessPatient()` | `doctorId, Role.DOCTOR, patientId` | `SELECT EXISTS(SELECT 1 FROM appointments WHERE doctor_id=? AND patient_id=? AND status IN (...))`. |
 | **8** | Guard | `AuditLogRepository` | `save(auditLog)` | `AuditLog` | `INSERT INTO audit_logs (action='VIEW_PATIENT_RECORD', ...)`. Tuân thủ HIPAA. |
-| **9-10**| Service | Supabase S3 Client | Sinh URL ký số HMAC | `storagePath, 15m` | Ký chuỗi URL với Access Secret Key, hạn sử dụng chính xác 900 giây. |
+| **9-10**| Service | MinIO S3 Client | Sinh URL ký số HMAC | `storagePath, 15m` | Ký chuỗi URL với Access Secret Key, hạn sử dụng chính xác 900 giây. |
 | **11-13**| Controller | Bác sĩ | `200 OK` | `DocumentFileAccessDto` | Trình duyệt mở xem tệp an toàn qua URL ký số. |
 
 ##### 3.20.3. Sequence Diagram: IDOR Breach Attempt Detection, Rejection & Audit Logging

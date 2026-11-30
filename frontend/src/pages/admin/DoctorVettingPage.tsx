@@ -47,7 +47,7 @@ export const DoctorVettingPage: React.FC = () => {
   const [rejectionReason, setRejectionReason] = useState('');
   const [submittingRejection, setSubmittingRejection] = useState(false);
 
-  // Xem tệp CCHN trên Supabase
+  // Xem tệp CCHN trên MinIO S3
   const [inspectingDoctor, setInspectingDoctor] = useState<PendingDoctor | null>(null);
   const [inspectUrl, setInspectUrl] = useState<string | null>(null);
   const [loadingDocUrl, setLoadingDocUrl] = useState(false);
@@ -66,7 +66,7 @@ export const DoctorVettingPage: React.FC = () => {
         setInspectingDoctor(null);
       }
     } catch (err) {
-      toast.error(getApiErrorMessage(err, 'Không thể lấy liên kết xem tệp CCHN từ Supabase.'));
+      toast.error(getApiErrorMessage(err, 'Không thể lấy liên kết xem tệp CCHN từ MinIO Storage.'));
       setInspectingDoctor(null);
     } finally {
       setLoadingDocUrl(false);

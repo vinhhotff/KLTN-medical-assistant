@@ -105,7 +105,7 @@
   - Sơ đồ kiến trúc 3 tầng chuẩn C4 Container Diagram:
     - Frontend: React 18 SPA + Vite + TailwindCSS + Zustand.
     - Backend: Java 21 LTS + Spring Boot 3.4 + Spring Security (Dual-Auth).
-    - Storage & Vector Engine: PostgreSQL 16 (`pgvector` 0.7+) + Redis 7 + Supabase S3.
+    - Storage & Vector Engine: PostgreSQL 16 (`pgvector` 0.7+) + Redis 7 + MinIO S3.
 * **Nội dung hiển thị trên Slide:**
   - **Kiến trúc Modular Monolith:** Đơn giản hóa triển khai, triệt tiêu độ trễ phân tán mạng (Network Hop).
   - **Dual-Transport Authentication:** Kết hợp linh hoạt giữa Bearer JWT và HttpOnly Secure Cookie chống tấn công XSS/CSRF.
@@ -136,7 +136,7 @@
     - Nguyên tắc Zero Cloud Data Leakage: AI đám mây chỉ nhìn thấy dữ liệu đã che giấu.
   - **Phòng thủ Broken Object Level Authorization (BOLA/IDOR):**
     - `PatientAccessGuard` thẩm định quan hệ điều trị thực tế (`SCHEDULED`, `IN_PROGRESS`, `COMPLETED`).
-    - Supabase S3 Private Storage với URL ký số HMAC-SHA256 có hạn 15 phút, tự động ghi vết kiểm toán.
+    - MinIO S3 Private Storage với URL ký số HMAC-SHA256 có hạn 15 phút, tự động ghi vết kiểm toán.
 * **Kịch bản lời thoại (Speaker Notes):**
   > *"Đạo đức y tế và bảo mật dữ liệu là ưu tiên số một của đề tài. Dựa trên các nghiên cứu của The Lancet Digital Health và The BMJ về rủi ro bỏ sót ca bệnh (under-triage) của AI, nhóm thiết lập 4 tầng khiên chắn bảo vệ: Từ rào chắn Red-Flag Java thuần chạy trong dưới 2 mili-giây khóa luồng chuyển 115, khử định danh 100% PII trước khi gửi sang AI đám mây theo Nghị định 13/2023/NĐ-CP, cho đến rào chắn PatientAccessGuard chống rò rỉ bệnh án BOLA/IDOR và cấp phát URL ký số S3 15 phút. Toàn bộ hành vi truy cập y tế đều được ghi nhật ký kiểm toán bất biến."*
 
@@ -157,7 +157,7 @@
     - `V17`: Tích hợp hệ thống đánh giá bác sĩ `doctor_reviews` và `review_count` vào WHRF Credibility Damper.
     - `V18`: Bổ sung kiểm toán FinOps `ai_token_usage` cho OpenAI và Gemini.
     - `V19`: Tối ưu hóa đồ thị HNSW (`m=24`, `ef_construction=128`) và chỉ mục lai GIN Trigram.
-    - `V20`: Khóa lưu trữ nội bộ riêng tư `storage_path` trên Supabase S3 với HMAC presigned URLs 15 phút.
+    - `V20`: Khóa lưu trữ nội bộ riêng tư `storage_path` trên MinIO S3 với HMAC presigned URLs 15 phút.
     - `V21`: Băm một chiều SHA-256 cho token đặt lại mật khẩu (`token_hash`) chống rò rỉ dữ liệu.
     - `V22`: Thiết lập cổng xác thực email `email_verification_tokens` và cờ `email_verified`.
   - **Chỉ mục bộ phận (Partial Indexing):** `CREATE INDEX ... WHERE is_verified = TRUE`, giảm 40% dung lượng RAM của đồ thị vector.
@@ -339,7 +339,7 @@
     - Apache PDFBox 3.0.4 trích xuất văn bản số hóa tức thì trong RAM.
     - Google Gemini 1.5 Flash Vision OCR cho ảnh chụp và bản scan, kiểm soát bằng Semaphore 5 permits.
   - **Mẫu thiết kế Lazy Upload (Commit-After-Success):**
-    - File chỉ được tải lên Supabase Storage khi AI phân tích thành công.
+    - File chỉ được tải lên MinIO S3 Storage khi AI phân tích thành công.
     - Tự động xóa file mồ côi (Zero Orphan Files) nếu lưu trữ CSDL thất bại.
 * **Kịch bản lời thoại (Speaker Notes):**
   > *"Đối với phân hệ phân tích tài liệu xét nghiệm, nhóm xây dựng quy trình kiểm soát chặt chẽ: mã băm SHA-256 giúp trả về kết quả tức thì với chi phí 0 đồng cho các phiếu đã quét; bộ lọc Gatekeeper chặn đứng các file rác; và mô hình Lazy Upload đảm bảo không có bất kỳ 'file mồ côi' nào tồn tại trên Cloud khi xảy ra sự cố."*

@@ -22,7 +22,7 @@ sequenceDiagram
     participant Vec as DoctorSemanticSearch (pgvector)
     participant RAG as ClinicalRagService
     participant Router as AiModelRouter (Gemini -> OpenRouter -> Regex)
-    participant Store as SupabaseStorageService (S3)
+    participant Store as MinioStorageService (S3)
     participant DB as PostgreSQL (medical_documents & document_analyses)
 
     Patient->>Ctrl: 1. POST /api/v1/documents/analyze (Multi-part files: PDF/PNG/JPG)
@@ -59,7 +59,7 @@ sequenceDiagram
 
     rect rgb(255, 240, 245)
         note over Svc,DB: GIAI ĐOẠN 4: LƯU TRỮ AN TOÀN (PERSISTENCE)
-        Svc->>Store: • Lazy Cloud Upload: Tải tệp lên Supabase Storage (medical-documents)
+        Svc->>Store: • Lazy Cloud Upload: Tải tệp lên MinIO S3 Storage (medical-documents)
         Store-->>Svc: Trả về storage_url
         Svc->>DB: • INSERT vào medical_documents (file_name, file_hash, storage_url)<br>• INSERT vào document_analyses (metadata_json, indicators, summary)
     end
@@ -85,7 +85,7 @@ Kiến trúc áp dụng nguyên lý **Tách rời Tệp nhị phân và Dữ li�
 | `content_type` | `VARCHAR(255)` | `NOT NULL` | MIME type (`application/pdf`, `image/jpeg`,...). |
 | `status` | `VARCHAR(30)` | `NOT NULL` | Trạng thái: `PROCESSED`, `FAILED`, `PENDING`. |
 | `file_hash` | `VARCHAR(64)` | Index | **Mã băm SHA-256:** Chuỗi 64 ký tự hex. Nếu tệp gửi lên trùng mã băm của bệnh nhân, hệ thống trả cache ngay mà không tốn token AI. |
-| `storage_url` | `TEXT` | Nullable | **Đường dẫn Cloud Storage:** URL an toàn trên Supabase S3. Tệp nhị phân thực tế lưu trên S3, không lưu trong DB để chống phình dữ liệu. |
+| `storage_url` | `TEXT` | Nullable | **Đường dẫn Cloud Storage:** URL an toàn trên MinIO S3. Tệp nhị phân thực tế lưu trên S3, không lưu trong DB để chống phình dữ liệu. |
 | `is_valid_medical` | `BOOLEAN` | `DEFAULT TRUE` | Đánh dấu tài liệu hợp lệ qua bước sàng lọc y tế. |
 | `created_at` | `TIMESTAMP` | `NOT NULL` | Thời điểm tải lên hệ thống. |
 
@@ -123,7 +123,7 @@ Kiến trúc áp dụng nguyên lý **Tách rời Tệp nhị phân và Dữ li�
   * **Lượt quét:** Không bị trừ Quota.
 
 ### 3.2. Lazy Cloud Upload & Rào Chắn Thu Hồi File Mồ Côi (Zero Orphan Files)
-* Tệp PDF/Ảnh **KHÔNG** được upload lên Supabase Storage ngay khi nhận được.
+* Tệp PDF/Ảnh **KHÔNG** được upload lên MinIO S3 Storage ngay khi nhận được.
 * **Nguyên tắc Lazy:** Toàn bộ quá trình đọc, OCR, suy luận AI đều diễn ra trên RAM (mảng byte). Chỉ khi bước phân tích AI thành công 100%, tệp mới được đẩy lên Cloud.
 * Nếu lưu Database thất bại: Hệ thống kích hoạt **Compensating Rollback Hook** xóa ngay tệp trên Cloud Storage, bảo đảm không bao giờ để lại file rác/file mồ côi chiếm dụng dung lượng.
 
@@ -160,6 +160,6 @@ Khi anh cần tra cứu chi tiết từng dòng code:
 | **4. Lắp Ráp Prompt RAG** | [`ClinicalRagService.java`](../backend/src/main/java/com/mediassist/service/ClinicalRagService.java) | • `performDocumentRagAnalysis`: System Prompt, JSON Schema |
 | **5. Khử Định Danh PII** | [`MedicalPiiService.java`](../backend/src/main/java/com/mediassist/service/MedicalPiiService.java) | • `maskPii` và `reidentify` theo Nghị định 13 |
 | **6. Tìm Kiếm Bác Sĩ pgvector** | [`DoctorSemanticSearchService.java`](../backend/src/main/java/com/mediassist/service/DoctorSemanticSearchService.java) | • Thuật toán WHRF & Min-Heap Bounded PriorityQueue |
-| **7. Lưu Trữ Supabase** | [`SupabaseStorageService.java`](../backend/src/main/java/com/mediassist/service/SupabaseStorageService.java) | • `uploadDocument`, `deleteDocument` |
+| **7. Lưu Trữ MinIO S3** | [`MinioStorageService.java`](../backend/src/main/java/com/mediassist/service/MinioStorageService.java) | • `uploadDocument`, `deleteDocument` |
 | **8. Thực Thể Database** | [`MedicalDocument.java`](../backend/src/main/java/com/mediassist/model/entity/MedicalDocument.java)<br>[`DocumentAnalysis.java`](../backend/src/main/java/com/mediassist/model/entity/DocumentAnalysis.java) | • Các trường mapping bảng CSDL |
 | **9. Giao Diện Người Dùng** | [`DocumentSummarizerPage.tsx`](../frontend/src/pages/patient/DocumentSummarizerPage.tsx) | • Kéo thả đa tệp, hiển thị bảng chỉ số, xem PDF mẫu Meddies |

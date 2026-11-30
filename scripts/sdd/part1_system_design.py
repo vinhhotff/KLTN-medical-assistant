@@ -71,7 +71,7 @@ def get_part1_content():
     * [3.15 Doctor Clinical Encounter & EMR Documentation](#315-doctor-clinical-encounter--emr-documentation)
     * [3.16 Doctor Workstation Queue Supervision](#316-doctor-workstation-queue-supervision)
     * [3.17 Patient Review & Doctor Rating Submission](#317-patient-review--doctor-rating-submission)
-    * [3.18 Medical Document Upload & Private Supabase S3 Storage](#318-medical-document-upload--private-supabase-s3-storage)
+    * [3.18 Medical Document Upload & Private MinIO S3 Storage](#318-medical-document-upload--private-minio-s3-storage)
     * [3.19 Document AI OCR & Clinical Summarization](#319-document-ai-ocr--clinical-summarization)
     * [3.20 Broken Object Level Authorization (BOLA/IDOR) Defense](#320-broken-object-level-authorization-boidor-defense)
     * [3.21 VNPay Payment Gateway Initialization & Cryptographic Checksum](#321-vnpay-payment-gateway-initialization--cryptographic-checksum)
@@ -129,7 +129,7 @@ Hệ thống **MediAssist-AI** được kiến trúc theo mô hình **Tiered Mic
 4. **Bảo mật dữ liệu y tế đa lớp theo chuẩn HIPAA & Nghị định 13/2023/NĐ-CP:**
    - **Dual-Transport Stateless Authentication:** Access Token truyền qua Header `Authorization: Bearer` phục vụ ứng dụng di động/REST Client; Refresh Token truyền qua Cookie `HttpOnly, Secure, SameSite=Lax` giúp triệt tiêu hoàn toàn nguy cơ rò rỉ token qua tấn công Cross-Site Scripting (XSS).
    - **Rào chắn BOLA/IDOR `PatientAccessGuard`:** Kiểm tra bắt buộc quan hệ chăm sóc y tế (`CARE_RELATIONSHIP`: lịch hẹn `SCHEDULED`, `IN_PROGRESS`, hoặc `COMPLETED`) trước khi cho phép bác sĩ truy cập hồ sơ bệnh án hoặc tệp tin xét nghiệm của người bệnh.
-   - **Private Cloud Storage:** Tệp tin bệnh án tải lên kho Supabase S3 được lưu trữ riêng tư, không công khai URL, chỉ cho phép truy cập thông qua URL ký số HMAC-SHA256 với thời hạn giới hạn nghiêm ngặt **15 phút**.
+   - **Private Cloud Storage:** Tệp tin bệnh án tải lên kho MinIO S3 được lưu trữ riêng tư, không công khai URL, chỉ cho phép truy cập thông qua URL ký số HMAC-SHA256 với thời hạn giới hạn nghiêm ngặt **15 phút**.
 
 ---
 
@@ -161,16 +161,16 @@ flowchart TB
         end
     end
 
-    subgraph Tier4["4. Persistence, Cache & Cloud Storage"]
-        DB[("PostgreSQL 16 LTS<br/>+ pgvector HNSW")]
-        Cache[("Redis 7 L2 Cache<br/>+ Caffeine L1")]
-        S3[("Supabase S3<br/>Private 15m HMAC")]
+    subgraph Tier4["4. Data & Storage (Docker)"]
+        DB[("PostgreSQL 16 LTS<br/>20 Tables · V1–V32 · pgvector HNSW")]
+        Cache[("Redis 7<br/>L2 Cache · Rate Limit · Penalty Guard")]
+        S3[("MinIO S3 Storage<br/>Private Bucket · 15m Signed URL")]
     end
 
-    subgraph Tier5["5. External Cloud Integration"]
-        AI_Ext["OpenAI & Gemini 1.5 Flash"]
-        Pay_Ext["VNPay National Gateway"]
-        Mail_Ext["SMTP Transactional Mail"]
+    subgraph Tier5["5. External APIs"]
+        AI_Ext["Gemini 3 Flash Preview · OpenRouter · Offline"]
+        Pay_Ext["Stripe & VietQR Gateway"]
+        Mail_Ext["Google OAuth2 / OIDC · SMTP"]
     end
 
     Tier1 --> Tier2
@@ -203,7 +203,7 @@ flowchart TB
 | **10** | **Medical PII Privacy Shield** | Regex Classifier + Meddies-PII Schema | Nghị định 13/2023/NĐ-CP & HIPAA Privacy Rule | Dịch vụ khử định danh dữ liệu y tế nhạy cảm: Tự động phát hiện và che giấu (masking) tên bệnh nhân, số CMND/CCCD, mã BHYT, số điện thoại trước khi đưa vào mô hình AI. |
 | **11** | **Hybrid Caching Tier** | Caffeine Cache 3.x (L1) + Redis 7.x (L2) | TTL 60m (L1), TTL 24h (L2) | Kiến trúc Cache 2 tầng: Tầng L1 cục bộ trong JVM lưu trữ danh mục tra cứu tĩnh (ICD-10, chuyên khoa), tầng L2 Redis phân tán lưu trữ token đen và phân bổ slot lịch khám thời gian thực. |
 | **12** | **PostgreSQL 16 + pgvector** | PostgreSQL 16.x LTS, pgvector 0.7.x | HNSW Index: `m=24`, `ef_construction=128`, Cosine | Hệ quản trị cơ sở dữ liệu quan hệ chuẩn 3NF. Tích hợp chỉ mục HNSW vector 1536 chiều, kết hợp Full-Text Search tiếng Việt (`pg_trgm`) và hỗ trợ tính toán giao dịch ACID. |
-| **13** | **Private Supabase S3** | AWS S3 SDK v2, Supabase Storage | AES-256 at Rest, 15-Min HMAC-SHA256 Presigned | Kho lưu trữ tài liệu y tế bảo mật cấp ngân hàng. Tệp tin được mã hóa tĩnh (AES-256), khóa truy cập công khai và chỉ cho phép tải về thông qua URL ký số HMAC-SHA256 có hạn sử dụng 15 phút. |
+| **13** | **Private MinIO S3** | AWS S3 SDK v2, MinIO S3 Storage | AES-256 at Rest, 15-Min HMAC-SHA256 Presigned | Kho lưu trữ tài liệu y tế bảo mật cấp ngân hàng. Tệp tin được mã hóa tĩnh (AES-256), khóa truy cập công khai và chỉ cho phép tải về thông qua URL ký số HMAC-SHA256 có hạn sử dụng 15 phút. |
 | **14** | **VNPay Gateway Adapter** | VNPay Sandbox / Production API | HMAC-SHA512 Checksum, IPN Webhook Idempotent | Tích hợp cổng thanh toán trực tuyến quốc gia qua giao thức HMAC-SHA512. Tự động xử lý thông báo biến động số dư tức thời (IPN Webhook) với khóa chống trùng lặp giao dịch (Idempotency Lock). |
 | **15** | **Async Email Engine** | Spring Mail, Project Loom TaskExecutor | `@Async("mailExecutor")`, Email Outbox Table | Động cơ phát tán thư điện tử giao dịch (Kích hoạt tài khoản, mã OTP, xác nhận lịch khám, hoàn tiền) chạy nền không chặn, tự động ghi nhận vào hộp thư chờ (Email Outbox) nếu mạng gặp sự cố. |
 | **16** | **Audit Trail Logging** | Spring AOP, Event Listeners | HIPAA Security Rule & Nghị định 13/2023/NĐ-CP | Hệ thống ghi vết kiểm toán an ninh bất biến, tự động lưu lại định danh người thực hiện, hành động, tài nguyên tác động, địa chỉ IP và dấu thời gian cho mọi thao tác y tế. |
@@ -314,7 +314,7 @@ graph TD
     subgraph Infrastructure_Tier["4. Infrastructure & Persistence Layer"]
         Repositories["Spring Data JPA Repositories (Native Queries + pgvector HNSW)"]
         Cache["TwoLayerCacheService (Caffeine L1 + Redis L2)"]
-        Storage["SupabaseStorageService (Private S3 Bucket + 15-min HMAC Signed URLs)"]
+        Storage["MinioStorageService (Private S3 Bucket + 15-min HMAC Signed URLs)"]
         Mail["EmailService (@Async mailExecutor + Email Outbox)"]
         RateLimit["SecurityRateLimiterService, TriageRateLimiterService"]
         FlywayEngine["Flyway Database Migration Engine (V1 - V22)"]
@@ -354,6 +354,6 @@ graph TD
 | **20** | `com.mediassist.model.dto` | `LoginRequest`, `RegisterRequest`, `AppointmentDto`, `CreateAppointmentRequest`, `ClinicalEncounterRequest`, `TriageRequest`, `TriageResponse`, `DocumentAnalysisResponse`, `DoctorDetailDto`, `CreatePaymentRequest`, `UserDto` | Các đối tượng vận chuyển dữ liệu (DTOs): Tách biệt mô hình hiển thị khỏi thực thể CSDL, tích hợp ràng buộc Jakarta Validation (`@NotBlank`, `@Email`, `@Size(max=20000)`). |
 | **21** | `com.mediassist.model.enums` | `Role`, `AppointmentStatus`, `PaymentStatus`, `TriageUrgency`, `UserStatus` | Hệ thống kiểu liệt kê nghiệp vụ chuẩn hóa toàn hệ thống. |
 | **22** | `com.mediassist.exception` | `GlobalExceptionHandler`, `AppException`, `ErrorCode` | Xử lý ngoại lệ tập trung: Đón bắt toàn bộ lỗi hệ thống, đóng gói thành phản hồi JSON `ApiResponse.error()` với mã lỗi chuẩn y tế (`SLOT_CONFLICT`, `FORBIDDEN_CARE_RELATIONSHIP`). |
-| **23** | `com.mediassist.storage` | `SupabaseStorageService`, `StorageService` | Tầng giao tiếp lưu trữ đám mây: Quản lý kết nối S3 với Supabase, thực thi ký số URL HMAC-SHA256 (hạn 15 phút), quản lý đường dẫn lưu trữ nội bộ riêng tư. |
+| **23** | `com.mediassist.storage` | `MinioStorageService`, `StorageService` | Tầng giao tiếp lưu trữ đám mây: Quản lý kết nối S3 với MinIO S3, thực thi ký số URL HMAC-SHA256 (hạn 15 phút), quản lý đường dẫn lưu trữ nội bộ riêng tư. |
 | **24** | `com.mediassist.mail` | `EmailService`, `MailOutbox` | Động cơ phát tán thư điện tử giao dịch: Khai thác luồng ảo Loom (`@Async("mailExecutor")`), tạo nội dung HTML và cơ chế lưu trữ thư chờ phát lại khi mạng gặp sự cố. |
 '''

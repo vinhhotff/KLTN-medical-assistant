@@ -151,7 +151,7 @@ export const DoctorManagementPage: React.FC = () => {
         setInspectingDoctor(null);
       }
     } catch (err) {
-      showNotification('error', getApiErrorMessage(err, 'Không thể lấy liên kết xem tệp CCHN từ Supabase.'));
+      showNotification('error', getApiErrorMessage(err, 'Không thể lấy liên kết xem tệp CCHN từ MinIO Storage.'));
       setInspectingDoctor(null);
     } finally {
       setLoadingDocUrl(false);

@@ -398,7 +398,7 @@ CREATE TABLE doctor_profiles (
     bio TEXT,                                    -- Tiểu sử, kinh nghiệm và thế mạnh lâm sàng
     license_number VARCHAR(255) UNIQUE,          -- Số CCHN y tế (Ví dụ: 008921/BYT-CCHN)
     license_document_url VARCHAR(255),           -- URL truy cập tạm thời hoặc endpoint view bản scan CCHN
-    license_document_storage_path TEXT,          -- [V25] Object key nội bộ trong bucket Supabase Storage private (doctor-licenses/{doctorId}/...)
+    license_document_storage_path TEXT,          -- [V25/V32] Object key nội bộ trong bucket MinIO S3 PRIVATE (doctor-licenses/{doctorId}/...)
     license_issued_date DATE,                    -- [V25] Ngày cấp chứng chỉ hành nghề theo quyết định của Bộ Y Tế / Sở Y Tế
     scope_of_practice TEXT,                      -- [V25] Phạm vi hoạt động chuyên môn theo CCHN được cấp phép
     verification_status VARCHAR(30) DEFAULT 'UNSUBMITTED', -- [V25] Trạng thái thẩm định: UNSUBMITTED, PENDING_VERIFICATION, APPROVED, REJECTED
@@ -488,7 +488,7 @@ CREATE TABLE medical_documents (
     file_size_bytes BIGINT NOT NULL,
     content_type VARCHAR(100) NOT NULL,
     storage_path VARCHAR(500),                   -- Đường dẫn lưu trữ nội bộ
-    storage_url TEXT,                            -- Đường dẫn công khai / presigned Supabase Storage Cloud EMR
+    storage_url TEXT,                            -- Đường dẫn nội bộ / signed URL MinIO S3 Private Storage (fallback local /uploads/...)
     file_hash VARCHAR(64),                       -- Mã băm SHA-256 chống trùng lặp và lãng phí token
     is_valid_medical BOOLEAN NOT NULL DEFAULT TRUE, -- Cờ xác thực tài liệu y khoa từ Gatekeeper Sieve
     status VARCHAR(50) NOT NULL DEFAULT 'PROCESSED', -- PENDING, PROCESSING, PROCESSED, FAILED
@@ -722,7 +722,7 @@ CREATE INDEX idx_audit_created ON audit_logs(created_at DESC);
 
 > **Action email & xác thực tài khoản (WORK_LOG #083, UC-24/UC-29):** `PASSWORD_RESET_REQUESTED` (chỉ khi email tồn tại; metadata ghi có gửi mail hay không), `PASSWORD_RESET_COMPLETED`, `EMAIL_VERIFIED`, `ACCOUNT_GOOGLE_LINKED_PASSWORD_CLEARED` (liên kết Google vào tài khoản chưa xác thực → xóa mật khẩu). Kèm IP, User-Agent; không bao giờ lưu token hay liên kết.
 >
-> **Action `DOCUMENT_SIGNED_URL_ISSUED` (UC-28, V20):** Được ghi mỗi khi backend cấp liên kết xem / tải tệp y tế gốc (`GET /documents/{id}/signed-url` hoặc redirect 302 của `GET /documents/{id}/file`) cho **MỌI role**, kể cả bệnh nhân tự xem. Chỉ ghi **sau khi** đã ký được URL (Supabase lỗi 404/503 thì không ghi). Các cột: `user_id` (người xem), `resource` = `medical_documents/{id}`, `ip_address`, `user_agent`, `metadata` = `Role: PATIENT, PatientId: {uuid}, Download: false, TtlSeconds: 900, Storage: SUPABASE|LOCAL`. Không bao giờ lưu signed URL/token. Với DOCTOR/ADMIN, một lần xem tệp sinh 2 dòng: `VIEW_PATIENT_RECORD` (mở hồ sơ) + `DOCUMENT_SIGNED_URL_ISSUED` (cấp link tệp).
+> **Action `DOCUMENT_SIGNED_URL_ISSUED` (UC-28, V20):** Được ghi mỗi khi backend cấp liên kết xem / tải tệp y tế gốc (`GET /documents/{id}/signed-url` hoặc redirect 302 của `GET /documents/{id}/file`) cho **MỌI role**, kể cả bệnh nhân tự xem. Chỉ ghi **sau khi** đã ký được URL (MinIO S3 / Storage lỗi 404/503 thì không ghi). Các cột: `user_id` (người xem), `resource` = `medical_documents/{id}`, `ip_address`, `user_agent`, `metadata` = `Role: PATIENT, PatientId: {uuid}, Download: false, TtlSeconds: 900, Storage: MINIO|LOCAL`. Không bao giờ lưu signed URL/token. Với DOCTOR/ADMIN, một lần xem tệp sinh 2 dòng: `VIEW_PATIENT_RECORD` (mở hồ sơ) + `DOCUMENT_SIGNED_URL_ISSUED` (cấp link tệp).
 >
 > **Action `VIEW_PATIENT_RECORD` (UC-27):** Được ghi mỗi khi `DOCTOR`/`ADMIN` được `PatientAccessGuard` cấp quyền mở hồ sơ bệnh nhân. Các cột sử dụng: `user_id` (người xem), `resource` (ví dụ `medical_documents/{id}/file`, `triage_sessions/patient/{patientId}`), `ip_address`, `user_agent`, `metadata` (`Role: DOCTOR, PatientId: {uuid}`). Không thay đổi schema.
 >
@@ -816,7 +816,7 @@ spring.flyway.table=flyway_schema_history
 | **23** | `22` | `V22__email_verification.sql` | SQL | Thiết lập cổng xác thực email bắt buộc (Email Verification Gate): Chuẩn hóa cột `email_verified`, backfill `TRUE` cho tài khoản hiện hữu, và tạo bảng `email_verification_tokens` kích hoạt tài khoản. | **SUCCESS** |
 | **24** | `23` | `V23__refactor_icd_code_and_version.sql` | SQL | Chuẩn hóa lược đồ phân loại bệnh quốc tế đa phiên bản (ICD-10 / ICD-11): Đổi tên cột `icd10_code` (hoặc `"icd-10"` / `icd10`) thành `icd_code VARCHAR(20)`, bổ sung cột `icd_version VARCHAR(10) NOT NULL DEFAULT 'ICD-10'`, và tạo Partial B-Tree Index `idx_appointments_icd_code` phục vụ truy vấn dịch tễ học tốc độ cao. | **SUCCESS** |
 | **25** | `24` | `V24__fix_users_version_not_null.sql` | SQL | Khắc phục triệt để `NullPointerException` ở Hibernate `@Version` khi Admin khóa/cập nhật tài khoản: Backfill `users.version = 0 WHERE version IS NULL` và áp đặt ràng buộc `DEFAULT 0 NOT NULL` cho `users.version`. | **SUCCESS** |
-| **26** | `25` | `V25__enhance_doctor_vetting_and_credentials.sql` | SQL | Chuẩn hóa thẩm định CCHN & Onboarding Bác sĩ theo Luật Khám bệnh, chữa bệnh 2023: Bổ sung các cột trạng thái thẩm định `verification_status` (`UNSUBMITTED`, `PENDING_VERIFICATION`, `APPROVED`, `REJECTED`), `rejection_reason`, `rejection_at`, `license_issued_date`, `scope_of_practice`, `license_document_storage_path` (Supabase Private Storage key) và B-Tree Index `idx_doctor_verification_status`. | **SUCCESS** |
+| **26** | `25` | `V25__enhance_doctor_vetting_and_credentials.sql` | SQL | Chuẩn hóa thẩm định CCHN & Onboarding Bác sĩ theo Luật Khám bệnh, chữa bệnh 2023: Bổ sung các cột trạng thái thẩm định `verification_status` (`UNSUBMITTED`, `PENDING_VERIFICATION`, `APPROVED`, `REJECTED`), `rejection_reason`, `rejection_at`, `license_issued_date`, `scope_of_practice`, `license_document_storage_path` (MinIO S3 Private Storage key) và B-Tree Index `idx_doctor_verification_status`. | **SUCCESS** |
 
 ### 6.3. Chi Tiết Tập Dữ Liệu Bệnh Viện Mẫu (Enterprise Hospital Seed Data)
 1. **12 Chuyên Khoa Toàn Diện:** Tim mạch, Thần kinh, Tiêu hóa - Gan mật, Da liễu, Nhi khoa, Nội tổng quát, Hô hấp & Phổi, Cơ Xương Khớp, Thận & Tiết niệu, Sản Phụ Khoa, Nội tiết & Đái tháo đường, Tai Mũi Họng.
@@ -831,24 +831,23 @@ spring.flyway.table=flyway_schema_history
 
 ---
 
-## 7. Kiến Trúc Dual-Tier Supabase Cloud Database & Storage
+## 7. Kiến Trúc Cơ Sở Dữ Liệu PostgreSQL 16 (pgvector) & Lưu Trữ Đối Tượng MinIO S3
 
-Để đáp ứng cả hai mô hình triển khai: **On-Premise / Local Development** (PostgreSQL 16 Docker tại `localhost:5433`) và **Cloud Enterprise Production** (Supabase Managed PostgreSQL & Supabase Cloud Storage), hệ thống tích hợp cơ chế Dual-Tier linh hoạt:
+Hệ thống vận hành hoàn toàn tự chủ hạ tầng qua Docker Compose gồm **PostgreSQL 16 (`pgvector/pgvector:pg16`, host port `5433`)** và **MinIO S3 Object Storage (`cgr.dev/chainguard/minio:latest`, API `:9000`, Console `:9001`)**:
 
-### 7.1. Cấu Hình Supabase Database Pooler (`application-supabase.properties`)
-Supabase cung cấp PostgreSQL 16 tích hợp sẵn `pgvector`. Do mạng IPv4/IPv6 chuyển tiếp, hệ thống sử dụng **Supabase Connection Pooler** (cổng `6543`, chế độ Session Pooling):
-* **JDBC URL:** `jdbc:postgresql://aws-0-ap-southeast-1.pooler.supabase.com:6543/postgres?sslmode=require`
+### 7.1. Cấu Hình PostgreSQL 16 + HikariCP (`application-dev.properties` / `application-prod.properties`)
+PostgreSQL 16 tích hợp sẵn phần mở rộng `pgvector` cho tìm kiếm ngữ nghĩa HNSW và khóa bi quan `PESSIMISTIC_WRITE` cho giao dịch đặt lịch:
+* **JDBC URL (Dev Docker):** `jdbc:postgresql://localhost:5433/mediassist_db`
+* **JDBC URL (Prod Container Network):** `jdbc:postgresql://postgres:5432/mediassist_db`
 * **Driver:** `org.postgresql.Driver`
-* **Username Format:** `postgres.wakgzrzchmqdqyrgxlaq` (Project ref định danh rõ tenant).
-* **HikariCP Pool Sizing:** Tối ưu `maximum-pool-size: 10`, `minimum-idle: 3` nhằm tương thích giới hạn connection của Supabase Free/Pro tier mà không gây nghẽn socket.
+* **HikariCP Pool Sizing:** `maximum-pool-size: 20` (`dev`) / `25` (`prod`), `minimum-idle: 5`, hỗ trợ thông lượng tải cao cùng Java 21 Virtual Threads.
 
-### 7.2. Supabase Cloud Storage Bucket (`medical-documents`)
-Tài liệu y tế (đơn thuốc, hình ảnh triệu chứng, phiếu xét nghiệm PDF, ảnh đại diện bác sĩ) được upload đa tầng:
-1. **Cloud Tier:** Supabase Storage Bucket `medical-documents`.
-   - **Endpoint:** `https://wakgzrzchmqdqyrgxlaq.supabase.co/storage/v1/object/medical-documents/`
-   - **Public Access URL:** `https://wakgzrzchmqdqyrgxlaq.supabase.co/storage/v1/object/public/medical-documents/{filename}`
-   - **Chính sách phân quyền RLS / Bucket:** Public Read cho bệnh nhân và bác sĩ xem ảnh đơn thuốc/xét nghiệm; Authenticated Write cho backend service upload.
-2. **Local Fallback Tier:** Khi `supabase.enabled=false` hoặc khi bucket chưa khởi tạo / mạng cloud timeout, `SupabaseStorageService` tự động chuyển tiếp an toàn sang lưu trữ cục bộ tại `backend/uploads/medical_documents/` kèm log hướng dẫn quản trị viên khởi tạo bucket mà không làm gián đoạn trải nghiệm người dùng hay làm sập giao diện.
+### 7.2. Self-Hosted MinIO S3 Private Bucket (`medical-documents`)
+Tài liệu y tế (đơn thuốc, phiếu xét nghiệm PDF/ảnh, bản scan CCHN bác sĩ, ảnh đại diện) được lưu trữ an toàn theo kiến trúc 2 tầng:
+1. **Primary S3 Tier (`MinioStorageService`):** MinIO Private S3 Bucket `medical-documents`.
+   - **Internal / Public Endpoint:** `http://localhost:9000` (Docker Compose `mediassist_minio`), quản trị qua Console `:9001`.
+   - **Truy cập kiểm soát:** Không công khai URL trực tiếp; mọi lượt xem tệp đều đi qua kiểm tra quyền (`PatientAccessGuard` / Admin Vetting RBAC), ghi `audit_logs`, và chỉ phát hành **Presigned GET URL HMAC có thời hạn 900 giây (15 phút)**.
+2. **Local Fallback Tier:** Khi `minio.enabled=false` hoặc dịch vụ MinIO tạm gián đoạn trong lúc phát triển local, `MinioStorageService` tự động fallback lưu trữ tại thư mục nội bộ `/uploads/...` và cấp phát qua endpoint bảo vệ `/api/v1/.../file`.
 
 ### 7.3. Phân Trang Limit / Offset Tránh Quá Tải Bộ Nhớ (Zero Layout Shift Pagination)
 Hệ thống chuẩn hóa DTO `PageResponse<T>` và tích hợp phân trang limit/offset ở tất cả các danh sách:
@@ -1284,3 +1283,9 @@ CREATE INDEX IF NOT EXISTS idx_clinical_knowledge_hnsw_cosine
 
 - **Tự động đồng bộ & vector hóa khi khởi động (`ClinicalKnowledgeRagService`):** Khi Spring Boot khởi chạy (`ApplicationReadyEvent`), service tự động upsert toàn bộ danh mục từ `icd10_vietnam_standard.json` (**`60`** bệnh lý trên 12 chuyên khoa kèm đầy đủ trường `urgencyHint` `EMERGENCY`/`URGENT`/`ROUTINE` và `initialGuidance` an toàn không dùng thuốc), `lab_indicators_loinc_byt.json` (**`30`** chỉ số xét nghiệm) và **`12`** phác đồ phân luồng chuẩn theo chuyên khoa (tổng **`102`** khối tri thức), đồng thời reset embedding thành `NULL` khi nội dung thay đổi để tự động tái nhúng vector `1536` chiều qua `EmbeddingService`.
 - **Bảo mật & Chiến lược truy xuất:** Kho tri thức `clinical_knowledge_chunks` vận hành **hoàn toàn nội bộ phía Backend (Zero Public Exposure)**; `TriageService` sử dụng chỉ mục **HNSW (`hnsw.ef_search = 100`)** kết hợp chấm điểm lai (`0.65 * cosine + 0.35 * lexical_precision`) truy xuất chứng cứ trước khi gọi LLM biên tập câu trả lời và ghép nối bác sĩ, không trả nguyên văn dữ liệu chunk thô ra giao diện công khai.
+
+---
+
+## 19. Chuẩn Hóa Catalog Comment Sang MinIO S3 (Flyway V32)
+
+Bản di trú [`V32__update_storage_comments_to_minio.sql`](../backend/src/main/resources/db/migration/V32__update_storage_comments_to_minio.sql) cập nhật trực tiếp metadata `COMMENT ON COLUMN` trong PostgreSQL cho `medical_documents.storage_path` và `doctor_profiles.license_document_storage_path` sang chuẩn **MinIO S3 PRIVATE Bucket**, đồng thời giữ nguyên tính bất biến checksum đối với các bản di trú lịch sử `V20` và `V25` khi `spring.flyway.validate-on-migrate=true`.

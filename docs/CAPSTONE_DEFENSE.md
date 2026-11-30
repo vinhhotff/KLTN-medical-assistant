@@ -124,7 +124,7 @@ graph LR
 > 
 > 1. **Trụ Cột 1: Thẩm Định Bác Sĩ & Pháp Lý CCHN Khép Kín Với pgvector (Nhánh Doctor Vetting):**  
 >    - Trong y tế, rủi ro lớn nhất là bác sĩ giả mạo hoặc chưa đủ điều kiện hành nghề. Nhóm xây dựng quy trình kiểm định 4 trạng thái nghiêm ngặt (`UNSUBMITTED` $\rightarrow$ `PENDING_VERIFICATION` $\rightarrow$ `APPROVED` / `REJECTED`).
->    - Bác sĩ bắt buộc phải tải tệp scan Chứng chỉ hành nghề (CCHN) có mộc đỏ lên **Supabase Cloud Storage (Private Bucket)**. Admin mở Modal Document Inspector đối soát tài liệu qua **Signed URL bảo mật 15 phút** cùng bảng checklist 4 tiêu chí chuẩn Bộ Y Tế.
+>    - Bác sĩ bắt buộc phải tải tệp scan Chứng chỉ hành nghề (CCHN) có mộc đỏ lên **MinIO S3 Object Storage (Private Bucket)**. Admin mở Modal Document Inspector đối soát tài liệu qua **Signed URL bảo mật 15 phút** cùng bảng checklist 4 tiêu chí chuẩn Bộ Y Tế.
 >    - **Điểm đột phá kỹ thuật:** Khi Admin bấm **Phê duyệt (Approve)**, hệ thống không chỉ đổi trạng thái trong DB mà tự động kích hoạt **Batch / Real-time Sync Vector Embeddings**. Hồ sơ lâm sàng của bác sĩ được mô hình ngôn ngữ nén thành vector 1536 chiều và nạp thẳng vào đồ thị HNSW của `pgvector`. Bác sĩ lập tức xuất hiện trên công cụ Semantic Search của bệnh nhân. Ngược lại, nếu từ chối, lý do từ chối cụ thể được lưu trữ và phản hồi trực tiếp để bác sĩ nộp lại.
 > 
 > 2. **Trụ Cột 2: Quản Trị Chi Phí AI & Khả Năng Tự Phục Hồi (Nhánh AI FinOps & Provider Toggle):**  
@@ -345,12 +345,12 @@ graph LR
 
 ---
 
-### Câu hỏi 11: Làm thế nào hệ thống kiểm soát dung lượng lưu trữ Cloud (Supabase Storage) và giải quyết bài toán "File mồ côi" (Orphan Files) khi phân tích AI gặp sự cố hoặc bị kẻ xấu spam phá hoại?
+### Câu hỏi 11: Làm thế nào hệ thống kiểm soát dung lượng lưu trữ Cloud (MinIO S3 Storage) và giải quyết bài toán "File mồ côi" (Orphan Files) khi phân tích AI gặp sự cố hoặc bị kẻ xấu spam phá hoại?
 * **Trả lời của sinh viên:**  
   *"Thưa Thầy Cô, nhóm đã giải quyết trọn vẹn bài toán này bằng **Chiến lược Phòng thủ 5 Tầng (5-Pillar Storage Defense)**:
-  1. **Giới hạn dung lượng 10MB đa tầng:** Chặn ngay tại Client React, cấu hình Spring Boot `spring.servlet.multipart.max-file-size=10MB` và đặt chính sách `file_size_limit = 10MB` tại Supabase Bucket. Ngưỡng 10MB vừa vặn cho các phiếu xét nghiệm PDF (150KB - 800KB) hoặc ảnh chụp điện thoại (1.5MB - 3.5MB), đồng thời ngăn ngừa triệt để tấn công làm cạn kiệt dung lượng (Storage Exhaustion Attack) và bom nén bộ nhớ (PDF Decompression Bomb).
-  2. **Mẫu thiết kế Lazy Upload (Commit-After-Success):** Hệ thống TUYỆT ĐỐI KHÔNG upload file lên Supabase trước. Toàn bộ bước kiểm tra Gatekeeper và suy luận AI RAG diễn ra trực tiếp trong RAM. Chỉ khi AI phân tích thành công 100% thì file mới được tải lên Cloud. Nếu AI lỗi hoặc file hỏng, luồng xử lý bị hủy ngay tại chỗ, 0 byte dữ liệu lọt lên Cloud.
-  3. **Compensating Rollback Hook (`deleteDocument`):** Nếu việc ghi dữ liệu vào Database EMR gặp sự cố sau khi đã upload Cloud, khối `catch` của Spring Boot tự động kích hoạt hành động bù trừ: gửi request DELETE lên Supabase Storage để xóa file tức thì, đảm bảo nguyên tắc Zero Orphan Files.
+  1. **Giới hạn dung lượng 10MB đa tầng:** Chặn ngay tại Client React, cấu hình Spring Boot `spring.servlet.multipart.max-file-size=10MB` và đặt chính sách `file_size_limit = 10MB` tại MinIO Bucket. Ngưỡng 10MB vừa vặn cho các phiếu xét nghiệm PDF (150KB - 800KB) hoặc ảnh chụp điện thoại (1.5MB - 3.5MB), đồng thời ngăn ngừa triệt để tấn công làm cạn kiệt dung lượng (Storage Exhaustion Attack) và bom nén bộ nhớ (PDF Decompression Bomb).
+  2. **Mẫu thiết kế Lazy Upload (Commit-After-Success):** Hệ thống TUYỆT ĐỐI KHÔNG upload file lên MinIO S3 trước. Toàn bộ bước kiểm tra Gatekeeper và suy luận AI RAG diễn ra trực tiếp trong RAM. Chỉ khi AI phân tích thành công 100% thì file mới được tải lên Cloud. Nếu AI lỗi hoặc file hỏng, luồng xử lý bị hủy ngay tại chỗ, 0 byte dữ liệu lọt lên Cloud.
+  3. **Compensating Rollback Hook (`deleteDocument`):** Nếu việc ghi dữ liệu vào Database EMR gặp sự cố sau khi đã upload Cloud, khối `catch` của Spring Boot tự động kích hoạt hành động bù trừ: gửi request DELETE lên MinIO S3 Storage để xóa file tức thì, đảm bảo nguyên tắc Zero Orphan Files.
   4. **Upload Circuit Breaker:** Nếu 1 tài khoản cố tình spam 3 file lỗi liên tiếp trong 5 phút, hệ thống tự động khóa tính năng tải tệp trong 10 phút.
   5. **Bảng băm SHA-256 Deduplication:** Bệnh nhân tra cứu lại phiếu xét nghiệm cũ được trả về kết quả tức thì mà không upload thêm file mới, giúp tiết kiệm 30% dung lượng Cloud lưu trữ."*
 
@@ -538,7 +538,7 @@ graph LR
   - **Giảm thiểu dữ liệu trả về:** Controller trả DTO (`MedicalDocumentDto`, `TriageSessionDto`) thay vì JPA entity, nên không lộ các trường nội bộ như `fileHash` hay quan hệ `User`.
   - **Bằng chứng:** Unit test `PatientAccessGuardTest` và `PatientRecordAccessControllerTest` kiểm chứng 4 kịch bản: bác sĩ có lịch hẹn → 200; bác sĩ không liên quan → 403 `FORBIDDEN_PATIENT_ACCESS`; bệnh nhân xem của người khác → 403; admin → 200 kèm audit log.
   - **Demo trực tiếp:** Đăng nhập một bác sĩ chưa từng khám bệnh nhân X, gọi `GET /api/v1/triage/patient/{X}` → nhận 403, giao diện hiển thị thông báo thân thiện; sau đó đăng nhập bác sĩ có lịch hẹn → xem được và bản ghi `VIEW_PATIENT_RECORD` xuất hiện trong Nhật ký kiểm toán.
-  - **Bảo mật lưu trữ S3 Private Bucket:** Toàn bộ tệp xét nghiệm lưu trên Supabase Storage đã được chuyển sang chế độ Private 100% qua bản di trú Flyway V20, triệt tiêu hoàn toàn URL công khai. Tệp tin chỉ có thể truy xuất qua URL ký số HMAC-SHA256 có thời hạn tự hủy nghiêm ngặt 15 phút.
+  - **Bảo mật lưu trữ S3 Private Bucket:** Toàn bộ tệp xét nghiệm lưu trên MinIO S3 Storage đã được chuyển sang chế độ Private 100% qua bản di trú Flyway V20, triệt tiêu hoàn toàn URL công khai. Tệp tin chỉ có thể truy xuất qua URL ký số HMAC-SHA256 có thời hạn tự hủy nghiêm ngặt 15 phút.
   - **Hạn chế thừa nhận trung thực & Hướng phát triển:** Quyền của bác sĩ hiện được duy trì dựa trên lịch sử ca khám đã hoàn tất để phục vụ tra cứu tiền sử bệnh án; hướng phát triển nâng cao là thiết lập cửa sổ thời gian truy cập giới hạn (ví dụ: tối đa 30 ngày sau buổi khám) và cơ chế bệnh nhân chủ động thu hồi quyền chia sẻ dữ liệu (Patient Data Revocation Consent) theo Điều 9 Nghị định 13/2023/NĐ-CP.
 
 ### Câu hỏi 23: Vì sao token đặt lại mật khẩu chỉ được lưu dạng SHA-256 hash mà không lưu nguyên văn? Mật khẩu đã băm bằng BCrypt rồi, sao token không băm BCrypt luôn?
@@ -614,7 +614,7 @@ graph LR
        - `PENDING_VERIFICATION`: Bác sĩ đã khai báo Số CCHN, Ngày cấp, Phạm vi chuyên môn và tải lên bản scan CCHN hợp lệ.
        - `APPROVED`: Admin đã đối soát tài liệu, xác nhận thông tin trùng khớp với Cổng thông tin Quản lý hành nghề y tế quốc gia.
        - `REJECTED`: Hồ sơ bị từ chối kèm lý do cụ thể (`rejection_reason`) và mốc thời gian (`rejection_at`), bác sĩ nhận thông báo in-app để bổ sung/nộp lại.
-  2. **Lưu Trữ Tệp Scan CCHN An Toàn Trên Supabase Storage (Private Bucket):**
+  2. **Lưu Trữ Tệp Scan CCHN An Toàn Trên MinIO S3 Object Storage (Private Bucket):**
      - Bản scan CCHN (PDF/ảnh chụp mộc đỏ, chữ ký) chứa dữ liệu nhân thân nhạy cảm, tuyệt đối **không được lưu trữ Public**.
      - Hệ thống lưu trữ trong Private Bucket `medical-documents` dưới tiền tố đường dẫn `doctor-licenses/{doctorProfileId}/{uuid}_{fileName}`.
      - Cả Bác sĩ (chính chủ) và Admin chỉ được truy xuất tệp thông qua **Signed URL ký số HMAC-SHA256 có thời hạn tự hủy nghiêm ngặt 15 phút (900 giây)**.
@@ -655,7 +655,7 @@ graph LR
 | **2** | **Thiết kế Gói & Clean Architecture** | Clean Architecture / DDD | Tách bạch 4 tầng (`Presentation -> Application -> Domain -> Infrastructure`), **15 REST Controllers**, **31+ Services**, **16 Repositories**; Frontend `React 18.3.1` (`TypeScript 5.8`, `Vite 6.2`, `Tailwind 3.4`) phân tách `pages/`, `components/`, `services/`, `stores/`. | **Xuất sắc** |
 | **3** | **Thiết kế CSDL 3NF 17 bảng & pgvector HNSW** | 3NF + PostgreSQL 16 / pgvector | **17 bảng chuẩn 3NF** theo mẫu Table-per-Type (`users` $\leftrightarrow$ `patient_profiles` / `doctor_profiles`), **24 bản di trú Flyway (`V1–V24`)**, đồ thị **HNSW `m=24, ef_construction=128`** kèm Session Tuning (`hnsw.ef_search=120`, `enable_seqscan=off`, `work_mem='64MB'`). | **Xuất sắc** |
 | **4** | **Thiết kế Chi tiết 28 Luồng (88+ Biểu đồ Mermaid)** | IEEE Std 1016-2009 | Đặc tả đầy đủ **28 luồng nghiệp vụ cốt lõi** theo cấu trúc 4 phần: Scope & Boundaries, Class Diagram & bảng phương thức, Sequence Diagram luồng chính, Error Flow Sequence & ma trận `AppException` (`88+` biểu đồ theo chuẩn Report 4 gốc, mở rộng tới `92` khối Mermaid trong SDD đầy đủ). | **Xuất sắc** |
-| **5** | **An toàn Y tế & Bảo mật HIPAA / Nghị định 13** | HIPAA Privacy/Security Rule & NĐ 13/2023/NĐ-CP | **4 lớp rào chắn cứng:** `PatientAccessGuard` chống BOLA/IDOR tầng Service (`CARE_RELATIONSHIP` + `audit_logs`), `MedicalPiiService` (khử 6 nhóm PII), **Private Supabase S3** cấp URL ký số HMAC-SHA256 **15 phút** (`Flyway V20`), Dual-Transport Auth (Bearer + `HttpOnly` Cookie) và email không chứa dữ liệu y tế. | **Xuất sắc** |
+| **5** | **An toàn Y tế & Bảo mật HIPAA / Nghị định 13** | HIPAA Privacy/Security Rule & NĐ 13/2023/NĐ-CP | **4 lớp rào chắn cứng:** `PatientAccessGuard` chống BOLA/IDOR tầng Service (`CARE_RELATIONSHIP` + `audit_logs`), `MedicalPiiService` (khử 6 nhóm PII), **Private MinIO S3** cấp URL ký số HMAC-SHA256 **15 phút** (`Flyway V20`), Dual-Transport Auth (Bearer + `HttpOnly` Cookie) và email không chứa dữ liệu y tế. | **Xuất sắc** |
 
 ---
 
@@ -770,7 +770,7 @@ Khi bảo vệ SDD trước Hội đồng trên cổng **Vector Studio** (`http:
 1. **Bước 1 — Đọc từ trên xuống theo 4 tầng Clean Architecture (15 giây):**
    - Chỉ con trỏ vào tầng trên cùng (`<<Controller>>`: `TriageController`, `AppointmentController`, `MedicalDocumentController`, `AdminController`) $\rightarrow$ giải thích đây là biên tiếp nhận REST API.
    - Xuống tầng giữa (`<<Service>>` & `<<Security Guard>>`): nhấn mạnh quy tắc **Controller không bao giờ gọi thẳng Repository hay LLM**, mọi nghiệp vụ phải đi qua Service và rào chắn bảo mật (`PatientAccessGuard`, `RedFlagService`, `MedicalPiiService`).
-   - Xuống tầng hạ tầng & miền (`AiModelRouter`, `SupabaseStorageService`, `User`, `DoctorProfile`, `Appointment` V23/V24, `MedicalDocument` V20).
+   - Xuống tầng hạ tầng & miền (`AiModelRouter`, `MinioStorageService`, `User`, `DoctorProfile`, `Appointment` V23/V24, `MedicalDocument` V20).
 2. **Bước 2 — Chỉ ra các Design Pattern & Anti-Hallucination ăn điểm (30 giây):**
    - Bấm sang `6.1 Class Diagram: Phân Luồng AI 5 Tầng` (`?diagram=class_triage_search`) hoặc `6.2 Booking & EMR` (`?diagram=class_booking_emr`): chỉ vào quan hệ **Strategy Pattern** `AiProvider <|..` (`GeminiAiProvider`, `OpenRouterAiProvider`, `DeterministicFallbackAiProvider`) và `PaymentGateway <|..` (`StripePaymentGateway`, `MockPaymentGateway`).
    - Khẳng định: *"Nhờ Interface + Router Pattern, khi Gemini quá tải 429 hoặc mất mạng, hệ thống tự chuyển tầng dự phòng mà không cần sửa bất kỳ dòng code nào ở `TriageService`."*

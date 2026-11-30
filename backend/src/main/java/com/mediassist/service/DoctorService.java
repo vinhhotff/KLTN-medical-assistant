@@ -499,7 +499,7 @@ public class DoctorService {
                 audit.setUserId(doctorUserId);
                 audit.setAction("UPLOAD_DOCTOR_LICENSE_DOCUMENT");
                 audit.setResource("doctor_profiles/" + profile.getId());
-                audit.setMetadata("FileName: " + originalFilename + ", Size: " + file.getSize() + ", Storage: " + (storagePath.startsWith("/uploads/") ? "LOCAL" : "SUPABASE"));
+                audit.setMetadata("FileName: " + originalFilename + ", Size: " + file.getSize() + ", Storage: " + (storagePath.startsWith("/uploads/") ? "LOCAL" : "MINIO"));
                 auditLogRepository.save(audit);
             } catch (Exception e) {
                 log.warn("Failed to write audit log for doctor license upload: {}", e.getMessage());
@@ -542,7 +542,7 @@ public class DoctorService {
         }
 
         StorageService.SignedUrl signed = storageService.createSignedUrl(storagePath, false, null);
-        return new DocumentFileAccessDto(signed.url(), signed.expiresAt(), signed.expiresInSeconds(), "SUPABASE_SIGNED");
+        return new DocumentFileAccessDto(signed.url(), signed.expiresAt(), signed.expiresInSeconds(), "MINIO_SIGNED");
     }
 
     public byte[] readDoctorLicenseLocalFile(UUID doctorUserId) {

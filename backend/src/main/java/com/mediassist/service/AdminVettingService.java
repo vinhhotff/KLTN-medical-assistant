@@ -284,11 +284,11 @@ public class AdminVettingService {
         }
 
         if (storageService == null) {
-            throw new AppException(HttpStatus.SERVICE_UNAVAILABLE, "STORAGE_UNAVAILABLE", "Hệ thống lưu trữ Supabase chưa sẵn sàng.");
+            throw new AppException(HttpStatus.SERVICE_UNAVAILABLE, "STORAGE_UNAVAILABLE", "Hệ thống lưu trữ MinIO S3 chưa sẵn sàng.");
         }
 
         StorageService.SignedUrl signed = storageService.createSignedUrl(storagePath, false, null);
-        return new com.mediassist.dto.DocumentFileAccessDto(signed.url(), signed.expiresAt(), signed.expiresInSeconds(), "SUPABASE_SIGNED");
+        return new com.mediassist.dto.DocumentFileAccessDto(signed.url(), signed.expiresAt(), signed.expiresInSeconds(), "MINIO_SIGNED");
     }
 
     public byte[] readDoctorLicenseLocalFileForAdmin(UUID doctorProfileId, UUID adminId) {

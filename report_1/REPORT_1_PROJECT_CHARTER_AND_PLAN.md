@@ -205,7 +205,7 @@ graph TD
 | **7. Động Cơ Khớp Nối Vector HNSW & WHRF-SOTA** | A | C | **R** | C | I |
 | **8. Bàn Làm Việc Bác Sĩ (Workstation EMR, ICD-10)** | A | R | C | **R** | C |
 | **9. Cổng Thanh Toán VNPay & Khóa Idempotency** | A | **R** | I | C | I |
-| **10. Rào Chắn An Toàn BOLA & URL Ký Số Supabase S3** | **A / R** | R | I | C | I |
+| **10. Rào Chắn An Toàn BOLA & URL Ký Số MinIO S3** | **A / R** | R | I | C | I |
 | **11. Kiểm Thử Tải Cao k6 (500 VUs) & Benchmark** | **A** | R | R | I | I |
 | **12. Báo Cáo Kiểm Thử STR IEEE 829 (Report 5)** | **A / R** | R | R | R | C |
 | **13. Slide Thuyết Trình & Bộ Q&A Bảo Vệ Khóa Luận** | **A / R** | C | C | C | C |
@@ -302,7 +302,7 @@ graph TD
 | **M3** | **Clinical AI Triage & Vector Search** | 06/07 – 31/07/2026 | - Tích hợp extension `pgvector` và xây dựng chỉ mục HNSW vector 1536 chiều.<br>- Hiện thực hóa thuật toán WHRF-SOTA (Sigmoid Sharpening & Credibility Damper).<br>- Phát triển động cơ phân luồng 5 tầng với Vietnamese NegEx bóc tách phủ định.<br>- Rào chắn cấp cứu khẩn cấp Hotline 115.<br>- Đạt mốc 185 tests tự động. | **DONE 100%** |
 | **M4** | **Multimodal OCR & Clinical Ontology** | 01/08 – 25/08/2026 | - Tích hợp Google Gemini 1.5 Flash Vision bóc tách chỉ số xét nghiệm y tế.<br>- Nạp bản thể luận y khoa WHO ICD-10 (QĐ 7603/BYT) và chỉ số LOINC (QĐ 3280/BYT).<br>- Xây dựng Bàn làm việc Bác sĩ (Doctor Workstation) hỗ trợ autocomplete ICD-10/LOINC.<br>- Phát triển bộ sinh tệp PDF ngẫu nhiên từ kho 150.000 hồ sơ Meddies. | **DONE 100%** |
 | **M5** | **Financial Ledger & Security Hardening** | 26/08 – 15/09/2026 | - Tích hợp cổng thanh toán trực tuyến quốc gia VNPay (HMAC-SHA512).<br>- Xử lý Webhook IPN với khóa giao dịch Idempotency Lock chống cộng tiền trùng.<br>- Xây dựng thuật toán hoàn tiền tự động phân tầng `AppointmentRefundService`.<br>- Khởi tạo hệ thống đánh giá bác sĩ `doctor_reviews` và tích hợp `review_count`. | **DONE 100%** |
-| **M6** | **Healthcare Compliance & PII Guardrail** | 16/09 – 05/10/2026 | - Triển khai lá chắn bảo mật khử định danh dữ liệu y tế nhạy cảm theo Nghị định 13/2023/NĐ-CP.<br>- Khắc phục triệt để lỗ hổng BOLA/IDOR qua rào chắn `PatientAccessGuard`.<br>- Di trú Supabase S3 sang Private Bucket với URL ký số HMAC-SHA256 15 phút (Flyway V20).<br>- Nâng cấp mã băm SHA-256 cho token đặt lại mật khẩu (Flyway V21) và Email Verification Gate (Flyway V22).<br>- Đạt mốc **306/306 tests PASS 100%**. | **DONE 100%** |
+| **M6** | **Healthcare Compliance & PII Guardrail** | 16/09 – 05/10/2026 | - Triển khai lá chắn bảo mật khử định danh dữ liệu y tế nhạy cảm theo Nghị định 13/2023/NĐ-CP.<br>- Khắc phục triệt để lỗ hổng BOLA/IDOR qua rào chắn `PatientAccessGuard`.<br>- Di trú MinIO S3 sang Private Bucket với URL ký số HMAC-SHA256 15 phút (Flyway V20).<br>- Nâng cấp mã băm SHA-256 cho token đặt lại mật khẩu (Flyway V21) và Email Verification Gate (Flyway V22).<br>- Đạt mốc **306/306 tests PASS 100%**. | **DONE 100%** |
 | **M7** | **Load Defense & Defense Readiness** | 06/10 – 24/10/2026 | - Cấu hình Nginx Edge Gateway hỗ trợ SSL/TLS 1.3, HTTP/2, Rate Limiting.<br>- Thực thi kiểm thử tải cao k6 với 500 Virtual Users đồng thời đạt 0.00% lỗi.<br>- Benchmark đồ thị HNSW trên 150.000 ca bệnh Meddies đạt Recall@3 33.0% và 0.72ms.<br>- Hoàn thiện trọn vẹn bộ 5 báo cáo khóa luận (Report 1 đến Report 5) và slide bảo vệ. | **DONE 100%** |
 
 ---
@@ -315,7 +315,7 @@ graph TD
 | :--- | :--- | :--- | :---: |
 | **Backend & Web Server** | DigitalOcean Droplet (4 vCPU, 8GB RAM, 160GB SSD) | Chạy Spring Boot 3.4 (Project Loom), Nginx Reverse Proxy, Redis 7 | $48.00 |
 | **Cơ sở dữ liệu Quan hệ & Vector** | Dedicated PostgreSQL 16 Node (2 vCPU, 4GB RAM) | Lưu trữ CSDL 3NF và chỉ mục đồ thị vector `pgvector` HNSW | $30.00 |
-| **Lưu trữ Đối tượng Riêng tư S3** | Supabase Storage (S3-compatible, Private Bucket) | Lưu trữ tệp đơn thuốc, ảnh xét nghiệm, truy xuất qua Signed URL | $12.00 |
+| **Lưu trữ Đối tượng Riêng tư S3** | Self-Hosted MinIO S3 (S3-compatible, Private Bucket) | Lưu trữ tệp đơn thuốc, ảnh xét nghiệm, truy xuất qua Signed URL | $12.00 |
 | **OpenAI Embeddings API** | OpenAI `text-embedding-3-small` (1536-d) | Sinh vector đặc trưng triệu chứng và hồ sơ bác sĩ | $10.00 |
 | **Google Gemini Vision API** | Google Gemini 1.5 Flash Multimodal | Bóc tách ký tự quang học (OCR) phiếu xét nghiệm cận lâm sàng | $15.00 |
 | **Cổng Thanh toán VNPay** | VNPay Merchant Sandbox | Thử nghiệm giao dịch thanh toán viện phí, IPN webhook & hoàn tiền | $0.00 (Miễn phí Sandbox) |
@@ -435,7 +435,7 @@ MediAssist-AI thực thi chu trình Kỹ nghệ phần mềm chuẩn mực từ 
 | **1. DEV (Development)** | Lập trình tính năng hàng ngày của từng Developer. | Local Docker Compose (PostgreSQL 16 `pgvector`, Redis 7, Mailpit SMTP). | Dữ liệu giả lập (Seed data), Flyway tự động migrate cục bộ. |
 | **2. TEST / CI (Automated CI)** | Kiểm tra tích hợp tự động mỗi khi tạo Pull Request trên GitHub. | GitHub Actions Runner (Ubuntu Latest). | **Khóa cổng tự động**: Tự động kích hoạt `mvn test` (306 tests) và `npm run build`. Nếu fail dù chỉ 1 bài test $\rightarrow$ **Cấm merge tuyệt đối** vào `develop` và `master`. |
 | **3. UAT / STAGING (User Acceptance)** | Môi trường thử nghiệm chấp nhận cho người dùng thật (Bác sĩ, Sinh viên kiểm thử). | Cloud VPS (Staging Cluster) cấu hình giống hệt Production. | Sử dụng dữ liệu ẩn danh (Anonymized Data) từ kho Meddies, xác nhận quy trình đặt lịch O2O và giao diện Workstation. |
-| **4. PROD (Production)** | Vận hành chính thức cho người dùng thực tế. | Máy chủ tối ưu hóa Linux, Nginx SSL/TLS 1.3, Virtual Threads Java 21, Supabase S3. | Bật rào chắn bảo vệ: Khóa Mock Payment (`app.payment.mock.enabled = false`), mã hóa HMAC-SHA512 VNPay, áp đặt URL ký số S3 15 phút. |
+| **4. PROD (Production)** | Vận hành chính thức cho người dùng thực tế. | Máy chủ tối ưu hóa Linux, Nginx SSL/TLS 1.3, Virtual Threads Java 21, MinIO S3. | Bật rào chắn bảo vệ: Khóa Mock Payment (`app.payment.mock.enabled = false`), mã hóa HMAC-SHA512 VNPay, áp đặt URL ký số S3 15 phút. |
 
 ---
 

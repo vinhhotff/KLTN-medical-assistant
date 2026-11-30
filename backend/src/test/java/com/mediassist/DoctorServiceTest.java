@@ -469,7 +469,7 @@ class DoctorServiceTest {
     }
 
     @Test
-    @DisplayName("uploadDoctorLicense uploads file to Supabase, updates profile and writes audit log")
+    @DisplayName("uploadDoctorLicense uploads file to MinIO S3, updates profile and writes audit log")
     void testUploadDoctorLicense_Success() {
         org.springframework.mock.web.MockMultipartFile file = new org.springframework.mock.web.MockMultipartFile(
                 "file", "cchn_scan.pdf", "application/pdf", "%PDF-1.4 test cchn bytes".getBytes()
@@ -480,14 +480,14 @@ class DoctorServiceTest {
                 .thenReturn("doctor-licenses/" + doctorProfileId + "/xyz_cchn_scan.pdf");
         when(storageService.getSignedUrlTtlSeconds()).thenReturn(900);
         when(storageService.createSignedUrl(anyString(), eq(false), isNull()))
-                .thenReturn(new com.mediassist.service.StorageService.SignedUrl("https://supabase.co/signed/cchn", java.time.Instant.now().plusSeconds(900), 900));
+                .thenReturn(new com.mediassist.service.StorageService.SignedUrl("http://localhost:9000/medical-documents/signed/cchn", java.time.Instant.now().plusSeconds(900), 900));
         when(doctorProfileRepository.save(any(DoctorProfile.class))).thenAnswer(i -> i.getArgument(0));
 
         com.mediassist.dto.DoctorLicenseUploadResponseDto res = doctorService.uploadDoctorLicense(doctorUserId, file);
 
         assertNotNull(res);
         assertEquals("doctor-licenses/" + doctorProfileId + "/xyz_cchn_scan.pdf", res.storagePath());
-        assertEquals("https://supabase.co/signed/cchn", res.viewUrl());
+        assertEquals("http://localhost:9000/medical-documents/signed/cchn", res.viewUrl());
         assertEquals("cchn_scan.pdf", res.fileName());
         assertEquals("application/pdf", res.contentType());
         verify(storageService).uploadDoctorLicense(any(), eq("cchn_scan.pdf"), eq("application/pdf"), eq(doctorProfileId));
@@ -509,18 +509,18 @@ class DoctorServiceTest {
     }
 
     @Test
-    @DisplayName("getDoctorLicenseAccess returns signed URL for private Supabase license scan")
-    void testGetDoctorLicenseAccess_Supabase() {
+    @DisplayName("getDoctorLicenseAccess returns signed URL for private MinIO S3 license scan")
+    void testGetDoctorLicenseAccess_Minio() {
         doctorProfile.setLicenseDocumentStoragePath("doctor-licenses/" + doctorProfileId + "/cchn.pdf");
         when(doctorProfileRepository.findByUserIdWithDetails(doctorUserId)).thenReturn(Optional.of(doctorProfile));
         when(storageService.createSignedUrl(eq("doctor-licenses/" + doctorProfileId + "/cchn.pdf"), eq(false), isNull()))
-                .thenReturn(new com.mediassist.service.StorageService.SignedUrl("https://supabase.co/signed/cchn", java.time.Instant.now().plusSeconds(900), 900));
+                .thenReturn(new com.mediassist.service.StorageService.SignedUrl("http://localhost:9000/medical-documents/signed/cchn", java.time.Instant.now().plusSeconds(900), 900));
 
         com.mediassist.dto.DocumentFileAccessDto access = doctorService.getDoctorLicenseAccess(doctorUserId);
 
         assertNotNull(access);
-        assertEquals("https://supabase.co/signed/cchn", access.getUrl());
+        assertEquals("http://localhost:9000/medical-documents/signed/cchn", access.getUrl());
         assertEquals(900, access.getExpiresInSeconds());
-        assertEquals("SUPABASE_SIGNED", access.getFileName());
+        assertEquals("MINIO_SIGNED", access.getFileName());
     }
 }

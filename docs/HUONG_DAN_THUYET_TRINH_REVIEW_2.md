@@ -32,7 +32,7 @@
 | **7** | DOCTOR FLOW | Flowchart Bàn làm việc Bác sĩ -> PatientAccessGuard -> Split-screen EMR -> Kê đơn PDF | Bám sát cơ chế kiểm soát truy cập BOLA/IDOR PatientAccessGuard, giao diện đối chiếu split-screen và chuẩn ICD-10/LOINC. | ✅ Rất xuất sắc |
 | **8** | ADMIN FLOW | Flowchart Admin Dashboard -> FinOps -> Duyệt CCHN -> Sync vector nhúng | Đúng logic API Admin: Bật/tắt chế độ AI ngoại tuyến (/system/ai-mode/toggle), duyệt bác sĩ và batch sync embedding 1536 chiều vào DB. | ✅ Chuẩn 100% |
 | **9** | ENTITY RELATIONSHIP DIAGRAM | Mô hình quan hệ 17 bảng chuẩn 3NF | Đầy đủ chính xác 17 bảng trong CSDL: users, patient_profiles, doctor_profiles (có bio_embedding vector 1536), specialties, doctor_specialties, doctor_schedule_slots, payment_transactions, notifications, audit_logs, password_reset_tokens, email_verification_tokens, triage_sessions, appointments, doctor_reviews, medical_documents, document_analyses, ai_token_usage. | ✅ Tuyệt đối chính xác |
-| **10** | SYSTEM DIAGRAM | Sơ đồ C4 Container: React 18 -> Nginx -> Spring Security 6 -> Spring Boot 3.4 -> PostgreSQL 16 + Redis 7 + Supabase S3 | Thể hiện trọn vẹn: Modular Monolith, Two-Layer Cache L1/L2, URL ký số S3 15 phút, Google OAuth2, các cổng thanh toán Stripe/VietQR. Ghi chú Flyway V1-V23 (Thực tế đã di trú đến V24, hoàn toàn hợp lệ). | ✅ Rất chuẩn mực |
+| **10** | SYSTEM DIAGRAM | Sơ đồ C4 Container: React 18 -> Nginx -> Spring Security 6 -> Spring Boot 3.4 -> PostgreSQL 16 + Redis 7 + MinIO S3 | Thể hiện trọn vẹn: Modular Monolith, Two-Layer Cache L1/L2, URL ký số S3 15 phút, Google OAuth2, các cổng thanh toán Stripe/VietQR. Ghi chú Flyway V1-V23 (Thực tế đã di trú đến V24, hoàn toàn hợp lệ). | ✅ Rất chuẩn mực |
 | **11** | THANK YOU | Mockup Doctor Workstation thực tế | Bàn làm việc bác sĩ hiển thị hàng đợi, bệnh án EMR và trạng thái thời gian thực (/doctor/workstation). | ✅ Chuẩn |
 | **12** | MEDIASSIST (Chữ đỏ) | Trang nền trơn | Slide trống dự phòng -> Nên tận dụng làm Slide DEMO & Q&A. | 💡 Gợi ý sửa |
 
@@ -156,7 +156,7 @@
 
 ### SLIDE 10: SYSTEM DIAGRAM (KIẾN TRÚC HỆ THỐNG C4 CONTAINER)
 * **Thời lượng:** 1 phút 30 giây
-* **Từ khóa:** Modular Monolith, Two-Layer Cache (Caffeine + Redis), Supabase S3 Signed URL 15m, Virtual Threads.
+* **Từ khóa:** Modular Monolith, Two-Layer Cache (Caffeine + Redis), MinIO S3 Signed URL 15m, Virtual Threads.
 * **Kịch bản nói:**
 > "Về kiến trúc tổng thể, nhóm triển khai mô hình **Modular Monolith** trên nền tảng **Java 21 LTS và Spring Boot 3.4**:
 > - **Tầng Trình diễn (Web Client):** Ứng dụng React 18 SPA với Vite, Tailwind CSS và Zustand, giao tiếp qua Nginx Reverse Proxy được cấu hình HTTPS TLS 1.3 và Rate Limiting.
@@ -165,7 +165,7 @@
 > - **Tầng Dữ liệu & Lưu trữ:**
 >   - Cơ sở dữ liệu chính: PostgreSQL 16 tích hợp extension pgvector xử lý vector nhúng 1536 chiều.
 >   - Bộ nhớ đệm 2 lớp **Two-Layer Cache**: L1 Caffeine In-Memory (< 0.05ms) kết hợp L2 Distributed Redis (1-3ms), giảm 85% tải truy vấn xuống CSDL.
->   - Tài liệu y tế được lưu trữ riêng tư trên Supabase Storage, chỉ cho phép xem qua **URL ký số HMAC-SHA256 có thời hạn đúng 15 phút**."
+>   - Tài liệu y tế được lưu trữ riêng tư trên MinIO S3 Storage, chỉ cho phép xem qua **URL ký số HMAC-SHA256 có thời hạn đúng 15 phút**."
 
 ---
 

@@ -18,7 +18,7 @@ graph TB
     Patient(["Bệnh Nhân<br/>(Patient)"])
     Doctor(["Bác Sĩ<br/>(Doctor)"])
     Admin(["Quản Trị Viên<br/>(Admin)"])
-    ExtGate(["Cổng Ngoại Vi<br/>(Stripe, Supabase, LLM, SMTP)"])
+    ExtGate(["Cổng Ngoại Vi<br/>(Stripe, MinIO S3, LLM, SMTP)"])
 
     Patient --- Sub1
     Patient --- Sub2
@@ -111,7 +111,7 @@ graph LR
 graph LR
     Doctor(["Bác Sĩ (Doctor)"])
     Admin(["Quản Trị Viên (Admin)"])
-    SupabaseS3(["Supabase Storage"])
+    MinIO S3S3(["MinIO S3 Storage"])
     LLM(["Mô Hình LLM / Embedding"])
 
     subgraph ClinicalAdminSub ["Phân Hệ Bác Sĩ & Quản Trị Lâm Sàng"]
@@ -151,7 +151,7 @@ graph LR
     Admin --- UC_ForceCancel
     Admin --- UC_Audit
 
-    UC_SubmitLicense --- SupabaseS3
+    UC_SubmitLicense --- MinIO S3S3
     UC_SyncVector --- LLM
 
     %% Include / Extend Relationships
@@ -234,7 +234,7 @@ graph LR
 | `MSG-OCR-002` | Error | Toast | Định dạng tệp không được hỗ trợ. Chỉ chấp nhận tệp ảnh JPG, PNG hoặc tài liệu PDF. | 400 Bad Request | Sai định dạng MIME |
 | `MSG-OCR-003` | Error | Toast | Dung lượng tệp vượt quá giới hạn tối đa 10MB. | 413 Payload Too Large | Kiểm tra kích thước file |
 | `MSG-OCR-004` | Warning | Red Banner | **CHỈ SỐ NGUY HIỂM (PANIC VALUE):** Chỉ số xét nghiệm nằm ngoài ngưỡng an toàn sinh tử! Bác sĩ cần can thiệp ngay! | 200 OK | LOINC Panic Value threshold |
-| `MSG-OCR-005` | Info | Toast | Đường dẫn xem tài liệu gốc bảo mật đã được tạo và sẽ tự hủy sau 15 phút. | 200 OK | Supabase HMAC Signed URL |
+| `MSG-OCR-005` | Info | Toast | Đường dẫn xem tài liệu gốc bảo mật đã được tạo và sẽ tự hủy sau 15 phút. | 200 OK | MinIO S3 Presigned URL |
 | `MSG-OCR-006` | Error | Modal Alert | Bạn đã sử dụng hết hạn mức quét bệnh án miễn phí. Vui lòng nâng cấp gói VIP để tiếp tục. | 402 Payment Required | Quota quét bệnh án = 0 |
 | `MSG-OCR-007` | Success | Toast | Xóa tài liệu y tế thành công. Tệp tin trên kho lưu trữ đám mây đã được hủy an toàn. | 200 OK | `MedicalDocumentService.delete` |
 | **7. Payment & Checkout (PAY)** | | | | | |

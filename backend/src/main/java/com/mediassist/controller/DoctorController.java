@@ -68,7 +68,7 @@ public class DoctorController {
 
     @PostMapping(value = "/me/license-document", consumes = org.springframework.http.MediaType.MULTIPART_FORM_DATA_VALUE)
     @PreAuthorize("hasRole('DOCTOR')")
-    @Operation(summary = "Upload medical practice license scan (CCHN) to private Supabase Storage",
+    @Operation(summary = "Upload medical practice license scan (CCHN) to private MinIO S3 Storage",
                description = "Accepts PDF or Image (JPEG/PNG/WEBP), stores in private bucket, and prepares for admin vetting.")
     public ResponseEntity<ApiResponse<DoctorLicenseUploadResponseDto>> uploadLicenseDocument(
             @AuthenticationPrincipal UserPrincipal principal,

@@ -547,17 +547,17 @@ class AdminVettingServiceTest {
     }
 
     @Test
-    @DisplayName("getDoctorLicenseForAdmin returns signed URL from Supabase and logs audit trail")
-    void testGetDoctorLicenseForAdmin_Supabase() {
+    @DisplayName("getDoctorLicenseForAdmin returns signed URL from MinIO S3 and logs audit trail")
+    void testGetDoctorLicenseForAdmin_Minio() {
         doctorProfile.setLicenseDocumentStoragePath("doctor-licenses/" + doctorProfile.getId() + "/scan.pdf");
         when(doctorProfileRepository.findByIdWithDetails(doctorProfile.getId())).thenReturn(Optional.of(doctorProfile));
         when(storageService.createSignedUrl(eq("doctor-licenses/" + doctorProfile.getId() + "/scan.pdf"), eq(false), isNull()))
-                .thenReturn(new StorageService.SignedUrl("https://supabase.co/signed/admin-scan.pdf", java.time.Instant.now().plusSeconds(900), 900));
+                .thenReturn(new StorageService.SignedUrl("http://localhost:9000/medical-documents/signed/admin-scan.pdf", java.time.Instant.now().plusSeconds(900), 900));
 
         var access = adminVettingService.getDoctorLicenseForAdmin(doctorProfile.getId(), adminId);
 
         assertNotNull(access);
-        assertEquals("https://supabase.co/signed/admin-scan.pdf", access.getUrl());
+        assertEquals("http://localhost:9000/medical-documents/signed/admin-scan.pdf", access.getUrl());
         assertEquals(900, access.getExpiresInSeconds());
         verify(auditLogRepository).save(argThat(log -> "ADMIN_VIEW_DOCTOR_LICENSE".equals(log.getAction())));
     }
