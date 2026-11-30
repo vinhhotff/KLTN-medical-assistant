@@ -7,6 +7,26 @@
 
 ---
 
+## [2026-11-30 15:25:00] - CẬP NHẬT ĐỒNG BỘ 2 BẢNG TÍNH `Report5_Test_Report.xlsx` & `Report5_Unit_Test.xlsx` (v3.0)
+- **Thời gian & Tiêu đề:** `2026-11-30 15:25:00` — Đồng bộ 100% 2 file Excel Report 5 với trạng thái thực tế mới nhất của codebase (không còn Supabase, đóng các lỗi Round 2 bằng Playwright E2E, khớp 1:1 Surefire 47 classes / 395 unit tests).
+- **Danh sách tệp tin:**
+  - `[NEW]` `scripts/update_report5_excel.py` — Script Python (`openpyxl`) tái tạo/cập nhật chuẩn template FPT cho cả 2 workbook, giữ nguyên style, merge cells, công thức `SUM`, và internal `Hyperlink` (`'<Sheet>'!A1`).
+  - `[NEW]` `report_5/Report5_Test_Report.xlsx` (`v3.0`, `2026-11-30`) — Gồm **29 Scenario Sheets (`SC01..SC29`)** với **86/86 Test Cases Passed (100% Round 3)**:
+    - Xóa sạch tham chiếu Supabase ở `SC10-03` và `SC14-03`, chuẩn hóa ảnh chứng cứ trỏ đúng tới `docs/images/test_evidence/*.png`.
+    - Đóng `DEF-E2E-01` (`SC04-02`) và `DEF-E2E-02` (`SC14-02`) ở trạng thái `Passed` trong Round 3 (`2026-11-30`, giữ nguyên lịch sử `Failed` ở Round 2).
+    - Bổ sung test cases mới (`TC-SC08-05` V31 Triage RAG, `TC-SC10-04` V31 Doc RAG, `TC-SC12-05/06` NEWS-2 & DDI/Allergy, `TC-SC23-06` 47 classes/395 unit tests, `TC-SC23-07` Playwright 68/68), cập nhật `TC-SC23-01` (`2,357` Vite modules, `8.23s`), `TC-SC23-05` (`2,355` stratified `57.62% R@5`), `SC24` (`V29 consultation_messages`), và thêm 4 sheet mới `SC26_DocSchedule`, `SC27_PatProfileHist`, `SC28_DocApptDetail`, `SC29_AdminAiOps`.
+  - `[NEW]` `report_5/Report5_Unit_Test.xlsx` (`v3.0`, `2026-11-30`) — Gồm **47 Unit Test Classes (`UT01..UT47`)** với **395/395 Passed (`N=218, A=121, B=56`)**:
+    - Cập nhật `Cover`, `Functions` (`FN-01..FN-47` kèm package, LOC, test count, internal `Hyperlink`), và mở rộng `Statistics` (`rows 12..58`, `Sub total` `row 60`).
+    - Xóa `6` phương thức Supabase cũ tại `UT37_MinioStorageSvc` (`15 -> 9`) và `4` phương thức cũ tại `UT02_AppointmentSvc` (`36 -> 32`); đồng bộ danh sách hàm test thực tế cho `UT04, UT05, UT08, UT18, UT27, UT30, UT32, UT34, UT35` và bổ sung 4 sheet mới `UT44_AppointmentRefundSvc` (`4`), `UT45_ClinicalKnowledgeRagSvc` (`4`), `UT46_DoctorScheduleMgmt` (`7`), `UT47_DoctorSvcSchedule` (`3`).
+  - `[MOD]` `report_5/README.md`, `docs/CAPSTONE_DEFENSE.md`, `docs/REPORT7_SECTION_III_ENHANCEMENT.md`, `docs-bundle.js`, `report_1..5/docs-bundle.js`.
+- **Tài liệu đã đồng bộ:** `report_5/README.md`, `docs/CAPSTONE_DEFENSE.md`, `docs/REPORT7_SECTION_III_ENHANCEMENT.md`, `docs/WORK_LOG.md`, `docs-bundle.js`, `report_1..5/docs-bundle.js`.
+- **Bằng chứng kiểm thử:**
+  - Verify 2 workbook bằng `verify_excel.py` (0 leak `"supabase"`, 0 Round-3 Failed, 100% khớp Surefire XML, công thức & hyperlink nội bộ hợp lệ).
+  - Playwright Chromium E2E (`npx playwright test --project=chromium --workers=2` trong `frontend/`): `68 passed, 32 skipped (ux-capture.spec.ts), 0 failed (51.5s)`.
+  - Post-edit verification: `mvn -f backend/pom.xml test`, `npm --prefix frontend run build`, và `scripts/compile_docs_bundle.py`.
+- **Điểm nóng Tech Lead cần Review:**
+  - Hai file gốc trong `C:\Users\ADmin\Downloads\Report5_*.xlsx` được giữ nguyên không ghi đè; bản cập nhật chính thức nằm tại `report_5/Report5_Test_Report.xlsx` và `report_5/Report5_Unit_Test.xlsx`. Plugin `gsheets` hiện chưa kết nối tài khoản nên chưa đẩy trực tiếp lên Google Sheets.
+
 ## [2026-11-30 14:55:00] - RÀ SOÁT, XÓA BÁO CÁO UNIT TEST CŨ (`SupabaseStorageServiceTest.xml`, `AuthServiceTest`, SỐ ĐẾM 306–337) & VIẾT LẠI ĐỒNG BỘ 47 TEST CLASSES / 395 TESTS TRÊN REPO + GOOGLE DOC
 
 - **Tác giả / AI Assistant:** Senior Pair Programming AI Assistant
