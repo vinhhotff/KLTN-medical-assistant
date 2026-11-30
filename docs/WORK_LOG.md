@@ -7,6 +7,21 @@
 
 ---
 
+## [2026-11-30 15:35:00] - BỔ SUNG SLIDE `ADMIN MAIN FLOW` (SLIDE 16) & ĐỒNG BỘ SỐ LIỆU UNIT TEST / TEST CASE TRÊN CANVA (`DAHb4VpfAYA`)
+- **Thời gian & Tiêu đề:** `2026-11-30 15:35:00` — Mở rộng bộ slide thuyết trình Canva `MediAssist-AI | Capstone Review 3 (English)` (`DAHb4VpfAYA`) từ **19 -> 20 slides**; bổ sung trang `Admin Flow` trong mục `6. Main Flows` và đồng bộ số liệu `47 suites / 395 unit tests (218N·121A·56B)` cùng `86/86 test cases (29 SC)` tại Slides 17–18.
+- **Danh sách tệp tin / Tài nguyên đã cập nhật:**
+  - `[EXT]` **Canva Presentation `DAHb4VpfAYA`** (Transaction `6923682310788860936` $\rightarrow$ `committed`, `page_count: 20`):
+    - **Slide 16 (Mới — `PBT5RgLqN3wt421W`):** `6. MAIN FLOWS — Admin · Vetting, Supervision & FinOps` (`Admin Flow`): sơ đồ S-curve 7 bước (`Admin login & KPIs` $\rightarrow$ `Inspect MinIO CCHN` $\rightarrow$ `Vet & sync HNSW` + ghi chú đỏ `Rejected → audit log, not indexed` $\rightarrow$ `Users & 12 specialties` $\rightarrow$ `Triage & 115 alerts` $\rightarrow$ `Appts & 100% refund` $\rightarrow$ `Audit logs & AI FinOps`).
+    - **Slide 17 (trước là 16 — `PBGj9nYj0ZfmSnsf`):** Cập nhật số trang `16 -> 17`, đồng bộ `Project status` + speaker notes (`47 suites / 395 tests (218N·121A·56B)`, `86/86 TCs (29 SC)`, `68/68 Playwright E2E`, `k6 500 VUs 0% err / 2.25ms P95`, `V1–V32 DB`).
+    - **Slide 18 (trước là 17 — `PBBkHxdmzXLLf3bz`):** Cập nhật số trang `17 -> 18`, đồng bộ `Evaluation scope` (`47 JUnit suites / 395 unit tests (218N·121A·56B) & 86/86 TCs (29 SC) PASS`) & `Production readiness` (`68 PASS / 32 capture skipped`).
+    - **Slide 19 (`Q&A`) & Slide 20 (`Thank You`):** Cập nhật số trang `18 -> 19` và `19 -> 20`.
+  - `[MOD]` `docs/WORK_LOG.md` — Ghi nhận lịch sử thay đổi và bằng chứng export Canva.
+- **Tài liệu đã đồng bộ:** `docs/WORK_LOG.md` (các báo cáo `Report5_Test_Report.xlsx`, `Report5_Unit_Test.xlsx`, `CAPSTONE_DEFENSE.md` đã đồng bộ cùng bộ số liệu tại commit `391a486`).
+- **Bằng chứng kiểm thử:**
+  - Canva `edit-design` `commit` thành công (`status: committed`), `read-design` xác nhận `page_count: 20`, và `export-design` (`job 701b3bb4-8c58-4247-b24c-27e53bfbf4c5`) xuất PNG Slides 16, 17, 18 thành công.
+- **Điểm nóng Tech Lead cần Review:**
+  - Tiêu đề `6. MAIN FLOWS` trên Slide 16 dùng font sans-serif đậm mặc định do API `format_text` của Canva không hỗ trợ đổi typeface (`fontRef`); nội dung và layout có thể tinh chỉnh trực tiếp trên Canva tại `https://www.canva.com/d/hwb534mFJE1lh1-`.
+
 ## [2026-11-30 15:25:00] - CẬP NHẬT ĐỒNG BỘ 2 BẢNG TÍNH `Report5_Test_Report.xlsx` & `Report5_Unit_Test.xlsx` (v3.0)
 - **Thời gian & Tiêu đề:** `2026-11-30 15:25:00` — Đồng bộ 100% 2 file Excel Report 5 với trạng thái thực tế mới nhất của codebase (không còn Supabase, đóng các lỗi Round 2 bằng Playwright E2E, khớp 1:1 Surefire 47 classes / 395 unit tests).
 - **Danh sách tệp tin:**
