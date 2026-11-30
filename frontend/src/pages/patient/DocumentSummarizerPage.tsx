@@ -848,7 +848,7 @@ Kết luận: Thiểu năng tuần hoàn não, rối loạn tiền đình trung 
                   >
                     <Printer className="w-4 h-4" /> In kết quả
                   </button>
-                  {displaySpecialtyName && (
+                  {displaySpecialtySlug && displayDoctors.length > 0 && (
                     <a
                       href="#matched-doctors"
                       className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-sm font-semibold transition"
@@ -1149,7 +1149,7 @@ Kết luận: Thiểu năng tuần hoàn não, rối loạn tiền đình trung 
                   {/* Matched doctors (pgvector) — booking attaches medicalDocumentId */}
                   <section id="matched-doctors" className="space-y-3 scroll-mt-6">
                     <h2 className="font-semibold text-slate-900">
-                      Bác sĩ phù hợp {displaySpecialtyName ? `· ${displaySpecialtyName}` : ''}
+                      Bác sĩ phù hợp {displaySpecialtySlug && displaySpecialtyName ? `· ${displaySpecialtyName}` : ''}
                     </h2>
                     {displayDoctors.length > 0 && displayIndicators.length > 0 ? (
                       <ul className="space-y-2">

@@ -7,6 +7,30 @@
 
 ---
 
+## [2026-11-30 22:00:00] - ĐỒNG BỘ STRICT VECTOR-RAG, ZERO-PRESCRIPTION GUARDRAIL & NON-MEDICAL GATE CHO DOCUMENT SCAN (`457` UNIT TESTS / `126` TCs / `74` E2E)
+- **Thời gian & Tiêu đề:** `2026-11-30 22:00:00` — Thực hiện nâng cấp 3 lớp an toàn lâm sàng & Strict Vector-RAG cho pipeline **Quét tài liệu y tế (`Document Scan`)** đồng bộ hóa hoàn toàn với Chatbot Triage theo đúng yêu cầu Tech Lead (sau khi đã push baseline lên `origin/feature/functionall`), kèm +7 backend unit tests, +1 UI polish, +1 Playwright E2E, tái tạo Excel Report 5 và đồng bộ toàn bộ hồ sơ tài liệu.
+- **Danh sách tệp tin đã cập nhật:**
+  - `[MOD]` `backend/src/main/java/com/mediassist/service/ClinicalSafetyGuardrailService.java`: Bổ sung hằng `SAFE_DOCUMENT_FALLBACK_ADVICE` và phương thức `sanitizeDocumentAdvice(...)` kế thừa nguyên vẹn bộ lọc `Zero-Prescription` từ `sanitizePatientAdvice(...)` (tránh lặp logic), thay fallback ngữ cảnh triệu chứng bằng thông điệp dành riêng cho chỉ số cận lâm sàng khi toàn bộ đoạn tóm tắt bị chặn kê đơn.
+  - `[MOD]` `backend/src/main/java/com/mediassist/service/ClinicalRagService.java`: Nâng cấp `systemPrompt` của `performDocumentRagAnalysis(...)` bổ sung **Strict Vector-RAG** (`pgvector` + bảng BYT QĐ 3280/LOINC), cổng phân loại tài liệu phi y tế (`"isMedicalRelated": true | false`) & luật **`ZERO-PRESCRIPTION POLICY`** (cấm kê thuốc/liều lượng trong narrative & câu hỏi nhưng giữ nguyên đơn vị xét nghiệm `mmol/L`, `mg/dL`, `U/L` trong `indicators[]`); đồng thời đồng bộ hậu xử lý Offline Top-1 DB fallback (vẫn giữ chuỗi `"Chế độ Ngoại tuyến"` cho Stale Offline Cache Invalidation) và dọn sạch chỉ số/chuyên khoa/bác sĩ khi `!result.isMedicalRelated()`.
+  - `[MOD]` `backend/src/main/java/com/mediassist/service/MedicalDocumentAnalysisService.java`:
+    - Khắc phục lỗi rơi mất bảng đối soát **BYT QĐ 3280 / LOINC (`parsedIndicators`)** tại `executeDocumentRagAnalysis` khi `knowledgeChunks` rỗng bằng điều kiện `hasKnowledge || clinicalKnowledgeRagService != null`.
+    - Gắn `ClinicalSafetyGuardrailService` qua `@Autowired(required = false)` setter + trích xuất hàm dùng chung `resolvePostRagOutcome(...)` thay cho 3 khối lặp (upload chính, preview không đăng nhập và tách hồ sơ đa bệnh nhân), thực thi cổng `isMedicalRelated=false` và lọc `Zero-Prescription` trên `clinicalSummary` (trước khi gắn `CRITICAL_PANIC_WARNING`), `plainLanguageExplanation`, `doctorRecommendationReason` và `suggestedQuestions` trong khi giữ nguyên toàn bộ `indicators[]`.
+  - `[MOD]` `frontend/src/pages/patient/DocumentSummarizerPage.tsx`: Chỉ hiển thị CTA `"Đặt lịch với bác sĩ"` khi có `displaySpecialtySlug && displayDoctors.length > 0`, và chỉ nối tên chuyên khoa vào tiêu đề `#matched-doctors` khi `displaySpecialtySlug` hợp lệ (tránh hiển thị `"Bác sĩ phù hợp · Không thuộc phạm vi y tế"`).
+  - `[MOD]` **3 bộ JUnit 5 Backend (`+7` tests $\rightarrow$ `48` Classes / `457` Unit Tests PASS 100%, `N=231, A=144, B=82`)** + **1 Playwright E2E (`74 passed`)**:
+    - `ClinicalSafetyGuardrailServiceTest.java` (`6 -> 7`, `+1`): `shouldReturnDocumentSpecificFallbackWhenEntireScanNarrativeIsPrescriptive`.
+    - `ClinicalRagServiceTest.java` (`4 -> 7`, `+3`): kiểm chứng `STRICT VECTOR-RAG` + `isMedicalRelated` + `ZERO-PRESCRIPTION POLICY` trong `systemPrompt`, suppression khi `!isMedicalRelated`, và Offline Top-1 KB fallback.
+    - `MedicalDocumentAnalysisServiceTest.java` (`29 -> 32`, `+3`): giữ 5-arg LOINC khi KB rỗng, `Zero-Prescription` giữ nguyên `10.5 mmol/L` & `indicators[]`, và ẩn bác sĩ/chỉ số khi `isMedicalRelated=false`.
+    - `frontend/e2e/document-scan.spec.ts`: kịch bản kiểm chứng giao diện `/patient/documents` ẩn nút đặt lịch và thẻ bác sĩ với tài liệu phi y tế.
+  - `[MOD]` `scripts/update_report5_excel.py`, `report_5/Report5_Test_Report.xlsx` (`29` SC / `126/126` TCs PASS, thêm `TC-SC10-08`, `missing_cached=0`), `report_5/Report5_Unit_Test.xlsx` (`48` classes / `457/457` PASS, `N=231, A=144, B=82`, `UT08=32`, `UT32=7`, `UT39=7`, `missing_cached=0`).
+- **Tài liệu đã đồng bộ:** `docs/DOCUMENT_SCAN_PIPELINE.md`, `docs/USE_CASES.md`, `docs/TEST_REPORT_MediAssist_AI.md`, `docs/MASTER_TRACEABILITY_INDEX.md`, `docs/CAPSTONE_DEFENSE.md`, `docs/CAPSTONE_PRESENTATION_SLIDES.md`, `docs/PROJECT_CHARTER_AND_PLAN.md`, `docs/SRS_MediAssist_AI.md`, `docs/SDD_MediAssist_AI.md`, `docs/REPORT7_SECTION_III_ENHANCEMENT.md`, `docs/README.md`, `docs/index.html`, `report_1..5/*`, `scripts/compile_docs_bundle.py`, `docs/WORK_LOG.md`.
+- **Bằng chứng kiểm thử:**
+  - `mvn -f backend/pom.xml clean test` (`48` classes, `Tests run: 457, Failures: 0, Errors: 0, Skipped: 0`, `35.798s` clean build / `20.221s` sum).
+  - `npm --prefix frontend run build` (`2,357` modules, `9.67s`, `0` TypeScript errors).
+  - `npx playwright test --project=chromium --workers=2` (`74 passed, 32 skipped (ux-capture.spec.ts), 0 failed`, `1.0m`).
+  - Excel Report 5 validation: `Report5_Test_Report.xlsx` (`29` SC / `126/126` Passed, `missing_cached=0`), `Report5_Unit_Test.xlsx` (`48` classes / `457/457` Passed, `N=231, A=144, B=82`, `missing_cached=0`).
+- **Điểm nóng Tech Lead cần Review:**
+  - Pipeline Document Scan và Triage Chatbot hiện đã dùng chung triết lý Strict Vector-RAG V31 + BYT/LOINC QĐ 3280 + Non-Medical Gate (`isMedicalRelated`) + Layer-2 Zero-Prescription Guardrail + Offline Top-1 DB fallback (trong khi vẫn bảo toàn Stale Offline Cache Invalidation và 100% giá trị/đơn vị xét nghiệm).
+
 ## [2026-11-30 21:00:00] - FIX CACHED FORMULA VALUES (EXCEL COM) & BỐ CỤC `Test Statistics` / `Statistics` TRÊN 2 FILE EXCEL `v3.1`
 - **Thời gian & Tiêu đề:** `2026-11-30 21:00:00` — Khắc phục hiện tượng các ô công thức hiển thị trống khi mở trên Excel (Protected View / viewer chỉ đọc cached values) do `openpyxl` xóa giá trị `<v>` khi lưu, đồng thời xử lý tràn chữ ở `Test Statistics!B6` và nhầm ô `Statistics!D6`.
 - **Danh sách tệp tin đã cập nhật:**

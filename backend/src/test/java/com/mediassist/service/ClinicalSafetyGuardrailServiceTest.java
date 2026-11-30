@@ -74,4 +74,17 @@ class ClinicalSafetyGuardrailServiceTest {
         assertTrue(filtered.get(0).contains("đã uống thuốc gì"));
         assertTrue(filtered.get(1).contains("Triệu chứng sốt"));
     }
+
+    @Test
+    void shouldReturnDocumentSpecificFallbackWhenEntireScanNarrativeIsPrescriptive() {
+        String pureRx = "Bạn nên mua thuốc kháng sinh Augmentin 1g và uống Paracetamol 500mg mỗi ngày.";
+        ClinicalSafetyGuardrailService.SanitizationResult result = guardrail.sanitizeDocumentAdvice(pureRx);
+
+        assertTrue(result.intercepted());
+        assertFalse(result.sanitizedText().toLowerCase().contains("augmentin"));
+        assertFalse(result.sanitizedText().toLowerCase().contains("paracetamol"));
+        assertFalse(result.sanitizedText().contains("triệu chứng bạn mô tả"));
+        assertTrue(result.sanitizedText().contains("chỉ số cận lâm sàng"));
+        assertTrue(result.sanitizedText().contains("tuyệt đối không đề xuất tên thuốc"));
+    }
 }

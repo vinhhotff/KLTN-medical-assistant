@@ -175,6 +175,27 @@ public class ClinicalSafetyGuardrailService {
         return safe;
     }
 
+    public static final String SAFE_DOCUMENT_FALLBACK_ADVICE =
+            "⚠️ Thông báo An toàn Y tế: Nội dung tư vấn điều trị bằng thuốc cụ thể đã được hệ thống kiểm duyệt an toàn loại bỏ " +
+            "(MediAssist-AI tuân thủ chính sách tuyệt đối không đề xuất tên thuốc hay liều lượng điều trị). " +
+            "Dựa trên các chỉ số cận lâm sàng đã bóc tách, bạn vui lòng trao đổi trực tiếp với Bác sĩ chuyên khoa được đề xuất bên dưới để được thăm khám và kê đơn phù hợp.";
+
+    /**
+     * Document-scan wrapper around {@link #sanitizePatientAdvice(String)} that preserves the strict
+     * zero-prescription guarantee while replacing full-stripping triage wording with lab-document wording.
+     */
+    public SanitizationResult sanitizeDocumentAdvice(String rawAdvice) {
+        SanitizationResult base = sanitizePatientAdvice(rawAdvice);
+        if (!base.intercepted()) {
+            return base;
+        }
+        String sanitized = base.sanitizedText();
+        if (sanitized != null && sanitized.contains("triệu chứng bạn mô tả")) {
+            return new SanitizationResult(SAFE_DOCUMENT_FALLBACK_ADVICE, true, base.matchedReasons());
+        }
+        return base;
+    }
+
     private List<String> detectMedicationViolation(String sentence) {
         if (sentence == null || sentence.isBlank()) {
             return List.of();

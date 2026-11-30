@@ -43,8 +43,16 @@ public class MedicalDocumentAnalysisService {
     private final ClinicalRagService clinicalRagService;
     private final SecurityRateLimiterService rateLimiterService;
     private final ClinicalOntologyService clinicalOntologyService;
+    private ClinicalSafetyGuardrailService clinicalSafetyGuardrailService = new ClinicalSafetyGuardrailService();
     private com.mediassist.service.AiUsageAnalyticsService aiUsageAnalyticsService;
     private com.mediassist.service.ClinicalKnowledgeRagService clinicalKnowledgeRagService;
+
+    @Autowired(required = false)
+    public void setClinicalSafetyGuardrailService(ClinicalSafetyGuardrailService clinicalSafetyGuardrailService) {
+        if (clinicalSafetyGuardrailService != null) {
+            this.clinicalSafetyGuardrailService = clinicalSafetyGuardrailService;
+        }
+    }
 
     @Autowired(required = false)
     public void setAiUsageAnalyticsService(com.mediassist.service.AiUsageAnalyticsService aiUsageAnalyticsService) {
@@ -869,88 +877,15 @@ public class MedicalDocumentAnalysisService {
             }
 
             // 10. Derive specialty and findings strictly from AI reasoning with clinical safety gating
-            List<AbnormalIndicatorDto> indicators = (ragResult.getIndicators() != null && !ragResult.getIndicators().isEmpty())
-                    ? ragResult.getIndicators()
-                    : parsedIndicators;
-            indicators = evaluateAndFlagPanicValues(indicators);
-            boolean isCriticalPanic = containsCriticalPanic(indicators);
-
-            boolean hasClinicalIndicators = indicators != null && !indicators.isEmpty();
-
-            String specialtySlug;
-            String specialtyName;
-            List<DoctorMatchDto> matchedDoctors;
-
-            if (hasClinicalIndicators) {
-                specialtySlug = (ragResult.getRecommendedSpecialtySlug() != null && !ragResult.getRecommendedSpecialtySlug().isBlank())
-                        ? ragResult.getRecommendedSpecialtySlug().toLowerCase().trim()
-                        : "general-internal-medicine";
-                specialtyName = (ragResult.getRecommendedSpecialtyName() != null && !ragResult.getRecommendedSpecialtyName().isBlank())
-                        ? ragResult.getRecommendedSpecialtyName()
-                        : getSpecialtyDisplayName(specialtySlug);
-
-                // Focused pgvector Doctor Retrieval based on AI-reasoned specialty & abnormal indicators
-                String focusedDoctorQuery = buildFocusedDoctorQuery(specialtySlug, specialtyName, indicators, fileName);
-                matchedDoctors = doctorSemanticSearchService.searchDoctors(focusedDoctorQuery, 4);
-                if ((matchedDoctors == null || matchedDoctors.isEmpty()) && preRagCandidates != null && !preRagCandidates.isEmpty()) {
-                    matchedDoctors = preRagCandidates;
-                }
-
-                if (matchedDoctors != null && !matchedDoctors.isEmpty()) {
-                    matchedDoctors = new ArrayList<>(matchedDoctors);
-                    // If AI explicitly recommended a doctor from pre-RAG candidates, align display order so that doctor is index 0
-                    if (ragResult.getRecommendedDoctorId() != null) {
-                        UUID recId = ragResult.getRecommendedDoctorId();
-                        int recIdx = -1;
-                        for (int i = 0; i < matchedDoctors.size(); i++) {
-                            if (recId.equals(matchedDoctors.get(i).getDoctorId())) {
-                                recIdx = i;
-                                break;
-                            }
-                        }
-                        if (recIdx > 0) {
-                            DoctorMatchDto recDoc = matchedDoctors.remove(recIdx);
-                            matchedDoctors.add(0, recDoc);
-                        }
-                    }
-
-                    DoctorMatchDto top = matchedDoctors.get(0);
-                    top.setAiRecommended(true);
-
-                    String aiReason = ragResult.getDoctorRecommendationReason();
-                    boolean isMeta = isMetaComplaint(aiReason);
-
-                    String finalReason = isMeta
-                            ? buildClinicalDoctorRecommendationReason(top, specialtyName, indicators)
-                            : aiReason;
-
-                    top.setAiRecommendationReason(finalReason);
-                    ragResult.setRecommendedDoctorId(top.getDoctorId());
-                    ragResult.setDoctorRecommendationReason(finalReason);
-                }
-            } else {
-                // CRITICAL MEDICAL INTEGRITY RULE: Zero Fake Recommendations on blank / blurry documents
-                specialtySlug = null;
-                specialtyName = "Chưa xác định (Cần bổ sung kết quả)";
-                matchedDoctors = Collections.emptyList();
-                ragResult.setRecommendedDoctorId(null);
-                ragResult.setDoctorRecommendationReason("Không đủ cơ sở lâm sàng để đề xuất bác sĩ do tài liệu chưa có chỉ số kết quả xét nghiệm cụ thể hoặc hình ảnh quá mờ để nhận diện số liệu.");
-            }
-
-            String clinicalSummary = (ragResult.getClinicalSummary() != null && !ragResult.getClinicalSummary().isBlank())
-                    ? ragResult.getClinicalSummary()
-                    : (hasClinicalIndicators ? generateClinicalSummary(indicators, specialtyName) : "Tài liệu y tế chưa ghi nhận kết quả đo lường cụ thể hoặc hình ảnh quá mờ để nhận diện số liệu. Hệ thống không chỉ định chuyên khoa và bác sĩ khi thiếu dữ liệu lâm sàng.");
-
-            if (isCriticalPanic && clinicalSummary != null && !clinicalSummary.contains("CRITICAL PANIC VALUE")) {
-                clinicalSummary = CRITICAL_PANIC_WARNING + clinicalSummary;
-            }
-
-            String plainExplanation = (ragResult.getPlainLanguageExplanation() != null && !ragResult.getPlainLanguageExplanation().isBlank())
-                    ? ragResult.getPlainLanguageExplanation()
-                    : (hasClinicalIndicators ? generatePlainLanguageExplanation(indicators, specialtyName) : "⚠️ Thông báo an toàn y tế: Phiếu xét nghiệm của bạn chưa có kết quả đo lường (phiếu chỉ định trắng hoặc hình ảnh mờ không đọc được số liệu). Để bảo đảm an toàn và không chẩn đoán sai lệch, hệ thống chưa đề xuất chuyên khoa và bác sĩ. Vui lòng chụp lại ảnh rõ nét hoặc tải phiếu có kết quả đầy đủ từ bệnh viện.");
-
-            List<String> suggestedQuestions = (ragResult.getSuggestedQuestions() != null && !ragResult.getSuggestedQuestions().isEmpty())
-                    ? ragResult.getSuggestedQuestions() : generateSuggestedQuestions(indicators);
+            PostRagClinicalOutcome outcome = resolvePostRagOutcome(ragResult, parsedIndicators, preRagCandidates, fileName);
+            List<AbnormalIndicatorDto> indicators = outcome.indicators();
+            boolean isCriticalPanic = outcome.criticalPanic();
+            String specialtySlug = outcome.specialtySlug();
+            String specialtyName = outcome.specialtyName();
+            List<DoctorMatchDto> matchedDoctors = outcome.matchedDoctors();
+            String clinicalSummary = outcome.clinicalSummary();
+            String plainExplanation = outcome.plainExplanation();
+            List<String> suggestedQuestions = outcome.suggestedQuestions();
 
             // Dynamic Metadata Consolidation
             String finalHospital = (ragResult.getHospitalName() != null && !ragResult.getHospitalName().isBlank())
@@ -1313,88 +1248,15 @@ public class MedicalDocumentAnalysisService {
                 clinicalContext, fileName, preRagCandidates, parsedIndicators, preRagQuery);
 
         // 9. Derive specialty and findings
-        List<AbnormalIndicatorDto> indicators = (ragResult.getIndicators() != null && !ragResult.getIndicators().isEmpty())
-                ? ragResult.getIndicators()
-                : parsedIndicators;
-        indicators = evaluateAndFlagPanicValues(indicators);
-        boolean isCriticalPanic = containsCriticalPanic(indicators);
-
-        boolean hasClinicalIndicators = indicators != null && !indicators.isEmpty();
-
-        String specialtySlug;
-        String specialtyName;
-        List<DoctorMatchDto> matchedDoctors;
-
-        if (hasClinicalIndicators) {
-            specialtySlug = (ragResult.getRecommendedSpecialtySlug() != null && !ragResult.getRecommendedSpecialtySlug().isBlank())
-                    ? ragResult.getRecommendedSpecialtySlug().toLowerCase().trim()
-                    : "general-internal-medicine";
-            specialtyName = (ragResult.getRecommendedSpecialtyName() != null && !ragResult.getRecommendedSpecialtyName().isBlank())
-                    ? ragResult.getRecommendedSpecialtyName()
-                    : getSpecialtyDisplayName(specialtySlug);
-
-            // 8. Focused pgvector Doctor Retrieval based on AI-reasoned specialty & abnormal indicators
-            String focusedDoctorQuery = buildFocusedDoctorQuery(specialtySlug, specialtyName, indicators, fileName);
-            matchedDoctors = doctorSemanticSearchService.searchDoctors(focusedDoctorQuery, 4);
-            if ((matchedDoctors == null || matchedDoctors.isEmpty()) && preRagCandidates != null && !preRagCandidates.isEmpty()) {
-                matchedDoctors = preRagCandidates;
-            }
-
-            if (matchedDoctors != null && !matchedDoctors.isEmpty()) {
-                matchedDoctors = new ArrayList<>(matchedDoctors);
-                // If AI explicitly recommended a doctor from pre-RAG candidates, align display order so that doctor is index 0
-                if (ragResult.getRecommendedDoctorId() != null) {
-                    UUID recId = ragResult.getRecommendedDoctorId();
-                    int recIdx = -1;
-                    for (int i = 0; i < matchedDoctors.size(); i++) {
-                        if (recId.equals(matchedDoctors.get(i).getDoctorId())) {
-                            recIdx = i;
-                            break;
-                        }
-                    }
-                    if (recIdx > 0) {
-                        DoctorMatchDto recDoc = matchedDoctors.remove(recIdx);
-                        matchedDoctors.add(0, recDoc);
-                    }
-                }
-
-                DoctorMatchDto top = matchedDoctors.get(0);
-                top.setAiRecommended(true);
-
-                String aiReason = ragResult.getDoctorRecommendationReason();
-                boolean isMeta = isMetaComplaint(aiReason);
-
-                String finalReason = isMeta
-                        ? buildClinicalDoctorRecommendationReason(top, specialtyName, indicators)
-                        : aiReason;
-
-                top.setAiRecommendationReason(finalReason);
-                ragResult.setRecommendedDoctorId(top.getDoctorId());
-                ragResult.setDoctorRecommendationReason(finalReason);
-            }
-        } else {
-            // CRITICAL MEDICAL INTEGRITY RULE: Zero Fake Recommendations on blank / blurry documents
-            specialtySlug = null;
-            specialtyName = "Chưa xác định (Cần bổ sung kết quả)";
-            matchedDoctors = Collections.emptyList();
-            ragResult.setRecommendedDoctorId(null);
-            ragResult.setDoctorRecommendationReason("Không đủ cơ sở lâm sàng để đề xuất bác sĩ do tài liệu chưa có chỉ số kết quả xét nghiệm cụ thể hoặc hình ảnh quá mờ để nhận diện số liệu.");
-        }
-
-        String clinicalSummary = (ragResult.getClinicalSummary() != null && !ragResult.getClinicalSummary().isBlank())
-                ? ragResult.getClinicalSummary()
-                : (hasClinicalIndicators ? generateClinicalSummary(indicators, specialtyName) : "Tài liệu y tế chưa ghi nhận kết quả đo lường cụ thể hoặc hình ảnh quá mờ để nhận diện số liệu. Hệ thống không chỉ định chuyên khoa và bác sĩ khi thiếu dữ liệu lâm sàng.");
-
-        if (isCriticalPanic && clinicalSummary != null && !clinicalSummary.contains("CRITICAL PANIC VALUE")) {
-            clinicalSummary = CRITICAL_PANIC_WARNING + clinicalSummary;
-        }
-
-        String plainExplanation = (ragResult.getPlainLanguageExplanation() != null && !ragResult.getPlainLanguageExplanation().isBlank())
-                ? ragResult.getPlainLanguageExplanation()
-                : (hasClinicalIndicators ? generatePlainLanguageExplanation(indicators, specialtyName) : "⚠️ Thông báo an toàn y tế: Phiếu xét nghiệm của bạn chưa có kết quả đo lường (phiếu chỉ định trắng hoặc hình ảnh mờ không đọc được số liệu). Để bảo đảm an toàn và không chẩn đoán sai lệch, hệ thống chưa đề xuất chuyên khoa và bác sĩ. Vui lòng chụp lại ảnh rõ nét hoặc tải phiếu có kết quả đầy đủ từ bệnh viện.");
-
-        List<String> suggestedQuestions = (ragResult.getSuggestedQuestions() != null && !ragResult.getSuggestedQuestions().isEmpty())
-                ? ragResult.getSuggestedQuestions() : generateSuggestedQuestions(indicators);
+        PostRagClinicalOutcome outcome = resolvePostRagOutcome(ragResult, parsedIndicators, preRagCandidates, fileName);
+        List<AbnormalIndicatorDto> indicators = outcome.indicators();
+        boolean isCriticalPanic = outcome.criticalPanic();
+        String specialtySlug = outcome.specialtySlug();
+        String specialtyName = outcome.specialtyName();
+        List<DoctorMatchDto> matchedDoctors = outcome.matchedDoctors();
+        String clinicalSummary = outcome.clinicalSummary();
+        String plainExplanation = outcome.plainExplanation();
+        List<String> suggestedQuestions = outcome.suggestedQuestions();
 
         // Dynamic Metadata Consolidation
         String finalHospital = (ragResult.getHospitalName() != null && !ragResult.getHospitalName().isBlank())
@@ -2300,6 +2162,182 @@ public class MedicalDocumentAnalysisService {
      * clinical knowledge chunks (WHO ICD-10 / LOINC / QĐ 3280/QĐ-BYT) when pgvector KB is wired.
      * Falls back to the 3-arg signature cleanly when no KB chunks are returned.
      */
+    private record PostRagClinicalOutcome(
+            boolean medicalRelated,
+            List<AbnormalIndicatorDto> indicators,
+            boolean criticalPanic,
+            String specialtySlug,
+            String specialtyName,
+            List<DoctorMatchDto> matchedDoctors,
+            String clinicalSummary,
+            String plainExplanation,
+            List<String> suggestedQuestions
+    ) {}
+
+    /**
+     * Unified post-RAG clinical safety gating, pgvector doctor refinement, panic flagging,
+     * and Layer-2 Zero-Prescription narrative sanitization across single, preview, and multi-patient flows.
+     * Quantitative laboratory indicators (value/unit/referenceRange) remain completely unaltered.
+     */
+    private PostRagClinicalOutcome resolvePostRagOutcome(
+            com.mediassist.ai.ClinicalAiResult ragResult,
+            List<AbnormalIndicatorDto> parsedIndicators,
+            List<DoctorMatchDto> preRagCandidates,
+            String fileName) {
+        if (ragResult == null) {
+            ragResult = new com.mediassist.ai.ClinicalAiResult();
+        }
+        boolean isMedical = ragResult.isMedicalRelated();
+        if (!isMedical) {
+            log.info("ℹ️ [NON-MEDICAL DOC GATE] Document '{}' flagged as non-medical; suppressing specialties, doctors, and indicators.", fileName);
+            List<DoctorMatchDto> emptyDoctors = Collections.emptyList();
+            ragResult.setIndicators(new ArrayList<>());
+            ragResult.setRecommendedSpecialtySlug(null);
+            ragResult.setRecommendedSpecialtyName("Không thuộc phạm vi y tế");
+            ragResult.setRecommendedDoctorId(null);
+            ragResult.setDoctorRecommendationReason(null);
+
+            String summary = (ragResult.getClinicalSummary() != null && !ragResult.getClinicalSummary().isBlank())
+                    ? ragResult.getClinicalSummary()
+                    : "Tài liệu tải lên không thuộc phạm vi hồ sơ y tế hoặc phiếu kết quả xét nghiệm lâm sàng.";
+            String explanation = (ragResult.getPlainLanguageExplanation() != null && !ragResult.getPlainLanguageExplanation().isBlank())
+                    ? ragResult.getPlainLanguageExplanation()
+                    : "⚠️ Tài liệu này không phải là phiếu xét nghiệm hay hồ sơ y tế hợp lệ. Vui lòng tải lên kết quả xét nghiệm, phiếu chẩn đoán hình ảnh hoặc tóm tắt bệnh án để MediAssist-AI hỗ trợ giải thích chỉ số và ghép nối bác sĩ phù hợp.";
+            List<String> questions = (ragResult.getSuggestedQuestions() != null && !ragResult.getSuggestedQuestions().isEmpty())
+                    ? ragResult.getSuggestedQuestions()
+                    : List.of(
+                            "Bạn có kết quả xét nghiệm, siêu âm hoặc hồ sơ khám bệnh nào cần hệ thống phân tích không?",
+                            "Bạn đang muốn được tư vấn về triệu chứng hay chuyên khoa y tế nào?"
+                    );
+
+            summary = clinicalSafetyGuardrailService.sanitizeDocumentAdvice(summary).sanitizedText();
+            explanation = clinicalSafetyGuardrailService.sanitizeDocumentAdvice(explanation).sanitizedText();
+            questions = clinicalSafetyGuardrailService.sanitizeClarifyingQuestions(questions);
+
+            return new PostRagClinicalOutcome(
+                    false,
+                    Collections.emptyList(),
+                    false,
+                    null,
+                    "Không thuộc phạm vi y tế",
+                    emptyDoctors,
+                    summary,
+                    explanation,
+                    questions != null ? questions : Collections.emptyList()
+            );
+        }
+
+        List<AbnormalIndicatorDto> indicators = (ragResult.getIndicators() != null && !ragResult.getIndicators().isEmpty())
+                ? ragResult.getIndicators()
+                : parsedIndicators;
+        indicators = evaluateAndFlagPanicValues(indicators);
+        boolean isCriticalPanic = containsCriticalPanic(indicators);
+        boolean hasClinicalIndicators = indicators != null && !indicators.isEmpty();
+
+        String specialtySlug;
+        String specialtyName;
+        List<DoctorMatchDto> matchedDoctors;
+
+        if (hasClinicalIndicators) {
+            specialtySlug = (ragResult.getRecommendedSpecialtySlug() != null && !ragResult.getRecommendedSpecialtySlug().isBlank())
+                    ? ragResult.getRecommendedSpecialtySlug().toLowerCase().trim()
+                    : "general-internal-medicine";
+            specialtyName = (ragResult.getRecommendedSpecialtyName() != null && !ragResult.getRecommendedSpecialtyName().isBlank())
+                    ? ragResult.getRecommendedSpecialtyName()
+                    : getSpecialtyDisplayName(specialtySlug);
+
+            // Focused pgvector Doctor Retrieval based on AI-reasoned specialty & abnormal indicators
+            String focusedDoctorQuery = buildFocusedDoctorQuery(specialtySlug, specialtyName, indicators, fileName);
+            matchedDoctors = doctorSemanticSearchService.searchDoctors(focusedDoctorQuery, 4);
+            if ((matchedDoctors == null || matchedDoctors.isEmpty()) && preRagCandidates != null && !preRagCandidates.isEmpty()) {
+                matchedDoctors = preRagCandidates;
+            }
+
+            if (matchedDoctors != null && !matchedDoctors.isEmpty()) {
+                matchedDoctors = new ArrayList<>(matchedDoctors);
+                if (ragResult.getRecommendedDoctorId() != null) {
+                    UUID recId = ragResult.getRecommendedDoctorId();
+                    int recIdx = -1;
+                    for (int i = 0; i < matchedDoctors.size(); i++) {
+                        if (recId.equals(matchedDoctors.get(i).getDoctorId())) {
+                            recIdx = i;
+                            break;
+                        }
+                    }
+                    if (recIdx > 0) {
+                        DoctorMatchDto recDoc = matchedDoctors.remove(recIdx);
+                        matchedDoctors.add(0, recDoc);
+                    }
+                }
+
+                DoctorMatchDto top = matchedDoctors.get(0);
+                top.setAiRecommended(true);
+
+                String aiReason = ragResult.getDoctorRecommendationReason();
+                boolean isMeta = isMetaComplaint(aiReason);
+                String finalReason = isMeta
+                        ? buildClinicalDoctorRecommendationReason(top, specialtyName, indicators)
+                        : aiReason;
+
+                if (finalReason != null && !finalReason.isBlank()) {
+                    ClinicalSafetyGuardrailService.SanitizationResult reasonCheck =
+                            clinicalSafetyGuardrailService.sanitizeDocumentAdvice(finalReason);
+                    if (reasonCheck.intercepted()) {
+                        finalReason = ClinicalSafetyGuardrailService.SAFE_DOCUMENT_FALLBACK_ADVICE.equals(reasonCheck.sanitizedText())
+                                ? buildClinicalDoctorRecommendationReason(top, specialtyName, indicators)
+                                : reasonCheck.sanitizedText();
+                    }
+                }
+
+                top.setAiRecommendationReason(finalReason);
+                ragResult.setRecommendedDoctorId(top.getDoctorId());
+                ragResult.setDoctorRecommendationReason(finalReason);
+            }
+        } else {
+            // CRITICAL MEDICAL INTEGRITY RULE: Zero Fake Recommendations on blank / blurry documents
+            specialtySlug = null;
+            specialtyName = "Chưa xác định (Cần bổ sung kết quả)";
+            matchedDoctors = Collections.emptyList();
+            ragResult.setRecommendedDoctorId(null);
+            ragResult.setDoctorRecommendationReason("Không đủ cơ sở lâm sàng để đề xuất bác sĩ do tài liệu chưa có chỉ số kết quả xét nghiệm cụ thể hoặc hình ảnh quá mờ để nhận diện số liệu.");
+        }
+
+        String clinicalSummary = (ragResult.getClinicalSummary() != null && !ragResult.getClinicalSummary().isBlank())
+                ? ragResult.getClinicalSummary()
+                : (hasClinicalIndicators ? generateClinicalSummary(indicators, specialtyName) : "Tài liệu y tế chưa ghi nhận kết quả đo lường cụ thể hoặc hình ảnh quá mờ để nhận diện số liệu. Hệ thống không chỉ định chuyên khoa và bác sĩ khi thiếu dữ liệu lâm sàng.");
+
+        clinicalSummary = clinicalSafetyGuardrailService.sanitizeDocumentAdvice(clinicalSummary).sanitizedText();
+        if (isCriticalPanic && clinicalSummary != null && !clinicalSummary.contains("CRITICAL PANIC VALUE")) {
+            clinicalSummary = CRITICAL_PANIC_WARNING + clinicalSummary;
+        }
+
+        String plainExplanation = (ragResult.getPlainLanguageExplanation() != null && !ragResult.getPlainLanguageExplanation().isBlank())
+                ? ragResult.getPlainLanguageExplanation()
+                : (hasClinicalIndicators ? generatePlainLanguageExplanation(indicators, specialtyName) : "⚠️ Thông báo an toàn y tế: Phiếu xét nghiệm của bạn chưa có kết quả đo lường (phiếu chỉ định trắng hoặc hình ảnh mờ không đọc được số liệu). Để bảo đảm an toàn và không chẩn đoán sai lệch, hệ thống chưa đề xuất chuyên khoa và bác sĩ. Vui lòng chụp lại ảnh rõ nét hoặc tải phiếu có kết quả đầy đủ từ bệnh viện.");
+
+        plainExplanation = clinicalSafetyGuardrailService.sanitizeDocumentAdvice(plainExplanation).sanitizedText();
+
+        List<String> suggestedQuestions = (ragResult.getSuggestedQuestions() != null && !ragResult.getSuggestedQuestions().isEmpty())
+                ? ragResult.getSuggestedQuestions()
+                : generateSuggestedQuestions(indicators);
+        suggestedQuestions = clinicalSafetyGuardrailService.sanitizeClarifyingQuestions(suggestedQuestions);
+        if (suggestedQuestions == null || suggestedQuestions.isEmpty()) {
+            suggestedQuestions = generateSuggestedQuestions(indicators);
+        }
+
+        return new PostRagClinicalOutcome(
+                true,
+                indicators,
+                isCriticalPanic,
+                specialtySlug,
+                specialtyName,
+                matchedDoctors,
+                clinicalSummary,
+                plainExplanation,
+                suggestedQuestions
+        );
+    }
+
     private com.mediassist.ai.ClinicalAiResult executeDocumentRagAnalysis(
             String clinicalContext,
             String fileName,
@@ -2315,13 +2353,16 @@ public class MedicalDocumentAnalysisService {
                         knowledgeChunks != null ? knowledgeChunks.size() : 0, fileName);
             }
         }
-        if (knowledgeChunks != null && !knowledgeChunks.isEmpty()) {
+        boolean hasKnowledge = knowledgeChunks != null && !knowledgeChunks.isEmpty();
+        List<AbnormalIndicatorDto> safeIndicators = parsedIndicators != null ? parsedIndicators : Collections.emptyList();
+        List<com.mediassist.dto.clinical.ClinicalKnowledgeChunkDto> safeKnowledge = hasKnowledge ? knowledgeChunks : Collections.emptyList();
+        if (hasKnowledge || clinicalKnowledgeRagService != null) {
             return clinicalRagService.performDocumentRagAnalysis(
                     clinicalContext,
                     fileName,
                     preRagCandidates,
-                    parsedIndicators != null ? parsedIndicators : Collections.emptyList(),
-                    knowledgeChunks
+                    safeIndicators,
+                    safeKnowledge
             );
         }
         return clinicalRagService.performDocumentRagAnalysis(clinicalContext, fileName, preRagCandidates);
@@ -2377,84 +2418,15 @@ public class MedicalDocumentAnalysisService {
         com.mediassist.ai.ClinicalAiResult ragResult = executeDocumentRagAnalysis(
                 clinicalContext, fileName, preRagCandidates, parsedIndicators, preRagQuery);
 
-        List<AbnormalIndicatorDto> indicators = (ragResult.getIndicators() != null && !ragResult.getIndicators().isEmpty())
-                ? ragResult.getIndicators()
-                : parsedIndicators;
-        indicators = evaluateAndFlagPanicValues(indicators);
-        boolean isCriticalPanic = containsCriticalPanic(indicators);
-
-        boolean hasClinicalIndicators = indicators != null && !indicators.isEmpty();
-
-        String specialtySlug;
-        String specialtyName;
-        List<DoctorMatchDto> matchedDoctors;
-
-        if (hasClinicalIndicators) {
-            specialtySlug = (ragResult.getRecommendedSpecialtySlug() != null && !ragResult.getRecommendedSpecialtySlug().isBlank())
-                    ? ragResult.getRecommendedSpecialtySlug().toLowerCase().trim()
-                    : "general-internal-medicine";
-            specialtyName = (ragResult.getRecommendedSpecialtyName() != null && !ragResult.getRecommendedSpecialtyName().isBlank())
-                    ? ragResult.getRecommendedSpecialtyName()
-                    : getSpecialtyDisplayName(specialtySlug);
-
-            String focusedDoctorQuery = buildFocusedDoctorQuery(specialtySlug, specialtyName, indicators, fileName);
-            matchedDoctors = doctorSemanticSearchService.searchDoctors(focusedDoctorQuery, 4);
-            if ((matchedDoctors == null || matchedDoctors.isEmpty()) && preRagCandidates != null && !preRagCandidates.isEmpty()) {
-                matchedDoctors = preRagCandidates;
-            }
-
-            if (matchedDoctors != null && !matchedDoctors.isEmpty()) {
-                matchedDoctors = new ArrayList<>(matchedDoctors);
-                if (ragResult.getRecommendedDoctorId() != null) {
-                    UUID recId = ragResult.getRecommendedDoctorId();
-                    int recIdx = -1;
-                    for (int i = 0; i < matchedDoctors.size(); i++) {
-                        if (recId.equals(matchedDoctors.get(i).getDoctorId())) {
-                            recIdx = i;
-                            break;
-                        }
-                    }
-                    if (recIdx > 0) {
-                        DoctorMatchDto recDoc = matchedDoctors.remove(recIdx);
-                        matchedDoctors.add(0, recDoc);
-                    }
-                }
-
-                DoctorMatchDto top = matchedDoctors.get(0);
-                top.setAiRecommended(true);
-
-                String aiReason = ragResult.getDoctorRecommendationReason();
-                boolean isMeta = isMetaComplaint(aiReason);
-                String finalReason = isMeta
-                        ? buildClinicalDoctorRecommendationReason(top, specialtyName, indicators)
-                        : aiReason;
-
-                top.setAiRecommendationReason(finalReason);
-                ragResult.setRecommendedDoctorId(top.getDoctorId());
-                ragResult.setDoctorRecommendationReason(finalReason);
-            }
-        } else {
-            specialtySlug = null;
-            specialtyName = "Chưa xác định (Cần bổ sung kết quả)";
-            matchedDoctors = Collections.emptyList();
-            ragResult.setRecommendedDoctorId(null);
-            ragResult.setDoctorRecommendationReason("Không đủ cơ sở lâm sàng để đề xuất bác sĩ do tài liệu chưa có chỉ số kết quả xét nghiệm cụ thể hoặc hình ảnh quá mờ để nhận diện số liệu.");
-        }
-
-        String clinicalSummary = (ragResult.getClinicalSummary() != null && !ragResult.getClinicalSummary().isBlank())
-                ? ragResult.getClinicalSummary()
-                : (hasClinicalIndicators ? generateClinicalSummary(indicators, specialtyName) : "Tài liệu y tế chưa ghi nhận kết quả đo lường cụ thể hoặc hình ảnh quá mờ để nhận diện số liệu.");
-
-        if (isCriticalPanic && clinicalSummary != null && !clinicalSummary.contains("CRITICAL PANIC VALUE")) {
-            clinicalSummary = CRITICAL_PANIC_WARNING + clinicalSummary;
-        }
-
-        String plainExplanation = (ragResult.getPlainLanguageExplanation() != null && !ragResult.getPlainLanguageExplanation().isBlank())
-                ? ragResult.getPlainLanguageExplanation()
-                : (hasClinicalIndicators ? generatePlainLanguageExplanation(indicators, specialtyName) : "⚠️ Thông báo an toàn y tế: Phiếu xét nghiệm chưa có kết quả đo lường cụ thể.");
-
-        List<String> suggestedQuestions = (ragResult.getSuggestedQuestions() != null && !ragResult.getSuggestedQuestions().isEmpty())
-                ? ragResult.getSuggestedQuestions() : generateSuggestedQuestions(indicators);
+        PostRagClinicalOutcome outcome = resolvePostRagOutcome(ragResult, parsedIndicators, preRagCandidates, fileName);
+        List<AbnormalIndicatorDto> indicators = outcome.indicators();
+        boolean isCriticalPanic = outcome.criticalPanic();
+        String specialtySlug = outcome.specialtySlug();
+        String specialtyName = outcome.specialtyName();
+        List<DoctorMatchDto> matchedDoctors = outcome.matchedDoctors();
+        String clinicalSummary = outcome.clinicalSummary();
+        String plainExplanation = outcome.plainExplanation();
+        List<String> suggestedQuestions = outcome.suggestedQuestions();
 
         String finalHospital = (ragResult.getHospitalName() != null && !ragResult.getHospitalName().isBlank())
                 ? ragResult.getHospitalName() : rawMeta.get("hospitalName");

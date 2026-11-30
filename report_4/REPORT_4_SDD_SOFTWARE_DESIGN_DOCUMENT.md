@@ -237,7 +237,7 @@ flowchart LR
   - *Lợi ích:* 
     1. Virtual Threads tự động unmount khỏi OS Carrier Threads khi gặp I/O chặn (Database query, Cloud AI call), giúp 1 máy chủ duy nhất xử lý hơn 10.000 kết nối đồng thời với RAM tiêu thụ $< 512\text{MB}$, triệt tiêu $100\%$ lỗi Thread Pool Starvation.
     2. Toàn bộ 17 bảng CSDL nằm trong một Transactional Boundary ACID duy nhất, loại bỏ hoàn toàn rủi ro sai lệch dữ liệu tài chính/lịch hẹn.
-    3. Quy trình CI/CD cực kỳ tinh gọn: 1 lệnh đóng gói Docker duy nhất, thời gian kiểm thử tự động toàn bộ **48 Test Classes / 450 tests** (`mvn -f backend/pom.xml clean test`) hoàn tất suite JUnit/Mockito chỉ trong **$16.404\text{s}$** (`22.228s` tổng build sạch).
+    3. Quy trình CI/CD cực kỳ tinh gọn: 1 lệnh đóng gói Docker duy nhất, thời gian kiểm thử tự động toàn bộ **48 Test Classes / 457 tests** (`mvn -f backend/pom.xml clean test`) hoàn tất suite JUnit/Mockito chỉ trong **$16.404\text{s}$** (`35.798s` tổng build sạch).
   - *Hạn chế (Trade-off):* Không thể scale độc lập một module cụ thể. Tuy nhiên, đo đạc tải thực tế cho thấy CPU của Droplet chỉ tải tối đa $28\%$ khi chạy 500 Virtual Users k6.
 * **Cơ chế xác thực (Verification):** Kịch bản k6 Load Test với 500 VUs đồng thời đạt tỷ lệ lỗi **$0.00\%$** và thông lượng $> 500\text{ req/s}$.
 

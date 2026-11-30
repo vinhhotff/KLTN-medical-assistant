@@ -124,7 +124,7 @@
 | **2.0.0** | 2026-08-30 | SE-AI Capstone Team | Pre-defense overhaul: Integrated 5-stage Clinical Defense Engine, WHRF-SOTA Re-ranking, and Doctor Workstation Split-Screen UI. | Approved (Milestone 6) |
 | **2.1.0** | 2026-10-05 | SE-AI Capstone Team | Enterprise Hardening: Fixed BOLA/IDOR vulnerability with `PatientAccessGuard`, private MinIO S3 bucket with 15-minute signed URLs, Bcrypt cost 12, PII de-identification limit (20k chars). | Approved (Internal Audit) |
 | **2.2.0** | 2026-10-18 | SE-AI Capstone Team | Initial Capstone baseline: IEEE 830 alignment with FPT Capstone structure (superseded by live V1–V32 / 450-test verification below). | Historical Baseline |
-| **3.1.0** | 2026-11-30 | SE-AI Capstone Team | Current Production Baseline: 48 Test Classes (450/450 PASS), 125/125 System TCs (29 SC), 73/73 Playwright E2E, MinIO S3 Private Bucket, 102 Vector Chunks (60 ICD-10 + 30 LOINC + 12 BYT), Flyway V1–V32, Gemini 3 Flash Preview. | Approved (Final Defense) |
+| **3.1.0** | 2026-11-30 | SE-AI Capstone Team | Current Production Baseline: 48 Test Classes (457/457 PASS), 126/126 System TCs (29 SC), 74/74 Playwright E2E, MinIO S3 Private Bucket, 102 Vector Chunks (60 ICD-10 + 30 LOINC + 12 BYT), Flyway V1–V32, Gemini 3 Flash Preview. | Approved (Final Defense) |
 
 ---
 
@@ -2204,7 +2204,7 @@ public void assertCanAccessPatient(UUID actorUserId, Role role, UUID patientId, 
 - **NFR-SEC-08 Transport Layer Security:** All client-server and inter-service communications shall be strictly encrypted using TLS 1.3 over HTTPS, with HTTP Strict Transport Security (HSTS) headers enforced.
 
 #### 4.2.5 Maintainability & Observability (NFR-MAINT)
-- **NFR-MAINT-01 Comprehensive Automated Testing Baseline:** The backend codebase shall maintain a 100% pass rate across **450 automated unit and integration tests over 48 Test Classes** (`N=231, A=140, B=79` via `mvn -f backend/pom.xml clean test` executing JUnit 5, Mockito, and AssertJ).
+- **NFR-MAINT-01 Comprehensive Automated Testing Baseline:** The backend codebase shall maintain a 100% pass rate across **457 automated unit and integration tests over 48 Test Classes** (`N=231, A=144, B=82` via `mvn -f backend/pom.xml clean test` executing JUnit 5, Mockito, and AssertJ).
 - **NFR-MAINT-02 Strict TypeScript Compilation:** The frontend codebase shall compile with zero TypeScript errors under strict mode (`npm --prefix frontend run build` compiling 2,357 modules + Playwright E2E `73 passed`).
 - **NFR-MAINT-03 Deterministic Database Migrations:** Database schema evolution shall be managed exclusively through sequential Flyway migrations (`V1` through `V32`), ensuring 100% reproducible environments across development, staging, and production.
 - **NFR-MAINT-04 Centralized Application Logging:** Application events shall be logged using SLF4J and Logback with structured JSON formatting.
@@ -2346,7 +2346,7 @@ public void assertCanAccessPatient(UUID actorUserId, Role role, UUID patientId, 
 
 ### 5.5 Requirements Traceability Matrix (RTM)
 
-The Requirements Traceability Matrix maps every Functional Requirement (FR) to its corresponding Use Case, Flyway Database Migration, and Automated Test Suite within the **450/450 passing test baseline (48 Test Classes)**:
+The Requirements Traceability Matrix maps every Functional Requirement (FR) to its corresponding Use Case, Flyway Database Migration, and Automated Test Suite within the **457/457 passing test baseline (48 Test Classes)**:
 
 | Functional Req ID | Core Feature / Capability | Use Case Specification | Flyway DB Migration | Automated Verification Test Case | Pass Rate |
 | :--- | :--- | :--- | :--- | :--- | :---: |

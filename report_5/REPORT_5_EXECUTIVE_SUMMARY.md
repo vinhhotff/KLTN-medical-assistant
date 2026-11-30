@@ -10,9 +10,9 @@ Báo cáo **Report 5 (STR – Software Test Documentation & Verification Report)
 
 | Hạng Mục Đảm Bảo Chất Lượng | Công Cụ & Môi Trường Đo Đạc | Kết Quả Thực Nghiệm Đạt Được | Bằng Chứng Xác Minh (Evidence) |
 | :--- | :--- | :--- | :---: |
-| **Backend Automated Tests** | Maven Clean Test (`JUnit 5 + Mockito + AssertJ`) | **450 / 450 Tests PASS (100%)** qua **48 Test Classes** (`N=231, A=140, B=79`, suite `16.404s`, clean `22.228s`) | [Hình 1.2: Terminal Log](#hinh-12) & [Hình 1.3: Surefire HTML](#hinh-13) |
-| **Frontend Strict Build** | TypeScript Compiler (`tsc`) & Vite 6.2.0 Bundler | **2,357 modules compiled (0 Error TypeScript, 5.25s)** | [Hình 1.4: Frontend Build](#hinh-14) |
-| **Playwright Chromium E2E** | `npx playwright test --project=chromium` | **73 passed, 0 failed** (`32` UX screenshot-audit specs skipped) | `frontend/e2e/*.spec.ts` |
+| **Backend Automated Tests** | Maven Clean Test (`JUnit 5 + Mockito + AssertJ`) | **457 / 457 Tests PASS (100%)** qua **48 Test Classes** (`N=231, A=144, B=82`, suite `20.221s`, clean `35.798s`) | [Hình 1.2: Terminal Log](#hinh-12) & [Hình 1.3: Surefire HTML](#hinh-13) |
+| **Frontend Strict Build** | TypeScript Compiler (`tsc`) & Vite 6.2.0 Bundler | **2,357 modules compiled (0 Error TypeScript, 9.67s)** | [Hình 1.4: Frontend Build](#hinh-14) |
+| **Playwright Chromium E2E** | `npx playwright test --project=chromium` | **74 passed, 0 failed** (`32` UX screenshot-audit specs skipped) | `frontend/e2e/*.spec.ts` |
 | **Kiểm thử Chịu tải cao** | k6 Stress Suite (500 Virtual Users đồng thời) | **196,532 requests, 6,447 req/s, Tỷ lệ lỗi 0.00%** (P95 3.89ms, RAM 330MB) | [Hình 1.5: k6 Stress Test](#hinh-15) |
 | **Bộ đệm 2 tầng chống sập** | k6 Cache Benchmark (50 VUs, 83,737 reqs) | **95.03% Hit Rate, L1 Caffeine: 1.80ms vs L2 Redis: 7.50ms** | [Hình 1.6: k6 Cache Benchmark](#hinh-16) |
 | **Neural HNSW Search & RAG** | **2,355 ca phân tầng** từ 150,000 ca Meddies (`ef_search=100`) | **V31 KB Recall@5: 57.62% (Top-1: 28.79%)**, **Doctors Recall@5: 42.08%**, **2.87ms** | `scripts/meddies_pipeline/benchmark_hnsw.py` |
@@ -30,7 +30,7 @@ Báo cáo **Report 5 (STR – Software Test Documentation & Verification Report)
 
 <a id="hinh-12"></a>
 ![Maven Surefire Execution Result](images/test_evidence/unit_test_mvn_success.png)
-*Hình 1.2: Bằng chứng thực thi `mvn test` với 100% Unit & Slice Integration Tests vượt qua hoàn hảo (0 Failures, 0 Errors, 0 Skipped; suite hiện hành đã mở rộng lên **48 Classes / 450 Tests** trên lần chạy `mvn clean test`).*
+*Hình 1.2: Bằng chứng thực thi `mvn test` với 100% Unit & Slice Integration Tests vượt qua hoàn hảo (0 Failures, 0 Errors, 0 Skipped; suite hiện hành đã mở rộng lên **48 Classes / 457 Tests** trên lần chạy `mvn clean test`).*
 
 <a id="hinh-13"></a>
 ![Maven Surefire HTML Report Overview](images/test_evidence/surefire_report_overview.png)
@@ -38,7 +38,7 @@ Báo cáo **Report 5 (STR – Software Test Documentation & Verification Report)
 
 <a id="hinh-14"></a>
 ![Frontend Production Build & Strict TypeCheck](images/test_evidence/frontend_build_success.png)
-*Hình 1.4: Bằng chứng đóng gói Frontend `npm run build` sạch 0 lỗi TypeScript strict (phiên bản hiện hành biên dịch **2,357 modules** trong **5.25s**).*
+*Hình 1.4: Bằng chứng đóng gói Frontend `npm run build` sạch 0 lỗi TypeScript strict (phiên bản hiện hành biên dịch **2,357 modules** trong **9.67s**).*
 
 <a id="hinh-15"></a>
 ![k6 High-Load Stress Test 500 VUs Execution](images/test_evidence/k6_500vu_high_load_test.png)
@@ -50,22 +50,22 @@ Báo cáo **Report 5 (STR – Software Test Documentation & Verification Report)
 
 ---
 
-### 🏛️ 2. PHÂN BỔ 450 BÀI KIỂM THỬ (48 TEST CLASSES) TRÊN 8 MIỀN NGHIỆP VỤ LÂM SÀNG
+### 🏛️ 2. PHÂN BỔ 457 BÀI KIỂM THỬ (48 TEST CLASSES) TRÊN 8 MIỀN NGHIỆP VỤ LÂM SÀNG
 
 ```
-                           [450 TESTS / 48 CLASSES AUTOMATED SUITE]
+                           [457 TESTS / 48 CLASSES AUTOMATED SUITE]
                                               │
      ┌────────────────────────┬───────────────┴───────────────┬────────────────────────┐
      ▼                        ▼                               ▼                        ▼
-[I. AUTH & OAUTH2 (66)]  [II. CLINICAL SAFETY (46)]     [III. SEARCH & AI (74)]  [IV. BOOKING & TELEHEALTH (67)]
+[I. AUTH & OAUTH2 (66)]  [II. CLINICAL SAFETY (50)]     [III. SEARCH & AI (74)]  [IV. BOOKING & TELEHEALTH (67)]
 - EmailVerification (19) - TriageServiceTest (13)       - SemanticSearch (19)    - AppointmentServiceTest (37)
-- OAuth2SecurityTest(15) - SafetyGuardrail (6)          - DoctorServiceTest (15) - ConsultationServiceTest (9)
+- OAuth2SecurityTest(15) - SafetyGuardrail (7)          - DoctorServiceTest (15) - ConsultationServiceTest (9)
 - PasswordReset (10+5)   - RedFlag & Defense (7+5)      - Ontology & Ctrl (12+6) - DoctorScheduleMgmt (7+6)
-- Hardening & Reg (10+7) - RAG & KnowledgeRAG (4+11)    - Review,Emb,Ai,Cfg(7753)- ConsultationCtrl,Pat (4+4)
+- Hardening & Reg (10+7) - RAG & KnowledgeRAG (7+11)    - Review,Emb,Ai,Cfg(7753)- ConsultationCtrl,Pat (4+4)
      │                        │                               │                        │
      ▼                        ▼                               ▼                        ▼
-[V. DOCS & MINIO (80)]   [VI. BOLA & PII (23)]          [VII. BILLING & FIN (36)][VIII. CACHE, MAIL, KYC (58)]
-- DocumentAnalysis (29)  - RecordAccessCtrl (8)         - PaymentService (17)    - AdminVettingService (28)
+[V. DOCS & MINIO (83)]   [VI. BOLA & PII (23)]          [VII. BILLING & FIN (36)][VIII. CACHE, MAIL, KYC (58)]
+- DocumentAnalysis (32)  - RecordAccessCtrl (8)         - PaymentService (17)    - AdminVettingService (28)
 - FileAccess &Ctrl(11+7) - PatientAccessGuard (7)       - StripePaymentGw (8)    - MailListener & Phase (10+3)
 - MinIO & Storage (17+8) - MedicalPiiService (4)        - AppointmentRefund (4)  - EmailService & RateLim (6+3)
 - Validator & PDF (5+3)  - AppointmentMailPriv (4)      - AiUsageAnalytics (7)   - TwoLayerCache & Notif (4+4)
@@ -114,10 +114,10 @@ $$\begin{array}{|l|c|c|c|}
 
 #### ❓ Câu 1: Thầy Cô hỏi: "Nhóm nói đã test rồi, vậy bằng chứng thực tế nằm ở đâu?"
 > **Trả lời:** *"Dạ thưa Thầy Cô, toàn bộ bằng chứng kiểm thử của nhóm đều là số liệu thực nghiệm đo đạc định lượng có lưu vết đầy đủ trong hệ thống:  
-> 1. **Kiểm thử tự động Backend (`mvn clean test`):** Toàn bộ **450 bài test** trên **48 Test Classes** được lưu vết chi tiết trong thư mục `backend/target/surefire-reports/` gồm 48 tệp `TEST-*.xml` và `surefire.html`, ghi nhận thời gian chạy suite **16.404 giây** (tổng clean build **22.228s**, **0 Failure, 0 Error, 0 Skipped**).  
-> 2. **Kiểm thử E2E Chromium (`Playwright`):** Đạt **73/73 ca chức năng PASS** (32 kịch bản chụp ảnh UX chủ động bỏ qua).  
+> 1. **Kiểm thử tự động Backend (`mvn clean test`):** Toàn bộ **457 bài test** trên **48 Test Classes** được lưu vết chi tiết trong thư mục `backend/target/surefire-reports/` gồm 48 tệp `TEST-*.xml` và `surefire.html`, ghi nhận thời gian chạy suite **20.221 giây** (tổng clean build **35.798s**, **0 Failure, 0 Error, 0 Skipped**).  
+> 2. **Kiểm thử E2E Chromium (`Playwright`):** Đạt **74/74 ca chức năng PASS** (32 kịch bản chụp ảnh UX chủ động bỏ qua).  
 > 3. **Kiểm thử chịu tải thực tế `k6`:** Thực thi qua `tests/k6/high_load_test.js` dưới tải **500 Virtual Users đồng thời**, xử lý thành công **196,532 requests**, đạt thông lượng **6,447 req/s với 0.00% lỗi** (minh chứng tại **Hình 1.5**).  
-> 4. **Kiểm chuẩn Two-Layer Cache & Frontend:** Tỷ lệ trúng cache đạt **95.03%**, L1 Caffeine chỉ tốn **1.80ms** (**Hình 1.6**); Frontend biên dịch **2,357 modules** trong **5.25s** với 0 lỗi TypeScript."*
+> 4. **Kiểm chuẩn Two-Layer Cache & Frontend:** Tỷ lệ trúng cache đạt **95.03%**, L1 Caffeine chỉ tốn **1.80ms** (**Hình 1.6**); Frontend biên dịch **2,357 modules** trong **9.67s** với 0 lỗi TypeScript."*
 
 #### ❓ Câu 2: Làm thế nào nhóm kiểm thử được lỗ hổng bảo mật Broken Object Level Authorization (BOLA/IDOR)?
 > **Trả lời:** *"Nhóm xây dựng cặp bộ kiểm thử chuyên biệt ở cả tầng Service và Controller: **`PatientAccessGuardTest` (7 ca)** và **`PatientRecordAccessControllerTest` (8 ca)** (tổng **15 kịch bản**):  
@@ -137,6 +137,6 @@ $$\begin{array}{|l|c|c|c|}
 
 #### ❓ Câu 5: Tiêu chuẩn chấp thuận nghiệm thu (Quality Gate Approval) của nhóm trước khi bảo vệ là gì?
 > **Trả lời:** *"Dạ thưa Thầy Cô, nhóm áp dụng **Quy tắc cổng chất lượng nghiêm ngặt (Strict Quality Gate)**:  
-> - Tỷ lệ vượt qua kiểm thử tự động Backend bắt buộc phải đạt **100.0%** (**450/450 bài test** trên **48 Test Classes**) và Playwright E2E đạt **73/73 PASS**.  
+> - Tỷ lệ vượt qua kiểm thử tự động Backend bắt buộc phải đạt **100.0%** (**457/457 bài test** trên **48 Test Classes**) và Playwright E2E đạt **74/74 PASS**.  
 > - Biên dịch TypeScript ở chế độ strict mode phải đạt **0 Error**.  
 > - Mọi Pull Request vi phạm bất kỳ bài test nào đều bị chặn merge tự động. Nhờ quy trình kỷ luật này, sản phẩm hiện tại đã sẵn sàng 100% cho buổi bảo vệ chính thức trước Hội đồng."*

@@ -109,6 +109,46 @@ test.describe('Document scanner', () => {
     await page.getByRole('button', { name: /Mô phỏng thanh toán thành công/ }).click();
     await expect(page.getByText('Giao dịch chưa được xác nhận.')).toBeVisible();
   });
+
+  test('non-medical scan response suppresses doctor booking button and doctor cards', async ({ page }) => {
+    await installMockApi(page, {
+      role: 'PATIENT',
+      overrides: {
+        'GET /documents/quota': { body: QUOTA_OK },
+        'POST /documents/analyze': {
+          body: {
+            success: true,
+            data: {
+              documentId: 'doc-non-med-1',
+              fileName: 'receipt.pdf',
+              fileSizeBytes: 2048,
+              contentType: 'application/pdf',
+              clinicalSummary: 'Tài liệu tải lên không thuộc phạm vi hồ sơ y tế hoặc phiếu kết quả xét nghiệm lâm sàng.',
+              plainLanguageExplanation: '⚠️ Tài liệu này không phải là phiếu xét nghiệm hay hồ sơ y tế hợp lệ.',
+              indicators: [],
+              recommendedSpecialtySlug: null,
+              recommendedSpecialtyName: 'Không thuộc phạm vi y tế',
+              suggestedQuestions: ['Bạn có kết quả xét nghiệm nào cần hệ thống phân tích không?'],
+              matchedDoctors: [],
+              hasFile: false,
+              cachedResult: false,
+              modelUsed: 'gemini-2.5-flash',
+              doctorRecommendationReason: null,
+              isCriticalPanic: false,
+            },
+          },
+        },
+      },
+    });
+
+    await page.goto('/patient/documents');
+    await pick(page, [pdf('receipt.pdf')]);
+    await page.getByRole('button', { name: /Phân tích 1 tệp/ }).click();
+
+    await expect(page.getByText('Không thuộc phạm vi y tế')).toBeVisible({ timeout: 5000 });
+    await expect(page.getByRole('link', { name: /Đặt lịch với bác sĩ/ })).toHaveCount(0);
+    await expect(page.locator('#matched-doctors ul li')).toHaveCount(0);
+  });
 });
 
 test.describe('Package prices come from the backend (review P0-4)', () => {

@@ -1206,4 +1206,122 @@ class MedicalDocumentAnalysisServiceTest {
                 anyString(), eq("Glucose_HbA1c.pdf"), anyList(), anyList(), eq(List.of(loincChunk))
         );
     }
+
+    @Test
+    @DisplayName("analyzeDocument: van giu 5-arg LOINC/BYT grounding ngay ca khi kho vector tra ve rong")
+    void analyzeDocument_WithEmptyKnowledgeChunks_StillPreservesBytLoincFiveArgCall() {
+        String mockReport = """
+                PHIẾU XÉT NGHIỆM HÓA SINH
+                Glucose: 11.4 mmol/L (Bình thường: 3.9 - 5.6)
+                HbA1c: 8.2 % (Bình thường: 4.0 - 5.6)
+                """;
+        when(pdfExtractionService.extractTextFromPdf(any(byte[].class))).thenReturn(mockReport);
+        when(doctorSemanticSearchService.searchDoctors(anyString(), eq(4))).thenReturn(List.of());
+
+        com.mediassist.service.ClinicalKnowledgeRagService kbService = mock(com.mediassist.service.ClinicalKnowledgeRagService.class);
+        when(kbService.retrieveRelevantKnowledge(anyString(), eq(4))).thenReturn(List.of());
+        analysisService.setClinicalKnowledgeRagService(kbService);
+
+        com.mediassist.ai.ClinicalAiResult aiResult = new com.mediassist.ai.ClinicalAiResult();
+        aiResult.setModelUsed("gemini-2.5-flash");
+        aiResult.setRecommendedSpecialtySlug("endocrinology");
+        aiResult.setRecommendedSpecialtyName("Endocrinology & Diabetes (Nội Tiết & Đái Tháo Đường)");
+        aiResult.setClinicalSummary("Đường huyết lúc đói và HbA1c vượt ngưỡng chuẩn.");
+        when(clinicalRagService.performDocumentRagAnalysis(anyString(), anyString(), anyList(), anyList(), anyList()))
+                .thenReturn(aiResult);
+
+        MockMultipartFile file = new MockMultipartFile(
+                "file", "Empty_KB_Still_LOINC.pdf", "application/pdf", mockReport.getBytes()
+        );
+
+        DocumentAnalysisResponse response = analysisService.analyzeDocument(file, "patient@mediassist.local");
+
+        assertNotNull(response);
+        assertEquals("endocrinology", response.getRecommendedSpecialtySlug());
+        verify(clinicalRagService).performDocumentRagAnalysis(
+                anyString(),
+                eq("Empty_KB_Still_LOINC.pdf"),
+                anyList(),
+                argThat(list -> list != null && !list.isEmpty()),
+                eq(List.of())
+        );
+    }
+
+    @Test
+    @DisplayName("analyzeDocument: Zero-Prescription Guardrail loai bo thuoc/lieu luong khoi narrative nhung giu nguyen chi so va don vi xet nghiem")
+    void analyzeDocument_ZeroPrescriptionGuardrailSanitizesSummaryAndQuestionsButPreservesLabUnits() {
+        String mockReport = """
+                PHIẾU XÉT NGHIỆM SINH HÓA MÁU
+                Glucose: 10.5 mmol/L (Tham chiếu: 3.9 - 5.6)
+                Men gan ALT (GPT): 92 U/L (Tham chiếu: 0 - 41)
+                """;
+        when(pdfExtractionService.extractTextFromPdf(any(byte[].class))).thenReturn(mockReport);
+
+        DoctorMatchDto doc = new DoctorMatchDto(
+                UUID.randomUUID(), "BS.CKII Lê Thị An", "Chuyên khoa Nội tiết",
+                "002345/BYT-CCHN", 14, new BigDecimal("350000"), 0.94,
+                List.of("Endocrinology")
+        );
+        when(doctorSemanticSearchService.searchDoctors(anyString(), eq(4))).thenReturn(List.of(doc));
+
+        com.mediassist.ai.ClinicalAiResult unsafeAiResult = new com.mediassist.ai.ClinicalAiResult();
+        unsafeAiResult.setModelUsed("gemini-2.5-flash");
+        unsafeAiResult.setRecommendedSpecialtySlug("endocrinology");
+        unsafeAiResult.setClinicalSummary("Bệnh nhân có chỉ số đường huyết lúc đói 10.5 mmol/L tăng cao vượt ngưỡng chuẩn Bộ Y Tế. Hãy uống Metformin 500mg mỗi ngày và kháng sinh Augmentin.");
+        unsafeAiResult.setPlainLanguageExplanation("Chỉ số Glucose của bạn đang tăng. Bạn nên mua thuốc Panadol để uống kèm.");
+        unsafeAiResult.setDoctorRecommendationReason("Đề xuất BS Lê Thị An để theo dõi đường huyết. Bác sĩ sẽ cho bạn uống Paracetamol 500mg ngay.");
+        unsafeAiResult.setSuggestedQuestions(List.of(
+                "Kết quả Glucose 10.5 mmol/L của tôi cần làm thêm xét nghiệm gì?",
+                "Tôi có nên mua thuốc Ibuprofen 400mg uống thêm không?"
+        ));
+        when(clinicalRagService.performDocumentRagAnalysis(any(), any(), any())).thenReturn(unsafeAiResult);
+
+        MockMultipartFile file = new MockMultipartFile(
+                "file", "Zero_Rx_Doc.pdf", "application/pdf", mockReport.getBytes()
+        );
+
+        DocumentAnalysisResponse response = analysisService.analyzeDocument(file, "patient@mediassist.local");
+
+        assertNotNull(response);
+        assertFalse(response.getClinicalSummary().toLowerCase().contains("augmentin"));
+        assertFalse(response.getClinicalSummary().toLowerCase().contains("metformin 500mg"));
+        assertTrue(response.getClinicalSummary().contains("10.5 mmol/L"));
+        assertFalse(response.getPlainLanguageExplanation().toLowerCase().contains("panadol"));
+        assertFalse(response.getDoctorRecommendationReason().toLowerCase().contains("paracetamol"));
+        assertEquals(1, response.getSuggestedQuestions().size());
+        assertTrue(response.getSuggestedQuestions().get(0).contains("10.5 mmol/L"));
+        assertTrue(response.getIndicators().stream().anyMatch(i ->
+                i.getName().contains("Glucose") && "10.5".equals(i.getValue()) && "mmol/L".equals(i.getUnit())));
+    }
+
+    @Test
+    @DisplayName("analyzeDocument: khi AI gan co phi y te (isMedicalRelated=false), an danh sach bac si, chuyen khoa va chi so")
+    void analyzeDocument_WhenAiFlagsNonMedical_SuppressesDoctorsSpecialtiesAndIndicators() {
+        String weirdDoc = """
+                PHIẾU THANH TOÁN SIÊU THỊ ABC
+                Mặt hàng: Nước ngọt có ga - 25.000 VND
+                Cảm ơn quý khách hẹn gặp lại
+                """;
+        when(pdfExtractionService.extractTextFromPdf(any(byte[].class))).thenReturn(weirdDoc);
+
+        com.mediassist.ai.ClinicalAiResult nonMedicalResult = new com.mediassist.ai.ClinicalAiResult();
+        nonMedicalResult.setMedicalRelated(false);
+        nonMedicalResult.setModelUsed("gemini-2.5-flash");
+        nonMedicalResult.setClinicalSummary("Tài liệu không thuộc phạm vi hồ sơ y tế.");
+        nonMedicalResult.setPlainLanguageExplanation("Đây là hóa đơn bán hàng thông thường, không phải phiếu xét nghiệm.");
+        when(clinicalRagService.performDocumentRagAnalysis(any(), any(), any())).thenReturn(nonMedicalResult);
+
+        MockMultipartFile file = new MockMultipartFile(
+                "file", "invoice.pdf", "application/pdf", weirdDoc.getBytes()
+        );
+
+        DocumentAnalysisResponse response = analysisService.analyzeDocument(file, "patient@mediassist.local");
+
+        assertNotNull(response);
+        assertNull(response.getRecommendedSpecialtySlug());
+        assertEquals("Không thuộc phạm vi y tế", response.getRecommendedSpecialtyName());
+        assertTrue(response.getIndicators().isEmpty());
+        assertTrue(response.getMatchedDoctors().isEmpty());
+        assertNull(response.getDoctorRecommendationReason());
+    }
 }

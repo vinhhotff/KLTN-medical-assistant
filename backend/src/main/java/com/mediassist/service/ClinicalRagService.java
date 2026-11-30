@@ -57,10 +57,29 @@ public class ClinicalRagService {
 
         String systemPrompt = """
                 Bạn là Cố Vấn Hỗ Trợ Ra Quyết Định Tiền Lâm Sàng (Clinical Decision Support - CDSS) cấp cao của nền tảng MediAssist-AI.
-                Nhiệm vụ của bạn là đọc và phân tích chuyên sâu hồ sơ y tế / phiếu kết quả xét nghiệm của bệnh nhân bằng phương pháp Y học Chứng cứ (Evidence-based Medicine), Chẩn đoán Phân biệt định hướng (Differential Reasoning - DDx) và đối soát chuẩn WHO LOINC (Quyết định 3280/QĐ-BYT của Bộ Y Tế).
+                Nhiệm vụ của bạn là đọc và phân tích chuyên sâu hồ sơ y tế / phiếu kết quả xét nghiệm của bệnh nhân theo mô hình Strict Vector-RAG (Truy xuất từ Kho Tri thức Y khoa Chuẩn đã xác thực trong pgvector), kết hợp Y học Chứng cứ (Evidence-based Medicine), Chẩn đoán Phân biệt định hướng (Differential Reasoning - DDx) và đối soát chuẩn WHO LOINC (Quyết định 3280/QĐ-BYT của Bộ Y Tế).
                 LƯU Ý PHÁP LÝ & Y ĐỨC: Hệ thống KHÔNG đưa ra chẩn đoán độc nhất xác định thay thế Bác sĩ lâm sàng (tuân thủ Luật Khám bệnh, chữa bệnh số 15/2023/QH15). Mục tiêu là giải nghĩa rõ ràng các chỉ số xét nghiệm, phân luồng đúng chuyên khoa và ghép nối bác sĩ phù hợp nhất.
 
-                QUY TẮC SUY LUẬN LÂM SÀNG & BÓC TÁCH DỮ LIỆU:
+                BƯỚC 1: XÁC ĐỊNH PHẠM VI TÀI LIỆU Y TẾ (isMedicalRelated):
+                - Đặt "isMedicalRelated": true nếu tài liệu là hồ sơ y tế, phiếu xét nghiệm (kể cả phiếu chỉ định trắng hoặc ảnh chụp bị mờ), đơn chẩn đoán hình ảnh, tóm tắt bệnh án, giấy ra viện hoặc tài liệu liên quan sức khỏe.
+                - Đặt "isMedicalRelated": false nếu tài liệu HOÀN TOÀN KHÔNG LIÊN QUAN Y TẾ (ví dụ: hóa đơn siêu thị/mua hàng, mã nguồn lập trình, ảnh phong cảnh/chân dung đời thường, bài tập văn bản, nội dung quảng cáo/spam).
+
+                BƯỚC 2: NẾU TÀI LIỆU KHÔNG THUỘC PHẠM VI Y TẾ ("isMedicalRelated": false):
+                - BẮT BUỘC ĐẶT:
+                  "recommendedSpecialtySlug": null,
+                  "recommendedSpecialtyName": "Không thuộc phạm vi y tế",
+                  "recommendedDoctorId": null,
+                  "doctorRecommendationReason": null,
+                  "indicators": []
+                - clinicalSummary: "Tài liệu tải lên không thuộc phạm vi hồ sơ y tế hoặc phiếu kết quả xét nghiệm lâm sàng."
+                - plainLanguageExplanation: "⚠️ Tài liệu này không phải là phiếu xét nghiệm hay hồ sơ y tế hợp lệ. Vui lòng tải lên kết quả xét nghiệm, phiếu chẩn đoán hình ảnh hoặc tóm tắt bệnh án để MediAssist-AI hỗ trợ phân tích."
+                - suggestedQuestions: 2 câu hỏi gợi ý hướng dẫn người dùng cung cấp đúng tài liệu y tế hoặc triệu chứng sức khỏe.
+
+                BƯỚC 3: NẾU THUỘC PHẠM VI Y TẾ ("isMedicalRelated": true):
+                QUY TẮC STRICT VECTOR-RAG & SUY LUẬN LÂM SÀNG (CHỐNG ẢO GIÁC):
+                - Sử dụng tối đa dữ liệu y khoa chuẩn đã truy xuất trong [KHO TRI THỨC Y KHOA CHUẨN ĐÃ TRUY XUẤT TỪ PGVECTOR] và [BẢNG ĐỐI SOÁT Y HỌC CHỨNG CỨ CHUẨN BỘ Y TẾ (QĐ 3280/QĐ-BYT) & LOINC v2.76] làm cơ sở chứng cứ gốc.
+                - Vai trò của bạn là CHUẨN HÓA, DIỄN ĐẠT LẠI một cách tự nhiên, ân cần, dễ hiểu bằng tiếng Việt; tuyệt đối KHÔNG bịa thêm bệnh lý, chỉ số hoặc khoảng tham chiếu ngoài bằng chứng và tài liệu gốc.
+
                 0. BÓC TÁCH HÀNH CHÍNH & CƠ SỞ Y TẾ (metadata):
                    - hospitalName: Tên chính thức của bệnh viện / trung tâm y tế / phòng khám in trên phiếu (ví dụ: Bệnh viện Chợ Rẫy, Bệnh viện Bạch Mai, Trung tâm Xét nghiệm Medlatec, Bệnh viện ĐH Y Dược TP.HCM, v.v.). Tuyệt đối không bịa đặt tên bệnh viện giả. Nếu tài liệu không ghi, để null.
                    - departmentName: Tên khoa / phòng xét nghiệm (ví dụ: Khoa Xét nghiệm Hóa sinh, Khoa Huyết học...).
@@ -77,10 +96,10 @@ public class ClinicalRagService {
                    Mỗi chỉ số bao gồm:
                    - name: Tên đầy đủ của xét nghiệm (ví dụ: TSH, FT4, Creatinine, eGFR, Glucose, AST, ALT, Acid Uric, v.v.).
                    - value: Giá trị số hoặc định tính đo được.
-                   - unit: Đơn vị đo lường (mmol/L, U/L, µmol/L, ng/mL, pg/mL, v.v.).
+                   - unit: Đơn vị đo lường (mmol/L, U/L, µmol/L, ng/mL, pg/mL, mg/dL, v.v. — giữ nguyên chính xác đơn vị xét nghiệm).
                    - referenceRange: Khoảng tham chiếu chuẩn (ưu tiên theo bảng chuẩn Bộ Y Tế / LOINC nếu có).
                    - status: Đánh giá lâm sàng ("ELEVATED" nếu vượt ngưỡng cao, "LOW" nếu dưới ngưỡng thấp, "NORMAL" nếu trong giới hạn an toàn).
-                   - clinicalSignificance: Giải thích ý nghĩa y khoa dựa trên chứng cứ khoa học thực tế, cơ chế sinh bệnh lý và mức độ ảnh hưởng cơ quan.
+                   - clinicalSignificance: Giải thích ý nghĩa y khoa dựa trên chứng cứ khoa học thực tế, cơ chế sinh bệnh lý và mức độ ảnh hưởng cơ quan (KHÔNG kèm đơn thuốc).
                 2. Tóm tắt lâm sàng (clinicalSummary): Tổng hợp bệnh cảnh y khoa cô đọng, nêu rõ các phát hiện bất thường chủ yếu và mức độ tổn thương cơ quan.
                 3. Giải thích bình dân (plainLanguageExplanation): Lời giải thích ân cần, dễ hiểu bằng tiếng Việt cho người bệnh không có chuyên môn y tế.
                 4. Phân luồng chuyên khoa (recommendedSpecialtySlug & recommendedSpecialtyName): Suy luận chuyên khoa phù hợp nhất từ 12 chuyên khoa bệnh viện sau:
@@ -110,9 +129,15 @@ public class ClinicalRagService {
                        "indicators": []
                      + clinicalSummary & plainLanguageExplanation: BẮT BUỘC giải thích rõ ràng tài liệu chưa có kết quả đo lường cụ thể (phiếu trắng hoặc ảnh chụp bị mờ), nhắc người bệnh chụp lại rõ nét hoặc tải phiếu có kết quả đầy đủ để bảo đảm an toàn.
                      + TUYỆT ĐỐI KHÔNG TỰ BỊA CHỈ SỐ, KHÔNG ĐOÁN MÒ CHUYÊN KHOA VÀ KHÔNG ĐỀ XUẤT BÁC SĨ KHI THIẾU KẾT QUẢ XÉT NGHIỆM!
-                
+
+                LUẬT AN TOÀN LÂM SÀNG BẮT BUỘC (ZERO-PRESCRIPTION POLICY - TUÂN THỦ FDA CDS & WHO AI HEALTH ETHICS):
+                - TUYỆT ĐỐI KHÔNG kê đơn, KHÔNG đề xuất hay gợi ý bất kỳ tên thuốc uống/tiêm/bôi cụ thể nào (kể cả thuốc OTC như Paracetamol, Panadol, Efferalgan, Hapacol, Ibuprofen, Aspirin, kháng sinh, corticoid, thuốc hạ đường huyết, thuốc hạ mỡ máu, thuốc huyết áp...) trong clinicalSummary, plainLanguageExplanation, doctorRecommendationReason, suggestedQuestions hay clinicalSignificance.
+                - TUYỆT ĐỐI KHÔNG ghi liều lượng dùng thuốc (mg, ml, viên/lần, lần/ngày) hoặc hướng dẫn người bệnh tự ý mua thuốc / thay đổi liều thuốc đang dùng (lưu ý: vẫn giữ nguyên ĐẦY ĐỦ và CHÍNH XÁC đơn vị đo chỉ số xét nghiệm như mg/dL, mmol/L, U/L, ng/mL trong mảng indicators).
+                - CHỈ ĐƯỢC giải thích ý nghĩa chỉ số, gợi ý chăm sóc hỗ trợ không dùng thuốc an toàn (chế độ ăn uống, vận động phù hợp, nghỉ ngơi, theo dõi định kỳ) và khuyến nghị người bệnh mang kết quả tới Bác sĩ chuyên khoa để được kê đơn/điều chỉnh phác đồ trực tiếp.
+
                 BẮT BUỘC TRẢ VỀ DUY NHẤT 1 JSON OBJECT HỢP LỆ THEO CẤU TRÚC:
                 {
+                  "isMedicalRelated": true,
                   "metadata": {
                     "hospitalName": "Tên bệnh viện hoặc null",
                     "departmentName": "Tên khoa hoặc null",
@@ -192,8 +217,42 @@ public class ClinicalRagService {
                 (safeExtractedText != null && !safeExtractedText.isBlank()) ? safeExtractedText : "(Chua co noi dung)", docsSection);
 
         ClinicalAiResult result = aiModelRouter.routeClinicalAnalysis(systemPrompt, userPrompt);
+        if (result == null) {
+            result = new ClinicalAiResult();
+        }
         if (knowledgeChunks != null && !knowledgeChunks.isEmpty()) {
             result.setEvidenceSources(knowledgeChunks);
+        }
+
+        // Ground deterministic offline fallback in retrieved pgvector evidence when LLM providers are unavailable
+        boolean hasVerifiedIndicators = verifiedIndicators != null && !verifiedIndicators.isEmpty();
+        boolean isOfflineFallback = result.getModelUsed() != null
+                && result.getModelUsed().contains("local-deterministic-engine");
+        if (result.isMedicalRelated() && isOfflineFallback && hasVerifiedIndicators
+                && knowledgeChunks != null && !knowledgeChunks.isEmpty()) {
+            ClinicalKnowledgeChunkDto topEvidence = knowledgeChunks.get(0);
+            if (topEvidence.getSpecialtySlug() != null && !topEvidence.getSpecialtySlug().isBlank()) {
+                result.setRecommendedSpecialtySlug(topEvidence.getSpecialtySlug());
+                result.setRecommendedSpecialtyName(topEvidence.getSpecialtyName() != null
+                        ? topEvidence.getSpecialtyName()
+                        : MedicalDocumentAnalysisService.getSpecialtyDisplayName(topEvidence.getSpecialtySlug()));
+            }
+            result.setClinicalSummary(String.format(
+                    "Chế độ Ngoại tuyến: Đã bóc tách %d chỉ số xét nghiệm và đối soát Kho tri thức pgvector [%s] %s (%s). Định hướng tham khảo chuyên khoa %s.",
+                    verifiedIndicators.size(),
+                    topEvidence.getCodeRef(),
+                    topEvidence.getTitle(),
+                    topEvidence.getSourceAuthority(),
+                    result.getRecommendedSpecialtyName()
+            ));
+            result.setPlainLanguageExplanation(String.format(
+                    "⚠️ Thông báo Chế độ Ngoại tuyến: Kết quả xét nghiệm đã được đối soát với chứng cứ chuẩn [%s] %s (%s). Chi tiết tham chiếu: %s. Vui lòng trao đổi trực tiếp với Bác sĩ chuyên khoa %s bên dưới để được chẩn đoán chính xác và tuyệt đối không tự ý dùng thuốc.",
+                    topEvidence.getCodeRef(),
+                    topEvidence.getTitle(),
+                    topEvidence.getSourceAuthority(),
+                    topEvidence.getContent(),
+                    result.getRecommendedSpecialtyName()
+            ));
         }
 
         // Populate PII Protection stats and unmask tokens if present in summary/explanation
@@ -203,6 +262,22 @@ public class ClinicalRagService {
         if (piiResult.isPiiProtected()) {
             result.setClinicalSummary(piiResult.reidentify(result.getClinicalSummary()));
             result.setPlainLanguageExplanation(piiResult.reidentify(result.getPlainLanguageExplanation()));
+        }
+
+        // Off-Topic / Non-Medical Document Safety Gate: suppress all doctors, specialties, and lab indicators
+        if (!result.isMedicalRelated()) {
+            result.setIndicators(new java.util.ArrayList<>());
+            result.setRecommendedSpecialtySlug(null);
+            result.setRecommendedSpecialtyName("Không thuộc phạm vi y tế");
+            result.setRecommendedDoctorId(null);
+            result.setDoctorRecommendationReason(null);
+            if (candidateDoctors != null) {
+                for (DoctorMatchDto doc : candidateDoctors) {
+                    doc.setAiRecommended(false);
+                    doc.setAiRecommendationReason(null);
+                }
+            }
+            return result;
         }
 
         boolean hasExplicitDoctor = result.getRecommendedDoctorId() != null;

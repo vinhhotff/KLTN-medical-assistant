@@ -3,7 +3,7 @@
 
 * **Mã Dự Án:** `SE-AI-2026-MediAssist`
 * **Tên Hệ Thống:** **MediAssist-AI** — Nền tảng Y tế Thông minh Tích hợp Chẩn đoán AI, Tìm kiếm Bác sĩ Ngữ nghĩa & Đặt lịch Khám Chữa bệnh O2O
-* **Phiên Bản Tài Liệu:** `v3.1-Final-Clean` (Cập nhật ngày 30/11/2026 — Đồng bộ 100% 48 Unit Test Classes / 450 Unit Tests, 125/125 TCs, 73 Playwright E2E, Flyway V1–V32 & Neural HNSW Benchmark)
+* **Phiên Bản Tài Liệu:** `v3.1-Final-Clean` (Cập nhật ngày 30/11/2026 — Đồng bộ 100% 48 Unit Test Classes / 457 Unit Tests, 126/126 TCs, 74 Playwright E2E, Flyway V1–V32 & Neural HNSW Benchmark)
 * **Tiêu Chuẩn Tuân Thủ:** IEEE Std 829-2008 (Test Documentation), ISO/IEC/IEEE 29119 (Software Testing), OWASP API Security Top 10 (2023)
 * **Đơn Vị Thực Hiện:** Nhóm Sinh viên Khóa luận Tốt nghiệp SE-AI Capstone Team
 * **Môi Trường Kiểm Thử Chính:**
@@ -11,9 +11,9 @@
   * Frontend Bundle: React 18.3.1 + Vite 6.2.0 + TypeScript 5.8.2 (`strict: true`, `noUnusedLocals`) + Playwright Chromium E2E
   * Persistence Layer: PostgreSQL 16 (`pgvector` HNSW `m=24, ef_construction=128`) + L1 Caffeine + L2 Redis 7 (`redis:7-alpine`) + MinIO S3 Private Bucket (`io.minio:minio:8.5.14`)
 * **Trạng Thái Kiểm Thử Tổng Hợp:**
-  * **Backend Maven Clean Test (`mvn -f backend/pom.xml clean test`):** **450 / 450 Tests PASS 100%** trên **48 Test Classes** (`N=231, A=140, B=79`, 0 Failure, 0 Error, 0 Skipped; tổng thời gian thực thi suite `16.404s`, build sạch toàn phần `22.228s`)
-  * **Frontend Production Build (`npm --prefix frontend run build`):** **0 lỗi TypeScript**, `2,357` modules biên dịch sạch
-  * **Playwright Chromium E2E (`npx playwright test --project=chromium`):** **73 passed, 0 failed** (`32` kịch bản chụp ảnh UX audit chủ động skip)
+  * **Backend Maven Clean Test (`mvn -f backend/pom.xml clean test`):** **457 / 457 Tests PASS 100%** trên **48 Test Classes** (`N=231, A=144, B=82`, 0 Failure, 0 Error, 0 Skipped; tổng thời gian thực thi suite `20.221s`, build sạch toàn phần `35.798s`)
+  * **Frontend Production Build (`npm --prefix frontend run build`):** **0 lỗi TypeScript**, `2,357` modules biên dịch sạch (`9.67s`)
+  * **Playwright Chromium E2E (`npx playwright test --project=chromium`):** **74 passed, 0 failed** (`32` kịch bản chụp ảnh UX audit chủ động skip)
 
 ---
 
@@ -22,7 +22,7 @@
   - [1.1 Test Scope, Objectives & Multi-Tier Testing Pyramid](#11-test-scope-objectives--multi-tier-testing-pyramid)
   - [1.2 Test Environment & Infrastructure Architecture](#12-test-environment--infrastructure-architecture)
   - [1.3 Entry Criteria & Exit Quality Gates](#13-entry-criteria--exit-quality-gates)
-- [2. Unit & Slice Integration Testing Execution Report (450 Tests / 48 Classes)](#2-unit--slice-integration-testing-execution-report-450-tests--48-classes)
+- [2. Unit & Slice Integration Testing Execution Report (457 Tests / 48 Classes)](#2-unit--slice-integration-testing-execution-report-457-tests--48-classes)
   - [2.1 Overall Execution Evidence (Maven Clean Test & Surefire Summary)](#21-overall-execution-evidence-maven-clean-test--surefire-summary)
   - [2.2 Detailed Breakdown of all 48 Test Classes across 8 Clinical/Architectural Domains](#22-detailed-breakdown-of-all-48-test-classes-across-8-clinicalarchitectural-domains)
   - [2.3 Frontend TypeScript Strict Compilation Verification & Vite Production Bundle](#23-frontend-typescript-strict-compilation-verification--vite-production-bundle)
@@ -52,13 +52,13 @@ Phạm vi kiểm thử của **MediAssist-AI** bao phủ toàn diện 4 tầng k
 
 ```
                       /\
-                     /  \       Tầng 4: End-to-End UI & Security Penetration (Playwright 73 PASS + OWASP BOLA)
+                     /  \       Tầng 4: End-to-End UI & Security Penetration (Playwright 74 PASS + OWASP BOLA)
                     /----\
                    /      \     Tầng 3: Load & Stress Performance Benchmarking (k6 500 VUs + Two-Layer Cache)
                   /--------\
                  /          \   Tầng 2: AI Retrieval & Clinical Data Science Eval (Meddies 150k/2,355 Stratified)
                 /------------\
-               /              \ Tầng 1: Automated Backend Unit & Slice Integration Tests (450 Tests / 48 Classes)
+               /              \ Tầng 1: Automated Backend Unit & Slice Integration Tests (457 Tests / 48 Classes)
               /----------------\
 ```
 
@@ -77,33 +77,33 @@ Hệ thống được kiểm thử trong môi trường Docker container hóa đ
 
 #### 1.3 Entry Criteria & Exit Quality Gates
 Mọi bản build phát hành trên nhánh `feature/functionall` trước khi trình Hội đồng đều phải vượt qua 4 cổng chất lượng bắt buộc (Mandatory Exit Criteria):
-1. **100% Pass Rate trên toàn bộ Test Suite:** Toàn bộ **48/48 Test Classes (450/450 Backend Tests)**, **0 lỗi TypeScript strict** và **73/73 Playwright E2E** vượt qua hoàn toàn không có test hỏng.
+1. **100% Pass Rate trên toàn bộ Test Suite:** Toàn bộ **48/48 Test Classes (457/457 Backend Tests)**, **0 lỗi TypeScript strict** và **74/74 Playwright E2E** vượt qua hoàn toàn không có test hỏng.
 2. **Error Rate dưới ngưỡng 0.1% trong tải cao:** Tỷ lệ lỗi HTTP `http_req_failed` đạt `0.00%` tại mức áp lực 500 Virtual Users liên tục trong kiểm thử `k6`.
 3. **Cache Hit Rate $\ge 85\%$:** Cơ chế L1 Caffeine + L2 Redis phải cắt giảm tối thiểu 85% truy vấn xuống tầng lưu trữ đĩa cứng PostgreSQL.
 4. **Zero Critical Security Vulnerability:** Vượt qua 100% kịch bản kiểm thử BOLA/IDOR, MinIO Private Storage Presigned URL 15 phút và SHA-256 Token Hashing.
 
 ---
 
-### 2. Unit & Slice Integration Testing Execution Report (450 Tests / 48 Classes)
+### 2. Unit & Slice Integration Testing Execution Report (457 Tests / 48 Classes)
 
 #### 2.1 Overall Execution Evidence (Maven Clean Test & Surefire Summary)
-Quá trình thực thi lệnh `mvn -f backend/pom.xml clean test` (dọn sạch hoàn toàn thư mục `target/` và các báo cáo XML dư thừa từ các lớp test đã loại bỏ trước đó) cho kết quả chuẩn xác **48 lớp kiểm thử tồn tại thực tế tương ứng 450 ca kiểm thử (`N=231, A=140, B=79`) — PASS 100%**:
+Quá trình thực thi lệnh `mvn -f backend/pom.xml clean test` (dọn sạch hoàn toàn thư mục `target/` và các báo cáo XML dư thừa từ các lớp test đã loại bỏ trước đó) cho kết quả chuẩn xác **48 lớp kiểm thử tồn tại thực tế tương ứng 457 ca kiểm thử (`N=231, A=144, B=82`) — PASS 100%**:
 
 * **Tổng số lớp kiểm thử (Test Classes):** **48 / 48 Classes** (khớp 1:1 giữa `backend/src/test/java` và 48 báo cáo `TEST-*.xml` trong `backend/target/surefire-reports/`).
-* **Tổng số kịch bản kiểm thử tự động:** **450 / 450 Tests** (`231 Normal, 140 Abnormal, 79 Boundary`).
+* **Tổng số kịch bản kiểm thử tự động:** **457 / 457 Tests** (`231 Normal, 144 Abnormal, 82 Boundary`).
 * **Failures / Errors / Skipped:** **0 / 0 / 0**.
-* **Tổng thời gian thực thi suite JUnit/Mockito:** **`16.404s`** (thời gian build sạch Maven wall-clock toàn phần: **`22.228s`**).
+* **Tổng thời gian thực thi suite JUnit/Mockito:** **`20.221s`** (thời gian build sạch Maven wall-clock toàn phần: **`35.798s`**).
 
 ![Maven Surefire Test Execution Evidence](images/test_evidence/maven_test_execution_result.png)
-*Hình 2.1: Bằng chứng thực thi `mvn test` với 100% Unit & Slice Integration Tests vượt qua hoàn hảo (0 Failures, 0 Errors, 0 Skipped; suite hiện hành đã mở rộng lên 48 Classes / 450 Tests ở lần chạy clean build `22.228s`).*
+*Hình 2.1: Bằng chứng thực thi `mvn test` với 100% Unit & Slice Integration Tests vượt qua hoàn hảo (0 Failures, 0 Errors, 0 Skipped; suite hiện hành đã mở rộng lên 48 Classes / 457 Tests ở lần chạy clean build `35.798s`).*
 
 ![Maven Surefire HTML Summary Report](images/test_evidence/maven_surefire_html_report.png)
 *Hình 2.2: Giao diện báo cáo Maven Surefire HTML Report thống kê chi tiết theo lớp kiểm thử đạt tỷ lệ thành công 100%.*
 
 #### 2.2 Detailed Breakdown of all 48 Test Classes across 8 Clinical/Architectural Domains
-Dưới đây là bảng thống kê toàn bộ **48 lớp kiểm thử tự động** và **450 kịch bản kiểm thử** được trích xuất trực tiếp từ 48 báo cáo `TEST-*.xml` sau khi chạy `mvn -f backend/pom.xml clean test`:
+Dưới đây là bảng thống kê toàn bộ **48 lớp kiểm thử tự động** và **457 kịch bản kiểm thử** được trích xuất trực tiếp từ 48 báo cáo `TEST-*.xml` sau khi chạy `mvn -f backend/pom.xml clean test`:
 
-##### Table 2.2: Automated Test Execution Breakdown (48 Classes, 450 Tests)
+##### Table 2.2: Automated Test Execution Breakdown (48 Classes, 457 Tests)
 
 | STT | Tên Lớp Kiểm Thử (Test Class) | Gói (Package) | Số Ca (Tests) | Thời Gian (s) | Trạng Thái | Phạm Vi Nghiệp Vụ & Bảo Mật Kiểm Chứng |
 | :---: | :--- | :--- | :---: | :---: | :---: | :--- |
@@ -114,7 +114,7 @@ Dưới đây là bảng thống kê toàn bộ **48 lớp kiểm thử tự đ�
 | 4 | `OAuth2SecurityTest` | `com.mediassist` | **15** | 0.343s | **PASS 100%** | Luồng Google OAuth2/OIDC SSO, liên kết `google_id`, sinh `HttpOnly Cookie`, chặn tài khoản bị khóa và xác minh clean migration V8. |
 | 5 | `SecurityHardeningTest` | `com.mediassist` | **10** | 0.237s | **PASS 100%** | Brute-force protection (5 lần sai khóa 15 phút), rate limit đăng nhập/đăng ký, bộ lọc JWT Filter chặn user bị đình chỉ. |
 | 6 | `AuthControllerPasswordResetTest` | `com.mediassist.controller` | **5** | 0.111s | **PASS 100%** | Chống User Enumeration trên `/forgot-password` (trả lời đồng nhất), chuẩn hóa email và phản hồi `429 Too Many Requests` theo IP. |
-| **II** | **AI Triage, An Toàn Lâm Sàng & Kháng Prompt (6 Classes — 46 Tests)** | | | | | |
+| **II** | **AI Triage, An Toàn Lâm Sàng & Kháng Prompt (6 Classes — 50 Tests)** | | | | | |
 | 7 | `TriageServiceTest` | `com.mediassist` | **13** | 0.105s | **PASS 100%** | Điều phối Strict Vector-RAG, Offline Top-1 DB fallback, lọc ngoài miền y tế (`isMedical=false` ẩn bác sĩ), Zero-Rx & không rò rỉ `evidenceSources` thô. |
 | 8 | `RedFlagServiceTest` | `com.mediassist` | **7** | 0.005s | **PASS 100%** | Quy tắc rào chắn cứng 115 cờ đỏ cấp cứu (đau thắt ngực, suy hô hấp, đột quỵ) ngắt ngay trước khi gọi LLM, kèm kiểm chứng phủ định `NegEx`. |
 | 9 | `ClinicalQueryDefenseEngineTest` | `com.mediassist.service` | **5** | 0.005s | **PASS 100%** | Phòng thủ 5 tầng: Chuẩn hóa từ lóng y khoa, xử lý phủ định tiếng Việt (`NegEx`), lọc ngoài miền y tế và tách đa triệu chứng. |
@@ -137,7 +137,7 @@ Dưới đây là bảng thống kê toàn bộ **48 lớp kiểm thử tự đ�
 | 24 | `DoctorScheduleManagementTest` | `com.mediassist.service` | **7** | 0.100s | **PASS 100%** | Quản lý ca trực theo tuần, ngày nghỉ/lịch ngoại lệ (`schedule_exceptions`), buffer thời gian giữa ca và cảnh báo xung đột lịch đã đặt. |
 | 25 | `DoctorServiceScheduleTest` | `com.mediassist.service` | **6** | 0.007s | **PASS 100%** | Bảo toàn lịch trực mặc định khi cập nhật hồ sơ bác sĩ, phát hiện ngày nghỉ xung đột và kiểm soát quy tắc tạo ca khám. |
 | 26 | `PatientProfileServiceTest` | `com.mediassist` | **4** | 0.018s | **PASS 100%** | Quản trị căn cước y tế bệnh nhân (nhóm máu, tiền sử dị ứng, bệnh nền) và đồng bộ giữa Patient/Doctor. |
-| **V** | **Tài Liệu Y Tế, MinIO S3 Storage & Xuất PDF (7 Classes — 80 Tests)** | | | | | |
+| **V** | **Tài Liệu Y Tế, MinIO S3 Storage & Xuất PDF (7 Classes — 83 Tests)** | | | | | |
 | 27 | `MedicalDocumentAnalysisServiceTest` | `com.mediassist` | **29** | 0.536s | **PASS 100%** | Phân tích OCR đa phương thức (PDFBox + Gemini Vision), chống trùng lặp SHA-256, trừ quota và Strict Vector-RAG cận lâm sàng. |
 | 28 | `MedicalDocumentFileEndpointTest` | `com.mediassist` | **7** | 0.107s | **PASS 100%** | Tải tệp an toàn qua Presigned URL `302/200`, xác thực quyền truy cập tệp đính kèm và xử lý `Content-Disposition`. |
 | 29 | `MedicalDocumentFileAccessServiceTest` | `com.mediassist.service` | **11** | 0.012s | **PASS 100%** | Cấp URL ký số 15 phút từ MinIO Private Bucket, kiểm tra `PatientAccessGuard` và fallback bộ nhớ cục bộ an toàn. |
@@ -163,19 +163,19 @@ Dưới đây là bảng thống kê toàn bộ **48 lớp kiểm thử tự đ�
 | 46 | `MailTransactionPhaseTest` | `com.mediassist.mail` | **3** | 0.289s | **PASS 100%** | `@TransactionalEventListener(AFTER_COMMIT)`: chỉ phát hành email khi DB commit thành công, triệt tiêu email ma khi rollback. |
 | 47 | `AdminVettingServiceTest` | `com.mediassist.service` | **28** | 0.111s | **PASS 100%** | Quy trình thẩm định bác sĩ (chờ duyệt, duyệt CCHN đồng bộ `bio_embedding` HNSW, từ chối kèm lý do, chuyển hồ sơ bác sĩ dùng MinIO Signed URL & giải trình `REVISE`). |
 | 48 | `NotificationServiceTest` | `com.mediassist` | **4** | 0.044s | **PASS 100%** | Tạo, đếm thông báo chưa đọc và đánh dấu đã đọc toàn phần theo người dùng thời gian thực. |
-| **TỔNG** | **48 Test Classes Toàn Hệ Thống** | **48 XML Suites** | **450** | **16.404s** | **PASS 100%** | **450 / 450 Tests vượt qua hoàn hảo (`N=231, A=140, B=79` — 0 Lỗi)** |
+| **TỔNG** | **48 Test Classes Toàn Hệ Thống** | **48 XML Suites** | **457** | **20.221s** | **PASS 100%** | **457 / 457 Tests vượt qua hoàn hảo (`N=231, A=144, B=82` — 0 Lỗi)** |
 
 #### 2.3 Frontend TypeScript Strict Compilation Verification & Vite Production Bundle
 Quy trình đóng gói Frontend `npm --prefix frontend run build` áp dụng cấu hình kiểm tra kiểu tĩnh nghiêm ngặt tuyệt đối (`"strict": true`, `"noUnusedLocals": true`, `"noUnusedParameters": true`) trước khi kích hoạt Vite Bundler:
 * **Kết quả TypeScript Checker (`tsc`):** **0 Lỗi (Clean Compilation)**.
-* **Kết quả đóng gói Vite (`vite 6.2.0`):** Đóng gói thành công **2,357 modules** trong thời gian **`5.25s`** kèm Code Splitting tự động cho biểu đồ Recharts, lộ trình 3 phân hệ (Patient / Doctor / Admin), bảng màu đồng bộ Clinical Teal (`teal-*`/`cyan-*`) và tối ưu tải trang Lazy Routing.
+* **Kết quả đóng gói Vite (`vite 6.2.0`):** Đóng gói thành công **2,357 modules** trong thời gian **`9.67s`** kèm Code Splitting tự động cho biểu đồ Recharts, lộ trình 3 phân hệ (Patient / Doctor / Admin), bảng màu đồng bộ Clinical Teal (`teal-*`/`cyan-*`) và tối ưu tải trang Lazy Routing.
 
 ![Frontend Vite Production Build Evidence](images/test_evidence/frontend_vite_build_result.png)
-*Hình 2.3: Bằng chứng đóng gói Frontend bằng `npm run build` đạt 0 lỗi TypeScript strict (giao diện hiện hành biên dịch sạch 2,357 modules trong 5.25s).*
+*Hình 2.3: Bằng chứng đóng gói Frontend bằng `npm run build` đạt 0 lỗi TypeScript strict (giao diện hiện hành biên dịch sạch 2,357 modules trong 9.67s).*
 
 #### 2.4 End-to-End Automated UI Testing (Playwright Chromium E2E)
 Song song với bộ kiểm thử Unit Backend và kiểm tra kiểu tĩnh Frontend, dự án vận hành bộ kiểm thử giao diện End-to-End bằng **Playwright (`--project=chromium --workers=2`)** bao phủ luồng đăng nhập (`BN. Minh Thư`), khôi phục mật khẩu `/forgot-password`, đặt lịch, phân luồng AI (gồm chế độ ngoài miền y tế `isMedical=false`), quét tài liệu cận lâm sàng và các tác vụ quản trị Admin (`admin-actions.spec.ts`, `admin-finops.spec.ts` cho Audit Log, Triage Supervision & FinOps AI Cost/Stats):
-* **Tổng số ca chạy chức năng:** **73 passed, 0 failed** (`32` kịch bản chụp ảnh phục vụ UX Visual Audit chủ động `skip` trong chế độ CI chức năng).
+* **Tổng số ca chạy chức năng:** **74 passed, 0 failed** (`32` kịch bản chụp ảnh phục vụ UX Visual Audit chủ động `skip` trong chế độ CI chức năng).
 * **Tỷ lệ ổn định giao diện:** `100%` các kịch bản E2E nghiệp vụ chính vượt qua trên trình duyệt Chromium thực tế với Backend/Mock API đồng bộ.
 
 ---
@@ -370,8 +370,8 @@ Bảng theo dõi và xử lý triệt để 16 lỗi kiến trúc và lỗ hổn
 
 | Tiêu Chí Đánh Giá Chuẩn Đồ Án | Tiêu Chuẩn Đầu Ra Yêu Cầu | Kết Quả Thực Nghiệm MediAssist-AI | Đánh Giá Tự Thẩm Định |
 | :--- | :--- | :--- | :---: |
-| **Tỷ lệ Pass của Unit/Integration Test** | $\ge 90\%$ | **100% (450/450 Tests trên 48 Classes PASS trong 16.404s)** | **XUẤT SẮC (GRADE A)** |
-| **Độ tin cậy biên dịch & E2E Frontend** | 0 lỗi nghiêm trọng | **0 Lỗi TS Strict (2,357 Modules trong 5.25s) & Playwright 73/73 PASS** | **XUẤT SẮC (GRADE A)** |
+| **Tỷ lệ Pass của Unit/Integration Test** | $\ge 90\%$ | **100% (457/457 Tests trên 48 Classes PASS trong 20.221s)** | **XUẤT SẮC (GRADE A)** |
+| **Độ tin cậy biên dịch & E2E Frontend** | 0 lỗi nghiêm trọng | **0 Lỗi TS Strict (2,357 Modules trong 9.67s) & Playwright 74/74 PASS** | **XUẤT SẮC (GRADE A)** |
 | **Năng lực chịu tải hệ thống (Load Test)** | $\ge 100\text{ req/s}$, Error $< 2\%$ | **6,447.45 req/s, Error = 0.00% (500 VUs, 196,532 reqs)** | **XUẤT SẮC (GRADE A)** |
 | **Bộ đệm chống sập CSDL (Two-Layer Cache)** | Hit rate $\ge 80\%$ | **95.03% Hit Rate, L1: 1.80ms (Triệt tiêu 95% tải DB)** | **XUẤT SẮC (GRADE A)** |
 | **Bảo mật & Lưu trữ riêng tư (PII & MinIO S3)** | Tuân thủ quy định pháp luật | **Đạt 4 Khiên chắn bảo vệ, 0 BOLA/IDOR, MinIO Private 900s URL** | **XUẤT SẮC (GRADE A)** |
@@ -379,4 +379,4 @@ Bảng theo dõi và xử lý triệt để 16 lỗi kiến trúc và lỗ hổn
 | **Quản lý phiên bản CSDL (Migrations)** | $100\%$ tự động hóa di trú | **32 bản di trú Flyway V1 – V32, 20 Bảng 3NF + pgvector** | **XUẤT SẮC (GRADE A)** |
 
 #### Kết luận & Khuyến nghị của Ban Đảm bảo Chất lượng:
-Dự án **MediAssist-AI** đáp ứng toàn diện và vượt mức mọi chỉ tiêu kỹ thuật khắt khe của Hội đồng Đánh giá Khóa luận Tốt nghiệp Đại học FPT. Toàn bộ các bằng chứng thực nghiệm từ Unit Test sạch (`450/450` tests trên `48` test classes, `mvn clean test`), Bộ Test Cases nghiệp vụ (`125/125` TCs qua `29` Scenarios), Frontend build (`2,357` modules, `0` lỗi TypeScript), Playwright E2E (`73/73` PASS), Stress Test (`500` VUs, `6,447` req/s), Two-Layer Cache (`95.03%` hit rate) và Neural HNSW Benchmark (`2,355` ca phân tầng từ `150,000` ca Meddies) đã được kiểm chứng, lưu vết và đồng bộ hoàn chỉnh. Toàn bộ hệ sinh thái mã nguồn, cơ sở dữ liệu (`V1–V32`) và tài liệu đã đạt độ chín muồi cao nhất, **SẴN SÀNG 100% CHO BUỔI BẢO VỆ CHÍNH THỨC TRƯỚC HỘI ĐỒNG!**
+Dự án **MediAssist-AI** đáp ứng toàn diện và vượt mức mọi chỉ tiêu kỹ thuật khắt khe của Hội đồng Đánh giá Khóa luận Tốt nghiệp Đại học FPT. Toàn bộ các bằng chứng thực nghiệm từ Unit Test sạch (`457/457` tests trên `48` test classes, `mvn clean test`), Bộ Test Cases nghiệp vụ (`126/126` TCs qua `29` Scenarios), Frontend build (`2,357` modules, `0` lỗi TypeScript), Playwright E2E (`74/74` PASS), Stress Test (`500` VUs, `6,447` req/s), Two-Layer Cache (`95.03%` hit rate) và Neural HNSW Benchmark (`2,355` ca phân tầng từ `150,000` ca Meddies) đã được kiểm chứng, lưu vết và đồng bộ hoàn chỉnh. Toàn bộ hệ sinh thái mã nguồn, cơ sở dữ liệu (`V1–V32`) và tài liệu đã đạt độ chín muồi cao nhất, **SẴN SÀNG 100% CHO BUỔI BẢO VỆ CHÍNH THỨC TRƯỚC HỘI ĐỒNG!**

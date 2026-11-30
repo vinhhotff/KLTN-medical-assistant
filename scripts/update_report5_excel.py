@@ -1,5 +1,5 @@
 """Rebuild Report5_Test_Report.xlsx and Report5_Unit_Test.xlsx in report_5/ from
-live codebase telemetry (48 backend test classes / 450 unit tests, 73 Playwright E2E
+live codebase telemetry (48 backend test classes / 457 unit tests, 74 Playwright E2E
 tests, Vite 2,357 modules, MinIO S3 Private Bucket, V31 Strict Vector-RAG, V1-V32).
 """
 
@@ -179,12 +179,12 @@ def update_test_report(inventory: dict[str, dict]) -> dict:
     cover.cell(13, 6).value = "EV-01..EV-12b"
     cover.cell(14, 1).value = TEST_DATE_TODAY
     cover.cell(14, 2).value = "3.1"
-    cover.cell(14, 3).value = "Expanded System/Admin/MinIO/V31 RAG Coverage (86 -> 125 Test Cases)"
+    cover.cell(14, 3).value = "Expanded System/Admin/MinIO/V31 RAG & Document Scan Safety Coverage (86 -> 126 Test Cases)"
     cover.cell(14, 4).value = "A"
     cover.cell(14, 5).value = (
-        "Added +39 new verified test cases across SC08-SC10, SC13, SC15-SC22, SC24, SC28, SC29 "
-        "covering Retrieve-First Offline Top-1 DB fallback, MinIO 15-min signed URLs, path traversal guards, "
-        "Admin vetting/audit/FinOps E2E (73/73 Playwright PASS, 32 skipped), and 48 classes / 450 unit tests."
+        "Added +40 new verified test cases across SC08-SC10, SC13, SC15-SC22, SC24, SC28, SC29 "
+        "covering Retrieve-First Offline Top-1 DB fallback, Document Scan Strict Vector-RAG / Zero-Rx / Non-Medical Gate, "
+        "MinIO 15-min signed URLs, path traversal guards, Admin vetting/audit/FinOps E2E (74/74 Playwright PASS, 32 skipped), and 48 classes / 457 unit tests."
     )
     cover.cell(14, 6).value = "EV-01..EV-12b"
 
@@ -209,7 +209,7 @@ def update_test_report(inventory: dict[str, dict]) -> dict:
     sc08 = wb["SC08_Triage"]
     sc08.cell(15, 1).value = "TC-SC08-04"
     sc08.cell(15, 13).value = TEST_DATE_TODAY
-    sc08.cell(15, 15).value = "ClinicalSafetyGuardrailServiceTest (6/6 PASS)"
+    sc08.cell(15, 15).value = "ClinicalSafetyGuardrailServiceTest (7/7 PASS)"
     sc08.cell(15, 17).value = "unit_test_mvn_success.png"
     write_sc_row(
         sc08, 16, 15,
@@ -307,9 +307,9 @@ def update_test_report(inventory: dict[str, dict]) -> dict:
         sc23, 17, 16,
         [
             "TC-SC23-06",
-            "[Backend Clean Maven Suite — 48 Classes / 450 Tests] All JUnit 5/Mockito/Slice suites pass with 0 stale XMLs",
+            "[Backend Clean Maven Suite — 48 Classes / 457 Tests] All JUnit 5/Mockito/Slice suites pass with 0 stale XMLs",
             "1. Run mvn -f backend/pom.xml clean test.",
-            "Tests run: 450, Failures: 0, Errors: 0, Skipped: 0 in 22.228s (48/48 XMLs).",
+            "Tests run: 457, Failures: 0, Errors: 0, Skipped: 0 in 35.798s (48/48 XMLs).",
             "JDK 21 / Maven 3.9",
             "Passed", TEST_DATE_TODAY, "QA",
             "Passed", TEST_DATE_TODAY, "QA",
@@ -322,9 +322,9 @@ def update_test_report(inventory: dict[str, dict]) -> dict:
         sc23, 18, 16,
         [
             "TC-SC23-07",
-            "[Playwright Chromium Full Functional E2E Suite] All 73 functional browser specs pass cleanly across Patient/Doctor/Admin",
+            "[Playwright Chromium Full Functional E2E Suite] All 74 functional browser specs pass cleanly across Patient/Doctor/Admin",
             "1. Run npx playwright test --project=chromium --workers=2 in frontend/.",
-            "73 passed, 0 failed (32 ux-capture audit specs skipped) in 45.9s.",
+            "74 passed, 0 failed (32 ux-capture audit specs skipped) in 1.0m.",
             "Vite dev + mockApi",
             "Passed", TEST_DATE_TODAY, "QA",
             "Passed", TEST_DATE_TODAY, "QA",
@@ -334,7 +334,7 @@ def update_test_report(inventory: dict[str, dict]) -> dict:
         ],
     )
 
-    # Fix SC24_Telehealth & SC25_StripeCheckout notes & Flyway V29 + expand sparse sheets (+41 TCs)
+    # Fix SC24_Telehealth & SC25_StripeCheckout notes & Flyway V29 + expand sparse sheets (+40 TCs)
     sc24 = wb["SC24_Telehealth"]
     sc24.cell(13, 4).value = "Messages persist in V29 consultation_messages and broadcast in real time."
     for rr in range(12, 16):
@@ -356,6 +356,7 @@ def update_test_report(inventory: dict[str, dict]) -> dict:
             ("TC-SC10-05", "[MinIO S3 15-Min Pre-Signed URL & Disposition] Issues time-bounded GET URL for inline view or attachment download", "1. Call GET /api/v1/documents/{id}/file-url?download=false|true.", "Returns 900s MinIO signed URL with safe Content-Disposition without leaking storage path.", "MinIO S3 active", "MinioStorageServiceTest & MedicalDocumentFileAccessServiceTest"),
             ("TC-SC10-06", "[MinIO Path Traversal & 503 Unavailable Boundary] Rejects ../ keys with 404 and storage-down with 503", "1. Request signed URL for '../secret.pdf' or while MinIO down.", "Blocks traversal (404 FILE_NOT_AVAILABLE) & returns 503 STORAGE_UNAVAILABLE.", "Security check", "MinioStorageServiceTest (17/17 PASS)"),
             ("TC-SC10-07", "[Client MIME/0-Byte Guard & Double-Click Freeze] Rejects .exe/empty files before upload & blocks concurrent POST", "1. Upload fake .exe and empty PDF, then double-click analyze button.", "Displays client validation error and sends only 1 POST /documents/analyze.", "PATIENT logged in", "document-scan.spec.ts:40,52"),
+            ("TC-SC10-08", "[Document Scan Strict RAG, Non-Medical Gate & Zero-Rx Alignment] Preserves 5-arg BYT/LOINC grounding when KB empty, strips drug advice while keeping lab units & hides doctors on non-medical scan", "1. Analyze lab PDF with empty KB, Rx-laden AI output, and non-medical PDF.", "Calls 5-arg LOINC analysis, sanitizes narrative preserving mmol/L, hides booking CTA & doctor cards.", "V31 KB + Guardrail active", "MedicalDocumentAnalysisServiceTest (32/32), ClinicalRagServiceTest (7/7) & document-scan.spec.ts:114"),
         ],
         "SC13_DocRecords": [
             ("TC-SC13-03", "[BOLA Care-Relationship Record Access Guard] Blocks unrelated doctor or other patient (403) while auditing allowed visits", "1. Request /api/v1/documents/{id}/file-url as unrelated doctor/patient vs care doctor.", "Enforces 403 FORBIDDEN on unrelated callers and writes audit log on granted access.", "DOCTOR logged in", "PatientRecordAccessControllerTest"),
@@ -514,7 +515,7 @@ def update_test_report(inventory: dict[str, dict]) -> dict:
         ("PatientDashboard (/patient)", "SC07_PatDash", "frontend/src/pages/patient/PatientDashboard.tsx | /patient (6 TCs)", "Verified Evidences: EV-01, EV-06, EV-12b"),
         ("SymptomTriagePage (/patient/triage)", "SC08_Triage", "frontend/src/pages/patient/SymptomTriagePage.tsx | /patient/triage (8 TCs)", "Verified Evidences: EV-03, EV-06, EV-10a"),
         ("DoctorSearchPage (/patient/doctors)", "SC09_DocSearch", "frontend/src/pages/patient/DoctorSearchPage.tsx | /patient/doctors (7 TCs)", "Verified Evidences: EV-01, EV-06"),
-        ("DocumentSummarizerPage (/patient/documents)", "SC10_DocOCR", "frontend/src/pages/patient/DocumentSummarizerPage.tsx | /patient/documents (7 TCs)", "Verified Evidences: EV-01, EV-03, EV-06"),
+        ("DocumentSummarizerPage (/patient/documents)", "SC10_DocOCR", "frontend/src/pages/patient/DocumentSummarizerPage.tsx | /patient/documents (8 TCs)", "Verified Evidences: EV-01, EV-03, EV-06"),
         ("PaymentSuccessPage (/payment/success)", "SC11_PaySuccess", "frontend/src/pages/patient/PaymentSuccessPage.tsx | /payment/success (4 TCs)", "Verified Evidences: EV-12a, EV-12b"),
         ("DoctorDashboard (/doctor)", "SC12_DocDash", "frontend/src/pages/doctor/DoctorDashboard.tsx | /doctor (6 TCs)", "Verified Evidences: EV-03, EV-06, EV-10b"),
         ("DoctorPatientRecordsPage (/doctor/patients)", "SC13_DocRecords", "frontend/src/pages/doctor/DoctorPatientRecordsPage.tsx | /doctor/patients (4 TCs)", "Verified Evidences: EV-03"),
@@ -527,7 +528,7 @@ def update_test_report(inventory: dict[str, dict]) -> dict:
         ("UserManagementPage (/admin/users)", "SC20_AdmUsers", "frontend/src/pages/admin/UserManagementPage.tsx | /admin/users (3 TCs)", "Verified Evidences: EV-06"),
         ("SpecialtyManagementPage (/admin/specialties)", "SC21_AdmSpec", "frontend/src/pages/admin/SpecialtyManagementPage.tsx | /admin/specialties (3 TCs)", "Verified Evidences: EV-06"),
         ("AuditLogPage (/admin/audit-logs)", "SC22_AdmAudit", "frontend/src/pages/admin/AuditLogPage.tsx | /admin/audit-logs (4 TCs)", "Verified Evidences: EV-06"),
-        ("Non-Screen: Build, Tests, E2E, k6 & AI Benchmarks", "SC23_PerfSec", "CI/CD, Maven 48 Classes / 450 Unit Tests, Playwright 73 E2E, k6 & Python (7 TCs)", "Verified Evidences: EV-01, EV-04, EV-05, EV-06, EV-07, EV-08, EV-09"),
+        ("Non-Screen: Build, Tests, E2E, k6 & AI Benchmarks", "SC23_PerfSec", "CI/CD, Maven 48 Classes / 457 Unit Tests, Playwright 74 E2E, k6 & Python (7 TCs)", "Verified Evidences: EV-01, EV-04, EV-05, EV-06, EV-07, EV-08, EV-09"),
         ("TelehealthRoomModal & ConsultationPage (/consultation/:id)", "SC24_Telehealth", "frontend/src/components/telehealth/ | /consultation/:id (6 TCs)", "Verified Evidences: EV-01"),
         ("StripeCheckoutPage (/payment/stripe-checkout)", "SC25_StripeCheckout", "frontend/src/pages/patient/StripeCheckoutPage.tsx | /payment/stripe-checkout (3 TCs)", "Verified Evidences: EV-01, EV-12a"),
         ("DoctorSchedulePage (/doctor/schedule)", "SC26_DocSchedule", "frontend/src/pages/doctor/DoctorSchedulePage.tsx | /doctor/schedule (5 TCs)", "Verified Evidences: EV-01, EV-06"),
@@ -566,7 +567,7 @@ def update_test_report(inventory: dict[str, dict]) -> dict:
     ts_ws["B6"] = "Scope"
     ts_ws["C6"] = (
         "1-to-1 coverage across ALL 30 MediAssist-AI Frontend UI Pages / 28 Screen Sheets (SC01-SC22, SC24-SC29) "
-        "+ Perf/Security/Maven/Playwright Benchmarks (SC23): 125 Test Cases (125/125 PASS), 73/73 Playwright E2E, "
+        "+ Perf/Security/Maven/Playwright Benchmarks (SC23): 126 Test Cases (126/126 PASS), 74/74 Playwright E2E, "
         "Cal.com Schedule V26, V31 Strict Vector-RAG & MinIO S3."
     )
     ts_ws["C6"].alignment = Alignment(horizontal="left", vertical="center", wrap_text=True)
@@ -698,12 +699,13 @@ def update_unit_test_workbook(inventory: dict[str, dict]) -> dict:
     cover.cell(15, 6).value = "EV-01, EV-02, EV-03"
     cover.cell(16, 1).value = TEST_DATE_TODAY
     cover.cell(16, 2).value = "3.1"
-    cover.cell(16, 3).value = "Added +55 Real Unit Tests -> 48 Classes / 450 Tests PASS"
+    cover.cell(16, 3).value = "Added +62 Real Unit Tests -> 48 Classes / 457 Tests PASS"
     cover.cell(16, 4).value = "A"
     cover.cell(16, 5).value = (
-        "Added 55 real passing JUnit 5/Mockito tests & ClinicalOntologyControllerTest (UT48, 6 tests): "
-        "MinIO S3 UT37 (9->17, surpassing Supabase baseline), Appointment UT02 (32->37), ClinicalKnowledgeRag UT45 (4->11), "
+        "Added 62 real passing JUnit 5/Mockito tests & ClinicalOntologyControllerTest (UT48, 6 tests): "
+        "MinIO S3 UT37 (9->17), Appointment UT02 (32->37), ClinicalKnowledgeRag UT45 (4->11), "
         "Triage UT18 (7->13), AdminVetting UT30 (22->28), AuthDocReg UT32 (2->7), AiUsageAnalytics UT01 (3->7), "
+        "MedicalDocumentAnalysis (29->32), ClinicalRag (4->7), ClinicalSafetyGuardrail (6->7), "
         "DoctorSearch UT04 (16->19), DoctorSvcSchedule UT47 (3->6), RedFlag UT16 (5->7)."
     )
     cover.cell(16, 6).value = "EV-01, EV-02, EV-03"
@@ -720,7 +722,7 @@ def update_unit_test_workbook(inventory: dict[str, dict]) -> dict:
     wsf = wb["Functions"]
     wsf["E7"] = (
         "1. JDK 21 LTS (Loom Virtual Threads) & Apache Maven 3.9 / Surefire (mvn -f backend/pom.xml clean test)\n"
-        "2. JUnit 5 + Mockito 5 + AssertJ + Spring Security MockMvc Slice (48 Classes / 450 Tests PASS)\n"
+        "2. JUnit 5 + Mockito 5 + AssertJ + Spring Security MockMvc Slice (48 Classes / 457 Tests PASS)\n"
         "3. PostgreSQL 16 pgvector HNSW (V1-V32) + Redis 7 + MinIO S3 Private Bucket"
     )
 
@@ -815,7 +817,7 @@ def update_unit_test_workbook(inventory: dict[str, dict]) -> dict:
     stat["B6"] = '=B5&"_UnitTest_Report_v3.1"'
     stat["D6"] = "Issue Date"
     stat["B7"] = (
-        "Complete 48 Backend JUnit 5/Mockito Test Classes (450/450 PASS 100%, "
+        "Complete 48 Backend JUnit 5/Mockito Test Classes (457/457 PASS 100%, "
         "0 Failures, 0 Errors, 0 Skipped — mvn clean test on feature/functionall 2026-11-30)."
     )
     stat["B7"].alignment = Alignment(horizontal="left", vertical="center", wrap_text=True)

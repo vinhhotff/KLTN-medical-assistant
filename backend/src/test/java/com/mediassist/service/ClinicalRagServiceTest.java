@@ -149,4 +149,96 @@ class ClinicalRagServiceTest {
         assertThat(userPromptCaptor.getValue()).contains("Glucose máu lúc đói");
         assertThat(result.getEvidenceSources()).hasSize(1);
     }
+
+    @Test
+    @DisplayName("Should include Strict Vector-RAG, Non-Medical Gate, and Zero-Prescription policy in Document Scan prompt")
+    void shouldIncludeStrictVectorRagNonMedicalGateAndZeroPrescriptionInDocumentPrompt() {
+        ClinicalAiResult ragAiResult = new ClinicalAiResult();
+        ragAiResult.setClinicalSummary("Glucose mau luc doi tang.");
+        ragAiResult.setPlainLanguageExplanation("Chi so duong huyet cao.");
+
+        org.mockito.ArgumentCaptor<String> systemPromptCaptor = org.mockito.ArgumentCaptor.forClass(String.class);
+        when(aiModelRouter.routeClinicalAnalysis(systemPromptCaptor.capture(), anyString())).thenReturn(ragAiResult);
+
+        clinicalRagService.performDocumentRagAnalysis("Glucose: 8.1 mmol/L", "lab.pdf", List.of());
+
+        String prompt = systemPromptCaptor.getValue();
+        assertThat(prompt).contains("STRICT VECTOR-RAG");
+        assertThat(prompt).contains("isMedicalRelated");
+        assertThat(prompt).contains("ZERO-PRESCRIPTION POLICY");
+    }
+
+    @Test
+    @DisplayName("Should suppress indicators, specialty, and candidate doctors when document is marked non-medical")
+    void shouldSuppressIndicatorsAndDoctorsWhenDocumentMarkedNonMedical() {
+        UUID doc1Id = UUID.randomUUID();
+        DoctorMatchDto doc1 = new DoctorMatchDto(
+                doc1Id, "Nguyen Van A", "BS CKII Noi tiet", "012345/CCHN",
+                15, BigDecimal.valueOf(350000), 0.92, List.of("Noi tiet"),
+                "BS.CKII", "BV Cho Ray"
+        );
+        doc1.setAiRecommended(true);
+        List<DoctorMatchDto> candidates = new ArrayList<>(List.of(doc1));
+
+        com.mediassist.dto.AbnormalIndicatorDto fakeIndicator = new com.mediassist.dto.AbnormalIndicatorDto();
+        fakeIndicator.setName("Fake");
+        fakeIndicator.setValue("10");
+
+        ClinicalAiResult nonMedicalResult = new ClinicalAiResult();
+        nonMedicalResult.setMedicalRelated(false);
+        nonMedicalResult.setRecommendedSpecialtySlug("endocrinology");
+        nonMedicalResult.setRecommendedDoctorId(doc1Id);
+        nonMedicalResult.setIndicators(new ArrayList<>(List.of(fakeIndicator)));
+        nonMedicalResult.setClinicalSummary("Day khong phai tai lieu y te.");
+
+        when(aiModelRouter.routeClinicalAnalysis(anyString(), anyString())).thenReturn(nonMedicalResult);
+
+        ClinicalAiResult result = clinicalRagService.performDocumentRagAnalysis(
+                "Hoa don sieu thi mua nuoc ngot", "receipt.pdf", candidates
+        );
+
+        assertThat(result.isMedicalRelated()).isFalse();
+        assertThat(result.getIndicators()).isEmpty();
+        assertThat(result.getRecommendedSpecialtySlug()).isNull();
+        assertThat(result.getRecommendedSpecialtyName()).isEqualTo("Không thuộc phạm vi y tế");
+        assertThat(result.getRecommendedDoctorId()).isNull();
+        assertThat(doc1.isAiRecommended()).isFalse();
+    }
+
+    @Test
+    @DisplayName("Should ground offline document fallback with top-1 pgvector chunk while retaining offline cache invalidation marker")
+    void shouldGroundOfflineDocumentFallbackWithTopKnowledgeChunk() {
+        com.mediassist.dto.AbnormalIndicatorDto glucose = new com.mediassist.dto.AbnormalIndicatorDto();
+        glucose.setName("Glucose");
+        glucose.setValue("11.2");
+        glucose.setUnit("mmol/L");
+        glucose.setLoincCode("2345-7");
+
+        com.mediassist.dto.clinical.ClinicalKnowledgeChunkDto chunk = new com.mediassist.dto.clinical.ClinicalKnowledgeChunkDto(
+                UUID.randomUUID(), "LOINC:2345-7", "LOINC_LAB", "2345-7",
+                "Glucose máu lúc đói", "endocrinology", "Endocrinology & Diabetes (Nội Tiết)", "URGENT",
+                "Ngưỡng chuẩn Bộ Y Tế: 3.9 - 5.6 mmol/L", "LOINC v2.76 & Quyết định 3280/QĐ-BYT Bộ Y Tế",
+                true, 0.95
+        );
+
+        ClinicalAiResult offlineResult = new ClinicalAiResult();
+        offlineResult.setModelUsed("local-deterministic-engine (Safe Offline Fallback)");
+        offlineResult.setRecommendedSpecialtySlug("general-internal-medicine");
+        offlineResult.setMedicalRelated(true);
+
+        when(aiModelRouter.routeClinicalAnalysis(anyString(), anyString())).thenReturn(offlineResult);
+
+        ClinicalAiResult result = clinicalRagService.performDocumentRagAnalysis(
+                "Glucose: 11.2 mmol/L",
+                "xet-nghiem-duong-huyet.pdf",
+                List.of(),
+                List.of(glucose),
+                List.of(chunk)
+        );
+
+        assertThat(result.getRecommendedSpecialtySlug()).isEqualTo("endocrinology");
+        assertThat(result.getClinicalSummary()).contains("Chế độ Ngoại tuyến");
+        assertThat(result.getClinicalSummary()).contains("2345-7");
+        assertThat(result.getPlainLanguageExplanation()).contains("LOINC v2.76");
+    }
 }
