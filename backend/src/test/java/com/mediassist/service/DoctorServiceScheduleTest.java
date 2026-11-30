@@ -115,4 +115,49 @@ class DoctorServiceScheduleTest {
         // Default Monday: 08:00–12:00 and 13:30–17:00 in 30-minute slots = 8 + 7
         assertEquals(15, slots.size());
     }
+
+    @Test
+    @DisplayName("Null or past target dates return empty slot lists immediately without querying DB")
+    void pastOrNullDateReturnsEmptyWithoutQuery() {
+        assertTrue(service.getAvailableSlots(doctorUserId, null).isEmpty());
+        assertTrue(service.getAvailableSlots(doctorUserId, LocalDate.now().minusDays(1)).isEmpty());
+        verifyNoInteractions(doctorProfileRepository, appointmentRepository);
+    }
+
+    @Test
+    @DisplayName("Already booked appointment interval marks overlapping slot unavailable while adjacent slots stay open")
+    void bookedAppointmentMarksSlotUnavailable() {
+        LocalDate nextMon = next(DayOfWeek.MONDAY);
+        when(doctorScheduleSlotRepository.findByDoctorProfileIdAndDayOfWeekAndIsActiveTrue(profileId, DayOfWeek.MONDAY))
+                .thenReturn(List.of(slot(DayOfWeek.MONDAY, 8, 10, true)));
+
+        com.mediassist.model.entity.Appointment booked = com.mediassist.model.entity.Appointment.builder()
+                .scheduledStart(nextMon.atTime(8, 30))
+                .scheduledEnd(nextMon.atTime(9, 0))
+                .build();
+        when(appointmentRepository.findActiveAppointmentsByDoctorAndRange(eq(doctorUserId), any(), any()))
+                .thenReturn(List.of(booked));
+
+        List<DoctorSlotDto> slots = service.getAvailableSlots(doctorUserId, nextMon);
+
+        assertEquals(4, slots.size()); // 08:00, 08:30, 09:00, 09:30
+        assertTrue(slots.get(0).isAvailable());   // 08:00 open
+        assertFalse(slots.get(1).isAvailable());  // 08:30 booked
+        assertTrue(slots.get(2).isAvailable());   // 09:00 open
+        assertTrue(slots.get(3).isAvailable());   // 09:30 open
+    }
+
+    @Test
+    @DisplayName("Unknown doctor identifier throws 404 NOT_FOUND on getAvailableSlots")
+    void unknownDoctorThrows404() {
+        UUID unknown = UUID.randomUUID();
+        when(doctorProfileRepository.findByUserIdWithDetails(unknown)).thenReturn(Optional.empty());
+        when(doctorProfileRepository.findByIdWithDetails(unknown)).thenReturn(Optional.empty());
+        when(doctorProfileRepository.findByUserId(unknown)).thenReturn(Optional.empty());
+        when(doctorProfileRepository.findById(unknown)).thenReturn(Optional.empty());
+
+        com.mediassist.common.AppException ex = assertThrows(com.mediassist.common.AppException.class,
+                () -> service.getAvailableSlots(unknown, next(DayOfWeek.MONDAY)));
+        assertEquals(org.springframework.http.HttpStatus.NOT_FOUND, ex.getStatus());
+    }
 }

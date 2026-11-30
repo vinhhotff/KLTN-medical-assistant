@@ -272,4 +272,121 @@ class TriageServiceTest {
         verify(kbService).retrieveRelevantKnowledge("Tôi bị đau thượng vị và ợ chua", 5);
         verify(clinicalRagService).performTriageRagAnalysis(eq("Tôi bị đau thượng vị và ợ chua"), isNull(), anyList(), eq(List.of(chunk)));
     }
+
+    @Test
+    @DisplayName("Should reject symptom descriptions shorter than 3 chars or longer than 2000 chars")
+    void testAssessSymptomsLengthBoundaries_TooShortAndTooLong() {
+        com.mediassist.common.AppException tooShort = assertThrows(com.mediassist.common.AppException.class,
+                () -> triageService.assessSymptoms(new TriageRequest("ho", null), null));
+        assertEquals("INPUT_TOO_SHORT", tooShort.getCode());
+
+        String over2000 = "đau đầu ".repeat(300);
+        com.mediassist.common.AppException tooLong = assertThrows(com.mediassist.common.AppException.class,
+                () -> triageService.assessSymptoms(new TriageRequest(over2000, null), null));
+        assertEquals("INPUT_TOO_LONG", tooLong.getCode());
+    }
+
+    @Test
+    @DisplayName("Should sanitize HTML tags before red-flag evaluation and RAG synthesis")
+    void testAssessSymptomsStripsHtmlBeforeRedFlag() {
+        when(redFlagService.evaluateRedFlag("Tôi bị ho nhẹ hai ngày")).thenReturn(Optional.empty());
+        when(doctorSemanticSearchService.searchDoctors(anyString(), eq(4))).thenReturn(Collections.emptyList());
+
+        TriageRequest htmlReq = new TriageRequest("<b>Tôi bị <i>ho nhẹ</i> hai ngày</b>", null);
+        triageService.assessSymptoms(htmlReq, null);
+
+        verify(redFlagService).evaluateRedFlag("Tôi bị ho nhẹ hai ngày");
+    }
+
+    @Test
+    @DisplayName("Should forward patient GPS coordinates and city to location-aware pgvector doctor search")
+    void testAssessSymptomsPassesPatientGpsLocationToDoctorSearch() {
+        when(redFlagService.evaluateRedFlag(anyString())).thenReturn(Optional.empty());
+        TriageRequest gpsReq = new TriageRequest("Đau đầu chóng mặt kéo dài", null);
+        gpsReq.setLatitude(10.7769);
+        gpsReq.setLongitude(106.7009);
+        gpsReq.setLocation("TP. Hồ Chí Minh");
+
+        when(doctorSemanticSearchService.searchDoctors(anyString(), eq(4), eq(10.7769), eq(106.7009), eq("TP. Hồ Chí Minh")))
+                .thenReturn(Collections.emptyList());
+
+        triageService.assessSymptoms(gpsReq, null);
+
+        verify(doctorSemanticSearchService, atLeastOnce())
+                .searchDoctors(anyString(), eq(4), eq(10.7769), eq(106.7009), eq("TP. Hồ Chí Minh"));
+    }
+
+    @Test
+    @DisplayName("Offline safe engine must adopt Top-1 retrieved pgvector ICD-10 row (specialty, urgency, initial guidance)")
+    void testAssessSymptomsOfflineFallbackUsesTop1VectorDbEvidence() {
+        when(redFlagService.evaluateRedFlag(anyString())).thenReturn(Optional.empty());
+
+        com.mediassist.service.ClinicalKnowledgeRagService kbService = mock(com.mediassist.service.ClinicalKnowledgeRagService.class);
+        com.mediassist.dto.clinical.ClinicalKnowledgeChunkDto b084 = new com.mediassist.dto.clinical.ClinicalKnowledgeChunkDto(
+                UUID.randomUUID(), "ICD10-B08.4", "ICD10_DISEASE", "B08.4",
+                "Bệnh tay chân miệng", "pediatrics", "Pediatrics (Nhi Khoa)", "URGENT",
+                "Mã WHO ICD-10: B08.4 | Triệu chứng: sốt, loét miệng, mụn nước | Hướng dẫn xử trí ban đầu: Cách ly tại nhà, bù Oresol.",
+                "WHO ICD-10 & Bộ Y Tế VN", true, 0.93
+        );
+        when(kbService.retrieveRelevantKnowledge(anyString(), eq(5))).thenReturn(List.of(b084));
+        triageService.setClinicalKnowledgeRagService(kbService);
+
+        com.mediassist.ai.ClinicalAiResult offlineResult = new com.mediassist.ai.ClinicalAiResult();
+        offlineResult.setModelUsed("local-deterministic-engine (Offline DB Fallback)");
+        offlineResult.setMedicalRelated(true);
+        when(clinicalRagService.performTriageRagAnalysis(anyString(), any(), anyList(), eq(List.of(b084))))
+                .thenReturn(offlineResult);
+        when(doctorSemanticSearchService.searchDoctors(anyString(), eq(4))).thenReturn(Collections.emptyList());
+
+        TriageResponse resp = triageService.assessSymptoms(
+                new TriageRequest("Bé bị sốt kèm mụn nước lòng bàn tay và loét miệng", null), null);
+
+        assertEquals("pediatrics", resp.getPrimarySpecialtySlug());
+        assertEquals(TriageUrgencyLevel.URGENT, resp.getUrgencyLevel());
+        assertTrue(resp.getSbarSummary().contains("B08.4"));
+        assertTrue(resp.getAiAdvice().contains("Cách ly tại nhà, bù Oresol."));
+    }
+
+    @Test
+    @DisplayName("Zero-Prescription Guardrail must strip specific antibiotics/brand names from AI triage advice")
+    void testAssessSymptomsZeroPrescriptionGuardrailSanitizesAdvice() {
+        when(redFlagService.evaluateRedFlag(anyString())).thenReturn(Optional.empty());
+        com.mediassist.ai.ClinicalAiResult unsafeResult = new com.mediassist.ai.ClinicalAiResult();
+        unsafeResult.setModelUsed("gemini-3-flash-preview");
+        unsafeResult.setRecommendedSpecialtySlug("ent");
+        unsafeResult.setUrgencyLevel("ROUTINE");
+        unsafeResult.setSbarSummary("Đau họng cấp.");
+        unsafeResult.setAiAdvice("Hãy uống Augmentin 1g và Paracetamol 500mg mỗi ngày. Uống nhiều nước ấm.");
+        unsafeResult.setClarifyingQuestions(List.of("Bạn sốt bao nhiêu độ?", "Có muốn dùng Ibuprofen 400mg không?"));
+        when(clinicalRagService.performTriageRagAnalysis(anyString(), anyList())).thenReturn(unsafeResult);
+        when(doctorSemanticSearchService.searchDoctors(anyString(), eq(4))).thenReturn(Collections.emptyList());
+
+        TriageResponse resp = triageService.assessSymptoms(new TriageRequest("Tôi bị đau rát họng nuốt vướng", null), null);
+
+        assertFalse(resp.getAiAdvice().toLowerCase().contains("augmentin"));
+        assertFalse(resp.getAiAdvice().toLowerCase().contains("paracetamol"));
+        assertEquals(1, resp.getClarifyingQuestions().size());
+    }
+
+    @Test
+    @DisplayName("Emergency flow links authenticated patient, persists EMERGENCY TriageSession, and skips AI/doctor search")
+    void testAssessSymptomsEmergencyPersistsSessionForAuthenticatedPatient() {
+        com.mediassist.model.entity.User patient = new com.mediassist.model.entity.User();
+        patient.setId(UUID.randomUUID());
+        patient.setEmail("urgent.patient@mediassist.local");
+        patient.setFullName("Nguyễn Văn Khẩn");
+        when(userRepository.findByEmail("urgent.patient@mediassist.local")).thenReturn(Optional.of(patient));
+        when(redFlagService.evaluateRedFlag(anyString()))
+                .thenReturn(Optional.of("CẢNH BÁO ĐỘT QUỴ KHẨN CẤP (115)"));
+
+        TriageResponse resp = triageService.assessSymptoms(
+                new TriageRequest("Đột ngột méo miệng nói ngọng yếu nửa người", null),
+                "urgent.patient@mediassist.local");
+
+        assertTrue(resp.isEmergency());
+        assertEquals(TriageUrgencyLevel.EMERGENCY, resp.getUrgencyLevel());
+        verify(clinicalRagService, never()).performTriageRagAnalysis(anyString(), anyList());
+        verify(triageSessionRepository).save(argThat(s ->
+                patient.equals(s.getUser()) && s.getUrgencyLevel() == TriageUrgencyLevel.EMERGENCY));
+    }
 }

@@ -133,4 +133,98 @@ class AuthServiceDoctorRegistrationTest {
         verify(userRepository, never()).save(any());
         verify(doctorProfileRepository, never()).save(any());
     }
+
+    @Test
+    @DisplayName("Đăng ký bác sĩ multipart với file CCHN sai định dạng -> chặn ngay trước khi lưu User")
+    void registerDoctorMultipart_InvalidLicenseType_RejectsBeforeSavingUser() {
+        DoctorRegisterRequest req = new DoctorRegisterRequest();
+        req.setEmail("bs.badlic@mediassist.local");
+        req.setPassword("Doctor@Pass2026!");
+        req.setFullName("Bác sĩ Bad CCHN");
+
+        MockMultipartFile badLicense = new MockMultipartFile("license", "payload.sh", "text/x-shellscript", new byte[]{1, 2});
+
+        AppException ex = assertThrows(AppException.class, () -> authService.registerDoctor(req, null, badLicense));
+        assertEquals(HttpStatus.BAD_REQUEST, ex.getStatus());
+        assertEquals("INVALID_FILE_TYPE", ex.getCode());
+        verify(userRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("Đăng ký bác sĩ trùng email đã tồn tại -> 409 EMAIL_ALREADY_EXISTS")
+    void registerDoctorMultipart_DuplicateEmail_Throws409() {
+        DoctorRegisterRequest req = new DoctorRegisterRequest();
+        req.setEmail("EXISTING@mediassist.local");
+        req.setPassword("Doctor@Pass2026!");
+        req.setFullName("Bác sĩ Trùng Email");
+
+        when(userRepository.findByEmail("existing@mediassist.local")).thenReturn(Optional.of(new User()));
+
+        AppException ex = assertThrows(AppException.class, () -> authService.registerDoctor(req, null, null));
+        assertEquals(HttpStatus.CONFLICT, ex.getStatus());
+        assertEquals("EMAIL_ALREADY_EXISTS", ex.getCode());
+    }
+
+    @Test
+    @DisplayName("Đăng ký bác sĩ trùng số điện thoại -> 409 PHONE_ALREADY_EXISTS")
+    void registerDoctorMultipart_DuplicatePhone_Throws409() {
+        DoctorRegisterRequest req = new DoctorRegisterRequest();
+        req.setEmail("new.doc@mediassist.local");
+        req.setPassword("Doctor@Pass2026!");
+        req.setFullName("Bác sĩ Trùng SĐT");
+        req.setPhone("0909998888");
+
+        when(userRepository.findByEmail("new.doc@mediassist.local")).thenReturn(Optional.empty());
+        when(userRepository.existsByPhone("0909998888")).thenReturn(true);
+
+        AppException ex = assertThrows(AppException.class, () -> authService.registerDoctor(req, null, null));
+        assertEquals(HttpStatus.CONFLICT, ex.getStatus());
+        assertEquals("PHONE_ALREADY_EXISTS", ex.getCode());
+    }
+
+    @Test
+    @DisplayName("Đăng ký bác sĩ trùng mã CCHN -> 409 LICENSE_ALREADY_EXISTS")
+    void registerDoctorMultipart_DuplicateLicense_Throws409() {
+        DoctorRegisterRequest req = new DoctorRegisterRequest();
+        req.setEmail("new.doc2@mediassist.local");
+        req.setPassword("Doctor@Pass2026!");
+        req.setFullName("Bác sĩ Trùng CCHN");
+        req.setLicenseNumber("CCHN-0099");
+
+        when(userRepository.findByEmail("new.doc2@mediassist.local")).thenReturn(Optional.empty());
+        when(doctorProfileRepository.findByLicenseNumber("CCHN-0099")).thenReturn(Optional.of(new DoctorProfile()));
+
+        AppException ex = assertThrows(AppException.class, () -> authService.registerDoctor(req, null, null));
+        assertEquals(HttpStatus.CONFLICT, ex.getStatus());
+        assertEquals("LICENSE_ALREADY_EXISTS", ex.getCode());
+    }
+
+    @Test
+    @DisplayName("Đăng ký bác sĩ không đính kèm tệp -> đặt giá trị mặc định BS / Bộ Y Tế và isVerified=false")
+    void registerDoctorWithoutFiles_SetsPendingVerificationDefaults() {
+        DoctorRegisterRequest req = new DoctorRegisterRequest();
+        req.setEmail("bs.step1@mediassist.local");
+        req.setPassword("Doctor@Pass2026!");
+        req.setFullName("Bác sĩ Bước 1");
+
+        UUID userId = UUID.randomUUID();
+        when(userRepository.findByEmail("bs.step1@mediassist.local")).thenReturn(Optional.empty());
+        when(passwordEncoder.encode(anyString())).thenReturn("hashed");
+        when(userRepository.save(any(User.class))).thenAnswer(inv -> {
+            User u = inv.getArgument(0);
+            if (u.getId() == null) u.setId(userId);
+            return u;
+        });
+        when(doctorProfileRepository.save(any(DoctorProfile.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(tokenProvider.generateAccessToken(any())).thenReturn("jwt-step1");
+
+        AuthResponse res = authService.registerDoctor(req, null, null);
+
+        assertEquals("jwt-step1", res.getToken());
+        verify(doctorProfileRepository).save(argThat(p ->
+                !p.isVerified()
+                        && "BS".equals(p.getAcademicTitle())
+                        && "Bộ Y Tế".equals(p.getLicenseIssuedBy())
+                        && p.getYearsOfExperience() == 1));
+    }
 }

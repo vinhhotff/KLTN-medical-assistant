@@ -420,7 +420,10 @@ public class MinioStorageService implements StorageService {
     }
 
     private static String sanitizeFileName(String fileName, String defaultName) {
-        return fileName != null ? fileName.replaceAll("[^a-zA-Z0-9._-]", "_") : defaultName;
+        if (fileName == null) {
+            return defaultName;
+        }
+        return fileName.replaceAll("[^a-zA-Z0-9._-]", "_").replaceAll("\\.{2,}", "_");
     }
 
     private static String trimBase(String url) {

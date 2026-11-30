@@ -1,5 +1,5 @@
 """Rebuild Report5_Test_Report.xlsx and Report5_Unit_Test.xlsx in report_5/ from
-live codebase telemetry (47 backend test classes / 395 unit tests, 68 Playwright E2E
+live codebase telemetry (48 backend test classes / 450 unit tests, 73 Playwright E2E
 tests, Vite 2,357 modules, MinIO S3 Private Bucket, V31 Strict Vector-RAG, V1-V32).
 """
 
@@ -74,6 +74,8 @@ def classify_method(method_name: str) -> str:
         "withoutappointment", "withoutcare", "cancelled", "closed", "intercept",
         "mismatch", "exceeded", "empty", "traversal", "disabledreturnsfailed",
         "mockdisabled", "unpaid", "differentuser", "adminaccount", "nomail",
+        "tooshort", "toolong", "nonmedical", "nondoctor", "sunday", "afterhours",
+        "presignfailure", "notactive", "notverified", "missinglicense", "notfound",
     )
     boundary_tokens = (
         "blank", "null", "empty", "fallback", "default", "ttl", "idempotent",
@@ -82,12 +84,16 @@ def classify_method(method_name: str) -> str:
         "neverconfigured", "alldaysoff", "notreseeded", "truncate", "longfilename",
         "multipage", "allied", "nullorblank", "alreadyverified", "noindicators",
         "minmode", "cleanup", "defaults", "pagination", "filter", "zero",
+        "omittedgps", "outofrange", "pastor", "unaccented", "skipsmakebucket",
     )
-    # Precise overrides matching verified behavior
-    if "withouttransaction" in low or "neverconfigured" in low or "alldaysoff" in low or "disabled" in low and "skips" in low:
+    if any(tok in low for tok in (
+        "zerotokens", "nullandempty", "nullorblank", "nullsafenothrow",
+        "pastornulldate", "omittedgps", "blankfolderandnull", "nulluserandblank",
+        "allandspecificicd", "emptyandinvalid", "undertwohourspaid", "withouttransaction",
+        "neverconfigured", "alldaysoff", "outofrange", "skipsmakebucket", "unaccented",
+        "missingtablereturnszero", "validandunknown",
+    )):
         return "B"
-    if "between2and24" in low or "over24" in low or "under2" in low:
-        return "B" if ("over24" in low or "between2" in low) else "B"
     if any(tok in low for tok in abnormal_tokens):
         return "A"
     if any(tok in low for tok in boundary_tokens):
@@ -121,10 +127,11 @@ def update_test_report(inventory: dict[str, dict]) -> dict:
     # 1. Cover
     cover = wb["Cover"]
     cover["F5"] = TEST_DATE_TODAY
-    cover["B6"] = '=B5&"_TestReport_v3.0"'
-    cover["F6"] = "3.0"
+    cover["B6"] = '=B5&"_TestReport_v3.1"'
+    cover["F6"] = "3.1"
     for c in range(1, 7):
         copy_cell_style(cover.cell(12, c), cover.cell(13, c))
+        copy_cell_style(cover.cell(12, c), cover.cell(14, c))
     cover.cell(13, 1).value = TEST_DATE_TODAY
     cover.cell(13, 2).value = "3.0"
     cover.cell(13, 3).value = "1-to-1 30 Pages Sync, E2E Fixes, Cal.com Schedule V26 & Strict RAG V31"
@@ -132,10 +139,19 @@ def update_test_report(inventory: dict[str, dict]) -> dict:
     cover.cell(13, 5).value = (
         "Removed Supabase references (SC10, SC14); resolved DEF-E2E-01 & DEF-E2E-02 "
         "(Playwright Chromium 68/68 PASS, 32 ux-capture skipped); added SC26_DocSchedule (/doctor/schedule), "
-        "SC27_PatProfileHist, SC28_DocApptDetail, SC29_AdminAiOps & NEWS-2/DDI E2E (SC12); updated "
-        "Vite 2,357 modules (8.23s), Neural HNSW 2,355-case eval & 47 classes / 395 unit tests."
+        "SC27_PatProfileHist, SC28_DocApptDetail, SC29_AdminAiOps & NEWS-2/DDI E2E (SC12)."
     )
     cover.cell(13, 6).value = "EV-01..EV-12b"
+    cover.cell(14, 1).value = TEST_DATE_TODAY
+    cover.cell(14, 2).value = "3.1"
+    cover.cell(14, 3).value = "Expanded System/Admin/MinIO/V31 RAG Coverage (86 -> 125 Test Cases)"
+    cover.cell(14, 4).value = "A"
+    cover.cell(14, 5).value = (
+        "Added +39 new verified test cases across SC08-SC10, SC13, SC15-SC22, SC24, SC28, SC29 "
+        "covering Retrieve-First Offline Top-1 DB fallback, MinIO 15-min signed URLs, path traversal guards, "
+        "Admin vetting/audit/FinOps E2E (73/73 Playwright PASS, 32 skipped), and 48 classes / 450 unit tests."
+    )
+    cover.cell(14, 6).value = "EV-01..EV-12b"
 
     # 2. Refresh screenshot file names & remove Supabase across existing SC01..SC25
     for sname in wb.sheetnames[3:]:
@@ -256,14 +272,14 @@ def update_test_report(inventory: dict[str, dict]) -> dict:
         sc23, 17, 16,
         [
             "TC-SC23-06",
-            "[Backend Clean Maven Suite — 47 Classes / 395 Tests] All JUnit 5/Mockito/Slice suites pass with 0 stale XMLs",
+            "[Backend Clean Maven Suite — 48 Classes / 450 Tests] All JUnit 5/Mockito/Slice suites pass with 0 stale XMLs",
             "1. Run mvn -f backend/pom.xml clean test.",
-            "Tests run: 395, Failures: 0, Errors: 0, Skipped: 0 in 27.930s (47/47 XMLs).",
+            "Tests run: 450, Failures: 0, Errors: 0, Skipped: 0 in 22.228s (48/48 XMLs).",
             "JDK 21 / Maven 3.9",
             "Passed", TEST_DATE_TODAY, "QA",
             "Passed", TEST_DATE_TODAY, "QA",
             "Passed", TEST_DATE_TODAY, "MediAssist QA",
-            "mvn -f backend/pom.xml clean test (47 classes)",
+            "mvn -f backend/pom.xml clean test (48 classes)",
             "EV-01", "unit_test_mvn_success.png",
         ],
     )
@@ -271,24 +287,97 @@ def update_test_report(inventory: dict[str, dict]) -> dict:
         sc23, 18, 16,
         [
             "TC-SC23-07",
-            "[Playwright Chromium Full Functional E2E Suite] All functional browser specs pass cleanly after E2E locator fixes",
+            "[Playwright Chromium Full Functional E2E Suite] All 73 functional browser specs pass cleanly across Patient/Doctor/Admin",
             "1. Run npx playwright test --project=chromium --workers=2 in frontend/.",
-            "68 passed, 0 failed (32 ux-capture audit specs skipped) in 51.5s.",
+            "73 passed, 0 failed (32 ux-capture audit specs skipped) in 45.9s.",
             "Vite dev + mockApi",
             "Passed", TEST_DATE_TODAY, "QA",
             "Passed", TEST_DATE_TODAY, "QA",
             "Passed", TEST_DATE_TODAY, "MediAssist QA",
-            "14 E2E specs (auth, schedule, news2, search, doc, admin, etc.)",
+            "14 E2E specs (auth, schedule, news2, search, doc, admin, finops, triage, etc.)",
             "EV-06", "frontend_build_success.png",
         ],
     )
 
-    # Fix SC24_Telehealth & SC25_StripeCheckout notes & Flyway V29
+    # Fix SC24_Telehealth & SC25_StripeCheckout notes & Flyway V29 + expand sparse sheets (+41 TCs)
     sc24 = wb["SC24_Telehealth"]
     sc24.cell(13, 4).value = "Messages persist in V29 consultation_messages and broadcast in real time."
     for rr in range(12, 16):
         sc24.cell(rr, 15).value = "ConsultationServiceTest & ConsultationControllerTest"
         sc24.cell(rr, 13).value = TEST_DATE_TODAY
+
+    extra_tcs: dict[str, list[tuple[str, str, str, str, str, str]]] = {
+        "SC08_Triage": [
+            ("TC-SC08-06", "[Retrieve-First Offline Top-1 DB Fallback] Offline safe engine adopts Top-1 retrieved pgvector ICD-10 row (B08.4 URGENT + initial guidance)", "1. Simulate all remote LLM failure after V31 retrieval. 2. Run triage on pediatric symptoms.", "Assigns DB specialty/urgency (pediatrics/URGENT) and embeds initial guidance without drug hallucination.", "V31 KB seeded", "TriageServiceTest (13/13 PASS)"),
+            ("TC-SC08-07", "[Input Length (<3 / >2000) & HTML Strip Guards] Rejects out-of-range length & strips HTML tags before 115 red-flag scan", "1. Submit 2-char string, 2400-char string, and HTML-wrapped symptom text.", "Returns 400 INPUT_TOO_SHORT / INPUT_TOO_LONG; strips HTML cleanly before RedFlagService.", "PATIENT logged in", "TriageServiceTest (13/13 PASS)"),
+            ("TC-SC08-08", "[Non-Medical Off-Topic Guidance & Hiding Doctors] Sets medicalRelated=false and hides doctor cards cleanly", "1. Submit non-medical question ('Thoi tiet hom nay the nao?').", "Displays polite guidance and keeps matchedDoctors empty.", "PATIENT logged in", "triage.spec.ts:144 & TriageServiceTest"),
+        ],
+        "SC09_DocSearch": [
+            ("TC-SC09-05", "[NegEx Stripping & Out-of-Domain Guidance UI] Renders struck-through negated badge & OOD billing banner", "1. Search 'ho sot nhung khong kho tho' then 'kham het bao nhieu tien'.", "Shows green affirmed + struck-through negated badge; OOD hides symptom badges.", "PATIENT on /patient/doctors", "doctor-search.spec.ts:106,126"),
+            ("TC-SC09-06", "[Clinical-First GPS Proximity Sorting V30] Forwards patient lat/lng/city and ranks nearest matching specialist first", "1. Submit search/triage with HCM coordinates. 2. Verify clinical + distance ranking.", "Prioritizes nearby matching specialist ahead of distant or unrelated doctors.", "GPS enabled", "DoctorSemanticSearchServiceTest & TriageServiceTest"),
+            ("TC-SC09-07", "[Omitted GPS & Short Query Boundary] Leaves distance null safely when GPS/city omitted; 2-char search clears bar", "1. Query with null lat/lng/city, then filter 2 chars 'ho'.", "Distance safely null; Smart Defense Bar unmounts cleanly under 3 chars.", "PATIENT on /patient/doctors", "doctor-search.spec.ts:132 & DoctorSemanticSearchServiceTest"),
+        ],
+        "SC10_DocOCR": [
+            ("TC-SC10-05", "[MinIO S3 15-Min Pre-Signed URL & Disposition] Issues time-bounded GET URL for inline view or attachment download", "1. Call GET /api/v1/documents/{id}/file-url?download=false|true.", "Returns 900s MinIO signed URL with safe Content-Disposition without leaking storage path.", "MinIO S3 active", "MinioStorageServiceTest & MedicalDocumentFileAccessServiceTest"),
+            ("TC-SC10-06", "[MinIO Path Traversal & 503 Unavailable Boundary] Rejects ../ keys with 404 and storage-down with 503", "1. Request signed URL for '../secret.pdf' or while MinIO down.", "Blocks traversal (404 FILE_NOT_AVAILABLE) & returns 503 STORAGE_UNAVAILABLE.", "Security check", "MinioStorageServiceTest (17/17 PASS)"),
+            ("TC-SC10-07", "[Client MIME/0-Byte Guard & Double-Click Freeze] Rejects .exe/empty files before upload & blocks concurrent POST", "1. Upload fake .exe and empty PDF, then double-click analyze button.", "Displays client validation error and sends only 1 POST /documents/analyze.", "PATIENT logged in", "document-scan.spec.ts:40,52"),
+        ],
+        "SC13_DocRecords": [
+            ("TC-SC13-03", "[BOLA Care-Relationship Record Access Guard] Blocks unrelated doctor or other patient (403) while auditing allowed visits", "1. Request /api/v1/documents/{id}/file-url as unrelated doctor/patient vs care doctor.", "Enforces 403 FORBIDDEN on unrelated callers and writes audit log on granted access.", "DOCTOR logged in", "PatientRecordAccessControllerTest"),
+            ("TC-SC13-04", "[Absent Vitals Render 'Chua do' Honestly] Never fabricates placeholder temperature/SpO2 when only BP measured", "1. Open patient record with partial vitalSignsJson.", "Displays recorded BP only and renders 'Chua do' for unmeasured vitals.", "Completed visit exists", "patient-dashboard.spec.ts:33 & doctor-encounter.spec.ts"),
+        ],
+        "SC15_AdminDash": [
+            ("TC-SC15-03", "[Live Infrastructure Dependency Telemetry] Aggregated stats report PostgreSQL UP, Redis UP & real entity totals", "1. GET /api/v1/admin/stats as ADMIN.", "Returns non-fabricated KPIs and real DB/Redis health flags.", "ADMIN logged in", "AdminVettingServiceTest"),
+            ("TC-SC15-04", "[Admin Dashboard AI FinOps Chart & 7d Switching] Renders Recharts graph, VND rate & re-queries on range toggle", "1. Open /admin and click '7 ngay' range toggle.", "Renders chart container, exchange rate and triggers GET /admin/ai-usage.", "ADMIN logged in", "admin-finops.spec.ts:21"),
+        ],
+        "SC16_AdmAppts": [
+            ("TC-SC16-03", "[Admin Cancel Paid Appointment -> 100% Auto-Refund] Triggers shared refund service & email privacy event", "1. PATCH /api/v1/admin/appointments/{id}/cancel on PAID appointment.", "Marks transaction REFUNDED, publishes ADMIN cancel event without exposing raw note.", "PAID appointment", "AdminVettingServiceTest"),
+            ("TC-SC16-04", "[Admin Cancel Finished Encounter Rejected 400] Blocks cancelling COMPLETED/CANCELLED/NO_SHOW appointments", "1. Attempt admin cancel on COMPLETED, CANCELLED and NO_SHOW.", "Throws 400 APPOINTMENT_NOT_CANCELLABLE with zero DB writes or refunds.", "Finished appointment", "AdminVettingServiceTest"),
+            ("TC-SC16-05", "[Cancel Reason >= 10 Chars UI Validation] Disables submit until reason >= 10 chars and forwards exact payload", "1. Open cancel modal on /admin/appointments, test <10 vs >=10 chars.", "Button disabled on short reason; submits exact JSON reason when valid.", "ADMIN logged in", "admin-actions.spec.ts:5"),
+        ],
+        "SC17_AdmTriage": [
+            ("TC-SC17-02", "[Triage Supervision Search Filtering] Search input narrows symptom table cleanly across urgent/routine rows", "1. Navigate /admin/triage with seeded sessions. 2. Type symptom keyword.", "Filters matching rows dynamically while hiding non-matching sessions.", "ADMIN logged in", "admin-actions.spec.ts:188"),
+            ("TC-SC17-03", "[Manual Refresh Failure Keeps Table & Shows Toast] Preserves loaded rows and surfaces error toast on 500 refresh", "1. Load /admin/triage, inject 500 on GET /admin/triage-sessions, click 'Lam moi'.", "Displays error toast while keeping existing rows visible.", "ADMIN logged in", "admin-actions.spec.ts:139"),
+            ("TC-SC17-04", "[Slow API Skeleton Loading State Boundary] Renders skeleton-table cleanly during 2s latency before empty state", "1. Delay GET /admin/triage-sessions by 2s returning [].", "Displays data-testid=skeleton-table then clean empty state.", "ADMIN logged in", "admin-actions.spec.ts:152"),
+        ],
+        "SC18_AdmDoctors": [
+            ("TC-SC18-03", "[Paged Doctor Filtering (ACTIVE/PENDING/SUSPENDED) & Out-of-Range Page] Filters status cleanly", "1. Call GET /api/v1/admin/doctors/paged with status filters and page=5.", "Returns accurate counts per status and empty items array on out-of-range page.", "ADMIN logged in", "AdminVettingServiceTest (28/28 PASS)"),
+            ("TC-SC18-04", "[Create Doctor Form Validation Guard] Requires >=1 specialty and fee > 0 before calling POST /admin/doctors", "1. Open Add Doctor modal, leave specialty/fee blank, then complete fields.", "Shows inline validation errors first; sends clean payload once valid.", "ADMIN logged in", "admin-actions.spec.ts:32"),
+        ],
+        "SC19_AdmVetting": [
+            ("TC-SC19-02", "[Admin Inspect CCHN Scan via 15-Min MinIO Signed URL] Issues presigned GET & records ADMIN_VIEW_DOCTOR_LICENSE", "1. Click Inspect CCHN / call GET /api/v1/admin/doctors/{id}/license-document/view.", "Returns MINIO_SIGNED URL (900s) or /uploads fallback & saves audit log.", "Doctor uploaded CCHN", "AdminVettingServiceTest (28/28 PASS)"),
+            ("TC-SC19-03", "[Vet Approve Syncs HNSW Bio Vector & Evicts Cache] Marks APPROVED, indexes embedding & clears doctors:verified", "1. POST /api/v1/admin/doctors/{id}/vet with approve=true.", "Activates doctor account, recomputes embedding, and evicts Redis/Caffeine cache.", "Pending doctor exists", "AdminVettingServiceTest (28/28 PASS)"),
+            ("TC-SC19-04", "[Vet Reject Reason Persistence & Default Guard] Stores explicit reason or clinical default on blank input + audit log", "1. Vet reject with explicit reason and blank string boundary.", "Sets REJECTED status, keeps unverified & logs VET_DOCTOR_REJECTED.", "Pending doctor exists", "AdminVettingServiceTest (28/28 PASS)"),
+            ("TC-SC19-05", "[Doctor Self-Register Multipart CCHN Security Guard] Rejects invalid MIME/shellscript & duplicate email/phone/CCHN (409)", "1. POST /auth/register/doctor with .sh license or duplicate licenseNumber.", "Blocks invalid file (400 INVALID_FILE_TYPE) & duplicates (409) before User save.", "Unauthenticated register", "AuthServiceDoctorRegistrationTest (7/7 PASS)"),
+        ],
+        "SC20_AdmUsers": [
+            ("TC-SC20-02", "[User Suspend Reason Mandatory & Doctor Cache Eviction] Enforces non-blank reason & syncs status safely", "1. Toggle user status without vs with valid reason; suspend DOCTOR user.", "Confirm disabled without reason; doctor suspension evicts doctors:verified cache.", "ADMIN logged in", "admin-actions.spec.ts:22 & AdminVettingServiceTest"),
+            ("TC-SC20-03", "[Admin Account Self/Privilege Lock Protection] Prevents suspending ADMIN role accounts", "1. Attempt updateUserStatus=SUSPENDED targeting an ADMIN user.", "Throws BAD_REQUEST AppException and leaves ADMIN account active.", "ADMIN logged in", "AdminVettingServiceTest"),
+        ],
+        "SC21_AdmSpec": [
+            ("TC-SC21-02", "[WHO ICD-10 (60) & LOINC (30) Ontology Endpoints + 404 Guard] Serves canonical records & 404 on unknown codes", "1. GET /api/v1/clinical/ontology/icd10 & lab-indicators with B08.4 / 4548-4 / UNKNOWN.", "Returns 60 ICD-10, 30 LOINC records and 404 for unknown codes.", "Authenticated session", "ClinicalOntologyControllerTest (6/6 PASS)"),
+            ("TC-SC21-03", "[Specialties API 500 -> 'Thu lai' Recovery] Recovers cleanly when transient 500 clears without browser reload", "1. Return 500 on GET /specialties, clear override, click 'Thu lai'.", "Renders TIM-MACH table rows cleanly and clears error alert.", "ADMIN logged in", "admin-actions.spec.ts:124"),
+        ],
+        "SC22_AdmAudit": [
+            ("TC-SC22-02", "[Audit Log Quick-Filter Pills ('Can chu y')] Filters table cleanly to security/status actions", "1. Open /admin/audit-logs and click 'Can chu y'.", "Shows UPDATE_USER_STATUS rows and hides routine PATIENT_REGISTERED rows.", "ADMIN logged in", "admin-actions.spec.ts:160"),
+            ("TC-SC22-03", "[Grouped Action Backend Query Filtering] Filters grouped action families ('DOCTOR_VETTED', 'UPDATE_USER_STATUS')", "1. GET /api/v1/admin/audit-logs?action=DOCTOR_VETTED.", "Returns only matching audit group entries ordered newest-first.", "ADMIN logged in", "AdminVettingServiceTest"),
+            ("TC-SC22-04", "[PHI Signed-URL Audit Recording Boundary] Writes audit only after successful storage URL creation", "1. Trigger signed URL on healthy vs 503-failing MinIO.", "Writes DOCUMENT_SIGNED_URL_ISSUED on success; 0 audit log on 503 failure.", "MinIO toggled", "MedicalDocumentFileAccessServiceTest"),
+        ],
+        "SC24_Telehealth": [
+            ("TC-SC24-05", "[Unpaid Online Consultation Payment Gate 402] Blocks join/start on UNPAID online visit", "1. Attempt joinRoom/startConsultation when appointment is UNPAID.", "Returns 402 PAYMENT_REQUIRED before WebRTC signaling or check-in.", "UNPAID online appt", "ConsultationServiceTest (9/9 PASS)"),
+            ("TC-SC24-06", "[Blank Chat Message & Cancelled Room 4xx Guards] Rejects empty chat text and cancelled room entry", "1. Send whitespace message and try joining CANCELLED consultation.", "Throws 400 on blank message and 4xx ROOM_CLOSED on cancelled room.", "Active/cancelled room", "ConsultationServiceTest (9/9 PASS)"),
+        ],
+        "SC28_DocApptDetail": [
+            ("TC-SC28-03", "[Tiered Cancellation Refund Rules (Doctor 100% / Patient 80% / 0%)] Enforces exact time-window refunds", "1. Cancel <2h by Doctor vs Patient >24h / 2-24h / <2h.", "Doctor cancel always refunds 100%; patient <2h gives 0% refund.", "PAID scheduled appt", "AppointmentRefundServiceTest & AppointmentServiceTest"),
+            ("TC-SC28-04", "[Consultation Attachment Upload Folder & Traversal Guard] Routes chat files safely & blocks .. traversal", "1. Upload consultation attachment and probe ../ path via StorageController.", "Stores under consultations folder cleanly; rejects path traversal.", "Authenticated user", "StorageControllerTest (8/8 PASS)"),
+        ],
+        "SC29_AdminAiOps": [
+            ("TC-SC29-03", "[AiCostPage USD/VND Headline, Per-Unit Cost & 7d Switching] Verifies /admin/ai-cost interactive telemetry", "1. Navigate /admin/ai-cost, verify $2.00 / 50.900d, switch range to '7 ngay qua'.", "Renders exact USD/VND totals, per-triage cost and re-queries backend.", "ADMIN logged in", "admin-finops.spec.ts:41"),
+            ("TC-SC29-04", "[AiStatsPage Triage KPI Tiles & 7d Selector] Renders session counts, red-flag rate & AI error percentage", "1. Navigate /admin/ai-stats and switch time range selector.", "Displays 'Phien phan luong', 'Canh bao do kich hoat', 'Ti le loi goi AI'.", "ADMIN logged in", "admin-finops.spec.ts:54"),
+            ("TC-SC29-05", "[FinOps Zero-Token, Empty Logs & Timeout Error Rate Boundary] Clamps non-positive days & combines ERROR+TIMEOUT", "1. Query AiUsageAnalyticsService with 0 tokens, days=0, and ERROR+TIMEOUT rows.", "Returns 0.000000 USD on 0 tokens, defaults to 30d window, rounds error % to 1 decimal.", "Unit test context", "AiUsageAnalyticsServiceTest (7/7 PASS)"),
+        ],
+    }
+
     sc25 = wb["SC25_StripeCheckout"]
     for rr in range(12, 15):
         sc25.cell(rr, 15).value = "StripePaymentGatewayTest & PaymentServiceTest & document-scan.spec.ts"
@@ -361,6 +450,27 @@ def update_test_report(inventory: dict[str, dict]) -> dict:
                 ],
             )
 
+    for sname, rows_to_add in extra_tcs.items():
+        ws = wb[sname]
+        next_r = 12
+        while str(ws.cell(next_r, 1).value or "").startswith("TC-"):
+            next_r += 1
+        tmpl_r = max(12, next_r - 1)
+        for tid, desc, proc, exp, pre, note in rows_to_add:
+            write_sc_row(
+                ws, next_r, tmpl_r,
+                [
+                    tid, desc, proc, exp, pre,
+                    "Passed", TEST_DATE_TODAY, "QA",
+                    "Passed", TEST_DATE_TODAY, "QA",
+                    "Passed", TEST_DATE_TODAY, "MediAssist QA",
+                    note,
+                    "EV-06" if ".spec.ts" in note else "EV-01",
+                    "frontend_build_success.png" if ".spec.ts" in note else "unit_test_mvn_success.png",
+                ],
+            )
+            next_r += 1
+
     # 4. Update 'Test Cases' sheet rows 9..37 (SC01..SC29)
     tc_ws = wb["Test Cases"]
     unmerge_row_range(tc_ws, 9)
@@ -372,28 +482,28 @@ def update_test_report(inventory: dict[str, dict]) -> dict:
         ("ResetPasswordPage (/reset-password)", "SC05_ResetPwd", "frontend/src/pages/auth/ResetPasswordPage.tsx | /reset-password (2 TCs)", "Verified Evidences: EV-01"),
         ("VerifyEmailPage (/verify-email)", "SC06_VerifyEmail", "frontend/src/pages/auth/VerifyEmailPage.tsx | /verify-email (2 TCs)", "Verified Evidences: EV-01, EV-03"),
         ("PatientDashboard (/patient)", "SC07_PatDash", "frontend/src/pages/patient/PatientDashboard.tsx | /patient (6 TCs)", "Verified Evidences: EV-01, EV-06, EV-12b"),
-        ("SymptomTriagePage (/patient/triage)", "SC08_Triage", "frontend/src/pages/patient/SymptomTriagePage.tsx | /patient/triage (5 TCs)", "Verified Evidences: EV-03, EV-06, EV-10a"),
-        ("DoctorSearchPage (/patient/doctors)", "SC09_DocSearch", "frontend/src/pages/patient/DoctorSearchPage.tsx | /patient/doctors (4 TCs)", "Verified Evidences: EV-01, EV-06"),
-        ("DocumentSummarizerPage (/patient/documents)", "SC10_DocOCR", "frontend/src/pages/patient/DocumentSummarizerPage.tsx | /patient/documents (4 TCs)", "Verified Evidences: EV-01, EV-03, EV-06"),
+        ("SymptomTriagePage (/patient/triage)", "SC08_Triage", "frontend/src/pages/patient/SymptomTriagePage.tsx | /patient/triage (8 TCs)", "Verified Evidences: EV-03, EV-06, EV-10a"),
+        ("DoctorSearchPage (/patient/doctors)", "SC09_DocSearch", "frontend/src/pages/patient/DoctorSearchPage.tsx | /patient/doctors (7 TCs)", "Verified Evidences: EV-01, EV-06"),
+        ("DocumentSummarizerPage (/patient/documents)", "SC10_DocOCR", "frontend/src/pages/patient/DocumentSummarizerPage.tsx | /patient/documents (7 TCs)", "Verified Evidences: EV-01, EV-03, EV-06"),
         ("PaymentSuccessPage (/payment/success)", "SC11_PaySuccess", "frontend/src/pages/patient/PaymentSuccessPage.tsx | /payment/success (4 TCs)", "Verified Evidences: EV-12a, EV-12b"),
         ("DoctorDashboard (/doctor)", "SC12_DocDash", "frontend/src/pages/doctor/DoctorDashboard.tsx | /doctor (6 TCs)", "Verified Evidences: EV-03, EV-06, EV-10b"),
-        ("DoctorPatientRecordsPage (/doctor/patients)", "SC13_DocRecords", "frontend/src/pages/doctor/DoctorPatientRecordsPage.tsx | /doctor/patients (2 TCs)", "Verified Evidences: EV-03"),
+        ("DoctorPatientRecordsPage (/doctor/patients)", "SC13_DocRecords", "frontend/src/pages/doctor/DoctorPatientRecordsPage.tsx | /doctor/patients (4 TCs)", "Verified Evidences: EV-03"),
         ("DoctorProfilePage (/doctor/profile)", "SC14_DocProfile", "frontend/src/pages/doctor/DoctorProfilePage.tsx | /doctor/profile (3 TCs)", "Verified Evidences: EV-01, EV-06"),
-        ("AdminDashboard (/admin)", "SC15_AdminDash", "frontend/src/pages/admin/AdminDashboard.tsx | /admin (2 TCs)", "Verified Evidences: EV-06, EV-10b"),
-        ("AppointmentSupervisionPage (/admin/appointments)", "SC16_AdmAppts", "frontend/src/pages/admin/AppointmentSupervisionPage.tsx | /admin/appointments (2 TCs)", "Verified Evidences: EV-06"),
-        ("TriageSupervisionPage (/admin/triage)", "SC17_AdmTriage", "frontend/src/pages/admin/TriageSupervisionPage.tsx | /admin/triage (1 TCs)", "Verified Evidences: EV-06"),
-        ("DoctorManagementPage (/admin/doctors)", "SC18_AdmDoctors", "frontend/src/pages/admin/DoctorManagementPage.tsx | /admin/doctors (2 TCs)", "Verified Evidences: EV-01, EV-06"),
-        ("DoctorVettingPage (/admin/doctors vetting)", "SC19_AdmVetting", "frontend/src/pages/admin/DoctorVettingPage.tsx | /admin/doctors (1 TCs)", "Verified Evidences: EV-01"),
-        ("UserManagementPage (/admin/users)", "SC20_AdmUsers", "frontend/src/pages/admin/UserManagementPage.tsx | /admin/users (1 TCs)", "Verified Evidences: EV-06"),
-        ("SpecialtyManagementPage (/admin/specialties)", "SC21_AdmSpec", "frontend/src/pages/admin/SpecialtyManagementPage.tsx | /admin/specialties (1 TCs)", "Verified Evidences: EV-06"),
-        ("AuditLogPage (/admin/audit-logs)", "SC22_AdmAudit", "frontend/src/pages/admin/AuditLogPage.tsx | /admin/audit-logs (1 TCs)", "Verified Evidences: EV-06"),
-        ("Non-Screen: Build, Tests, E2E, k6 & AI Benchmarks", "SC23_PerfSec", "CI/CD, Maven 47 Classes, Playwright 68 E2E, k6 & Python (7 TCs)", "Verified Evidences: EV-01, EV-04, EV-05, EV-06, EV-07, EV-08, EV-09"),
-        ("TelehealthRoomModal & ConsultationPage (/consultation/:id)", "SC24_Telehealth", "frontend/src/components/telehealth/ | /consultation/:id (4 TCs)", "Verified Evidences: EV-01"),
+        ("AdminDashboard (/admin)", "SC15_AdminDash", "frontend/src/pages/admin/AdminDashboard.tsx | /admin (4 TCs)", "Verified Evidences: EV-06, EV-10b"),
+        ("AppointmentSupervisionPage (/admin/appointments)", "SC16_AdmAppts", "frontend/src/pages/admin/AppointmentSupervisionPage.tsx | /admin/appointments (5 TCs)", "Verified Evidences: EV-06"),
+        ("TriageSupervisionPage (/admin/triage)", "SC17_AdmTriage", "frontend/src/pages/admin/TriageSupervisionPage.tsx | /admin/triage (4 TCs)", "Verified Evidences: EV-06"),
+        ("DoctorManagementPage (/admin/doctors)", "SC18_AdmDoctors", "frontend/src/pages/admin/DoctorManagementPage.tsx | /admin/doctors (4 TCs)", "Verified Evidences: EV-01, EV-06"),
+        ("DoctorVettingPage (/admin/doctors vetting)", "SC19_AdmVetting", "frontend/src/pages/admin/DoctorVettingPage.tsx | /admin/doctors (5 TCs)", "Verified Evidences: EV-01"),
+        ("UserManagementPage (/admin/users)", "SC20_AdmUsers", "frontend/src/pages/admin/UserManagementPage.tsx | /admin/users (3 TCs)", "Verified Evidences: EV-06"),
+        ("SpecialtyManagementPage (/admin/specialties)", "SC21_AdmSpec", "frontend/src/pages/admin/SpecialtyManagementPage.tsx | /admin/specialties (3 TCs)", "Verified Evidences: EV-06"),
+        ("AuditLogPage (/admin/audit-logs)", "SC22_AdmAudit", "frontend/src/pages/admin/AuditLogPage.tsx | /admin/audit-logs (4 TCs)", "Verified Evidences: EV-06"),
+        ("Non-Screen: Build, Tests, E2E, k6 & AI Benchmarks", "SC23_PerfSec", "CI/CD, Maven 48 Classes / 450 Unit Tests, Playwright 73 E2E, k6 & Python (7 TCs)", "Verified Evidences: EV-01, EV-04, EV-05, EV-06, EV-07, EV-08, EV-09"),
+        ("TelehealthRoomModal & ConsultationPage (/consultation/:id)", "SC24_Telehealth", "frontend/src/components/telehealth/ | /consultation/:id (6 TCs)", "Verified Evidences: EV-01"),
         ("StripeCheckoutPage (/payment/stripe-checkout)", "SC25_StripeCheckout", "frontend/src/pages/patient/StripeCheckoutPage.tsx | /payment/stripe-checkout (3 TCs)", "Verified Evidences: EV-01, EV-12a"),
         ("DoctorSchedulePage (/doctor/schedule)", "SC26_DocSchedule", "frontend/src/pages/doctor/DoctorSchedulePage.tsx | /doctor/schedule (5 TCs)", "Verified Evidences: EV-01, EV-06"),
         ("PatientProfile / HealthHistory / AppointmentDetail", "SC27_PatProfileHist", "frontend/src/pages/patient/{Profile,HealthHistory,AppointmentDetail}.tsx (3 TCs)", "Verified Evidences: EV-01"),
-        ("DoctorAppointmentDetailPage (/doctor/appointments/:id)", "SC28_DocApptDetail", "frontend/src/pages/doctor/DoctorAppointmentDetailPage.tsx | /doctor/appointments/:id (2 TCs)", "Verified Evidences: EV-01, EV-03"),
-        ("AiStatsPage & AiCostPage (/admin/ai-stats, /admin/ai-cost)", "SC29_AdminAiOps", "frontend/src/pages/admin/{AiStatsPage,AiCostPage}.tsx (2 TCs)", "Verified Evidences: EV-01, EV-06"),
+        ("DoctorAppointmentDetailPage (/doctor/appointments/:id)", "SC28_DocApptDetail", "frontend/src/pages/doctor/DoctorAppointmentDetailPage.tsx | /doctor/appointments/:id (4 TCs)", "Verified Evidences: EV-01, EV-03"),
+        ("AiStatsPage & AiCostPage (/admin/ai-stats, /admin/ai-cost)", "SC29_AdminAiOps", "frontend/src/pages/admin/{AiStatsPage,AiCostPage}.tsx (5 TCs)", "Verified Evidences: EV-01, EV-06"),
     ]
     for idx, (fname, sht, desc, pre) in enumerate(sc_catalog, start=1):
         r = 8 + idx
@@ -408,10 +518,11 @@ def update_test_report(inventory: dict[str, dict]) -> dict:
 
     # 5. Update 'Test Statistics' sheet for 29 modules (rows 11..39), Sub total row 41
     ts_ws = wb["Test Statistics"]
-    ts_ws["C5"] = '=C4&"_Test Report_v3.0"'
+    ts_ws["C5"] = '=C4&"_Test Report_v3.1"'
     ts_ws["B6"] = (
         "1-to-1 coverage across ALL 30 MediAssist-AI Frontend UI Pages / 28 Screen Sheets (SC01-SC22, SC24-SC29) "
-        "+ Perf/Security/Maven/Playwright Benchmarks (SC23), including Cal.com Schedule V26, V31 Strict RAG & MinIO S3."
+        "+ Perf/Security/Maven/Playwright Benchmarks (SC23): 125 Test Cases (125/125 PASS), 73/73 Playwright E2E, "
+        "Cal.com Schedule V26, V31 Strict Vector-RAG & MinIO S3."
     )
     ts_ws["C6"] = None
     unmerge_row_range(ts_ws, 9)
@@ -505,14 +616,14 @@ def set_ut_column(
 
 
 def update_unit_test_workbook(inventory: dict[str, dict]) -> dict:
-    """Update Report5_Unit_Test.xlsx to full 47 classes / 395 real unit tests."""
+    """Update Report5_Unit_Test.xlsx to full 48 classes / 450 real unit tests."""
     wb = openpyxl.load_workbook(SRC_UNIT_TEST)
 
     # 1. Cover
     cover = wb["Cover"]
     cover["F5"] = TEST_DATE_TODAY
-    cover["B6"] = '=B5&"_UnitTest_v3.0"'
-    cover["F6"] = "3.0"
+    cover["B6"] = '=B5&"_UnitTest_v3.1"'
+    cover["F6"] = "3.1"
     # Fix swapped Row 14 columns from prior manual edit
     cover.cell(14, 1).value = "2026-11-28"
     cover.cell(14, 2).value = "2.1"
@@ -522,31 +633,41 @@ def update_unit_test_workbook(inventory: dict[str, dict]) -> dict:
     cover.cell(14, 6).value = "EV-01, EV-02"
     for c in range(1, 7):
         copy_cell_style(cover.cell(13, c), cover.cell(15, c))
+        copy_cell_style(cover.cell(13, c), cover.cell(16, c))
     cover.cell(15, 1).value = TEST_DATE_TODAY
     cover.cell(15, 2).value = "3.0"
     cover.cell(15, 3).value = "Full Sync: 47 Test Classes / 395 Tests (mvn clean test 100% PASS)"
     cover.cell(15, 4).value = "M"
     cover.cell(15, 5).value = (
-        "Synced all 47 real test classes / 395 unit tests and LOC directly from mvn clean test XMLs; "
-        "removed 6 old Supabase methods from UT37_MinioStorageSvc (15->9) and 4 obsolete methods from "
-        "UT02_AppointmentSvc (36->32); added missing real tests across UT04, UT05, UT08, UT18, UT27, "
-        "UT30, UT32, UT34 and 4 new sheets UT44..UT47 (AppointmentRefund, ClinicalKnowledgeRag, "
-        "DoctorScheduleManagement, DoctorServiceSchedule)."
+        "Synced 47 existing classes / 395 tests & LOC directly from Surefire XMLs; removed obsolete "
+        "Supabase/duplicate entries and added UT44..UT47."
     )
     cover.cell(15, 6).value = "EV-01, EV-02, EV-03"
+    cover.cell(16, 1).value = TEST_DATE_TODAY
+    cover.cell(16, 2).value = "3.1"
+    cover.cell(16, 3).value = "Added +55 Real Unit Tests -> 48 Classes / 450 Tests PASS"
+    cover.cell(16, 4).value = "A"
+    cover.cell(16, 5).value = (
+        "Added 55 real passing JUnit 5/Mockito tests & ClinicalOntologyControllerTest (UT48, 6 tests): "
+        "MinIO S3 UT37 (9->17, surpassing Supabase baseline), Appointment UT02 (32->37), ClinicalKnowledgeRag UT45 (4->11), "
+        "Triage UT18 (7->13), AdminVetting UT30 (22->28), AuthDocReg UT32 (2->7), AiUsageAnalytics UT01 (3->7), "
+        "DoctorSearch UT04 (16->19), DoctorSvcSchedule UT47 (3->6), RedFlag UT16 (5->7)."
+    )
+    cover.cell(16, 6).value = "EV-01, EV-02, EV-03"
 
-    # Catalog of all 47 sheets preserving UT01..UT43 + appending UT44..UT47
+    # Catalog of all 48 sheets preserving UT01..UT43 + appending UT44..UT48
     new_ut_specs = [
         ("UC-PAT-15", "com.mediassist.service.AppointmentRefundService", "AppointmentRefundServiceTest", "FN-44", "UT44_AppointmentRefundSvc", "EV-01, EV-11"),
         ("UC-PAT-01", "com.mediassist.service.ClinicalKnowledgeRagService", "ClinicalKnowledgeRagServiceTest", "FN-45", "UT45_ClinicalKnowledgeRagSvc", "EV-01, EV-02"),
         ("UC-DOC-02", "com.mediassist.service.DoctorScheduleManagement", "DoctorScheduleManagementTest", "FN-46", "UT46_DoctorScheduleMgmt", "EV-01, EV-02"),
         ("UC-DOC-02", "com.mediassist.service.DoctorServiceSchedule", "DoctorServiceScheduleTest", "FN-47", "UT47_DoctorSvcSchedule", "EV-01, EV-02"),
+        ("UC-CLIN-01", "com.mediassist.controller.ClinicalOntologyController", "ClinicalOntologyControllerTest", "FN-48", "UT48_ClinicalOntologyCtrl", "EV-01, EV-03"),
     ]
 
     wsf = wb["Functions"]
     wsf["E7"] = (
         "1. JDK 21 LTS (Loom Virtual Threads) & Apache Maven 3.9 / Surefire (mvn -f backend/pom.xml clean test)\n"
-        "2. JUnit 5 + Mockito 5 + AssertJ + Spring Security MockMvc Slice (47 Classes / 395 Tests)\n"
+        "2. JUnit 5 + Mockito 5 + AssertJ + Spring Security MockMvc Slice (48 Classes / 450 Tests PASS)\n"
         "3. PostgreSQL 16 pgvector HNSW (V1-V32) + Redis 7 + MinIO S3 Private Bucket"
     )
 
@@ -636,11 +757,11 @@ def update_unit_test_workbook(inventory: dict[str, dict]) -> dict:
             for r in range(9, 44):
                 ws.cell(r, extra_c).value = None
 
-    # 3. Rebuild Statistics sheet rows 12..58 + Sub total row 60 + Percentages rows 62..66
+    # 3. Rebuild Statistics sheet rows 12..59 + Sub total row 61 + Percentages rows 63..67
     stat = wb["Statistics"]
-    stat["D6"] = '=B5&"_UnitTest_Report_v3.0"'
+    stat["D6"] = '=B5&"_UnitTest_Report_v3.1"'
     stat["B7"] = (
-        "Complete 47 Backend JUnit 5/Mockito Test Classes (395/395 PASS 100%, "
+        "Complete 48 Backend JUnit 5/Mockito Test Classes (450/450 PASS 100%, "
         "0 Failures, 0 Errors, 0 Skipped — mvn clean test on feature/functionall 2026-11-30)."
     )
     unmerge_row_range(stat, 11)
@@ -654,7 +775,7 @@ def update_unit_test_workbook(inventory: dict[str, dict]) -> dict:
             stat.cell(r, c).hyperlink = None
 
     for no, req, cname, cls, fcode, sht, ev_tag in catalog:
-        r = 11 + no  # rows 12..58
+        r = 11 + no  # rows 12..59
         for c in range(1, 10):
             copy_cell_style(stat.cell(tmpl_stat_row, c), stat.cell(r, c))
         stat.cell(r, 1).value = no
@@ -668,19 +789,20 @@ def update_unit_test_workbook(inventory: dict[str, dict]) -> dict:
         stat.cell(r, 8).value = f"={sht}!N7"
         stat.cell(r, 9).value = f"={sht}!O7"
 
-    sub_r = 60
+    last_stat_r = 11 + len(catalog)  # 59
+    sub_r = last_stat_r + 2  # 61
     for c in range(1, 10):
         copy_cell_style(sub_styles[c - 1], stat.cell(sub_r, c))
     stat.cell(sub_r, 2).value = "Sub total"
     for col_idx, col_ch in enumerate(["C", "D", "E", "F", "G", "H", "I"], start=3):
-        stat.cell(sub_r, col_idx).value = f"=SUM({col_ch}12:{col_ch}58)"
+        stat.cell(sub_r, col_idx).value = f"=SUM({col_ch}12:{col_ch}{last_stat_r})"
 
     pct_rows = [
-        (62, "Test coverage", f"=IF(I{sub_r}=0,0,(C{sub_r}+D{sub_r})*100/I{sub_r})"),
-        (63, "Test successful coverage", f"=IF(I{sub_r}=0,0,C{sub_r}*100/I{sub_r})"),
-        (64, "Normal case", f"=IF(I{sub_r}=0,0,F{sub_r}*100/I{sub_r})"),
-        (65, "Abnormal case", f"=IF(I{sub_r}=0,0,G{sub_r}*100/I{sub_r})"),
-        (66, "Boundary case", f"=IF(I{sub_r}=0,0,H{sub_r}*100/I{sub_r})"),
+        (sub_r + 2, "Test coverage", f"=IF(I{sub_r}=0,0,(C{sub_r}+D{sub_r})*100/I{sub_r})"),
+        (sub_r + 3, "Test successful coverage", f"=IF(I{sub_r}=0,0,C{sub_r}*100/I{sub_r})"),
+        (sub_r + 4, "Normal case", f"=IF(I{sub_r}=0,0,F{sub_r}*100/I{sub_r})"),
+        (sub_r + 5, "Abnormal case", f"=IF(I{sub_r}=0,0,G{sub_r}*100/I{sub_r})"),
+        (sub_r + 6, "Boundary case", f"=IF(I{sub_r}=0,0,H{sub_r}*100/I{sub_r})"),
     ]
     for offset, (rr, label, formula) in enumerate(pct_rows):
         for c in range(1, 10):
@@ -699,7 +821,7 @@ def update_unit_test_workbook(inventory: dict[str, dict]) -> dict:
 
 def main() -> None:
     inv = load_live_test_inventory()
-    assert len(inv) == 47, f"Expected 47 test classes, found {len(inv)}"
+    assert len(inv) == 48, f"Expected 48 test classes, found {len(inv)}"
     res_tr = update_test_report(inv)
     res_ut = update_unit_test_workbook(inv)
     print("[SUCCESS] Report5_Test_Report.xlsx:", res_tr)

@@ -39,6 +39,6 @@
 * **Report 2:** `report_2/REPORT_2_REQUIREMENTS_ANALYSIS_AND_DOMAIN_MODEL.md` (ISO 29148 & DDD)
 * **Report 3:** `report_3/REPORT_3_SRS_SOFTWARE_REQUIREMENTS_SPECIFICATION.md` (IEEE 830 - 49 Use Cases)
 * **Report 4:** `report_4/REPORT_4_SDD_SOFTWARE_DESIGN_DOCUMENT.md` (Tệp này - IEEE 1016 - 88 Diagrams)
-* **Report 5:** `docs/TEST_REPORT_MediAssist_AI.md` (IEEE 829 - 395/395 Passing Tests trên 47 Test Classes)
+* **Report 5:** `docs/TEST_REPORT_MediAssist_AI.md` (IEEE 829 - 450/450 Passing Tests trên 48 Test Classes, 125 TCs, 73 Playwright E2E)
 * **Slide Bảo Vệ:** `docs/CAPSTONE_PRESENTATION_SLIDES.md` (24 Slides)
 * **Hỏi Đáp Hội Đồng:** `docs/CAPSTONE_DEFENSE.md` (Top 25 Q&A)

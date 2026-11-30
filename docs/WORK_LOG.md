@@ -7,6 +7,27 @@
 
 ---
 
+## [2026-11-30 18:05:00] - BỔ SUNG +55 BACKEND UNIT TESTS, +39 TEST CASES, +5 PLAYWRIGHT E2E & SLIDE 13 `VERIFIED DATA & RETRIEVE-FIRST OPERATION` (`v3.1`)
+- **Thời gian & Tiêu đề:** `2026-11-30 18:05:00` — Mở rộng kiểm thử tự động thực thi cho các luồng refactored (MinIO S3, V31 Strict Vector-RAG, Offline Top-1 DB fallback, Zero-Rx guardrail, Schedule V2, GPS proximity, WHO ICD-10/LOINC controller, Admin vetting & FinOps), tái tạo 2 workbook `v3.1`, đồng bộ tài liệu toàn repo và chèn mới Slide 13 (`4. VERIFIED DATA & RETRIEVE-FIRST OPERATION`) vào Canva `DAHb4VpfAYA` (**20 -> 21 slides**).
+- **Danh sách tệp tin / Tài nguyên đã cập nhật:**
+  - `[MOD]` `backend/src/main/java/com/mediassist/service/MinioStorageService.java` — Chuẩn hóa `sanitizeFileName` thay thế chuỗi `..` thành `_` để tránh key bị chặn bởi `isUnsafeKey` khi tạo signed URL.
+  - `[NEW]` `backend/src/test/java/com/mediassist/controller/ClinicalOntologyControllerTest.java` — Thêm **6 tests** bao phủ API `/api/v1/clinical-ontology/*` (`icd10`, `loinc`, `news2`, `ddi`, `allergy-check`, lỗi biên `400/404`).
+  - `[MOD]` **10 lớp JUnit 5 Backend** (`+49` tests $\rightarrow$ tổng cộng **48 Test Classes / 450 Unit Tests**, `N=231, A=140, B=79`):
+    - `MinioStorageServiceTest.java` (`9 -> 17`, `+8`), `ClinicalKnowledgeRagServiceTest.java` (`4 -> 11`, `+7`), `TriageServiceTest.java` (`7 -> 13`, `+6`), `AdminVettingServiceTest.java` (`22 -> 28`, `+6`), `AuthServiceDoctorRegistrationTest.java` (`2 -> 7`, `+5`), `AppointmentServiceTest.java` (`32 -> 37`, `+5`), `AiUsageAnalyticsServiceTest.java` (`3 -> 7`, `+4`), `DoctorServiceScheduleTest.java` (`3 -> 6`, `+3`), `DoctorSemanticSearchServiceTest.java` (`16 -> 19`, `+3`), `RedFlagServiceTest.java` (`5 -> 7`, `+2`).
+  - `[MOD]` **3 kịch bản Playwright E2E** (`+5` specs $\rightarrow$ **73 passed, 32 skipped (`ux-capture.spec.ts`), 0 failed**): `frontend/e2e/admin-finops.spec.ts` (`+2`: `/admin/ai-cost`, `/admin/ai-stats`), `frontend/e2e/admin-actions.spec.ts` (`+2`: quick-filter `/admin/audit-logs`, tìm kiếm `/admin/triage`), `frontend/e2e/triage.spec.ts` (`+1`: non-medical guidance ẩn bác sĩ + kiểm chứng checklist cấp cứu).
+  - `[MOD]` `scripts/update_report5_excel.py`, `report_5/Report5_Test_Report.xlsx` (`v3.1`: **29 Scenario Sheets / 125 Test Cases, 125/125 Passed**), `report_5/Report5_Unit_Test.xlsx` (`v3.1`: **48 Test Classes `UT01..UT48` / 450 Unit Tests `N=231, A=140, B=79`**).
+  - `[EXT]` **Canva Presentation `DAHb4VpfAYA`** (Draft Transaction `4356630530024441987` chờ Tech Lead duyệt `COMMIT CANVA`, **21 slides**):
+    - **Slide 13 (Mới — `PBTly2mHjkMtV967`):** `4. VERIFIED DATA & RETRIEVE-FIRST OPERATION` — Huy hiệu `NO FREE-FORM LLM · VECTOR RETRIEVAL FIRST`, 3 thẻ trên (`meddies.ai + BYT` 102 chunks / 36 doctors; `clinical_knowledge_chunks` V31 13 cột; quy trình 4 bước Retrieve-First + Offline Top-1 DB Engine), đối chiếu Step A (`ICD10-B08.4` raw DB row) $\rightarrow$ `LLM Polish` $\rightarrow$ Step B (Normalized output).
+    - **Slides 14–21:** Cập nhật số trang `13->14 .. 20->21`, đồng bộ Slides 18 & 19 (`48 suites / 450 tests (231N·140A·79B)`, `125/125 TCs (29 SC)`, `73/73 Playwright E2E`, `Offline Engine falls back to Top-1 DB row`) và speaker notes Slides 13–20.
+- **Tài liệu đã đồng bộ:** `report_5/README.md`, `report_5/REPORT_5_EXECUTIVE_SUMMARY.md`, `report_5/REPORT_5_TEST_REPORT_AND_VERIFICATION.md`, `docs/TEST_REPORT_MediAssist_AI.md`, `docs/CAPSTONE_DEFENSE.md`, `docs/CAPSTONE_PRESENTATION_SLIDES.md`, `docs/MASTER_TRACEABILITY_INDEX.md`, `docs/PROJECT_CHARTER_AND_PLAN.md`, `docs/CLINICAL_GROUNDING_AND_EVIDENCE_DEFENSE.md`, `docs/REPORT7_SECTION_III_ENHANCEMENT.md`, `docs/SDD_MediAssist_AI.md`, `docs/SRS_MediAssist_AI.md`, `docs/README.md`, `report_1..4/*`, `docs/docs-bundle.js`, `report_5/report-data.js`, `docs/WORK_LOG.md`.
+- **Bằng chứng kiểm thử:**
+  - `mvn -f backend/pom.xml test` (`48` XMLs, `Tests run: 450, Failures: 0, Errors: 0, Skipped: 0`).
+  - `npm --prefix frontend run build` (0 TypeScript errors).
+  - `npx playwright test --project=chromium --workers=2` (`73 passed, 32 skipped, 0 failed`).
+  - `verify_excel.py` (`Report5_Test_Report.xlsx`: `29 SC / 125 TCs Passed`; `Report5_Unit_Test.xlsx`: `48 classes / 450 Passed (231N/140A/79B)`).
+- **Điểm nóng Tech Lead cần Review:**
+  - Canva `DAHb4VpfAYA` đang ở bản nháp mở (`transaction_id: 4356630530024441987`), cần Tech Lead duyệt ảnh preview Slide 13/18/19 và xác nhận `COMMIT CANVA`.
+
 ## [2026-11-30 15:35:00] - BỔ SUNG SLIDE `ADMIN MAIN FLOW` (SLIDE 16) & ĐỒNG BỘ SỐ LIỆU UNIT TEST / TEST CASE TRÊN CANVA (`DAHb4VpfAYA`)
 - **Thời gian & Tiêu đề:** `2026-11-30 15:35:00` — Mở rộng bộ slide thuyết trình Canva `MediAssist-AI | Capstone Review 3 (English)` (`DAHb4VpfAYA`) từ **19 -> 20 slides**; bổ sung trang `Admin Flow` trong mục `6. Main Flows` và đồng bộ số liệu `47 suites / 395 unit tests (218N·121A·56B)` cùng `86/86 test cases (29 SC)` tại Slides 17–18.
 - **Danh sách tệp tin / Tài nguyên đã cập nhật:**

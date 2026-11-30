@@ -37,4 +37,27 @@ test.describe('UC-FIN-29: Admin AI cost analytics', () => {
     await page.goto('/admin');
     await expect(page.getByText(/Tỷ giá 25\.450₫\/USD/)).toBeVisible();
   });
+
+  test('/admin/ai-cost renders USD, VND conversion, per-unit metrics and range switching', async ({ page }) => {
+    const calls: Array<{ method: string; path: string; body: unknown }> = [];
+    await installMockApi(page, { role: 'ADMIN', calls, overrides: { 'GET /admin/ai-usage': { body: usage(30) } } });
+    await page.goto('/admin/ai-cost');
+    await expect(page.getByRole('heading', { name: 'Chi phí AI' })).toBeVisible();
+    await expect(page.getByRole('paragraph').filter({ hasText: '$2.00' })).toBeVisible();
+    await expect(page.getByText(/50\.900 ₫/)).toBeVisible();
+    await expect(page.getByText('Mỗi phiên phân luồng')).toBeVisible();
+
+    await page.getByLabel('Khoảng thời gian').selectOption('7');
+    await expect.poll(() => calls.filter((c) => c.path === '/admin/ai-usage').length).toBeGreaterThanOrEqual(2);
+  });
+
+  test('/admin/ai-stats loads triage telemetry KPI tiles and timeframe selector cleanly', async ({ page }) => {
+    await installMockApi(page, { role: 'ADMIN', overrides: { 'GET /admin/ai-usage': { body: usage(30) } } });
+    await page.goto('/admin/ai-stats');
+    await expect(page.getByRole('heading', { name: /Thống kê AI/ })).toBeVisible();
+    await expect(page.getByText('Phiên phân luồng', { exact: true }).first()).toBeVisible();
+    await expect(page.getByText('Cảnh báo đỏ kích hoạt')).toBeVisible();
+    await expect(page.getByText('Tỉ lệ lỗi gọi AI')).toBeVisible();
+    await page.getByLabel('Khoảng thời gian').selectOption('7');
+  });
 });

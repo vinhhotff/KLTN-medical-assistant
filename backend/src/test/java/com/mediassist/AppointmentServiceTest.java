@@ -866,4 +866,91 @@ class AppointmentServiceTest {
 
         verify(eventPublisher, never()).publishEvent(any());
     }
+
+    @Test
+    void testBookAppointment_DoctorNotActive_ThrowsBadRequest() {
+        LocalDateTime futureTime = getNextWeekdaySlot(1, 10, 0);
+        doctorUser.setStatus(UserStatus.SUSPENDED);
+        when(userRepository.findById(patientId)).thenReturn(Optional.of(patientUser));
+        when(userRepository.findById(doctorId)).thenReturn(Optional.of(doctorUser));
+
+        AppException ex = assertThrows(AppException.class,
+                () -> appointmentService.bookAppointment(patientId, new CreateAppointmentRequest(doctorId, futureTime, "Khám")));
+        assertEquals(HttpStatus.BAD_REQUEST, ex.getStatus());
+        assertEquals("DOCTOR_NOT_ACTIVE", ex.getCode());
+    }
+
+    @Test
+    void testBookAppointment_DoctorNotVerified_ThrowsBadRequest() {
+        LocalDateTime futureTime = getNextWeekdaySlot(1, 10, 0);
+        doctorProfile.setVerified(false);
+        when(userRepository.findById(patientId)).thenReturn(Optional.of(patientUser));
+        when(userRepository.findById(doctorId)).thenReturn(Optional.of(doctorUser));
+        when(doctorProfileRepository.findByUserId(doctorId)).thenReturn(Optional.of(doctorProfile));
+
+        AppException ex = assertThrows(AppException.class,
+                () -> appointmentService.bookAppointment(patientId, new CreateAppointmentRequest(doctorId, futureTime, "Khám")));
+        assertEquals(HttpStatus.BAD_REQUEST, ex.getStatus());
+        assertEquals("DOCTOR_NOT_VERIFIED", ex.getCode());
+    }
+
+    @Test
+    void testBookAppointment_TargetNotDoctorRole_ThrowsInvalidRole() {
+        LocalDateTime futureTime = getNextWeekdaySlot(1, 10, 0);
+        User otherPatient = User.builder().id(doctorId).role(Role.PATIENT).status(UserStatus.ACTIVE).build();
+        when(userRepository.findById(patientId)).thenReturn(Optional.of(patientUser));
+        when(userRepository.findById(doctorId)).thenReturn(Optional.of(otherPatient));
+
+        AppException ex = assertThrows(AppException.class,
+                () -> appointmentService.bookAppointment(patientId, new CreateAppointmentRequest(doctorId, futureTime, "Khám")));
+        assertEquals(HttpStatus.BAD_REQUEST, ex.getStatus());
+        assertEquals("INVALID_ROLE", ex.getCode());
+    }
+
+    @Test
+    void testBookAppointment_SundayAndAfterHours_ThrowsValidationErrors() {
+        LocalDate nextSunday = LocalDate.now().plusWeeks(1).with(java.time.DayOfWeek.SUNDAY);
+        LocalDateTime sundaySlot = nextSunday.atTime(9, 0);
+        when(userRepository.findById(patientId)).thenReturn(Optional.of(patientUser));
+        when(userRepository.findById(doctorId)).thenReturn(Optional.of(doctorUser));
+        when(doctorProfileRepository.findByUserId(doctorId)).thenReturn(Optional.of(doctorProfile));
+
+        AppException exSunday = assertThrows(AppException.class,
+                () -> appointmentService.bookAppointment(patientId, new CreateAppointmentRequest(doctorId, sundaySlot, "Khám")));
+        assertEquals("INVALID_SLOT_DAY", exSunday.getCode());
+
+        LocalDateTime lateNight = getNextWeekdaySlot(1, 21, 0);
+        AppException exTime = assertThrows(AppException.class,
+                () -> appointmentService.bookAppointment(patientId, new CreateAppointmentRequest(doctorId, lateNight, "Khám")));
+        assertEquals("INVALID_SLOT_TIME", exTime.getCode());
+    }
+
+    @Test
+    void testCancelByDoctor_UnderTwoHoursPaid_StillRefunds100Percent() {
+        UUID apptId = UUID.randomUUID();
+        Appointment appt = Appointment.builder()
+                .id(apptId).appointmentCode("AP-2026-DOC-URGENT")
+                .doctor(doctorUser).patient(patientUser)
+                .status(AppointmentStatus.SCHEDULED)
+                .scheduledStart(LocalDateTime.now().plusMinutes(45))
+                .paymentStatus(PaymentStatus.PAID)
+                .feeAmount(new BigDecimal("400000.00"))
+                .build();
+        PaymentTransaction tx = new PaymentTransaction();
+        tx.setAmount(new BigDecimal("400000.00"));
+        tx.setStatus(TransactionStatus.COMPLETED);
+        when(appointmentRepository.findByIdWithUsers(apptId)).thenReturn(Optional.of(appt));
+        when(appointmentRepository.save(any(Appointment.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(paymentTransactionRepository.findFirstByReferenceIdAndStatus(apptId.toString(), TransactionStatus.COMPLETED))
+                .thenReturn(Optional.of(tx));
+
+        appointmentService.updateAppointmentStatus(apptId, doctorId, Role.DOCTOR, AppointmentStatus.CANCELLED, "Bác sĩ mổ cấp cứu");
+
+        verify(paymentService).refundPayment(apptId);
+        assertEquals(TransactionStatus.REFUNDED, tx.getStatus());
+        verify(eventPublisher).publishEvent(argThat((AppointmentCancelledEvent ev) ->
+                ev.cancelledBy() == AppointmentCancelledEvent.CancelledBy.DOCTOR
+                        && ev.refunded()
+                        && new BigDecimal("400000.00").compareTo(ev.refundAmount()) == 0));
+    }
 }

@@ -3,7 +3,7 @@
 
 * **Mã Dự Án:** `SE-AI-2026-MediAssist`
 * **Tên Hệ Thống:** **MediAssist-AI** — Nền tảng Y tế Thông minh Tích hợp Chẩn đoán AI, Tìm kiếm Bác sĩ Ngữ nghĩa & Đặt lịch Khám Chữa bệnh O2O
-* **Phiên Bản Tài Liệu:** `v3.0-Final-Clean` (Cập nhật ngày 30/11/2026 — Đồng bộ 100% 47 Unit Test Classes / 395 Unit Tests, Playwright E2E, Flyway V1–V32 & Neural HNSW Benchmark)
+* **Phiên Bản Tài Liệu:** `v3.1-Final-Clean` (Cập nhật ngày 30/11/2026 — Đồng bộ 100% 48 Unit Test Classes / 450 Unit Tests, 125/125 TCs, 73 Playwright E2E, Flyway V1–V32 & Neural HNSW Benchmark)
 * **Tiêu Chuẩn Tuân Thủ:** IEEE Std 829-2008 (Test Documentation), ISO/IEC/IEEE 29119 (Software Testing), OWASP API Security Top 10 (2023)
 * **Đơn Vị Thực Hiện:** Nhóm Sinh viên Khóa luận Tốt nghiệp SE-AI Capstone Team
 * **Môi Trường Kiểm Thử Chính:**
@@ -11,9 +11,9 @@
   * Frontend Bundle: React 18.3.1 + Vite 6.2.0 + TypeScript 5.8.2 (`strict: true`, `noUnusedLocals`) + Playwright Chromium E2E
   * Persistence Layer: PostgreSQL 16 (`pgvector` HNSW `m=24, ef_construction=128`) + L1 Caffeine + L2 Redis 7 (`redis:7-alpine`) + MinIO S3 Private Bucket (`io.minio:minio:8.5.14`)
 * **Trạng Thái Kiểm Thử Tổng Hợp:**
-  * **Backend Maven Clean Test (`mvn -f backend/pom.xml clean test`):** **395 / 395 Tests PASS 100%** trên **47 Test Classes** (0 Failure, 0 Error, 0 Skipped; tổng thời gian thực thi suite `15.208s`, build sạch toàn phần `25.610s`)
+  * **Backend Maven Clean Test (`mvn -f backend/pom.xml clean test`):** **450 / 450 Tests PASS 100%** trên **48 Test Classes** (`N=231, A=140, B=79`, 0 Failure, 0 Error, 0 Skipped; tổng thời gian thực thi suite `16.404s`, build sạch toàn phần `22.228s`)
   * **Frontend Production Build (`npm --prefix frontend run build`):** **0 lỗi TypeScript**, `2,357` modules biên dịch sạch
-  * **Playwright Chromium E2E (`npx playwright test --project=chromium`):** **68 passed, 0 failed** (`32` kịch bản chụp ảnh UX audit chủ động skip)
+  * **Playwright Chromium E2E (`npx playwright test --project=chromium`):** **73 passed, 0 failed** (`32` kịch bản chụp ảnh UX audit chủ động skip)
 
 ---
 
@@ -22,9 +22,9 @@
   - [1.1 Test Scope, Objectives & Multi-Tier Testing Pyramid](#11-test-scope-objectives--multi-tier-testing-pyramid)
   - [1.2 Test Environment & Infrastructure Architecture](#12-test-environment--infrastructure-architecture)
   - [1.3 Entry Criteria & Exit Quality Gates](#13-entry-criteria--exit-quality-gates)
-- [2. Unit & Slice Integration Testing Execution Report (395 Tests / 47 Classes)](#2-unit--slice-integration-testing-execution-report-395-tests--47-classes)
+- [2. Unit & Slice Integration Testing Execution Report (450 Tests / 48 Classes)](#2-unit--slice-integration-testing-execution-report-450-tests--48-classes)
   - [2.1 Overall Execution Evidence (Maven Clean Test & Surefire Summary)](#21-overall-execution-evidence-maven-clean-test--surefire-summary)
-  - [2.2 Detailed Breakdown of all 47 Test Classes across 8 Clinical/Architectural Domains](#22-detailed-breakdown-of-all-47-test-classes-across-8-clinicalarchitectural-domains)
+  - [2.2 Detailed Breakdown of all 48 Test Classes across 8 Clinical/Architectural Domains](#22-detailed-breakdown-of-all-48-test-classes-across-8-clinicalarchitectural-domains)
   - [2.3 Frontend TypeScript Strict Compilation Verification & Vite Production Bundle](#23-frontend-typescript-strict-compilation-verification--vite-production-bundle)
   - [2.4 End-to-End Automated UI Testing (Playwright Chromium E2E)](#24-end-to-end-automated-ui-testing-playwright-chromium-e2e)
 - [3. Performance & Stress Load Testing Report (`k6`)](#3-performance--stress-load-testing-report-k6)
@@ -52,13 +52,13 @@ Phạm vi kiểm thử của **MediAssist-AI** bao phủ toàn diện 4 tầng k
 
 ```
                       /\
-                     /  \       Tầng 4: End-to-End UI & Security Penetration (Playwright 68 PASS + OWASP BOLA)
+                     /  \       Tầng 4: End-to-End UI & Security Penetration (Playwright 73 PASS + OWASP BOLA)
                     /----\
                    /      \     Tầng 3: Load & Stress Performance Benchmarking (k6 500 VUs + Two-Layer Cache)
                   /--------\
                  /          \   Tầng 2: AI Retrieval & Clinical Data Science Eval (Meddies 150k/2,355 Stratified)
                 /------------\
-               /              \ Tầng 1: Automated Backend Unit & Slice Integration Tests (395 Tests / 47 Classes)
+               /              \ Tầng 1: Automated Backend Unit & Slice Integration Tests (450 Tests / 48 Classes)
               /----------------\
 ```
 
@@ -77,92 +77,93 @@ Hệ thống được kiểm thử trong môi trường Docker container hóa đ
 
 #### 1.3 Entry Criteria & Exit Quality Gates
 Mọi bản build phát hành trên nhánh `feature/functionall` trước khi trình Hội đồng đều phải vượt qua 4 cổng chất lượng bắt buộc (Mandatory Exit Criteria):
-1. **100% Pass Rate trên toàn bộ Test Suite:** Toàn bộ **47/47 Test Classes (395/395 Backend Tests)**, **0 lỗi TypeScript strict** và **68/68 Playwright E2E** vượt qua hoàn toàn không có test hỏng.
+1. **100% Pass Rate trên toàn bộ Test Suite:** Toàn bộ **48/48 Test Classes (450/450 Backend Tests)**, **0 lỗi TypeScript strict** và **73/73 Playwright E2E** vượt qua hoàn toàn không có test hỏng.
 2. **Error Rate dưới ngưỡng 0.1% trong tải cao:** Tỷ lệ lỗi HTTP `http_req_failed` đạt `0.00%` tại mức áp lực 500 Virtual Users liên tục trong kiểm thử `k6`.
 3. **Cache Hit Rate $\ge 85\%$:** Cơ chế L1 Caffeine + L2 Redis phải cắt giảm tối thiểu 85% truy vấn xuống tầng lưu trữ đĩa cứng PostgreSQL.
 4. **Zero Critical Security Vulnerability:** Vượt qua 100% kịch bản kiểm thử BOLA/IDOR, MinIO Private Storage Presigned URL 15 phút và SHA-256 Token Hashing.
 
 ---
 
-### 2. Unit & Slice Integration Testing Execution Report (395 Tests / 47 Classes)
+### 2. Unit & Slice Integration Testing Execution Report (450 Tests / 48 Classes)
 
 #### 2.1 Overall Execution Evidence (Maven Clean Test & Surefire Summary)
-Quá trình thực thi lệnh `mvn -f backend/pom.xml clean test` (dọn sạch hoàn toàn thư mục `target/` và các báo cáo XML dư thừa từ các lớp test đã loại bỏ trước đó) cho kết quả chuẩn xác **47 lớp kiểm thử tồn tại thực tế tương ứng 395 ca kiểm thử — PASS 100%**:
+Quá trình thực thi lệnh `mvn -f backend/pom.xml clean test` (dọn sạch hoàn toàn thư mục `target/` và các báo cáo XML dư thừa từ các lớp test đã loại bỏ trước đó) cho kết quả chuẩn xác **48 lớp kiểm thử tồn tại thực tế tương ứng 450 ca kiểm thử (`N=231, A=140, B=79`) — PASS 100%**:
 
-* **Tổng số lớp kiểm thử (Test Classes):** **47 / 47 Classes** (khớp 1:1 giữa `backend/src/test/java` và 47 báo cáo `TEST-*.xml` trong `backend/target/surefire-reports/`).
-* **Tổng số kịch bản kiểm thử tự động:** **395 / 395 Tests**.
+* **Tổng số lớp kiểm thử (Test Classes):** **48 / 48 Classes** (khớp 1:1 giữa `backend/src/test/java` và 48 báo cáo `TEST-*.xml` trong `backend/target/surefire-reports/`).
+* **Tổng số kịch bản kiểm thử tự động:** **450 / 450 Tests** (`231 Normal, 140 Abnormal, 79 Boundary`).
 * **Failures / Errors / Skipped:** **0 / 0 / 0**.
-* **Tổng thời gian thực thi suite JUnit/Mockito:** **`15.208s`** (thời gian build sạch Maven wall-clock toàn phần: **`25.610s`**).
+* **Tổng thời gian thực thi suite JUnit/Mockito:** **`16.404s`** (thời gian build sạch Maven wall-clock toàn phần: **`22.228s`**).
 
 ![Maven Surefire Test Execution Evidence](images/test_evidence/maven_test_execution_result.png)
-*Hình 2.1: Bằng chứng thực thi `mvn test` với 100% Unit & Slice Integration Tests vượt qua hoàn hảo (0 Failures, 0 Errors, 0 Skipped; suite hiện hành đã mở rộng lên 47 Classes / 395 Tests ở lần chạy clean build `25.610s`).*
+*Hình 2.1: Bằng chứng thực thi `mvn test` với 100% Unit & Slice Integration Tests vượt qua hoàn hảo (0 Failures, 0 Errors, 0 Skipped; suite hiện hành đã mở rộng lên 48 Classes / 450 Tests ở lần chạy clean build `22.228s`).*
 
 ![Maven Surefire HTML Summary Report](images/test_evidence/maven_surefire_html_report.png)
 *Hình 2.2: Giao diện báo cáo Maven Surefire HTML Report thống kê chi tiết theo lớp kiểm thử đạt tỷ lệ thành công 100%.*
 
-#### 2.2 Detailed Breakdown of all 47 Test Classes across 8 Clinical/Architectural Domains
-Dưới đây là bảng thống kê toàn bộ **47 lớp kiểm thử tự động** và **395 kịch bản kiểm thử** được trích xuất trực tiếp từ 47 báo cáo `TEST-*.xml` sau khi chạy `mvn -f backend/pom.xml clean test`:
+#### 2.2 Detailed Breakdown of all 48 Test Classes across 8 Clinical/Architectural Domains
+Dưới đây là bảng thống kê toàn bộ **48 lớp kiểm thử tự động** và **450 kịch bản kiểm thử** được trích xuất trực tiếp từ 48 báo cáo `TEST-*.xml` sau khi chạy `mvn -f backend/pom.xml clean test`:
 
-##### Table 2.2: Automated Test Execution Breakdown (47 Classes, 395 Tests)
+##### Table 2.2: Automated Test Execution Breakdown (48 Classes, 450 Tests)
 
 | STT | Tên Lớp Kiểm Thử (Test Class) | Gói (Package) | Số Ca (Tests) | Thời Gian (s) | Trạng Thái | Phạm Vi Nghiệp Vụ & Bảo Mật Kiểm Chứng |
 | :---: | :--- | :--- | :---: | :---: | :---: | :--- |
-| **I** | **Bảo Mật Xác Thực, OAuth2 SSO & KYC (6 Classes — 61 Tests)** | | | | | |
-| 1 | `AuthServiceEmailVerificationTest` | `com.mediassist.service` | **19** | 0.031s | **PASS 100%** | Xác thực token email SHA-256 V22, chặn tài khoản chưa kích hoạt, rate-limit gửi lại OTP và đăng ký bác sĩ 2 bước. |
-| 2 | `AuthServicePasswordResetTest` | `com.mediassist.service` | **10** | 0.015s | **PASS 100%** | Băm SHA-256 cho `password_reset_tokens` (V21), chống replay token đã dùng, kiểm tra hết hạn và từ chối mật khẩu yếu. |
-| 3 | `AuthServiceDoctorRegistrationTest` | `com.mediassist.service` | **2** | 0.006s | **PASS 100%** | Đăng ký multipart bác sĩ kèm ảnh đại diện & chứng chỉ CCHN lên MinIO Private Storage; từ chối định dạng file sai trước khi lưu DB. |
-| 4 | `OAuth2SecurityTest` | `com.mediassist` | **15** | 0.434s | **PASS 100%** | Luồng Google OAuth2/OIDC SSO, liên kết `google_id`, sinh `HttpOnly Cookie`, chặn tài khoản bị khóa và xác minh clean migration V8. |
-| 5 | `SecurityHardeningTest` | `com.mediassist` | **10** | 0.301s | **PASS 100%** | Brute-force protection (5 lần sai khóa 15 phút), rate limit đăng nhập/đăng ký, bộ lọc JWT Filter chặn user bị đình chỉ. |
-| 6 | `AuthControllerPasswordResetTest` | `com.mediassist.controller` | **5** | 0.160s | **PASS 100%** | Chống User Enumeration trên `/forgot-password` (trả lời đồng nhất), chuẩn hóa email và phản hồi `429 Too Many Requests` theo IP. |
-| **II** | **AI Triage, An Toàn Lâm Sàng & Kháng Prompt (6 Classes — 31 Tests)** | | | | | |
-| 7 | `TriageServiceTest` | `com.mediassist` | **7** | 0.155s | **PASS 100%** | Điều phối Strict Vector-RAG kết hợp lịch sử triệu chứng SBAR, kiểm soát không rò rỉ `evidenceSources` thô ra DTO bệnh nhân. |
-| 8 | `RedFlagServiceTest` | `com.mediassist` | **5** | 0.008s | **PASS 100%** | Quy tắc rào chắn cứng 115 cờ đỏ cấp cứu (đau thắt ngực, suy hô hấp, đột quỵ) ngắt ngay trước khi gọi LLM. |
-| 9 | `ClinicalQueryDefenseEngineTest` | `com.mediassist.service` | **5** | 0.008s | **PASS 100%** | Phòng thủ 5 tầng: Chuẩn hóa từ lóng y khoa, xử lý phủ định tiếng Việt (`NegEx`), lọc ngoài miền y tế và tách đa triệu chứng. |
-| 10 | `ClinicalRagServiceTest` | `com.mediassist.service` | **4** | 0.060s | **PASS 100%** | Hợp nhất ngữ cảnh vector tài liệu cận lâm sàng & `clinical_knowledge_chunks` cho phân tích Triage và Document RAG. |
-| 11 | `ClinicalKnowledgeRagServiceTest` | `com.mediassist.service` | **4** | 0.078s | **PASS 100%** | Đồng bộ `102` vector chunks (V31: `60` ICD-10 + `30` LOINC + `12` BYT), truy xuất lai `0.65 cosine + 0.35 lexical` & thống kê ontology. |
-| 12 | `ClinicalSafetyGuardrailServiceTest` | `com.mediassist.service` | **6** | 0.010s | **PASS 100%** | Zero-Prescription Post-Guardrail: chặn tên thuốc kê đơn, liều lượng kháng sinh trong phản hồi AI nhưng không chặn nhầm đơn vị xét nghiệm. |
-| **III** | **Tìm Kiếm Ngữ Nghĩa HNSW, Y Học & Định Tuyến AI (7 Classes — 65 Tests)** | | | | | |
-| 13 | `DoctorSemanticSearchServiceTest` | `com.mediassist` | **16** | 0.405s | **PASS 100%** | HNSW 1536-d vector search, WHRF re-ranking, xếp hạng khoảng cách GPS V30, NegEx/slang sanitization & incremental missing-vector sync. |
-| 14 | `EmbeddingServiceTest` | `com.mediassist` | **7** | 0.395s | **PASS 100%** | Khởi tạo vector nhúng 1536 chiều `text-embedding-3-small`, fallback cục bộ FNV-1a khi offline và xử lý timeout. |
-| 15 | `DoctorServiceTest` | `com.mediassist` | **15** | 0.279s | **PASS 100%** | Quản trị danh bạ bác sĩ, tính slot trống, gọi khám `call-next` ưu tiên CHECKED_IN, thống kê KPI và MinIO CCHN signed URL (`MINIO_SIGNED`). |
-| 16 | `DoctorReviewServiceTest` | `com.mediassist` | **7** | 0.103s | **PASS 100%** | Đánh giá sao bác sĩ sau hoàn tất khám (V17), chống đánh giá trùng lặp và tính trung bình có trọng số. |
-| 17 | `ClinicalOntologyServiceTest` | `com.mediassist.service` | **12** | 0.055s | **PASS 100%** | Tra cứu 60 mã WHO ICD-10 (QĐ 7603/BYT), 30 chỉ số LOINC (QĐ 3280/BYT), NEWS2 Early Warning Score, tương tác thuốc & dị ứng chéo. |
-| 18 | `AiModelRouterTest` | `com.mediassist.ai` | **5** | 1.019s | **PASS 100%** | Định tuyến 3 tầng (`Gemini 3 Flash Preview` $\rightarrow$ `OpenRouter Pool` $\rightarrow$ `Offline Safe Mode`) & Hedged Failover. |
-| 19 | `SystemConfigControllerTest` | `com.mediassist.controller` | **3** | 0.095s | **PASS 100%** | Chuyển đổi chế độ AI (`ONLINE`/`OFFLINE`), xem trạng thái và kích hoạt Admin đồng bộ vector bác sĩ hàng loạt. |
-| **IV** | **Đặt Lịch Khám, Telehealth WebRTC & Hồ Sơ Bệnh Nhân (6 Classes — 59 Tests)** | | | | | |
-| 20 | `AppointmentServiceTest` | `com.mediassist` | **32** | 0.891s | **PASS 100%** | Chống Double-Booking (`unique_slot_booking`), máy trạng thái lịch khám, STT hàng ngày, Check-in, tái khám & hủy kèm hoàn tiền. |
-| 21 | `ConsultationServiceTest` | `com.mediassist.service` | **9** | 0.148s | **PASS 100%** | Phòng khám WebRTC Telehealth: khóa thanh toán trước khi vào phòng online, kiểm quyền Bác sĩ bắt đầu ca khám, chat & signaling relay. |
-| 22 | `ConsultationControllerTest` | `com.mediassist.controller` | **4** | 0.057s | **PASS 100%** | Endpoint REST & STOMP WebSocket `/consultations/{id}` (room info, join/start/leave, messages và WebRTC SDP/ICE signal). |
-| 23 | `DoctorScheduleManagementTest` | `com.mediassist.service` | **7** | 0.198s | **PASS 100%** | Quản lý ca trực theo tuần, ngày nghỉ/lịch ngoại lệ (`schedule_exceptions`), buffer thời gian giữa ca và cảnh báo xung đột lịch đã đặt. |
-| 24 | `DoctorServiceScheduleTest` | `com.mediassist.service` | **3** | 0.008s | **PASS 100%** | Bảo toàn lịch trực mặc định khi cập nhật hồ sơ bác sĩ và kiểm soát quy tắc tạo ca khám. |
-| 25 | `PatientProfileServiceTest` | `com.mediassist` | **4** | 0.006s | **PASS 100%** | Quản trị căn cước y tế bệnh nhân (nhóm máu, tiền sử dị ứng, bệnh nền) và đồng bộ giữa Patient/Doctor. |
-| **V** | **Tài Liệu Y Tế, MinIO S3 Storage & Xuất PDF (7 Classes — 72 Tests)** | | | | | |
-| 26 | `MedicalDocumentAnalysisServiceTest` | `com.mediassist` | **29** | 0.751s | **PASS 100%** | Phân tích OCR đa phương thức (PDFBox + Gemini Vision), chống trùng lặp SHA-256, trừ quota và Strict Vector-RAG cận lâm sàng. |
-| 27 | `MedicalDocumentFileEndpointTest` | `com.mediassist` | **7** | 0.129s | **PASS 100%** | Tải tệp an toàn qua Presigned URL `302/200`, xác thực quyền truy cập tệp đính kèm và xử lý `Content-Disposition`. |
-| 28 | `MedicalDocumentFileAccessServiceTest` | `com.mediassist.service` | **11** | 0.022s | **PASS 100%** | Cấp URL ký số 15 phút từ MinIO Private Bucket, kiểm tra `PatientAccessGuard` và fallback bộ nhớ cục bộ an toàn. |
-| 29 | `MedicalDocumentValidatorTest` | `com.mediassist` | **5** | 0.006s | **PASS 100%** | Kiểm tra magic bytes, MIME type (`PDF/PNG/JPEG`) và giới hạn dung lượng $\le 10\text{ MB}$ trước khi nạp hệ thống. |
-| 30 | `MinioStorageServiceTest` | `com.mediassist.service` | **9** | 0.083s | **PASS 100%** | Tự động tạo bucket MinIO S3, upload private object key, tạo Presigned URL HMAC-SHA256 TTL 900s, chặn path traversal & local fallback. |
-| 31 | `StorageControllerTest` | `com.mediassist.controller` | **8** | 0.045s | **PASS 100%** | Upload tệp đa mục đích lên `/api/v1/storage/upload` và trả về signed URL qua `/api/v1/storage/signed-url` với rào chắn phân quyền. |
-| 32 | `MeddiesPdfGeneratorServiceTest` | `com.mediassist` | **3** | 6.182s | **PASS 100%** | Sinh phiếu khám bệnh & tóm tắt đơn thuốc PDF chuẩn Unicode tiếng Việt không lỗi font (OpenPDF / Apache PDFBox). |
+| **I** | **Bảo Mật Xác Thực, OAuth2 SSO & KYC (6 Classes — 66 Tests)** | | | | | |
+| 1 | `AuthServiceEmailVerificationTest` | `com.mediassist.service` | **19** | 0.035s | **PASS 100%** | Xác thực token email SHA-256 V22, chặn tài khoản chưa kích hoạt, rate-limit gửi lại OTP và đăng ký bác sĩ 2 bước. |
+| 2 | `AuthServicePasswordResetTest` | `com.mediassist.service` | **10** | 0.012s | **PASS 100%** | Băm SHA-256 cho `password_reset_tokens` (V21), chống replay token đã dùng, kiểm tra hết hạn và từ chối mật khẩu yếu. |
+| 3 | `AuthServiceDoctorRegistrationTest` | `com.mediassist.service` | **7** | 0.011s | **PASS 100%** | Đăng ký multipart bác sĩ kèm ảnh đại diện & chứng chỉ CCHN lên MinIO Private Storage; gộp GPS, reject file sai định dạng & kiểm tra `PENDING`. |
+| 4 | `OAuth2SecurityTest` | `com.mediassist` | **15** | 0.343s | **PASS 100%** | Luồng Google OAuth2/OIDC SSO, liên kết `google_id`, sinh `HttpOnly Cookie`, chặn tài khoản bị khóa và xác minh clean migration V8. |
+| 5 | `SecurityHardeningTest` | `com.mediassist` | **10** | 0.237s | **PASS 100%** | Brute-force protection (5 lần sai khóa 15 phút), rate limit đăng nhập/đăng ký, bộ lọc JWT Filter chặn user bị đình chỉ. |
+| 6 | `AuthControllerPasswordResetTest` | `com.mediassist.controller` | **5** | 0.111s | **PASS 100%** | Chống User Enumeration trên `/forgot-password` (trả lời đồng nhất), chuẩn hóa email và phản hồi `429 Too Many Requests` theo IP. |
+| **II** | **AI Triage, An Toàn Lâm Sàng & Kháng Prompt (6 Classes — 46 Tests)** | | | | | |
+| 7 | `TriageServiceTest` | `com.mediassist` | **13** | 0.105s | **PASS 100%** | Điều phối Strict Vector-RAG, Offline Top-1 DB fallback, lọc ngoài miền y tế (`isMedical=false` ẩn bác sĩ), Zero-Rx & không rò rỉ `evidenceSources` thô. |
+| 8 | `RedFlagServiceTest` | `com.mediassist` | **7** | 0.005s | **PASS 100%** | Quy tắc rào chắn cứng 115 cờ đỏ cấp cứu (đau thắt ngực, suy hô hấp, đột quỵ) ngắt ngay trước khi gọi LLM, kèm kiểm chứng phủ định `NegEx`. |
+| 9 | `ClinicalQueryDefenseEngineTest` | `com.mediassist.service` | **5** | 0.005s | **PASS 100%** | Phòng thủ 5 tầng: Chuẩn hóa từ lóng y khoa, xử lý phủ định tiếng Việt (`NegEx`), lọc ngoài miền y tế và tách đa triệu chứng. |
+| 10 | `ClinicalRagServiceTest` | `com.mediassist.service` | **4** | 0.048s | **PASS 100%** | Hợp nhất ngữ cảnh vector tài liệu cận lâm sàng & `clinical_knowledge_chunks` cho phân tích Triage và Document RAG. |
+| 11 | `ClinicalKnowledgeRagServiceTest` | `com.mediassist.service` | **11** | 0.086s | **PASS 100%** | Đồng bộ `102` vector chunks (V31: `60` ICD-10 + `30` LOINC + `12` BYT), truy xuất lai `0.65 cosine + 0.35 lexical`, tự động re-embed & thống kê ontology. |
+| 12 | `ClinicalSafetyGuardrailServiceTest` | `com.mediassist.service` | **6** | 0.006s | **PASS 100%** | Zero-Prescription Post-Guardrail: chặn tên thuốc kê đơn, liều lượng kháng sinh trong phản hồi AI nhưng không chặn nhầm đơn vị xét nghiệm. |
+| **III** | **Tìm Kiếm Ngữ Nghĩa HNSW, Y Học & Định Tuyến AI (8 Classes — 74 Tests)** | | | | | |
+| 13 | `DoctorSemanticSearchServiceTest` | `com.mediassist` | **19** | 0.235s | **PASS 100%** | HNSW 1536-d vector search, WHRF re-ranking, xếp hạng khoảng cách GPS V30, NegEx/slang sanitization & incremental missing-vector sync. |
+| 14 | `EmbeddingServiceTest` | `com.mediassist` | **7** | 0.156s | **PASS 100%** | Khởi tạo vector nhúng 1536 chiều `text-embedding-3-small`, fallback cục bộ FNV-1a khi offline và xử lý timeout. |
+| 15 | `DoctorServiceTest` | `com.mediassist` | **15** | 0.157s | **PASS 100%** | Quản trị danh bạ bác sĩ, tính slot trống, gọi khám `call-next` ưu tiên CHECKED_IN, thống kê KPI và MinIO CCHN signed URL (`MINIO_SIGNED`). |
+| 16 | `DoctorReviewServiceTest` | `com.mediassist` | **7** | 0.074s | **PASS 100%** | Đánh giá sao bác sĩ sau hoàn tất khám (V17), chống đánh giá trùng lặp và tính trung bình có trọng số. |
+| 17 | `ClinicalOntologyServiceTest` | `com.mediassist.service` | **12** | 0.039s | **PASS 100%** | Tra cứu 60 mã WHO ICD-10 (QĐ 7603/BYT), 30 chỉ số LOINC (QĐ 3280/BYT), NEWS2 Early Warning Score, tương tác thuốc & dị ứng chéo. |
+| 18 | `ClinicalOntologyControllerTest` | `com.mediassist.controller` | **6** | 0.816s | **PASS 100%** | Kiểm thử HTTP endpoints WHO ICD-10, LOINC, NEWS2, DDI & dị ứng chéo trên `/api/v1/clinical-ontology/*` (gồm ca biên `400/404`). |
+| 19 | `AiModelRouterTest` | `com.mediassist.ai` | **5** | 0.936s | **PASS 100%** | Định tuyến 3 tầng (`Gemini 3 Flash Preview` $\rightarrow$ `OpenRouter Pool` $\rightarrow$ `Offline Safe Mode`) & Hedged Failover. |
+| 20 | `SystemConfigControllerTest` | `com.mediassist.controller` | **3** | 0.073s | **PASS 100%** | Chuyển đổi chế độ AI (`ONLINE`/`OFFLINE`), xem trạng thái và kích hoạt Admin đồng bộ vector bác sĩ hàng loạt. |
+| **IV** | **Đặt Lịch Khám, Telehealth WebRTC & Hồ Sơ Bệnh Nhân (6 Classes — 67 Tests)** | | | | | |
+| 21 | `AppointmentServiceTest` | `com.mediassist` | **37** | 0.753s | **PASS 100%** | Chống Double-Booking (`unique_slot_booking`), máy trạng thái lịch khám, STT hàng ngày, Check-in, tái khám & hủy kèm hoàn tiền `100%/80%/0%`. |
+| 22 | `ConsultationServiceTest` | `com.mediassist.service` | **9** | 0.089s | **PASS 100%** | Phòng khám WebRTC Telehealth: khóa thanh toán trước khi vào phòng online, kiểm quyền Bác sĩ bắt đầu ca khám, chat & signaling relay. |
+| 23 | `ConsultationControllerTest` | `com.mediassist.controller` | **4** | 0.043s | **PASS 100%** | Endpoint REST & STOMP WebSocket `/consultations/{id}` (room info, join/start/leave, messages và WebRTC SDP/ICE signal). |
+| 24 | `DoctorScheduleManagementTest` | `com.mediassist.service` | **7** | 0.100s | **PASS 100%** | Quản lý ca trực theo tuần, ngày nghỉ/lịch ngoại lệ (`schedule_exceptions`), buffer thời gian giữa ca và cảnh báo xung đột lịch đã đặt. |
+| 25 | `DoctorServiceScheduleTest` | `com.mediassist.service` | **6** | 0.007s | **PASS 100%** | Bảo toàn lịch trực mặc định khi cập nhật hồ sơ bác sĩ, phát hiện ngày nghỉ xung đột và kiểm soát quy tắc tạo ca khám. |
+| 26 | `PatientProfileServiceTest` | `com.mediassist` | **4** | 0.018s | **PASS 100%** | Quản trị căn cước y tế bệnh nhân (nhóm máu, tiền sử dị ứng, bệnh nền) và đồng bộ giữa Patient/Doctor. |
+| **V** | **Tài Liệu Y Tế, MinIO S3 Storage & Xuất PDF (7 Classes — 80 Tests)** | | | | | |
+| 27 | `MedicalDocumentAnalysisServiceTest` | `com.mediassist` | **29** | 0.536s | **PASS 100%** | Phân tích OCR đa phương thức (PDFBox + Gemini Vision), chống trùng lặp SHA-256, trừ quota và Strict Vector-RAG cận lâm sàng. |
+| 28 | `MedicalDocumentFileEndpointTest` | `com.mediassist` | **7** | 0.107s | **PASS 100%** | Tải tệp an toàn qua Presigned URL `302/200`, xác thực quyền truy cập tệp đính kèm và xử lý `Content-Disposition`. |
+| 29 | `MedicalDocumentFileAccessServiceTest` | `com.mediassist.service` | **11** | 0.012s | **PASS 100%** | Cấp URL ký số 15 phút từ MinIO Private Bucket, kiểm tra `PatientAccessGuard` và fallback bộ nhớ cục bộ an toàn. |
+| 30 | `MedicalDocumentValidatorTest` | `com.mediassist` | **5** | 0.006s | **PASS 100%** | Kiểm tra magic bytes, MIME type (`PDF/PNG/JPEG`) và giới hạn dung lượng $\le 10\text{ MB}$ trước khi nạp hệ thống. |
+| 31 | `MinioStorageServiceTest` | `com.mediassist.service` | **17** | 0.058s | **PASS 100%** | Tự động tạo bucket MinIO S3, upload/delete/stream private object key, lọc ký tự `..`, tạo Presigned URL HMAC-SHA256 TTL 900s, chặn path traversal & local fallback. |
+| 32 | `StorageControllerTest` | `com.mediassist.controller` | **8** | 0.040s | **PASS 100%** | Upload tệp đa mục đích lên `/api/v1/storage/upload` và trả về signed URL qua `/api/v1/storage/signed-url` với rào chắn phân quyền. |
+| 33 | `MeddiesPdfGeneratorServiceTest` | `com.mediassist` | **3** | 6.206s | **PASS 100%** | Sinh phiếu khám bệnh & tóm tắt đơn thuốc PDF chuẩn Unicode tiếng Việt không lỗi font (OpenPDF / Apache PDFBox). |
 | **VI** | **Kiểm Soát Truy Cập BOLA/IDOR & Khử PII (4 Classes — 23 Tests)** | | | | | |
-| 33 | `PatientAccessGuardTest` | `com.mediassist.service` | **7** | 0.015s | **PASS 100%** | Chặn bác sĩ lạ (không có lịch khám) truy cập hồ sơ bệnh nhân (BOLA/IDOR), ghi `audit_logs` và mở quyền giám sát cho `ADMIN`. |
-| 34 | `PatientRecordAccessControllerTest` | `com.mediassist` | **8** | 0.302s | **PASS 100%** | Kiểm thử tích hợp HTTP `200`/`403 Forbidden` trên bệnh án, lịch sử Triage và hồ sơ bệnh nhân tại tầng Controller. |
-| 35 | `MedicalPiiServiceTest` | `com.mediassist` | **4** | 0.019s | **PASS 100%** | Bóc tách & che giấu 6 nhóm PII (Họ tên, CCCD 12 số, BHYT, SĐT, địa chỉ, ngày sinh) và khôi phục an toàn sau suy luận AI. |
-| 36 | `AppointmentMailPrivacyTest` | `com.mediassist.mail` | **4** | 0.670s | **PASS 100%** | Đảm bảo email thông báo đặt/hủy lịch tuyệt đối không chứa chẩn đoán, triệu chứng hay dữ liệu nhạy cảm y tế (Zero PHI Leakage). |
-| **VII** | **Thanh Toán Stripe/VietQR, Hoàn Tiền & FinOps AI (4 Classes — 32 Tests)** | | | | | |
-| 37 | `PaymentServiceTest` | `com.mediassist.service` | **17** | 0.220s | **PASS 100%** | Khởi tạo checkout gói VIP/lịch khám, webhook idempotency (chỉ cộng quyền 1 lần), chống truy cập chéo giao dịch & hủy đơn. |
-| 38 | `StripePaymentGatewayTest` | `com.mediassist.payment` | **8** | 0.455s | **PASS 100%** | Stripe Checkout API (zero-decimal VND), từ chối số tiền dưới ngưỡng, xác thực HMAC Webhook Signature & hoàn tiền Stripe SDK. |
-| 39 | `AppointmentRefundServiceTest` | `com.mediassist.service` | **4** | 0.010s | **PASS 100%** | Chính sách hoàn tiền tự động: Bệnh nhân hủy $\ge 24\text{h}$ hoàn `100%`, `2-24h` hoàn `80%`, $< 2\text{h}$ `0%`; Bác sĩ hủy luôn hoàn `100%`. |
-| 40 | `AiUsageAnalyticsServiceTest` | `com.mediassist` | **3** | 0.299s | **PASS 100%** | Thống kê FinOps token (`prompt/completion tokens`, chi phí USD/VNĐ) và đối soát tỷ lệ tiết kiệm từ cache `ai_token_usage`. |
-| **VIII** | **Two-Layer Cache, Giới Hạn Tốc Độ, Email Outbox & KYC Admin (7 Classes — 52 Tests)** | | | | | |
-| 41 | `TwoLayerCacheServiceTest` | `com.mediassist` | **4** | 0.065s | **PASS 100%** | Kiểm chứng L1 Caffeine (<1ms), L2 Redis fallback và thuật toán chống bão tuyết `XFetch` Probabilistic Early Expiration. |
-| 42 | `SecurityRateLimiterEmailFlowTest` | `com.mediassist.service` | **3** | 0.012s | **PASS 100%** | Giới hạn tần suất `/forgot-password` theo IP và khóa hash email, kèm fallback bộ nhớ cục bộ khi Redis gián đoạn. |
-| 43 | `EmailServiceTest` | `com.mediassist.mail` | **6** | 0.081s | **PASS 100%** | Soạn và gửi template HTML đặt lại mật khẩu, xác nhận email và biên lai lịch khám qua JavaMailSender. |
-| 44 | `MailNotificationListenerTest` | `com.mediassist.mail` | **10** | 0.222s | **PASS 100%** | Lắng nghe sự kiện nghiệp vụ (đặt/hủy/hoàn tiền/thẩm định) và điều phối gửi email không đồng bộ. |
-| 45 | `MailTransactionPhaseTest` | `com.mediassist.mail` | **3** | 0.496s | **PASS 100%** | `@TransactionalEventListener(AFTER_COMMIT)`: chỉ phát hành email khi DB commit thành công, triệt tiêu email ma khi rollback. |
-| 46 | `AdminVettingServiceTest` | `com.mediassist.service` | **22** | 0.139s | **PASS 100%** | Quy trình thẩm định bác sĩ (chờ duyệt, duyệt CCHN, từ chối kèm lý do, chuyển hồ sơ bác sĩ dùng MinIO Signed URL). |
-| 47 | `NotificationServiceTest` | `com.mediassist` | **4** | 0.060s | **PASS 100%** | Tạo, đếm thông báo chưa đọc và đánh dấu đã đọc toàn phần theo người dùng thời gian thực. |
-| **TỔNG** | **47 Test Classes Toàn Hệ Thống** | **47 XML Suites** | **395** | **15.208s** | **PASS 100%** | **395 / 395 Tests vượt qua hoàn hảo (0 Lỗi, 0 Thất bại, 0 Bỏ qua)** |
+| 34 | `PatientAccessGuardTest` | `com.mediassist.service` | **7** | 0.006s | **PASS 100%** | Chặn bác sĩ lạ (không có lịch khám) truy cập hồ sơ bệnh nhân (BOLA/IDOR), ghi `audit_logs` và mở quyền giám sát cho `ADMIN`. |
+| 35 | `PatientRecordAccessControllerTest` | `com.mediassist` | **8** | 0.235s | **PASS 100%** | Kiểm thử tích hợp HTTP `200`/`403 Forbidden` trên bệnh án, lịch sử Triage và hồ sơ bệnh nhân tại tầng Controller. |
+| 36 | `MedicalPiiServiceTest` | `com.mediassist` | **4** | 0.011s | **PASS 100%** | Bóc tách & che giấu 6 nhóm PII (Họ tên, CCCD 12 số, BHYT, SĐT, địa chỉ, ngày sinh) và khôi phục an toàn sau suy luận AI. |
+| 37 | `AppointmentMailPrivacyTest` | `com.mediassist.mail` | **4** | 0.401s | **PASS 100%** | Đảm bảo email thông báo đặt/hủy lịch tuyệt đối không chứa chẩn đoán, triệu chứng hay dữ liệu nhạy cảm y tế (Zero PHI Leakage). |
+| **VII** | **Thanh Toán Stripe/VietQR, Hoàn Tiền & FinOps AI (4 Classes — 36 Tests)** | | | | | |
+| 38 | `PaymentServiceTest` | `com.mediassist.service` | **17** | 0.142s | **PASS 100%** | Khởi tạo checkout gói VIP/lịch khám, webhook idempotency (chỉ cộng quyền 1 lần), chống truy cập chéo giao dịch & hủy đơn. |
+| 39 | `StripePaymentGatewayTest` | `com.mediassist.payment` | **8** | 0.306s | **PASS 100%** | Stripe Checkout API (zero-decimal VND), từ chối số tiền dưới ngưỡng, xác thực HMAC Webhook Signature & hoàn tiền Stripe SDK. |
+| 40 | `AppointmentRefundServiceTest` | `com.mediassist.service` | **4** | 0.006s | **PASS 100%** | Chính sách hoàn tiền tự động: Bệnh nhân hủy $\ge 24\text{h}$ hoàn `100%`, `2-24h` hoàn `80%`, $< 2\text{h}$ `0%`; Bác sĩ hủy luôn hoàn `100%`. |
+| 41 | `AiUsageAnalyticsServiceTest` | `com.mediassist` | **7** | 0.237s | **PASS 100%** | Thống kê FinOps token (`prompt/completion tokens`, chi phí USD/VNĐ), lọc theo khoảng ngày & đối soát tỷ lệ tiết kiệm từ cache `ai_token_usage`. |
+| **VIII** | **Two-Layer Cache, Giới Hạn Tốc Độ, Email Outbox & KYC Admin (7 Classes — 58 Tests)** | | | | | |
+| 42 | `TwoLayerCacheServiceTest` | `com.mediassist` | **4** | 0.053s | **PASS 100%** | Kiểm chứng L1 Caffeine (<1ms), L2 Redis fallback và thuật toán chống bão tuyết `XFetch` Probabilistic Early Expiration. |
+| 43 | `SecurityRateLimiterEmailFlowTest` | `com.mediassist.service` | **3** | 0.012s | **PASS 100%** | Giới hạn tần suất `/forgot-password` theo IP và khóa hash email, kèm fallback bộ nhớ cục bộ khi Redis gián đoạn. |
+| 44 | `EmailServiceTest` | `com.mediassist.mail` | **6** | 0.077s | **PASS 100%** | Soạn và gửi template HTML đặt lại mật khẩu, xác nhận email và biên lai lịch khám qua JavaMailSender. |
+| 45 | `MailNotificationListenerTest` | `com.mediassist.mail` | **10** | 0.161s | **PASS 100%** | Lắng nghe sự kiện nghiệp vụ (đặt/hủy/hoàn tiền/thẩm định) và điều phối gửi email không đồng bộ. |
+| 46 | `MailTransactionPhaseTest` | `com.mediassist.mail` | **3** | 0.289s | **PASS 100%** | `@TransactionalEventListener(AFTER_COMMIT)`: chỉ phát hành email khi DB commit thành công, triệt tiêu email ma khi rollback. |
+| 47 | `AdminVettingServiceTest` | `com.mediassist.service` | **28** | 0.111s | **PASS 100%** | Quy trình thẩm định bác sĩ (chờ duyệt, duyệt CCHN đồng bộ `bio_embedding` HNSW, từ chối kèm lý do, chuyển hồ sơ bác sĩ dùng MinIO Signed URL & giải trình `REVISE`). |
+| 48 | `NotificationServiceTest` | `com.mediassist` | **4** | 0.044s | **PASS 100%** | Tạo, đếm thông báo chưa đọc và đánh dấu đã đọc toàn phần theo người dùng thời gian thực. |
+| **TỔNG** | **48 Test Classes Toàn Hệ Thống** | **48 XML Suites** | **450** | **16.404s** | **PASS 100%** | **450 / 450 Tests vượt qua hoàn hảo (`N=231, A=140, B=79` — 0 Lỗi)** |
 
 #### 2.3 Frontend TypeScript Strict Compilation Verification & Vite Production Bundle
 Quy trình đóng gói Frontend `npm --prefix frontend run build` áp dụng cấu hình kiểm tra kiểu tĩnh nghiêm ngặt tuyệt đối (`"strict": true`, `"noUnusedLocals": true`, `"noUnusedParameters": true`) trước khi kích hoạt Vite Bundler:
@@ -173,8 +174,8 @@ Quy trình đóng gói Frontend `npm --prefix frontend run build` áp dụng c�
 *Hình 2.3: Bằng chứng đóng gói Frontend bằng `npm run build` đạt 0 lỗi TypeScript strict (giao diện hiện hành biên dịch sạch 2,357 modules trong 5.25s).*
 
 #### 2.4 End-to-End Automated UI Testing (Playwright Chromium E2E)
-Song song với bộ kiểm thử Unit Backend và kiểm tra kiểu tĩnh Frontend, dự án vận hành bộ kiểm thử giao diện End-to-End bằng **Playwright (`--project=chromium --workers=2`)** bao phủ luồng đăng nhập (`BN. Minh Thư`), khôi phục mật khẩu `/forgot-password`, đặt lịch, phân luồng AI, quét tài liệu cận lâm sàng và tác vụ quản trị Admin (`admin-actions.spec.ts`):
-* **Tổng số ca chạy chức năng:** **68 passed, 0 failed** (`32` kịch bản chụp ảnh phục vụ UX Visual Audit chủ động `skip` trong chế độ CI chức năng).
+Song song với bộ kiểm thử Unit Backend và kiểm tra kiểu tĩnh Frontend, dự án vận hành bộ kiểm thử giao diện End-to-End bằng **Playwright (`--project=chromium --workers=2`)** bao phủ luồng đăng nhập (`BN. Minh Thư`), khôi phục mật khẩu `/forgot-password`, đặt lịch, phân luồng AI (gồm chế độ ngoài miền y tế `isMedical=false`), quét tài liệu cận lâm sàng và các tác vụ quản trị Admin (`admin-actions.spec.ts`, `admin-finops.spec.ts` cho Audit Log, Triage Supervision & FinOps AI Cost/Stats):
+* **Tổng số ca chạy chức năng:** **73 passed, 0 failed** (`32` kịch bản chụp ảnh phục vụ UX Visual Audit chủ động `skip` trong chế độ CI chức năng).
 * **Tỷ lệ ổn định giao diện:** `100%` các kịch bản E2E nghiệp vụ chính vượt qua trên trình duyệt Chromium thực tế với Backend/Mock API đồng bộ.
 
 ---
@@ -369,8 +370,8 @@ Bảng theo dõi và xử lý triệt để 16 lỗi kiến trúc và lỗ hổn
 
 | Tiêu Chí Đánh Giá Chuẩn Đồ Án | Tiêu Chuẩn Đầu Ra Yêu Cầu | Kết Quả Thực Nghiệm MediAssist-AI | Đánh Giá Tự Thẩm Định |
 | :--- | :--- | :--- | :---: |
-| **Tỷ lệ Pass của Unit/Integration Test** | $\ge 90\%$ | **100% (395/395 Tests trên 47 Classes PASS trong 15.208s)** | **XUẤT SẮC (GRADE A)** |
-| **Độ tin cậy biên dịch & E2E Frontend** | 0 lỗi nghiêm trọng | **0 Lỗi TS Strict (2,357 Modules trong 5.25s) & Playwright 68/68 PASS** | **XUẤT SẮC (GRADE A)** |
+| **Tỷ lệ Pass của Unit/Integration Test** | $\ge 90\%$ | **100% (450/450 Tests trên 48 Classes PASS trong 16.404s)** | **XUẤT SẮC (GRADE A)** |
+| **Độ tin cậy biên dịch & E2E Frontend** | 0 lỗi nghiêm trọng | **0 Lỗi TS Strict (2,357 Modules trong 5.25s) & Playwright 73/73 PASS** | **XUẤT SẮC (GRADE A)** |
 | **Năng lực chịu tải hệ thống (Load Test)** | $\ge 100\text{ req/s}$, Error $< 2\%$ | **6,447.45 req/s, Error = 0.00% (500 VUs, 196,532 reqs)** | **XUẤT SẮC (GRADE A)** |
 | **Bộ đệm chống sập CSDL (Two-Layer Cache)** | Hit rate $\ge 80\%$ | **95.03% Hit Rate, L1: 1.80ms (Triệt tiêu 95% tải DB)** | **XUẤT SẮC (GRADE A)** |
 | **Bảo mật & Lưu trữ riêng tư (PII & MinIO S3)** | Tuân thủ quy định pháp luật | **Đạt 4 Khiên chắn bảo vệ, 0 BOLA/IDOR, MinIO Private 900s URL** | **XUẤT SẮC (GRADE A)** |
@@ -378,4 +379,4 @@ Bảng theo dõi và xử lý triệt để 16 lỗi kiến trúc và lỗ hổn
 | **Quản lý phiên bản CSDL (Migrations)** | $100\%$ tự động hóa di trú | **32 bản di trú Flyway V1 – V32, 20 Bảng 3NF + pgvector** | **XUẤT SẮC (GRADE A)** |
 
 #### Kết luận & Khuyến nghị của Ban Đảm bảo Chất lượng:
-Dự án **MediAssist-AI** đáp ứng toàn diện và vượt mức mọi chỉ tiêu kỹ thuật khắt khe của Hội đồng Đánh giá Khóa luận Tốt nghiệp Đại học FPT. Toàn bộ các bằng chứng thực nghiệm từ Unit Test sạch (`395/395` tests trên `47` test classes, `mvn clean test`), Frontend build (`2,357` modules, `0` lỗi TypeScript), Playwright E2E (`68/68` PASS), Stress Test (`500` VUs, `6,447` req/s), Two-Layer Cache (`95.03%` hit rate) và Neural HNSW Benchmark (`2,355` ca phân tầng từ `150,000` ca Meddies) đã được kiểm chứng, lưu vết và đồng bộ hoàn chỉnh. Toàn bộ hệ sinh thái mã nguồn, cơ sở dữ liệu (`V1–V32`) và tài liệu đã đạt độ chín muồi cao nhất, **SẴN SÀNG 100% CHO BUỔI BẢO VỆ CHÍNH THỨC TRƯỚC HỘI ĐỒNG!**
+Dự án **MediAssist-AI** đáp ứng toàn diện và vượt mức mọi chỉ tiêu kỹ thuật khắt khe của Hội đồng Đánh giá Khóa luận Tốt nghiệp Đại học FPT. Toàn bộ các bằng chứng thực nghiệm từ Unit Test sạch (`450/450` tests trên `48` test classes, `mvn clean test`), Bộ Test Cases nghiệp vụ (`125/125` TCs qua `29` Scenarios), Frontend build (`2,357` modules, `0` lỗi TypeScript), Playwright E2E (`73/73` PASS), Stress Test (`500` VUs, `6,447` req/s), Two-Layer Cache (`95.03%` hit rate) và Neural HNSW Benchmark (`2,355` ca phân tầng từ `150,000` ca Meddies) đã được kiểm chứng, lưu vết và đồng bộ hoàn chỉnh. Toàn bộ hệ sinh thái mã nguồn, cơ sở dữ liệu (`V1–V32`) và tài liệu đã đạt độ chín muồi cao nhất, **SẴN SÀNG 100% CHO BUỔI BẢO VỆ CHÍNH THỨC TRƯỚC HỘI ĐỒNG!**

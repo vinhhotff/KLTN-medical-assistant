@@ -6,20 +6,29 @@ import com.mediassist.dto.clinical.ClinicalOntologySummaryDto;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.RowMapper;
 
+import java.util.Collections;
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
 
 class ClinicalKnowledgeRagServiceTest {
 
+    private ClinicalOntologyService ontologyService;
+    private EmbeddingService embeddingService;
     private ClinicalKnowledgeRagService knowledgeRagService;
 
     @BeforeEach
     void setUp() {
-        ClinicalOntologyService ontologyService = new ClinicalOntologyService(new ObjectMapper());
+        ontologyService = new ClinicalOntologyService(new ObjectMapper());
         ontologyService.initOntologies();
-        EmbeddingService embeddingService = new EmbeddingService(new ObjectMapper());
+        embeddingService = new EmbeddingService(new ObjectMapper());
         knowledgeRagService = new ClinicalKnowledgeRagService(null, embeddingService, ontologyService);
     }
 
@@ -81,5 +90,130 @@ class ClinicalKnowledgeRagServiceTest {
         assertEquals(30, summary.getTotalLabIndicatorCount());
         assertEquals(102, summary.getTotalKnowledgeChunks());
         assertEquals(3, summary.getAuthorities().size());
+    }
+
+    @Test
+    @DisplayName("Null or blank query returns empty chunk list safely without error")
+    void testRetrieveRelevantKnowledge_NullOrBlankReturnsEmpty() {
+        assertTrue(knowledgeRagService.retrieveRelevantKnowledge(null, 5).isEmpty());
+        assertTrue(knowledgeRagService.retrieveRelevantKnowledge("   ", 5).isEmpty());
+    }
+
+    @Test
+    @DisplayName("List filter handles ALL/all case-insensitively and locates ICD-10 B08.4 Hand-Foot-Mouth Disease")
+    void testListKnowledgeChunks_AllAndSpecificIcdCodeRef() {
+        List<ClinicalKnowledgeChunkDto> all = knowledgeRagService.listKnowledgeChunks("ALL", "all", null);
+        assertEquals(102, all.size());
+
+        List<ClinicalKnowledgeChunkDto> b084 = knowledgeRagService.listKnowledgeChunks(null, null, "B08.4");
+        assertEquals(1, b084.size());
+        assertEquals("ICD10-B08.4", b084.get(0).getChunkCode());
+        assertEquals("pediatrics", b084.get(0).getSpecialtySlug());
+        assertEquals("URGENT", b084.get(0).getUrgencyHint());
+    }
+
+    @SuppressWarnings("unchecked")
+    @Test
+    @DisplayName("pgvector HNSW retrieval executes ef_search=100, fuses cosine + lexical scores, and clamps limit [1..10]")
+    void testRetrieveRelevantKnowledge_VectorHnswHybridRerank() {
+        JdbcTemplate jdbc = mock(JdbcTemplate.class);
+        ClinicalKnowledgeRagService pgRag = new ClinicalKnowledgeRagService(jdbc, embeddingService, ontologyService);
+
+        ClinicalKnowledgeChunkDto icdB084 = new ClinicalKnowledgeChunkDto(
+                UUID.randomUUID(), "ICD10-B08.4", "ICD10_DISEASE", "B08.4",
+                "Bệnh tay chân miệng", "pediatrics", "Pediatrics (Nhi Khoa)", "URGENT",
+                "Mã WHO ICD-10: B08.4 | Triệu chứng: sốt cao, loét miệng, mụn nước lòng bàn tay bàn chân.",
+                "WHO ICD-10", true, 0.88
+        );
+        ClinicalKnowledgeChunkDto guidePed = new ClinicalKnowledgeChunkDto(
+                UUID.randomUUID(), "GUIDE-PEDIATRICS", "TRIAGE_GUIDELINE", "CH-NHI-KHOA",
+                "Hướng dẫn Phân luồng Triệu chứng Nhi Khoa", "pediatrics", "Pediatrics (Nhi Khoa)", "URGENT",
+                "Trẻ em sốt phát ban tay chân miệng.",
+                "BYT", true, 0.80
+        );
+
+        when(jdbc.query(contains("FROM clinical_knowledge_chunks"), any(RowMapper.class), anyString(), anyString(), eq(40)))
+                .thenReturn(new java.util.ArrayList<>(List.of(guidePed, icdB084)));
+
+        List<ClinicalKnowledgeChunkDto> results = pgRag.retrieveRelevantKnowledge("sốt loét miệng mụn nước lòng bàn tay B08.4", 25);
+
+        verify(jdbc).execute("SET LOCAL hnsw.ef_search = 100");
+        assertEquals(2, results.size());
+        assertTrue(results.get(0).getSimilarityScore() >= results.get(1).getSimilarityScore());
+    }
+
+    @SuppressWarnings("unchecked")
+    @Test
+    @DisplayName("pgvector query failure gracefully falls back to in-memory lexical scoring")
+    void testRetrieveRelevantKnowledge_PostgresExceptionFallsBackToLexical() {
+        JdbcTemplate jdbc = mock(JdbcTemplate.class);
+        when(jdbc.query(contains("FROM clinical_knowledge_chunks"), any(RowMapper.class), anyString(), anyString(), anyInt()))
+                .thenThrow(new RuntimeException("pgvector connection refused"));
+        ClinicalKnowledgeRagService pgRag = new ClinicalKnowledgeRagService(jdbc, embeddingService, ontologyService);
+
+        List<ClinicalKnowledgeChunkDto> fallback = pgRag.retrieveRelevantKnowledge("đau thượng vị ợ chua", 5);
+
+        assertFalse(fallback.isEmpty());
+        assertTrue(fallback.stream().anyMatch(c -> "gastroenterology".equals(c.getSpecialtySlug())));
+    }
+
+    @Test
+    @DisplayName("syncAndVectorizeKnowledgeBase upserts all 102 chunks and backfills missing 1536-d vectors")
+    void testSyncAndVectorizeKnowledgeBase_UpsertsAll102ChunksAndBackfills() {
+        JdbcTemplate jdbc = mock(JdbcTemplate.class);
+        when(jdbc.queryForObject("SELECT COUNT(*) FROM clinical_knowledge_chunks", Integer.class)).thenReturn(0);
+        UUID missingRowId = UUID.randomUUID();
+        when(jdbc.queryForList(contains("WHERE embedding IS NULL"))).thenReturn(List.of(Map.of(
+                "id", missingRowId.toString(),
+                "chunk_type", "ICD10_DISEASE",
+                "code_ref", "B08.4",
+                "title", "Bệnh tay chân miệng",
+                "specialty_name", "Pediatrics",
+                "content", "Sốt, loét miệng, mụn nước"
+        )));
+
+        ClinicalKnowledgeRagService pgRag = new ClinicalKnowledgeRagService(jdbc, embeddingService, ontologyService);
+        int synced = pgRag.syncAndVectorizeKnowledgeBase();
+
+        assertEquals(102, synced);
+        verify(jdbc, times(102)).update(contains("INSERT INTO clinical_knowledge_chunks"), any(), any(), any(), any(), any(), any(), any(), any(), any());
+        verify(jdbc).update(contains("SET embedding = CAST(? AS vector)"), startsWith("["), eq(missingRowId));
+    }
+
+    @Test
+    @DisplayName("syncAndVectorizeKnowledgeBase returns 0 safely when V31 table does not exist yet")
+    void testSyncAndVectorizeKnowledgeBase_MissingTableReturnsZero() {
+        JdbcTemplate jdbc = mock(JdbcTemplate.class);
+        when(jdbc.queryForObject("SELECT COUNT(*) FROM clinical_knowledge_chunks", Integer.class))
+                .thenThrow(new RuntimeException("relation clinical_knowledge_chunks does not exist"));
+
+        ClinicalKnowledgeRagService pgRag = new ClinicalKnowledgeRagService(jdbc, embeddingService, ontologyService);
+        assertEquals(0, pgRag.syncAndVectorizeKnowledgeBase());
+    }
+
+    @Test
+    @DisplayName("getOntologySummary populates live DB telemetry (102/102 chunks, 36 vectorized doctors, HNSW active)")
+    void testGetOntologySummary_WithLiveDbTelemetry() {
+        JdbcTemplate jdbc = mock(JdbcTemplate.class);
+        when(jdbc.queryForObject("SELECT COUNT(*) FROM clinical_knowledge_chunks", Integer.class)).thenReturn(102);
+        when(jdbc.queryForObject("SELECT COUNT(*) FROM clinical_knowledge_chunks WHERE embedding IS NOT NULL", Integer.class)).thenReturn(102);
+        when(jdbc.queryForObject("SELECT COUNT(*) FROM doctor_profiles WHERE is_verified = true AND bio_embedding IS NOT NULL", Integer.class)).thenReturn(36);
+        when(jdbc.queryForObject(contains("idx_clinical_knowledge_hnsw_cosine"), eq(Integer.class))).thenReturn(1);
+        when(jdbc.queryForList(contains("GROUP BY chunk_type"))).thenReturn(List.of(
+                Map.of("chunk_type", "ICD10_DISEASE", "cnt", 60),
+                Map.of("chunk_type", "LOINC_LAB", "cnt", 30),
+                Map.of("chunk_type", "TRIAGE_GUIDELINE", "cnt", 12)
+        ));
+
+        ClinicalKnowledgeRagService pgRag = new ClinicalKnowledgeRagService(jdbc, embeddingService, ontologyService);
+        ClinicalOntologySummaryDto summary = pgRag.getOntologySummary();
+
+        assertEquals(102, summary.getTotalKnowledgeChunks());
+        assertEquals(102, summary.getVectorizedKnowledgeChunks());
+        assertEquals(36, summary.getVectorizedDoctorProfiles());
+        assertTrue(summary.isHnswIndexActive());
+        assertEquals(60, summary.getChunksByType().get("ICD10_DISEASE"));
+        assertEquals(30, summary.getChunksByType().get("LOINC_LAB"));
+        assertEquals(12, summary.getChunksByType().get("TRIAGE_GUIDELINE"));
     }
 }

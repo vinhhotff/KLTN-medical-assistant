@@ -156,4 +156,64 @@ test.describe('Admin lists: skeleton, error + "Thử lại" (review P1-7)', () =
     await expect(page.getByText(/Đang tải dữ liệu/)).toHaveCount(0);
     await expect(page.getByText('Chưa có phiên phân luồng nào')).toBeVisible();
   });
+
+  test('audit log quick-filter narrows to attention events cleanly', async ({ page }) => {
+    await installMockApi(page, {
+      role: 'ADMIN',
+      overrides: {
+        'GET /admin/audit-logs': {
+          body: {
+            success: true,
+            data: [
+              { ...AUDIT_LOG, action: 'UPDATE_USER_STATUS' },
+              {
+                id: 'al-2', userId: '33333333-3333-3333-3333-333333333333', userEmail: 'patient@mediassist.local',
+                action: 'PATIENT_REGISTERED', resource: 'users/2', ipAddress: '127.0.0.1',
+                metadata: 'routine', createdAt: '2026-10-12T07:00:00',
+              },
+            ],
+          },
+        },
+      },
+    });
+    await page.goto('/admin/audit-logs');
+    await expect(page.getByRole('cell', { name: /Đổi trạng thái tài khoản/ })).toBeVisible();
+    await expect(page.getByRole('cell', { name: /Bệnh nhân đăng ký/ })).toBeVisible();
+
+    await page.getByRole('button', { name: /Cần chú ý/ }).click();
+    await expect(page.getByRole('cell', { name: /Đổi trạng thái tài khoản/ })).toBeVisible();
+    await expect(page.getByRole('cell', { name: /Bệnh nhân đăng ký/ })).toHaveCount(0);
+  });
+
+  test('admin triage supervision table filters seeded clinical sessions', async ({ page }) => {
+    await installMockApi(page, {
+      role: 'ADMIN',
+      overrides: {
+        'GET /admin/triage-sessions': {
+          body: {
+            success: true,
+            data: [
+              {
+                id: 'tr-1', patientName: 'Lê Thị Hoa', patientEmail: 'hoa@mediassist.local',
+                symptomsText: 'Đau thượng vị sau ăn', emergency: false, urgencyLevel: 'ROUTINE',
+                primarySpecialty: 'Tiêu hóa', createdAt: '2026-10-12T08:00:00',
+              },
+              {
+                id: 'tr-2', patientName: 'Trần Văn Nam', patientEmail: 'nam@mediassist.local',
+                symptomsText: 'Đau ngực dữ dội lan tay trái', emergency: true, urgencyLevel: 'EMERGENCY',
+                primarySpecialty: 'Tim mạch', createdAt: '2026-10-12T09:00:00',
+              },
+            ],
+          },
+        },
+      },
+    });
+    await page.goto('/admin/triage');
+    await expect(page.getByText('Đau thượng vị sau ăn')).toBeVisible();
+    await expect(page.getByText('Đau ngực dữ dội lan tay trái')).toBeVisible();
+
+    await page.getByRole('textbox').first().fill('thượng vị');
+    await expect(page.getByText('Đau thượng vị sau ăn')).toBeVisible();
+    await expect(page.getByText('Đau ngực dữ dội lan tay trái')).toHaveCount(0);
+  });
 });

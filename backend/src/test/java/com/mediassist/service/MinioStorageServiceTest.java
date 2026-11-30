@@ -246,4 +246,120 @@ class MinioStorageServiceTest {
         MinioStorageService svc = new MinioStorageService(ENDPOINT, PUBLIC_URL, ACCESS_KEY, SECRET_KEY, BUCKET, false, 0, ops);
         assertEquals(900, svc.getSignedUrlTtlSeconds());
     }
+
+    @Test
+    @DisplayName("uploadFile giữ nguyên bucket sẵn có mà không gọi makeBucket dư thừa")
+    void uploadFile_SkipsMakeBucketWhenBucketAlreadyExists() {
+        FakeMinioOperations ops = new FakeMinioOperations();
+        ops.bucketExists = true;
+        MinioStorageService svc = service(true, PUBLIC_URL, ops);
+
+        StorageService.FileUploadResult res = svc.uploadFile(
+                "data".getBytes(StandardCharsets.UTF_8), "scan.pdf", "application/pdf", "licenses", UUID.randomUUID());
+
+        assertFalse(ops.makeBucketCalled);
+        assertEquals("scan.pdf", res.fileName());
+        assertEquals(4, res.fileSizeBytes());
+    }
+
+    @Test
+    @DisplayName("uploadFile lọc ký tự nguy hiểm trong tên tệp và thư mục chứa ký tự đặc biệt")
+    void uploadFile_SanitizesUnsafeFilenameAndFolder() {
+        FakeMinioOperations ops = new FakeMinioOperations();
+        MinioStorageService svc = service(true, PUBLIC_URL, ops);
+        UUID userId = UUID.randomUUID();
+
+        StorageService.FileUploadResult res = svc.uploadFile(
+                "data".getBytes(StandardCharsets.UTF_8), "../../evil script?.pdf", "application/pdf", "cchn/../docs", userId);
+
+        assertFalse(res.storagePath().contains(".."));
+        assertFalse(res.storagePath().contains(" "));
+        assertFalse(res.storagePath().contains("?"));
+        assertTrue(res.storagePath().startsWith("cchndocs/" + userId + "/"));
+    }
+
+    @Test
+    @DisplayName("uploadFile chuẩn hóa folder rỗng và userId null sang general/general/")
+    void uploadFile_BlankFolderAndNullUserDefaultToGeneral() {
+        FakeMinioOperations ops = new FakeMinioOperations();
+        MinioStorageService svc = service(true, PUBLIC_URL, ops);
+
+        StorageService.FileUploadResult res = svc.uploadFile(
+                "img".getBytes(StandardCharsets.UTF_8), null, null, "   ", null);
+
+        assertTrue(res.storagePath().startsWith("general/general/"));
+        assertTrue(res.fileName().equals("file.bin"));
+        assertEquals("application/octet-stream", res.contentType());
+    }
+
+    @Test
+    @DisplayName("uploadDocument với userId null và contentType rỗng vẫn lưu an toàn dưới patients/anonymous/")
+    void uploadDocument_NullUserAndBlankContentType() {
+        FakeMinioOperations ops = new FakeMinioOperations();
+        MinioStorageService svc = service(true, PUBLIC_URL, ops);
+
+        String key = svc.uploadDocument("pdf".getBytes(StandardCharsets.UTF_8), "don thuoc.pdf", " ", null);
+
+        assertTrue(key.startsWith("patients/anonymous/"));
+        assertTrue(key.endsWith("_don_thuoc.pdf"));
+        assertEquals(1, ops.putKeys.size());
+    }
+
+    @Test
+    @DisplayName("createSignedUrl từ chối objectKey null/rỗng và ký tự \\ hoặc bắt đầu bằng /")
+    void createSignedUrl_RejectsBlankAndUnsafeSlashKeys() {
+        FakeMinioOperations ops = new FakeMinioOperations();
+        MinioStorageService svc = service(true, PUBLIC_URL, ops);
+
+        assertEquals("FILE_NOT_AVAILABLE",
+                assertThrows(AppException.class, () -> svc.createSignedUrl(null, false, "a.pdf")).getCode());
+        assertEquals("FILE_NOT_AVAILABLE",
+                assertThrows(AppException.class, () -> svc.createSignedUrl("   ", false, "a.pdf")).getCode());
+        assertEquals("FILE_NOT_AVAILABLE",
+                assertThrows(AppException.class, () -> svc.createSignedUrl("/patients/u1/a.pdf", false, "a.pdf")).getCode());
+        assertEquals("FILE_NOT_AVAILABLE",
+                assertThrows(AppException.class, () -> svc.createSignedUrl("patients\\u1\\a.pdf", false, "a.pdf")).getCode());
+    }
+
+    @Test
+    @DisplayName("createSignedUrl nhận diện lỗi HTTP 404 kể cả khi code khác NoSuchKey → 404 FILE_NOT_AVAILABLE")
+    void createSignedUrl_Http404NonNoSuchKeyThrows404() {
+        FakeMinioOperations ops = new FakeMinioOperations();
+        ops.statException = errorResponse("NoSuchBucket", 404);
+        MinioStorageService svc = service(true, PUBLIC_URL, ops);
+
+        AppException ex = assertThrows(AppException.class, () -> svc.createSignedUrl(KEY, false, "a.pdf"));
+        assertEquals(HttpStatus.NOT_FOUND, ex.getStatus());
+        assertEquals("FILE_NOT_AVAILABLE", ex.getCode());
+    }
+
+    @Test
+    @DisplayName("createSignedUrl: lỗi sinh presigned GET URL sau stat thành công → 503 STORAGE_UNAVAILABLE")
+    void createSignedUrl_PresignFailureThrows503() {
+        FakeMinioOperations ops = new FakeMinioOperations();
+        ops.presignException = new RuntimeException("signing timeout");
+        MinioStorageService svc = service(true, PUBLIC_URL, ops);
+
+        AppException ex = assertThrows(AppException.class, () -> svc.createSignedUrl(KEY, false, "a.pdf"));
+        assertEquals(HttpStatus.SERVICE_UNAVAILABLE, ex.getStatus());
+        assertEquals("STORAGE_UNAVAILABLE", ex.getCode());
+    }
+
+    @Test
+    @DisplayName("deleteDocument trả về false an toàn khi MinIO tắt hoặc gặp lỗi ngoại lệ")
+    void deleteDocument_DisabledOrThrowingReturnsFalse() {
+        FakeMinioOperations ops = new FakeMinioOperations();
+        MinioStorageService disabled = service(false, PUBLIC_URL, ops);
+        assertFalse(disabled.deleteDocument(KEY));
+        assertFalse(disabled.deleteDocument(null));
+
+        MinioStorageService failing = new MinioStorageService(ENDPOINT, PUBLIC_URL, ACCESS_KEY, SECRET_KEY, BUCKET, true, 900,
+                new FakeMinioOperations() {
+                    @Override
+                    public void removeObject(String bucket, String objectKey) {
+                        throw new RuntimeException("S3 remove failure");
+                    }
+                });
+        assertFalse(failing.deleteDocument(KEY));
+    }
 }

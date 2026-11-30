@@ -138,5 +138,32 @@ test.describe('UC-CLIN-02: Symptom triage assistant', () => {
     // Emergency screen replaces the chat: no routine booking and no further messages to the AI
     await expect(page.getByRole('button', { name: 'Đặt lịch' })).toHaveCount(0);
     await expect(page.getByLabel('Mô tả triệu chứng')).toHaveCount(0);
+    await expect(page.getByText(/Không tự lái xe đến bệnh viện/)).toBeVisible();
+  });
+
+  test('non-medical off-topic query shows polite guidance and hides doctor cards', async ({ page }) => {
+    await installMockApi(page, {
+      role: 'PATIENT',
+      overrides: {
+        'POST /triage/assess': {
+          body: {
+            success: true,
+            data: {
+              ...routineResponse.data,
+              medicalRelated: false,
+              primarySpecialtySlug: null,
+              primarySpecialtyName: 'Không thuộc phạm vi y tế',
+              aiAdvice: 'Câu hỏi của bạn không liên quan đến triệu chứng y khoa.',
+              matchedDoctors: [],
+            },
+          },
+        },
+      },
+    });
+    await page.goto('/patient/triage');
+    await page.getByLabel('Mô tả triệu chứng').fill('Thời tiết hôm nay thế nào?');
+    await page.keyboard.press('Enter');
+    await expect(page.getByText(/không liên quan đến triệu chứng y khoa/)).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Đặt lịch' })).toHaveCount(0);
   });
 });

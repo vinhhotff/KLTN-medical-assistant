@@ -493,4 +493,35 @@ class DoctorSemanticSearchServiceTest {
         verify(jdbcTemplate, times(1)).update(contains("SET bio_embedding"), anyString(), eq(missingId));
         verify(jdbcTemplate, never()).update(contains("SET bio_embedding"), anyString(), eq(existingId));
     }
+
+    @Test
+    @DisplayName("Clinical-First Proximity Ranking safely leaves distanceKm null when patient GPS and city are both omitted")
+    void testClinicalFirstProximityRanking_OmittedGpsLeavesDistanceNull() {
+        DoctorMatchDto doc = new DoctorMatchDto(
+                UUID.randomUUID(), "BS. Tim Mạch", "Tim mạch", "LIC-1", 10, BigDecimal.valueOf(300000), 0.90,
+                List.of("Cardiology")
+        );
+        doc.setLatitude(10.77);
+        doc.setLongitude(106.70);
+
+        List<DoctorMatchDto> ranked = searchService.rankDoctors(
+                List.of(doc), "đau ngực tim mạch", 3, null, null, null
+        );
+
+        assertEquals(1, ranked.size());
+        assertNull(ranked.get(0).getDistanceKm());
+    }
+
+    @Test
+    @DisplayName("rankDoctors returns empty list safely on null or empty candidate input")
+    void testRankDoctors_NullAndEmptyListReturnsEmpty() {
+        assertTrue(searchService.rankDoctors(null, "đau đầu", 3, null, null, null).isEmpty());
+        assertTrue(searchService.rankDoctors(Collections.emptyList(), "đau đầu", 3, null, null, null).isEmpty());
+    }
+
+    @Test
+    @DisplayName("updateDoctorEmbedding handles non-UUID or null doctor cleanly without crashing indexing")
+    void testUpdateDoctorEmbedding_NullSafeNoThrow() {
+        assertDoesNotThrow(() -> searchService.updateDoctorEmbedding(null, "Bác sĩ Nội tổng quát"));
+    }
 }

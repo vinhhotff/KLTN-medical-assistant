@@ -65,4 +65,25 @@ class RedFlagServiceTest {
         assertTrue(redFlagService.evaluateRedFlag(null).isEmpty());
         assertTrue(redFlagService.evaluateRedFlag("   ").isEmpty());
     }
+
+    @Test
+    @DisplayName("Should detect severe hemorrhage and loss of consciousness red-flags")
+    void testDetectSevereHemorrhageAndUnconscious() {
+        Optional<String> hematemesis = redFlagService.evaluateRedFlag("Bệnh nhân nôn ra máu tươi kèm choáng váng");
+        Optional<String> unconscious = redFlagService.evaluateRedFlag("Người nhà đột ngột bất tỉnh co giật kéo dài");
+
+        assertTrue(hematemesis.isPresent());
+        assertTrue(hematemesis.get().contains("115"));
+        assertTrue(unconscious.isPresent());
+        assertTrue(unconscious.get().contains("NGUY KỊCH"));
+    }
+
+    @Test
+    @DisplayName("Should normalize unaccented Vietnamese đ/Đ emergency phrases without losing detection")
+    void testDetectUnaccentedVietnameseNormalizedRedFlag() {
+        Optional<String> unaccentedStroke = redFlagService.evaluateRedFlag("nguoi nha dot ngot meo mieng va te nua nguoi");
+
+        assertTrue(unaccentedStroke.isPresent());
+        assertTrue(unaccentedStroke.get().contains("ĐỘT QUỴ KHẨN CẤP"));
+    }
 }
