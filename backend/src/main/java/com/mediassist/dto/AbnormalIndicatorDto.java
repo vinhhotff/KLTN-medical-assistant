@@ -1,5 +1,6 @@
 package com.mediassist.dto;
 
+@com.fasterxml.jackson.annotation.JsonIgnoreProperties(ignoreUnknown = true)
 public class AbnormalIndicatorDto {
 
     private String name;

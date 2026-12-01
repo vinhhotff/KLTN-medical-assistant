@@ -225,6 +225,10 @@ export const DocumentSummarizerPage: React.FC = () => {
       const loadFocusDocument = async () => {
         try {
           setLoadingFocusDoc(true);
+          setError(null);
+          setAnalysisSuccessNotification(null);
+          setActivePatientIndex(0);
+          setIndicatorFilter('all');
           const res = await api.get(`/documents/${focusId}/analysis`);
           if (res.data?.data) {
             setAnalysis(res.data.data);

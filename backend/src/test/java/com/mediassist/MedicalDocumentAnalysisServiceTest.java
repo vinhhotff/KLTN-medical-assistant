@@ -1324,4 +1324,183 @@ class MedicalDocumentAnalysisServiceTest {
         assertTrue(response.getMatchedDoctors().isEmpty());
         assertNull(response.getDoctorRecommendationReason());
     }
+
+    @Test
+    @DisplayName("getDocumentAnalysis: tai lai ban scan cu (chua luu recommendedDoctorId) van truy van pgvector de hien thi danh sach bac si phu hop")
+    void getDocumentAnalysis_HydratesMatchedDoctorsAndReasonForLegacySavedScan() {
+        UUID docId = UUID.randomUUID();
+        MedicalDocument doc = new MedicalDocument();
+        doc.setId(docId);
+        doc.setFileName("Phieu_Xet_Nghiem_Tu_Nguyen.pdf");
+        doc.setFileSizeBytes(84512);
+        doc.setContentType("application/pdf");
+        doc.setStoragePath("patients/test-user/Phieu_Xet_Nghiem_Tu_Nguyen.pdf");
+
+        DocumentAnalysis da = new DocumentAnalysis();
+        da.setId(UUID.randomUUID());
+        da.setDocument(doc);
+        da.setClinicalSummary("Bạch cầu WBC 13.8 G/L và CRP 24.5 mg/L tăng cao gợi ý phản ứng viêm.");
+        da.setPlainLanguageExplanation("Chỉ số viêm của bạn đang tăng.");
+        da.setRecommendedSpecialtySlug("general-internal-medicine");
+        da.setRecommendedSpecialtyName("General Internal Medicine (Nội Tổng Quát)");
+        da.setAbnormalIndicatorsJson("[{\"name\":\"Bạch cầu (WBC)\",\"value\":\"13.8\",\"unit\":\"G/L\",\"referenceRange\":\"4.0 - 10.0\",\"status\":\"ELEVATED\",\"clinicalSignificance\":\"Tăng bạch cầu\"}]");
+        da.setSuggestedQuestionsJson("[\"Tôi có cần xét nghiệm lại CRP sau 3 ngày không?\"]");
+        da.setMetadataJson("{\"hospitalName\":\"Bệnh viện Thống Nhất\",\"patientName\":\"Tự Nguyễn\"}");
+
+        DoctorMatchDto topDoc = new DoctorMatchDto(
+                UUID.randomUUID(), "BS. CKII. Nguyễn Minh Khôi", "Chuyên khoa Nội Tổng Quát",
+                "004123/BYT-CCHN", 16, new BigDecimal("350000"), 0.91,
+                List.of("General Internal Medicine (Nội Tổng Quát)")
+        );
+        DoctorMatchDto secondDoc = new DoctorMatchDto(
+                UUID.randomUUID(), "ThS. BS. Trần Thu Hà", "Nội Tổng Quát & Bệnh lý chuyển hóa",
+                "005891/BYT-CCHN", 11, new BigDecimal("300000"), 0.87,
+                List.of("General Internal Medicine (Nội Tổng Quát)")
+        );
+
+        when(medicalDocumentRepository.findById(docId)).thenReturn(Optional.of(doc));
+        when(documentAnalysisRepository.findByDocumentId(docId)).thenReturn(Optional.of(da));
+        when(doctorSemanticSearchService.searchDoctors(anyString(), eq(4)))
+                .thenReturn(List.of(topDoc, secondDoc));
+
+        DocumentAnalysisResponse response = analysisService.getDocumentAnalysis(docId);
+
+        assertNotNull(response);
+        assertFalse(response.isCachedResult());
+        assertNotNull(response.getMatchedDoctors());
+        assertEquals(2, response.getMatchedDoctors().size());
+        assertEquals("BS. CKII. Nguyễn Minh Khôi", response.getMatchedDoctors().get(0).getFullName());
+        assertTrue(response.getMatchedDoctors().get(0).isAiRecommended());
+        assertNotNull(response.getDoctorRecommendationReason());
+        assertFalse(response.getDoctorRecommendationReason().isBlank());
+
+        org.mockito.ArgumentCaptor<String> queryCaptor = org.mockito.ArgumentCaptor.forClass(String.class);
+        verify(doctorSemanticSearchService).searchDoctors(queryCaptor.capture(), eq(4));
+        assertTrue(queryCaptor.getValue().contains("Nội Tổng Quát"));
+        assertTrue(queryCaptor.getValue().contains("Bạch cầu (WBC)"));
+    }
+
+    @Test
+    @DisplayName("getDocumentAnalysis: giu nguyen thu tu bac si AI da chon (recommendedDoctorId) va ly do luu trong metadataJson")
+    void getDocumentAnalysis_PrioritizesSavedRecommendedDoctorIdAndPreservesReason() {
+        UUID docId = UUID.randomUUID();
+        UUID docAId = UUID.randomUUID();
+        UUID docBId = UUID.randomUUID();
+
+        MedicalDocument doc = new MedicalDocument();
+        doc.setId(docId);
+        doc.setFileName("Mo_Mau_Gan_Nhiem_Mo.pdf");
+        doc.setFileSizeBytes(51200);
+        doc.setContentType("application/pdf");
+
+        DocumentAnalysis da = new DocumentAnalysis();
+        da.setId(UUID.randomUUID());
+        da.setDocument(doc);
+        da.setClinicalSummary("Cholesterol và Triglyceride tăng.");
+        da.setPlainLanguageExplanation("Mỡ máu tăng.");
+        da.setRecommendedSpecialtySlug("cardiology");
+        da.setRecommendedSpecialtyName("Cardiology (Tim Mạch)");
+        da.setAbnormalIndicatorsJson("[{\"name\":\"Cholesterol toàn phần\",\"value\":\"6.8\",\"unit\":\"mmol/L\",\"referenceRange\":\"3.9 - 5.2\",\"status\":\"HIGH\",\"clinicalSignificance\":\"Tăng mỡ máu\"}]");
+        da.setSuggestedQuestionsJson("[]");
+        da.setMetadataJson(String.format(
+                "{\"recommendedDoctorId\":\"%s\",\"doctorRecommendationReason\":\"Ưu tiên BS B vì chuyên sâu rối loạn lipid máu.\",\"modelUsed\":\"gemini-2.5-flash\"}",
+                docBId));
+
+        DoctorMatchDto docA = new DoctorMatchDto(docAId, "BS. A", "Tim mạch", "001/BYT", 10, new BigDecimal("300000"), 0.90, List.of("Cardiology"));
+        DoctorMatchDto docB = new DoctorMatchDto(docBId, "BS. B", "Tim mạch & Rối loạn chuyển hóa", "002/BYT", 18, new BigDecimal("400000"), 0.89, List.of("Cardiology"));
+
+        when(medicalDocumentRepository.findById(docId)).thenReturn(Optional.of(doc));
+        when(documentAnalysisRepository.findByDocumentId(docId)).thenReturn(Optional.of(da));
+        when(doctorSemanticSearchService.searchDoctors(anyString(), eq(4))).thenReturn(List.of(docA, docB));
+
+        DocumentAnalysisResponse response = analysisService.getDocumentAnalysis(docId);
+
+        assertEquals(2, response.getMatchedDoctors().size());
+        assertEquals(docBId, response.getMatchedDoctors().get(0).getDoctorId());
+        assertTrue(response.getMatchedDoctors().get(0).isAiRecommended());
+        assertEquals("Ưu tiên BS B vì chuyên sâu rối loạn lipid máu.", response.getDoctorRecommendationReason());
+        assertEquals("gemini-2.5-flash", response.getModelUsed());
+    }
+
+    @Test
+    @DisplayName("getDocumentAnalysis: tai lieu trong khong co chuyen khoa van an bac si de dam bao an toan y te")
+    void getDocumentAnalysis_WhenSpecialtyMissing_ReturnsEmptyDoctorsWithoutSearch() {
+        UUID docId = UUID.randomUUID();
+        MedicalDocument doc = new MedicalDocument();
+        doc.setId(docId);
+        doc.setFileName("blank_form.pdf");
+
+        DocumentAnalysis da = new DocumentAnalysis();
+        da.setId(UUID.randomUUID());
+        da.setDocument(doc);
+        da.setClinicalSummary("Phiếu chỉ định trắng.");
+        da.setPlainLanguageExplanation("Không có chỉ số.");
+        da.setRecommendedSpecialtySlug(null);
+        da.setRecommendedSpecialtyName("Chưa xác định (Cần bổ sung kết quả)");
+        da.setAbnormalIndicatorsJson("[]");
+        da.setSuggestedQuestionsJson("[]");
+
+        when(medicalDocumentRepository.findById(docId)).thenReturn(Optional.of(doc));
+        when(documentAnalysisRepository.findByDocumentId(docId)).thenReturn(Optional.of(da));
+
+        DocumentAnalysisResponse response = analysisService.getDocumentAnalysis(docId);
+
+        assertNotNull(response.getMatchedDoctors());
+        assertTrue(response.getMatchedDoctors().isEmpty());
+        assertTrue(response.getDoctorRecommendationReason().contains("Không đủ cơ sở lâm sàng"));
+        verify(doctorSemanticSearchService, never()).searchDoctors(anyString(), anyInt());
+    }
+
+    @Test
+    @DisplayName("getDocumentAnalysis: phuc hoi danh sach ho so da benh nhan va danh sach bac si tong hop tu metadataJson")
+    void getDocumentAnalysis_WhenMultiPatient_RestoresPatientAnalysesAndDoctors() throws Exception {
+        UUID docId = UUID.randomUUID();
+        UUID doc1Id = UUID.randomUUID();
+        UUID doc2Id = UUID.randomUUID();
+
+        MedicalDocument doc = new MedicalDocument();
+        doc.setId(docId);
+        doc.setFileName("Bo_Ho_So_2_Nguoi.pdf");
+
+        com.mediassist.dto.DocumentPatientAnalysisDto p1 = new com.mediassist.dto.DocumentPatientAnalysisDto();
+        p1.setSourceFileName("bn1.pdf");
+        p1.setPatientName("Bệnh nhân A");
+        p1.setRecommendedSpecialtySlug("endocrinology");
+        p1.setRecommendedSpecialtyName("Nội Tiết");
+        p1.setMatchedDoctors(List.of(new DoctorMatchDto(doc1Id, "BS. Nội Tiết", "Bio", "111/BYT", 12, new BigDecimal("350000"), 0.92, List.of("Endocrinology"))));
+
+        com.mediassist.dto.DocumentPatientAnalysisDto p2 = new com.mediassist.dto.DocumentPatientAnalysisDto();
+        p2.setSourceFileName("bn2.pdf");
+        p2.setPatientName("Bệnh nhân B");
+        p2.setRecommendedSpecialtySlug("gastroenterology");
+        p2.setRecommendedSpecialtyName("Tiêu Hóa");
+        p2.setMatchedDoctors(List.of(new DoctorMatchDto(doc2Id, "BS. Tiêu Hóa", "Bio", "222/BYT", 14, new BigDecimal("350000"), 0.90, List.of("Gastroenterology"))));
+
+        String metadataJson = objectMapper.writeValueAsString(java.util.Map.of(
+                "multiPatientDetected", "true",
+                "patientAnalysesJson", objectMapper.writeValueAsString(List.of(p1, p2))
+        ));
+
+        DocumentAnalysis da = new DocumentAnalysis();
+        da.setId(UUID.randomUUID());
+        da.setDocument(doc);
+        da.setClinicalSummary("Phát hiện 2 bệnh nhân.");
+        da.setPlainLanguageExplanation("Mỗi bệnh nhân một thẻ riêng.");
+        da.setRecommendedSpecialtySlug("multi-specialty");
+        da.setRecommendedSpecialtyName("Đa Chuyên Khoa (2 người bệnh)");
+        da.setAbnormalIndicatorsJson("[]");
+        da.setSuggestedQuestionsJson("[]");
+        da.setMetadataJson(metadataJson);
+
+        when(medicalDocumentRepository.findById(docId)).thenReturn(Optional.of(doc));
+        when(documentAnalysisRepository.findByDocumentId(docId)).thenReturn(Optional.of(da));
+
+        DocumentAnalysisResponse response = analysisService.getDocumentAnalysis(docId);
+
+        assertTrue(response.isMultiPatientDetected());
+        assertEquals(2, response.getPatientAnalyses().size());
+        assertEquals(2, response.getMatchedDoctors().size());
+        assertEquals(doc1Id, response.getMatchedDoctors().get(0).getDoctorId());
+        assertEquals(doc2Id, response.getMatchedDoctors().get(1).getDoctorId());
+    }
 }

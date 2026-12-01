@@ -7,6 +7,29 @@
 
 ---
 
+## [2026-12-01 14:07:36] - KHẮC PHỤC MẤT DANH SÁCH BÁC SĨ PHÙ HỢP KHI MỞ LẠI BẢN SCAN CŨ (`GET /api/v1/documents/{id}/analysis`)
+- **Thời gian & Tiêu đề:** `2026-12-01 14:07:36` — Khắc phục lỗi khi người bệnh bấm mở lại các bản scan xét nghiệm cũ từ *"Tài liệu gần đây"*, *"Lịch sử sức khỏe"* hoặc *"Bảng điều khiển"* (`/patient/documents?focusId={id}`), phần **"Bác sĩ phù hợp"** và nút **"Đặt lịch với bác sĩ"** bị mất do endpoint `GET /api/v1/documents/{id}/analysis` (`MedicalDocumentAnalysisService.getDocumentAnalysis`) chưa nạp `matchedDoctors`, `doctorRecommendationReason` và `patientAnalyses`.
+- **Danh sách tệp tin đã cập nhật:**
+  - `[MOD]` `backend/src/main/java/com/mediassist/service/MedicalDocumentAnalysisService.java`:
+    - Trích xuất hàm dùng chung `hydrateSavedAnalysisResponse(...)` và `resolveDoctorsForSavedAnalysis(...)` cho cả `getDocumentAnalysis(...)` lẫn `buildCachedResponse(...)` (loại bỏ trùng lặp logic), truy vấn động `DoctorSemanticSearchService.searchDoctors(focusedQuery, 4)` dựa trên `recommendedSpecialtySlug`, `recommendedSpecialtyName` và chỉ số bất thường đã lưu (bao gồm cả trạng thái `HIGH`, `ELEVATED`, `LOW`, `CRITICAL_PANIC` trong `buildFocusedDoctorQuery(...)`).
+    - Bảo toàn `recommendedDoctorId`, `doctorRecommendationReason` và `modelUsed` vào `metadata_json` cho các lần quét mới, đồng thời tự tổng hợp lý do lâm sàng (`buildClinicalDoctorRecommendationReason(...)`) cho toàn bộ bản ghi cũ đã lưu trong PostgreSQL trước đó.
+    - Khôi phục đầy đủ `multiPatientDetected`, `patientAnalyses` và danh sách bác sĩ tổng hợp cho bản scan nhiều người bệnh, đồng thời giữ nguyên rào chắn ẩn bác sĩ khi tài liệu trắng hoặc phi y tế (`recommendedSpecialtySlug == null`).
+  - `[MOD]` `backend/src/main/java/com/mediassist/dto/DocumentPatientAnalysisDto.java`, `DoctorMatchDto.java`, `AbnormalIndicatorDto.java`: Bổ sung `@JsonIgnoreProperties(ignoreUnknown = true)` để sửa lỗi Jackson từ chối trường `criticalPanic` khi giải mã `patientAnalysesJson` đã lưu.
+  - `[MOD]` `frontend/src/pages/patient/DocumentSummarizerPage.tsx`: Đặt lại sạch state (`error`, `analysisSuccessNotification`, `activePatientIndex`, `indicatorFilter`) mỗi khi chuyển đổi `focusId` xem lại bản scan khác.
+  - `[MOD]` `backend/src/test/java/com/mediassist/MedicalDocumentAnalysisServiceTest.java`: Bổ sung `+4` unit tests (`461` $\rightarrow$ **`465` unit tests**) kiểm chứng nạp bác sĩ cho bản scan cũ, ưu tiên `recommendedDoctorId`, ẩn bác sĩ khi thiếu cơ sở lâm sàng và khôi phục bản scan đa bệnh nhân.
+  - `[MOD]` `frontend/e2e/document-scan.spec.ts`: Bổ sung `+1` Playwright E2E test kiểm chứng luồng `/patient/documents?focusId=...` hiển thị `matchedDoctors`, thẻ bác sĩ và liên kết `/patient/doctors/:doctorId` (`77` $\rightarrow$ **`78` E2E passed**).
+- **Tài liệu đã đồng bộ:** `docs/USE_CASES.md` (`UC-PAT-06`), `docs/WORK_LOG.md`.
+- **Bằng chứng kiểm thử:**
+  - `mvn -f backend/pom.xml test`: `Tests run: 465, Failures: 0, Errors: 0, Skipped: 0` (`33.361s`).
+  - `npm --prefix frontend run build`: Thành công (`2,359 modules`, `8.89s`, `0` lỗi TypeScript).
+  - `npx playwright test e2e/document-scan.spec.ts --workers=2`: **24 passed** (`chromium` + `mobile-chrome`, `22.4s`).
+  - `npx playwright test --project=chromium --workers=2`: **78 passed, 32 skipped (`ux-capture.spec.ts`), 0 failed** (`56.8s`).
+  - Khởi động lại Spring Boot `:5001` (`Started MediAssistApplication in 12.867 seconds`), xác nhận API `GET /api/v1/specialties` trả HTTP `200`.
+- **Điểm nóng Tech Lead cần Review:**
+  - Chọn hướng **truy vấn lại `pgvector` theo chuyên khoa & chỉ số đã lưu** thay vì đóng băng JSON danh sách bác sĩ vào DB: giúp toàn bộ bản scan cũ có sẵn trong PostgreSQL lập tức hiển thị bác sĩ phù hợp mà không cần migrate dữ liệu, đồng thời phản ánh đúng trạng thái/học vị/avatar mới nhất của bác sĩ.
+
+---
+
 ## [2026-12-01 13:42:30] - TRANG HỒ SƠ & KINH NGHIỆM BÁC SĨ KIỂU FACEBOOK (`DoctorPublicProfilePage`) VÀ TÁCH LUỒNG KHỎI TỰ ĐỘNG ĐẶT LỊCH (`77` E2E PASS)
 - **Thời gian & Tiêu đề:** `2026-12-01 13:42:30` — Xây dựng trang hồ sơ chuyên môn & kinh nghiệm bác sĩ công khai kiểu Facebook (`/patient/doctors/:doctorId` và `/doctors/:doctorId`), đồng thời khắc phục tình trạng nhấn `"Xem hồ sơ bác sĩ"` từ chi tiết lịch hẹn hoặc trợ lý AI bị tự động mở hộp thoại đặt lịch `BookingModal`.
 - **Danh sách tệp tin đã tạo / cập nhật:**

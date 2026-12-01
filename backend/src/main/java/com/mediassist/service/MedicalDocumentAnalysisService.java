@@ -191,6 +191,8 @@ public class MedicalDocumentAnalysisService {
         return indicators.stream().anyMatch(i -> "CRITICAL_PANIC".equalsIgnoreCase(i.getStatus()));
     }
 
+    private record SavedDoctorResolution(List<DoctorMatchDto> doctors, String reason) {}
+
     public DocumentAnalysisResponse getDocumentAnalysis(UUID documentId) {
         MedicalDocument doc = medicalDocumentRepository.findById(documentId)
                 .orElseThrow(() -> new com.mediassist.common.AppException(
@@ -200,60 +202,20 @@ public class MedicalDocumentAnalysisService {
                 ));
 
         Optional<DocumentAnalysis> analysisOpt = documentAnalysisRepository.findByDocumentId(doc.getId());
+        if (analysisOpt.isPresent()) {
+            return hydrateSavedAnalysisResponse(doc, analysisOpt.get(), doc.getFileName(), false);
+        }
+
         DocumentAnalysisResponse resp = new DocumentAnalysisResponse();
         resp.setDocumentId(doc.getId());
         resp.setFileName(doc.getFileName());
         resp.setFileSizeBytes(doc.getFileSizeBytes());
         resp.setContentType(doc.getContentType());
         resp.setHasFile(doc.hasStoredFile());
-
-        if (analysisOpt.isPresent()) {
-            DocumentAnalysis da = analysisOpt.get();
-            resp.setClinicalSummary(da.getClinicalSummary());
-            resp.setPlainLanguageExplanation(da.getPlainLanguageExplanation());
-            resp.setRecommendedSpecialtySlug(da.getRecommendedSpecialtySlug());
-            resp.setRecommendedSpecialtyName(da.getRecommendedSpecialtyName());
-
-            List<AbnormalIndicatorDto> indicators = new ArrayList<>();
-            List<String> questions = new ArrayList<>();
-            try {
-                if (da.getAbnormalIndicatorsJson() != null && !da.getAbnormalIndicatorsJson().isBlank()) {
-                    indicators = objectMapper.readValue(da.getAbnormalIndicatorsJson(), new TypeReference<List<AbnormalIndicatorDto>>() {});
-                }
-                if (da.getSuggestedQuestionsJson() != null && !da.getSuggestedQuestionsJson().isBlank()) {
-                    questions = objectMapper.readValue(da.getSuggestedQuestionsJson(), new TypeReference<List<String>>() {});
-                }
-            } catch (Exception ignored) {}
-            indicators = evaluateAndFlagPanicValues(indicators);
-            resp.setIndicators(indicators);
-            resp.setSuggestedQuestions(questions);
-
-            boolean isCriticalPanic = containsCriticalPanic(indicators);
-
-            if (da.getMetadataJson() != null && !da.getMetadataJson().isBlank()) {
-                try {
-                    com.fasterxml.jackson.databind.JsonNode metaNode = objectMapper.readTree(da.getMetadataJson());
-                    if (metaNode.has("hospitalName") && !metaNode.get("hospitalName").isNull()) resp.setHospitalName(metaNode.get("hospitalName").asText());
-                    if (metaNode.has("departmentName") && !metaNode.get("departmentName").isNull()) resp.setDepartmentName(metaNode.get("departmentName").asText());
-                    if (metaNode.has("orderingDoctor") && !metaNode.get("orderingDoctor").isNull()) resp.setOrderingDoctor(metaNode.get("orderingDoctor").asText());
-                    if (metaNode.has("testDate") && !metaNode.get("testDate").isNull()) resp.setTestDate(metaNode.get("testDate").asText());
-                    if (metaNode.has("sidCode") && !metaNode.get("sidCode").isNull()) resp.setSidCode(metaNode.get("sidCode").asText());
-                    if (metaNode.has("patientName") && !metaNode.get("patientName").isNull()) resp.setPatientName(metaNode.get("patientName").asText());
-                    if (metaNode.has("patientAge") && !metaNode.get("patientAge").isNull()) resp.setPatientAge(metaNode.get("patientAge").asText());
-                    if (metaNode.has("patientGender") && !metaNode.get("patientGender").isNull()) resp.setPatientGender(metaNode.get("patientGender").asText());
-                    if (metaNode.has("deviceModel") && !metaNode.get("deviceModel").isNull()) resp.setDeviceModel(metaNode.get("deviceModel").asText());
-                    if (metaNode.has("isCriticalPanic") && !metaNode.get("isCriticalPanic").isNull()) {
-                        isCriticalPanic = isCriticalPanic || metaNode.get("isCriticalPanic").asBoolean();
-                    }
-                } catch (Exception ignored) {}
-            }
-            resp.setCriticalPanic(isCriticalPanic);
-        } else {
-            resp.setClinicalSummary("Chưa có kết quả phân tích AI lưu trữ cho hồ sơ này.");
-            resp.setIndicators(Collections.emptyList());
-            resp.setSuggestedQuestions(Collections.emptyList());
-        }
-
+        resp.setClinicalSummary("Chưa có kết quả phân tích AI lưu trữ cho hồ sơ này.");
+        resp.setIndicators(Collections.emptyList());
+        resp.setSuggestedQuestions(Collections.emptyList());
+        resp.setMatchedDoctors(Collections.emptyList());
         return resp;
     }
 
@@ -277,67 +239,56 @@ public class MedicalDocumentAnalysisService {
             return null;
         }
 
-        List<AbnormalIndicatorDto> cachedIndicators = new ArrayList<>();
-        List<String> cachedQuestions = new ArrayList<>();
+        return hydrateSavedAnalysisResponse(existingDoc, existingAnalysis, fallbackFileName, true);
+    }
+
+    private DocumentAnalysisResponse hydrateSavedAnalysisResponse(
+            MedicalDocument doc,
+            DocumentAnalysis savedAnalysis,
+            String fallbackFileName,
+            boolean markCached) {
+
+        List<AbnormalIndicatorDto> indicators = new ArrayList<>();
+        List<String> questions = new ArrayList<>();
         try {
-            cachedIndicators = objectMapper.readValue(existingAnalysis.getAbnormalIndicatorsJson(), new TypeReference<List<AbnormalIndicatorDto>>() {});
-            cachedQuestions = objectMapper.readValue(existingAnalysis.getSuggestedQuestionsJson(), new TypeReference<List<String>>() {});
-        } catch (Exception ignored) {}
-
-        // Use focused query (specialty-centric) instead of full clinical summary to avoid noise
-        String specialtySlug = existingAnalysis.getRecommendedSpecialtySlug();
-        String specialtyName = existingAnalysis.getRecommendedSpecialtyName();
-        List<DoctorMatchDto> matchedDoctors;
-        String doctorRecommendationReason;
-
-        if (specialtySlug != null && !specialtySlug.isBlank()) {
-            String focusedQuery = buildFocusedDoctorQuery(
-                    specialtySlug,
-                    specialtyName != null ? specialtyName : "Nội Tổng Quát",
-                    cachedIndicators,
-                    existingDoc.getFileName());
-            matchedDoctors = doctorSemanticSearchService.searchDoctors(focusedQuery, 4);
-
-            if (matchedDoctors != null && !matchedDoctors.isEmpty()) {
-                DoctorMatchDto top = matchedDoctors.get(0);
-                top.setAiRecommended(true);
-                doctorRecommendationReason = buildClinicalDoctorRecommendationReason(
-                        top,
-                        specialtyName != null ? specialtyName : "Chuyên khoa",
-                        cachedIndicators);
-                top.setAiRecommendationReason(doctorRecommendationReason);
-            } else {
-                doctorRecommendationReason = null;
+            if (savedAnalysis.getAbnormalIndicatorsJson() != null && !savedAnalysis.getAbnormalIndicatorsJson().isBlank()) {
+                indicators = objectMapper.readValue(savedAnalysis.getAbnormalIndicatorsJson(), new TypeReference<List<AbnormalIndicatorDto>>() {});
             }
-        } else {
-            // CRITICAL MEDICAL INTEGRITY RULE: Zero Fake Recommendations on blank / unreadable cached documents
-            matchedDoctors = Collections.emptyList();
-            doctorRecommendationReason = "Không đủ cơ sở lâm sàng để đề xuất bác sĩ do tài liệu chưa có chỉ số kết quả xét nghiệm cụ thể hoặc hình ảnh quá mờ để nhận diện số liệu.";
-        }
+            if (savedAnalysis.getSuggestedQuestionsJson() != null && !savedAnalysis.getSuggestedQuestionsJson().isBlank()) {
+                questions = objectMapper.readValue(savedAnalysis.getSuggestedQuestionsJson(), new TypeReference<List<String>>() {});
+            }
+        } catch (Exception ignored) {}
+        indicators = evaluateAndFlagPanicValues(indicators);
+        boolean isCriticalPanic = containsCriticalPanic(indicators);
 
         DocumentAnalysisResponse resp = new DocumentAnalysisResponse();
-        resp.setDocumentId(existingDoc.getId());
-        resp.setFileName(existingDoc.getFileName() != null ? existingDoc.getFileName() : fallbackFileName);
-        resp.setFileSizeBytes(existingDoc.getFileSizeBytes());
-        resp.setContentType(existingDoc.getContentType());
-        resp.setClinicalSummary(existingAnalysis.getClinicalSummary());
-        resp.setPlainLanguageExplanation(existingAnalysis.getPlainLanguageExplanation());
-        cachedIndicators = evaluateAndFlagPanicValues(cachedIndicators);
-        boolean isCriticalPanic = containsCriticalPanic(cachedIndicators);
-
-        resp.setIndicators(cachedIndicators);
+        String effectiveFileName = doc.getFileName() != null ? doc.getFileName() : fallbackFileName;
+        resp.setDocumentId(doc.getId());
+        resp.setFileName(effectiveFileName);
+        resp.setFileSizeBytes(doc.getFileSizeBytes());
+        resp.setContentType(doc.getContentType());
+        resp.setClinicalSummary(savedAnalysis.getClinicalSummary());
+        resp.setPlainLanguageExplanation(savedAnalysis.getPlainLanguageExplanation());
+        resp.setIndicators(indicators);
+        String specialtySlug = savedAnalysis.getRecommendedSpecialtySlug();
+        String specialtyName = savedAnalysis.getRecommendedSpecialtyName();
         resp.setRecommendedSpecialtySlug(specialtySlug);
         resp.setRecommendedSpecialtyName(specialtyName);
-        resp.setSuggestedQuestions(cachedQuestions);
-        resp.setMatchedDoctors(matchedDoctors);
-        resp.setHasFile(existingDoc.hasStoredFile());
-        resp.setCachedResult(true);
-        resp.setModelUsed("SHA-256 Deduplication Cache (0 LLM Tokens)");
-        resp.setDoctorRecommendationReason(doctorRecommendationReason);
+        resp.setSuggestedQuestions(questions);
+        resp.setHasFile(doc.hasStoredFile());
+        resp.setCachedResult(markCached);
+        if (markCached) {
+            resp.setModelUsed("SHA-256 Deduplication Cache (0 LLM Tokens)");
+        }
 
-        if (existingAnalysis.getMetadataJson() != null && !existingAnalysis.getMetadataJson().isBlank()) {
+        UUID savedRecommendedDoctorId = null;
+        String savedDocReason = null;
+        boolean isMulti = false;
+        List<com.mediassist.dto.DocumentPatientAnalysisDto> patientAnalyses = Collections.emptyList();
+
+        if (savedAnalysis.getMetadataJson() != null && !savedAnalysis.getMetadataJson().isBlank()) {
             try {
-                com.fasterxml.jackson.databind.JsonNode metaNode = objectMapper.readTree(existingAnalysis.getMetadataJson());
+                com.fasterxml.jackson.databind.JsonNode metaNode = objectMapper.readTree(savedAnalysis.getMetadataJson());
                 if (metaNode.has("hospitalName") && !metaNode.get("hospitalName").isNull()) resp.setHospitalName(metaNode.get("hospitalName").asText());
                 if (metaNode.has("departmentName") && !metaNode.get("departmentName").isNull()) resp.setDepartmentName(metaNode.get("departmentName").asText());
                 if (metaNode.has("orderingDoctor") && !metaNode.get("orderingDoctor").isNull()) resp.setOrderingDoctor(metaNode.get("orderingDoctor").asText());
@@ -350,26 +301,154 @@ public class MedicalDocumentAnalysisService {
                 if (metaNode.has("isCriticalPanic") && !metaNode.get("isCriticalPanic").isNull()) {
                     isCriticalPanic = isCriticalPanic || metaNode.get("isCriticalPanic").asBoolean();
                 }
+                if (metaNode.has("recommendedDoctorId") && !metaNode.get("recommendedDoctorId").isNull()) {
+                    try {
+                        savedRecommendedDoctorId = UUID.fromString(metaNode.get("recommendedDoctorId").asText().trim());
+                    } catch (IllegalArgumentException ignored) {}
+                }
+                if (metaNode.has("doctorRecommendationReason") && !metaNode.get("doctorRecommendationReason").isNull()) {
+                    savedDocReason = metaNode.get("doctorRecommendationReason").asText();
+                }
+                if (!markCached && metaNode.has("modelUsed") && !metaNode.get("modelUsed").isNull()) {
+                    resp.setModelUsed(metaNode.get("modelUsed").asText());
+                }
 
-                boolean isMulti = metaNode.has("multiPatientDetected") && (metaNode.get("multiPatientDetected").asBoolean() || "true".equalsIgnoreCase(metaNode.get("multiPatientDetected").asText()));
+                isMulti = metaNode.has("multiPatientDetected")
+                        && (metaNode.get("multiPatientDetected").asBoolean()
+                        || "true".equalsIgnoreCase(metaNode.get("multiPatientDetected").asText()));
                 resp.setMultiPatientDetected(isMulti);
                 if (isMulti && metaNode.has("patientAnalysesJson") && !metaNode.get("patientAnalysesJson").isNull()) {
                     String pJson = metaNode.get("patientAnalysesJson").asText();
                     try {
-                        java.util.List<com.mediassist.dto.DocumentPatientAnalysisDto> pList = objectMapper.readValue(
+                        patientAnalyses = objectMapper.readValue(
                                 pJson,
-                                new com.fasterxml.jackson.core.type.TypeReference<java.util.List<com.mediassist.dto.DocumentPatientAnalysisDto>>() {}
+                                new com.fasterxml.jackson.core.type.TypeReference<List<com.mediassist.dto.DocumentPatientAnalysisDto>>() {}
                         );
-                        resp.setPatientAnalyses(pList);
+                        resp.setPatientAnalyses(patientAnalyses);
                     } catch (Exception ex) {
-                        log.warn("Failed to deserialize cached patientAnalyses: {}", ex.getMessage());
+                        log.warn("Failed to deserialize saved patientAnalyses: {}", ex.getMessage());
                     }
                 }
             } catch (Exception ignored) {}
         }
-        resp.setCriticalPanic(isCriticalPanic);
 
+        if (isMulti && patientAnalyses != null && !patientAnalyses.isEmpty()) {
+            List<DoctorMatchDto> combinedDoctors = new ArrayList<>();
+            for (com.mediassist.dto.DocumentPatientAnalysisDto patient : patientAnalyses) {
+                if ((patient.getMatchedDoctors() == null || patient.getMatchedDoctors().isEmpty())
+                        && patient.getRecommendedSpecialtySlug() != null
+                        && !patient.getRecommendedSpecialtySlug().isBlank()) {
+                    SavedDoctorResolution patientResolution = resolveDoctorsForSavedAnalysis(
+                            patient.getRecommendedSpecialtySlug(),
+                            patient.getRecommendedSpecialtyName(),
+                            patient.getIndicators(),
+                            patient.getSourceFileName() != null ? patient.getSourceFileName() : effectiveFileName,
+                            null,
+                            patient.getDoctorRecommendationReason()
+                    );
+                    patient.setMatchedDoctors(patientResolution.doctors());
+                    if ((patient.getDoctorRecommendationReason() == null || patient.getDoctorRecommendationReason().isBlank())
+                            && patientResolution.reason() != null) {
+                        patient.setDoctorRecommendationReason(patientResolution.reason());
+                    }
+                }
+                if (patient.getMatchedDoctors() != null) {
+                    for (DoctorMatchDto candidate : patient.getMatchedDoctors()) {
+                        if (candidate.getDoctorId() == null || combinedDoctors.stream().noneMatch(d -> candidate.getDoctorId().equals(d.getDoctorId()))) {
+                            combinedDoctors.add(candidate);
+                        }
+                    }
+                }
+            }
+            resp.setMatchedDoctors(combinedDoctors);
+            resp.setDoctorRecommendationReason(
+                    savedDocReason != null && !savedDocReason.isBlank()
+                            ? savedDocReason
+                            : "Hệ thống đã phân loại và đề xuất bác sĩ chuyên khoa riêng biệt cho từng người bệnh để đảm bảo an toàn y tế."
+            );
+        } else {
+            SavedDoctorResolution resolution = resolveDoctorsForSavedAnalysis(
+                    specialtySlug,
+                    specialtyName,
+                    indicators,
+                    effectiveFileName,
+                    savedRecommendedDoctorId,
+                    savedDocReason
+            );
+            resp.setMatchedDoctors(resolution.doctors());
+            resp.setDoctorRecommendationReason(resolution.reason());
+        }
+
+        resp.setCriticalPanic(isCriticalPanic);
         return resp;
+    }
+
+    private SavedDoctorResolution resolveDoctorsForSavedAnalysis(
+            String specialtySlug,
+            String specialtyName,
+            List<AbnormalIndicatorDto> indicators,
+            String fileName,
+            UUID preferredDoctorId,
+            String savedReason) {
+
+        if (specialtySlug == null || specialtySlug.isBlank()) {
+            String nonSpecialtyReason = "Không thuộc phạm vi y tế".equalsIgnoreCase(specialtyName)
+                    ? null
+                    : "Không đủ cơ sở lâm sàng để đề xuất bác sĩ do tài liệu chưa có chỉ số kết quả xét nghiệm cụ thể hoặc hình ảnh quá mờ để nhận diện số liệu.";
+            return new SavedDoctorResolution(Collections.emptyList(), nonSpecialtyReason);
+        }
+
+        if (doctorSemanticSearchService == null) {
+            return new SavedDoctorResolution(Collections.emptyList(), savedReason);
+        }
+
+        String resolvedSpecialtyName = (specialtyName != null && !specialtyName.isBlank()) ? specialtyName : "Nội Tổng Quát";
+        String focusedQuery = buildFocusedDoctorQuery(specialtySlug, resolvedSpecialtyName, indicators, fileName);
+        List<DoctorMatchDto> matchedDoctors = doctorSemanticSearchService.searchDoctors(focusedQuery, 4);
+
+        if (matchedDoctors == null || matchedDoctors.isEmpty()) {
+            return new SavedDoctorResolution(Collections.emptyList(), savedReason);
+        }
+
+        matchedDoctors = new ArrayList<>(matchedDoctors);
+        if (preferredDoctorId != null) {
+            int preferredIdx = -1;
+            for (int i = 0; i < matchedDoctors.size(); i++) {
+                if (preferredDoctorId.equals(matchedDoctors.get(i).getDoctorId())) {
+                    preferredIdx = i;
+                    break;
+                }
+            }
+            if (preferredIdx > 0) {
+                DoctorMatchDto preferred = matchedDoctors.remove(preferredIdx);
+                matchedDoctors.add(0, preferred);
+            }
+        }
+
+        DoctorMatchDto top = matchedDoctors.get(0);
+        top.setAiRecommended(true);
+
+        String reason = savedReason;
+        if (reason == null || reason.isBlank() || isMetaComplaint(reason)) {
+            reason = buildClinicalDoctorRecommendationReason(
+                    top,
+                    (specialtyName != null && !specialtyName.isBlank()) ? specialtyName : "Chuyên khoa",
+                    indicators);
+        } else {
+            ClinicalSafetyGuardrailService.SanitizationResult reasonCheck =
+                    clinicalSafetyGuardrailService.sanitizeDocumentAdvice(reason);
+            if (reasonCheck.intercepted()) {
+                reason = ClinicalSafetyGuardrailService.SAFE_DOCUMENT_FALLBACK_ADVICE.equals(reasonCheck.sanitizedText())
+                        ? buildClinicalDoctorRecommendationReason(
+                                top,
+                                (specialtyName != null && !specialtyName.isBlank()) ? specialtyName : "Chuyên khoa",
+                                indicators)
+                        : reasonCheck.sanitizedText();
+            }
+        }
+
+        top.setAiRecommendationReason(reason);
+        return new SavedDoctorResolution(matchedDoctors, reason);
     }
 
     public DocumentAnalysisResponse analyzeDocument(MultipartFile file, String userEmail) {
@@ -756,6 +835,8 @@ public class MedicalDocumentAnalysisService {
                 }
                 metadataMap.put("multiPatientDetected", "true");
                 metadataMap.put("isCriticalPanic", String.valueOf(isBatchPanic));
+                metadataMap.put("doctorRecommendationReason", topDocReason);
+                metadataMap.put("modelUsed", "Multi-Patient Clinical Segregation Engine");
                 try {
                     metadataMap.put("patientAnalysesJson", objectMapper.writeValueAsString(patientAnalyses));
                 } catch (Exception e) {
@@ -1003,6 +1084,15 @@ public class MedicalDocumentAnalysisService {
             metadataMap.put("deviceModel", finalDev);
             metadataMap.put("multiPatientDetected", "false");
             metadataMap.put("isCriticalPanic", String.valueOf(isCriticalPanic));
+            if (ragResult.getRecommendedDoctorId() != null) {
+                metadataMap.put("recommendedDoctorId", ragResult.getRecommendedDoctorId().toString());
+            }
+            if (ragResult.getDoctorRecommendationReason() != null && !ragResult.getDoctorRecommendationReason().isBlank()) {
+                metadataMap.put("doctorRecommendationReason", ragResult.getDoctorRecommendationReason());
+            }
+            if (ragResult.getModelUsed() != null && !ragResult.getModelUsed().isBlank()) {
+                metadataMap.put("modelUsed", ragResult.getModelUsed());
+            }
 
             final MedicalDocument targetDoc = medDoc;
             Optional<DocumentAnalysis> existingAnalysisOpt = documentAnalysisRepository.findByDocumentId(targetDoc.getId());
@@ -2380,8 +2470,10 @@ public class MedicalDocumentAnalysisService {
         List<String> abnormalSummary = new ArrayList<>();
         if (indicators != null) {
             for (AbnormalIndicatorDto ind : indicators) {
-                if ("ELEVATED".equals(ind.getStatus()) || "LOW".equals(ind.getStatus()) || "CRITICAL_PANIC".equals(ind.getStatus())) {
-                    abnormalSummary.add(ind.getName() + " " + ind.getValue() + " " + ind.getUnit() + " (" + ind.getStatus() + ")");
+                String st = ind.getStatus();
+                if ("ELEVATED".equalsIgnoreCase(st) || "HIGH".equalsIgnoreCase(st)
+                        || "LOW".equalsIgnoreCase(st) || "CRITICAL_PANIC".equalsIgnoreCase(st)) {
+                    abnormalSummary.add(ind.getName() + " " + ind.getValue() + " " + ind.getUnit() + " (" + st + ")");
                 }
             }
         }
