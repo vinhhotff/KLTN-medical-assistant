@@ -8,6 +8,7 @@ import { Button, ErrorState, Field, Modal, Textarea } from '../ui';
 import { SlotPicker, slotStart, type DoctorSlot } from './SlotPicker';
 import { localDateOffset } from '../../utils/date';
 import { formatVnd } from '../../utils/display';
+import { formatDoctorDisplayName, getDoctorAvatar, handleDoctorAvatarError } from '../../utils/doctorDisplay';
 import { getApiErrorCode, getApiErrorMessage } from '../../utils/apiError';
 
 export type ConsultationType = 'IN_PERSON' | 'ONLINE';
@@ -15,6 +16,7 @@ export type ConsultationType = 'IN_PERSON' | 'ONLINE';
 export interface BookableDoctor {
   id: string;
   fullName: string;
+  academicTitle?: string | null;
   avatarUrl?: string | null;
   specialties?: string[] | null;
   consultationFee?: number | null;
@@ -157,6 +159,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
     }
   };
 
+  const displayDoctorName = formatDoctorDisplayName(doctor.fullName, doctor.academicTitle);
   const subtitle = [doctor.specialties?.filter(Boolean).join(', '), doctor.hospitalAffiliation].filter(Boolean).join(' · ');
   const bookedType = booked?.consultationType ?? consultationType;
   const bookedFeeAmount = booked?.feeAmount ?? doctor.consultationFee ?? 0;
@@ -167,7 +170,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
       open={open}
       onClose={onClose}
       busy={submitting || paying}
-      title={booked ? 'Đặt lịch thành công' : `Đặt lịch khám với ${doctor.fullName}`}
+      title={booked ? 'Đặt lịch thành công' : `Đặt lịch khám với ${displayDoctorName}`}
       description={booked ? undefined : subtitle || undefined}
       size="md"
       footer={
@@ -230,7 +233,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
             )}
             <div className="flex justify-between gap-3">
               <dt className="text-slate-500">Bác sĩ</dt>
-              <dd className="font-semibold text-right">{booked.doctorName || doctor.fullName}</dd>
+              <dd className="font-semibold text-right">{booked.doctorName || displayDoctorName}</dd>
             </div>
             <div className="flex justify-between gap-3">
               <dt className="text-slate-500">Thời gian</dt>
@@ -259,19 +262,18 @@ export const BookingModal: React.FC<BookingModalProps> = ({
       ) : (
         <div className="space-y-4">
           {isUnverified && <EmailNotVerifiedHint className="bg-amber-50 border border-amber-200 rounded-xl px-3 py-2" />}
-          {doctor.avatarUrl && (
-            <div className="flex items-center gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200/80">
-              <img
-                src={doctor.avatarUrl}
-                alt={doctor.fullName}
-                className="w-12 h-12 rounded-xl object-cover border border-teal-200 bg-teal-50 shrink-0"
-              />
-              <div className="min-w-0">
-                <p className="font-semibold text-sm text-slate-900 truncate">{doctor.fullName}</p>
-                {subtitle && <p className="text-xs text-slate-500 truncate">{subtitle}</p>}
-              </div>
+          <div className="flex items-center gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+            <img
+              src={getDoctorAvatar(doctor, 0)}
+              alt={displayDoctorName}
+              onError={(e) => handleDoctorAvatarError(e, doctor.fullName, 0)}
+              className="w-12 h-12 rounded-xl object-cover border border-teal-200 bg-teal-50 shrink-0"
+            />
+            <div className="min-w-0">
+              <p className="font-semibold text-sm text-slate-900 truncate">{displayDoctorName}</p>
+              {subtitle && <p className="text-xs text-slate-500 truncate">{subtitle}</p>}
             </div>
-          )}
+          </div>
           {/* Consultation Type Selector */}
           <div className="space-y-1.5">
             <span className="block text-xs font-bold text-slate-700">Hình thức khám</span>

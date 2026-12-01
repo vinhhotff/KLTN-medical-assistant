@@ -5,6 +5,11 @@ import { useGSAP } from '@gsap/react';
 import { useAuthStore } from '../store/useAuthStore';
 import { api } from '../services/api';
 import { formatRating, formatVnd } from '../utils/display';
+import {
+  formatDoctorDisplayName,
+  getDoctorAvatar,
+  handleDoctorAvatarError,
+} from '../utils/doctorDisplay';
 import { getApiErrorMessage } from '../utils/apiError';
 import { devLog } from '../utils/logger';
 import { SkeletonCardGrid } from '../components/ui';
@@ -47,26 +52,6 @@ interface SpecialtyItem {
   slug?: string;
   description?: string;
 }
-
-const DOCTOR_PORTRAITS = [
-  "https://lh3.googleusercontent.com/aida-public/AB6AXuB9dNw07t-qFJgqPYpgTRow1U8l_j39x3P-q9tb_n0VzsrsEN9vLwalX_fEWLBV_yVhCIdggIsmpbL4yOTxmNgt7tvsvspQCq0JIBYMidO6EOOpxxdiQuEXr2x5T6vpHCCKF_kf6mEPGFHm5vNI-a1LpmGs5DByOpQYJfwQVYMvhNv84Rr4vR26Lw7v6EXNA4YHb26fSzZNCqE2Eau4B4mgcmDTtSVXgBYAVj1I9IkSCv4ir_SzFe9m7A",
-  "https://lh3.googleusercontent.com/aida-public/AB6AXuB9cJehecZXYTwfOiCCLiPD-OUTDDjCmmHEziK1Uv0tNPqNrHoLh7svXrLl27ip7z5If6dVLpfNVYWjp2sEBO4pFqZNpky6Bezg8HcpfTl5XzS8TMBG0kNgPvUdHyl3uSm450LngbLp4T9ZWuEiYjL6jDVOpU_RuhvunIxvtafIiK6qHJ6ORo3b4asi05dvoiW7RDKDNAaR-SDUPP6Qoef7cU5a9dqyeUdDcSwBTtjnE1Og1lflk3TUuw",
-  "https://lh3.googleusercontent.com/aida-public/AB6AXuB9uyDi1trgqaS24jm6kY_UkDTY6dgNsu-F4UsPKYAsoAAieXS1tOyTq3kLEe7HPhu5sSbTPpZqsg_tGjKkT1iRtXg-X9pIJa4xsr_LxwDcTp6T9pt0MY4pylx2xdIMW34AQuegw3o0a7hMqtBlOV1V5BSa8Z5aApIuka3NxhlFL1tulF16UgD4tq84WiOZNWUHgWhQuRC1ZyPZApHgqUi9HEHS235KSeEOtqYdxk9xHCa1kuT_KamI5g",
-  "https://images.unsplash.com/photo-1622253692010-333f2da6031d?w=400&auto=format&fit=crop&q=80",
-  "https://images.unsplash.com/photo-1594824813576-a4c330df3d85?w=400&auto=format&fit=crop&q=80",
-  "https://images.unsplash.com/photo-1537368910025-700350fe46c7?w=400&auto=format&fit=crop&q=80",
-  "https://images.unsplash.com/photo-1559839734-2b71ea197ec2?w=400&auto=format&fit=crop&q=80",
-  "https://images.unsplash.com/photo-1612349317150-e413f6a5b16d?w=400&auto=format&fit=crop&q=80",
-  "https://images.unsplash.com/photo-1622902046580-2b47f47f5471?w=400&auto=format&fit=crop&q=80",
-];
-
-const getDoctorAvatar = (doc: DoctorDetail, index: number): string => {
-  const url = doc.avatarUrl?.trim();
-  if (url && (url.startsWith('http') || url.startsWith('/'))) {
-    return url;
-  }
-  return DOCTOR_PORTRAITS[index % DOCTOR_PORTRAITS.length];
-};
 
 interface AbnormalIndicator {
   name: string;
@@ -664,11 +649,12 @@ export const LandingPage: React.FC = () => {
                       <img
                         alt={topDoctor?.fullName || "Bác sĩ tiêu biểu"}
                         className="w-12 h-12 rounded-xl object-cover border border-slate-200 flex-shrink-0"
-                        src={topDoctor ? getDoctorAvatar(topDoctor, 0) : DOCTOR_PORTRAITS[0]}
+                        src={getDoctorAvatar(topDoctor, 0)}
+                        onError={(e) => handleDoctorAvatarError(e, topDoctor?.fullName, 0)}
                       />
                       <div className="min-w-0">
                         <div className="font-display text-sm text-slate-900 font-bold truncate">
-                          {topDoctor ? [topDoctor.academicTitle, topDoctor.fullName].filter(Boolean).join(' ') : isLoadingData ? 'Đang tải...' : 'Chưa có bác sĩ'}
+                          {topDoctor ? formatDoctorDisplayName(topDoctor.fullName, topDoctor.academicTitle) : isLoadingData ? 'Đang tải...' : 'Chưa có bác sĩ'}
                         </div>
                         <div className="text-xs text-slate-500 truncate">
                           {[topDoctor?.specialties?.[0], topDoctor?.yearsOfExperience ? `${topDoctor.yearsOfExperience} năm kinh nghiệm` : null].filter(Boolean).join(' · ')}
@@ -978,10 +964,11 @@ export const LandingPage: React.FC = () => {
                             alt={realAnalysis.matchedDoctors[0].fullName}
                             className="w-11 h-11 rounded-xl object-cover border border-slate-200"
                             src={getDoctorAvatar(realAnalysis.matchedDoctors[0], 0)}
+                            onError={(e) => handleDoctorAvatarError(e, realAnalysis.matchedDoctors[0].fullName, 0)}
                           />
                           <div className="flex-1 min-w-0">
                             <div className="font-display text-sm text-slate-900 truncate font-bold">
-                              {realAnalysis.matchedDoctors[0].academicTitle} {realAnalysis.matchedDoctors[0].fullName}
+                              {formatDoctorDisplayName(realAnalysis.matchedDoctors[0].fullName, realAnalysis.matchedDoctors[0].academicTitle)}
                             </div>
                             <div className="text-xs text-slate-500 truncate">
                               {realAnalysis.matchedDoctors[0].specialties?.[0] || 'Chuyên Khoa'} · {realAnalysis.matchedDoctors[0].hospitalAffiliation}
@@ -1043,10 +1030,11 @@ export const LandingPage: React.FC = () => {
                             alt={recommendedDoctorForSample.fullName}
                             className="w-11 h-11 rounded-xl object-cover border border-slate-200"
                             src={getDoctorAvatar(recommendedDoctorForSample, 1)}
+                            onError={(e) => handleDoctorAvatarError(e, recommendedDoctorForSample.fullName, 1)}
                           />
                           <div className="flex-1 min-w-0">
                             <div className="font-display text-sm text-slate-900 truncate font-bold">
-                              {recommendedDoctorForSample.academicTitle} {recommendedDoctorForSample.fullName}
+                              {formatDoctorDisplayName(recommendedDoctorForSample.fullName, recommendedDoctorForSample.academicTitle)}
                             </div>
                             <div className="text-xs text-slate-500 truncate">
                               {recommendedDoctorForSample.specialties?.[0] || 'Chuyên Khoa'} · {recommendedDoctorForSample.hospitalAffiliation}
@@ -1247,13 +1235,14 @@ export const LandingPage: React.FC = () => {
                           alt={doc.fullName}
                           className="w-16 h-16 rounded-xl object-cover border border-slate-200 shadow-2xs"
                           src={getDoctorAvatar(doc, idx)}
+                          onError={(e) => handleDoctorAvatarError(e, doc.fullName, idx)}
                         />
                         <div className="min-w-0">
                           <span className="text-[11px] uppercase tracking-wide px-2 py-0.5 rounded-lg bg-teal-50 text-teal-800 border border-teal-200/80 font-semibold">
                             {doc.specialties?.[0] || "Đa Khoa"}
                           </span>
                           <h4 className="font-display text-base text-slate-900 mt-1 font-bold truncate">
-                            {doc.academicTitle ? `${doc.academicTitle} ` : ''}{doc.fullName}
+                            {formatDoctorDisplayName(doc.fullName, doc.academicTitle)}
                           </h4>
                           <p className="text-xs text-slate-500 truncate">
                             {doc.hospitalAffiliation || "Bệnh Viện Tuyến Trung Ương"}

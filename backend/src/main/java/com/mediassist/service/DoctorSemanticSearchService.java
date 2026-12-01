@@ -7,6 +7,7 @@ import com.mediassist.dto.DoctorMatchDto;
 import com.mediassist.model.entity.DoctorProfile;
 import com.mediassist.model.entity.Specialty;
 import com.mediassist.repository.DoctorProfileRepository;
+import com.mediassist.util.DoctorDisplayUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -183,16 +184,16 @@ public class DoctorSemanticSearchService {
                 .filter(d -> !d.isBlank())
                 .collect(Collectors.joining(". "));
 
+        String fullNameText = dp.getUser() != null ? dp.getUser().getFullName() : "";
         return String.format(
                 "[HỒ SƠ BÁC SĨ LÂM SÀNG]\n" +
-                "• Họ tên & Học vị: %s %s\n" +
+                "• Họ tên & Học vị: %s\n" +
                 "• Chuyên khoa chính: %s\n" +
                 "• Phạm vi chuyên môn & Bệnh học điều trị từ CSDL: %s\n" +
                 "• Nơi công tác: %s (Khoa %s)\n" +
                 "• Thâm niên kinh nghiệm: %d năm\n" +
                 "• Tóm tắt tiểu sử chuyên môn: %s",
-                dp.getAcademicTitle() != null ? dp.getAcademicTitle() : "Bác sĩ",
-                dp.getUser() != null ? dp.getUser().getFullName() : "",
+                DoctorDisplayUtils.formatTitleAndName(dp.getAcademicTitle(), fullNameText, "Bác sĩ"),
                 specialtyNames,
                 specialtyDescriptions,
                 dp.getHospitalAffiliation() != null ? dp.getHospitalAffiliation() : "Bệnh viện Đa Khoa MediAssist",

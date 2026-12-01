@@ -22,6 +22,7 @@ import { api } from '../../services/api';
 import { BookingModal, type BookableDoctor } from '../../components/booking/BookingModal';
 import { EMERGENCY_NUMBER } from '../../config/app';
 import { formatRating, formatVnd } from '../../utils/display';
+import { formatDoctorDisplayName } from '../../utils/doctorDisplay';
 import { cn } from '../../components/ui';
 import { initialsOf, type PatientProfileData } from '../../types/patient';
 
@@ -735,8 +736,7 @@ const ResultCard: React.FC<ResultCardProps> = ({ msg, expanded, onToggleSbar, on
                     </span>
                     <div className="flex-1 min-w-0">
                       <p className="font-semibold text-slate-900 truncate">
-                        {doc.academicTitle ? `${doc.academicTitle} ` : ''}
-                        {doc.fullName}
+                        {formatDoctorDisplayName(doc.fullName, doc.academicTitle)}
                       </p>
                       {meta.length > 0 && <p className="text-xs text-slate-500 truncate">{meta.join(' · ')}</p>}
                       <p className="mt-1 flex flex-wrap items-center gap-2 text-xs">

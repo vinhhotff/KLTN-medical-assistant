@@ -104,7 +104,8 @@ public class DataInitializer implements CommandLineRunner {
         if (!userRepository.existsByEmail(docEmail)) {
             User docUser = User.builder()
                     .email(docEmail)
-                    .fullName("TS. BS. Nguyễn Văn An")
+                    .fullName("Nguyễn Văn An")
+                    .avatarUrl("/avatars/doctors/doc-01.svg")
                     .phone("0912345678")
                     .passwordHash(passwordEncoder.encode("Doctor@SecurePass2026!"))
                     .role(Role.DOCTOR)
@@ -139,7 +140,8 @@ public class DataInitializer implements CommandLineRunner {
         if (!userRepository.existsByEmail(pendingDocEmail) && !userRepository.existsByPhone("0934567890")) {
             User pendingDocUser = User.builder()
                     .email(pendingDocEmail)
-                    .fullName("BS. CKI Lê Hoàng Long")
+                    .fullName("Lê Hoàng Long")
+                    .avatarUrl("/avatars/doctors/default-male-2.svg")
                     .phone("0934567890")
                     .passwordHash(passwordEncoder.encode("Doctor@SecurePass2026!"))
                     .role(Role.DOCTOR)

@@ -48,6 +48,7 @@ import { useScanPackages } from '../../hooks/useScanPackages';
 import { getApiErrorMessage, isQuotaError, isRetryableError } from '../../utils/apiError';
 import { devLog } from '../../utils/logger';
 import { formatRating, formatVnd } from '../../utils/display';
+import { formatDoctorDisplayName } from '../../utils/doctorDisplay';
 
 /** Accepted upload types: extension → MIME types browsers report for it. */
 const ACCEPTED_TYPES: Record<string, string[]> = {
@@ -1164,8 +1165,7 @@ Kết luận: Thiểu năng tuần hoàn não, rối loạn tiền đình trung 
                             >
                               <div className="flex-1 min-w-0">
                                 <p className="font-semibold text-slate-900">
-                                  {doc.academicTitle ? `${doc.academicTitle} ` : ''}
-                                  {doc.fullName}
+                                  {formatDoctorDisplayName(doc.fullName, doc.academicTitle)}
                                 </p>
                                 {sub.length > 0 && <p className="text-xs text-slate-500">{sub.join(' · ')}</p>}
                                 <p className="mt-1 flex flex-wrap items-center gap-2 text-xs">

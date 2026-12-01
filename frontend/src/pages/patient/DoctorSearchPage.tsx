@@ -15,6 +15,7 @@ import { EmptyState, ErrorState, SkeletonList, useToast } from '../../components
 import { ENABLE_DEMO_AI_TOGGLE, ENABLE_DEV_TOOLS } from '../../config/app';
 import { useDemoToolsHotkey } from '../../hooks/useDemoToolsHotkey';
 import { formatRating, formatVnd } from '../../utils/display';
+import { getDoctorAvatar, handleDoctorAvatarError, stripDuplicateAcademicTitle } from '../../utils/doctorDisplay';
 import { getApiErrorMessage } from '../../utils/apiError';
 import { devLog } from '../../utils/logger';
 
@@ -436,33 +437,29 @@ export const DoctorSearchPage: React.FC = () => {
         />
       ) : (
         <div className="space-y-4">
-          {paginatedDoctors.map((doc) => {
+          {paginatedDoctors.map((doc, idx) => {
             const fee = formatVnd(doc.consultationFee);
             const rating = formatRating(doc.rating, doc.reviewCount);
+            const displayName = stripDuplicateAcademicTitle(doc.fullName, doc.academicTitle);
             return (
               <div
                 key={doc.id}
                 className="bg-white rounded-3xl border border-slate-200/90 p-5 sm:p-6 shadow-sm hover:-translate-y-0.5 hover:shadow-md transition-all duration-300 flex flex-col md:flex-row md:items-center justify-between gap-5"
               >
                 <div className="flex items-start gap-4">
-                  {doc.avatarUrl ? (
-                    <img
-                      src={doc.avatarUrl}
-                      alt={doc.fullName}
-                      loading="lazy"
-                      className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl object-cover border border-teal-200/80 shadow-2xs bg-teal-50 flex-shrink-0"
-                    />
-                  ) : (
-                    <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-teal-50 text-teal-700 border border-teal-200/80 shadow-2xs flex items-center justify-center font-display font-bold text-xl flex-shrink-0" aria-hidden>
-                      {doc.fullName.trim().split(' ').pop()?.charAt(0)}
-                    </div>
-                  )}
+                  <img
+                    src={getDoctorAvatar(doc, idx)}
+                    alt={displayName}
+                    onError={(e) => handleDoctorAvatarError(e, doc.fullName, idx)}
+                    loading="lazy"
+                    className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl object-cover border border-teal-200/80 shadow-2xs bg-teal-50 flex-shrink-0"
+                  />
                   <div className="space-y-1.5 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
                       {doc.academicTitle && (
                         <span className="px-2 py-0.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 border border-slate-200">{doc.academicTitle}</span>
                       )}
-                      <h2 className="font-display text-base font-bold text-slate-900">{doc.fullName}</h2>
+                      <h2 className="font-display text-base font-bold text-slate-900">{displayName}</h2>
                       {doc.similarityScore != null && (
                         <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-teal-50 text-teal-700 border border-teal-200 flex items-center gap-1">
                           <Sparkles className="w-3 h-3" />

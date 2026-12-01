@@ -7,6 +7,27 @@
 
 ---
 
+## [2026-12-01 13:27:00] - LOẠI BỎ HOÀN TOÀN URL SUPABASE/UNSPLASH LỖI, CHUẨN HÓA AVATAR SVG CỤC BỘ & KHỬ TRÙNG HỌC VỊ BÁC SĨ (FLYWAY `V33`, `461` UNIT TESTS)
+- **Thời gian & Tiêu đề:** `2026-12-01 13:27:00` — Xử lý triệt để các vấn đề hiển thị bác sĩ khi chạy web cục bộ: (1) khắc phục đồng bộ schema `V26` (`slot_duration_minutes`, `buffer_time_minutes`, `doctor_schedule_exceptions`) trên volume PostgreSQL cũ, (2) gỡ bỏ URL ảnh Supabase cũ sót lại trong CSDL (`Nguyễn Văn An`) và danh sách Unsplash ngoài bị `ERR_BLOCKED_BY_ORB` (`Đỗ Bích Thảo`) / ảnh lệch tông (`Vũ Đức Toàn`) để chuyển đồng nhất sang ảnh chân dung bác sĩ SVG cục bộ tại `/avatars/doctors/*.svg` kèm fallback `onError`, (3) khử trùng lặp tiền tố học vị (ví dụ `BS.CKII BS.CKII Le Hoang Quan` $\rightarrow$ `BS.CKII Le Hoang Quan`).
+- **Danh sách tệp tin đã tạo / cập nhật:**
+  - `[NEW]` `frontend/public/avatars/doctors/default-male-1.svg`, `default-male-2.svg`, `default-male-3.svg`, `default-female-1.svg`, `default-female-2.svg`, `default-female-3.svg`: 6 chân dung vector lâm sàng trung lập (khớp giới tính, không gắn nhầm tên bác sĩ hay địa danh khác).
+  - `[NEW]` `frontend/src/utils/doctorDisplay.ts`: Module dùng chung cung cấp `getDoctorAvatar`, `getFallbackDoctorAvatar`, `handleDoctorAvatarError`, `isLegacyBlockedAvatarUrl`, `stripDuplicateAcademicTitle` và `formatDoctorDisplayName`.
+  - `[MOD]` `frontend/src/pages/LandingPage.tsx`: Gỡ bỏ toàn bộ mảng URL `images.unsplash.com` / Google `aida-public` cũ trong `DOCTOR_PORTRAITS`, áp dụng `getDoctorAvatar`, `handleDoctorAvatarError` và `formatDoctorDisplayName` cho thẻ Hero, gợi ý OCR và lưới 6 bác sĩ.
+  - `[MOD]` `frontend/src/pages/patient/DoctorSearchPage.tsx`, `frontend/src/components/booking/BookingModal.tsx`, `frontend/src/pages/patient/DocumentSummarizerPage.tsx`, `frontend/src/pages/patient/SymptomTriagePage.tsx`, `frontend/src/pages/admin/DoctorManagementPage.tsx`, `frontend/src/pages/admin/DoctorVettingPage.tsx`: Chuẩn hóa hiển thị avatar cục bộ + `onError` fallback và khử trùng lặp học vị ở các card/modal/bảng.
+  - `[NEW]` `backend/src/main/java/com/mediassist/util/DoctorDisplayUtils.java`: Chặn URL `supabase.co` / ảnh Unsplash hỏng (`sanitizeAvatarUrl`) và khử lặp tiền tố học vị (`stripDuplicateAcademicTitle`, `formatTitleAndName`).
+  - `[MOD]` `backend/src/main/java/com/mediassist/dto/DoctorDetailDto.java`, `backend/src/main/java/com/mediassist/dto/UserDto.java`, `backend/src/main/java/com/mediassist/service/DoctorService.java`, `backend/src/main/java/com/mediassist/service/ClinicalRagService.java`, `backend/src/main/java/com/mediassist/service/MedicalDocumentAnalysisService.java`, `backend/src/main/java/com/mediassist/service/TriageService.java`, `backend/src/main/java/com/mediassist/service/DoctorSemanticSearchService.java`, `backend/src/main/java/com/mediassist/config/DataInitializer.java`: Áp dụng `DoctorDisplayUtils` tại tầng DTO, AI prompt/RAG lý do đề xuất và seed khởi tạo.
+  - `[NEW]` `backend/src/main/resources/db/migration/V33__cleanup_legacy_avatars_and_dedup_titles.sql`: Bảo vệ idempotent cột/bảng V26, xóa mọi URL `supabase.co` / ảnh lỗi khỏi `users.avatar_url`, gắn `/avatars/doctors/*.svg` phù hợp giới tính/tên cho các bác sĩ và khử lặp học vị trong `users.full_name` & `doctor_profiles.bio`.
+  - `[NEW]` `backend/src/test/java/com/mediassist/util/DoctorDisplayUtilsTest.java`: Bổ sung 4 unit tests mới (`UT49` $\rightarrow$ tổng **49 Test Classes / 461 Unit Tests**).
+- **Tài liệu đã đồng bộ:** `docs/DATABASE_DESIGN.md` (Mục 20 — Flyway `V33`), `docs/WORK_LOG.md`.
+- **Bằng chứng kiểm thử:**
+  - `npm --prefix frontend run build`: `2,358 modules`, `7.70s`, `0` lỗi TypeScript.
+  - `mvn -f backend/pom.xml test`: `Tests run: 461, Failures: 0, Errors: 0, Skipped: 0` (`28.368s`).
+  - Flyway `V33` áp dụng thành công trên PostgreSQL Docker (`00:00.038s`), Redis cache đã flush và trình duyệt tại `http://localhost:5173/` xác minh `GET /api/v1/specialties` & `GET /api/v1/doctors` đều HTTP `200`, `0` lỗi HTTP `500`, `0` console error, `0` lỗi ORB/ảnh vỡ, 6 thẻ bác sĩ hiển thị rõ avatar `/avatars/doctors/*.svg` và tên chuẩn (`BS.CKII Le Hoang Quan`).
+- **Điểm nóng Tech Lead cần Review:**
+  - Nguyên nhân bác sĩ `Nguyễn Văn An` vẫn hiện ảnh từ `supabase.co` trước đó là do URL cũ đã lưu sẵn trong cột `users.avatar_url` của Docker volume PostgreSQL (dù backend đã chuyển sang MinIO); `V33` cùng `DoctorDisplayUtils.sanitizeAvatarUrl` đã xử lý cả ở DB lẫn lớp API/Frontend.
+
+---
+
 ## [2026-11-30 22:00:00] - ĐỒNG BỘ STRICT VECTOR-RAG, ZERO-PRESCRIPTION GUARDRAIL & NON-MEDICAL GATE CHO DOCUMENT SCAN (`457` UNIT TESTS / `126` TCs / `74` E2E)
 - **Thời gian & Tiêu đề:** `2026-11-30 22:00:00` — Thực hiện nâng cấp 3 lớp an toàn lâm sàng & Strict Vector-RAG cho pipeline **Quét tài liệu y tế (`Document Scan`)** đồng bộ hóa hoàn toàn với Chatbot Triage theo đúng yêu cầu Tech Lead (sau khi đã push baseline lên `origin/feature/functionall`), kèm +7 backend unit tests, +1 UI polish, +1 Playwright E2E, tái tạo Excel Report 5 và đồng bộ toàn bộ hồ sơ tài liệu.
 - **Danh sách tệp tin đã cập nhật:**

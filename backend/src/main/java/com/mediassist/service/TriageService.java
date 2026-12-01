@@ -9,6 +9,7 @@ import com.mediassist.model.entity.*;
 import com.mediassist.repository.SpecialtyRepository;
 import com.mediassist.repository.TriageSessionRepository;
 import com.mediassist.repository.UserRepository;
+import com.mediassist.util.DoctorDisplayUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -420,9 +421,7 @@ public class TriageService {
      * in triage context, tied to the patient's specialty and symptoms.
      */
     private String buildClinicalTriageRecommendationReason(DoctorMatchDto doctor, String specialtyName, String symptoms) {
-        String titleAndName = String.format("%s %s",
-                doctor.getAcademicTitle() != null ? doctor.getAcademicTitle() : "BS.",
-                doctor.getFullName());
+        String titleAndName = DoctorDisplayUtils.formatTitleAndName(doctor.getAcademicTitle(), doctor.getFullName(), "BS.");
         String hospital = doctor.getHospitalAffiliation() != null ? " (" + doctor.getHospitalAffiliation() + ")" : "";
 
         // Extract brief symptom essence (max 60 chars for reason text)

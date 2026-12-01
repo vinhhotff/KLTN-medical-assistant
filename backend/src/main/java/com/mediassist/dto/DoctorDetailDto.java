@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import com.mediassist.model.entity.DoctorProfile;
 import com.mediassist.model.entity.Specialty;
 import com.mediassist.model.entity.User;
+import com.mediassist.util.DoctorDisplayUtils;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -61,7 +62,7 @@ public class DoctorDetailDto {
             dto.setFullName(u.getFullName());
             dto.setEmail(u.getEmail());
             dto.setPhone(u.getPhone());
-            dto.setAvatarUrl(u.getAvatarUrl());
+            dto.setAvatarUrl(DoctorDisplayUtils.sanitizeAvatarUrl(u.getAvatarUrl()));
             dto.setUserStatus(u.getStatus() != null ? u.getStatus().name() : "ACTIVE");
             dto.setCreatedAt(profile.getCreatedAt() != null ? profile.getCreatedAt() : u.getCreatedAt());
         }

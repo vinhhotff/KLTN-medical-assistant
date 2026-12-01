@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { ShieldCheck, Clock, Check, X, AlertCircle, FileBadge, Building2, User, RefreshCw, Eye, ExternalLink, FileText } from 'lucide-react';
 import { api } from '../../services/api';
 import { formatVnd } from '../../utils/display';
+import { stripDuplicateAcademicTitle } from '../../utils/doctorDisplay';
 import { devLog } from '../../utils/logger';
 import { ErrorState, SkeletonList, useToast } from '../../components/ui';
 import { getApiErrorMessage } from '../../utils/apiError';
@@ -249,7 +250,9 @@ export const DoctorVettingPage: React.FC = () => {
                           {doc.academicTitle}
                         </span>
                       )}
-                      <h4 className="text-lg font-bold text-slate-900">{doc.fullName}</h4>
+                      <h4 className="text-lg font-bold text-slate-900">
+                        {stripDuplicateAcademicTitle(doc.fullName, doc.academicTitle)}
+                      </h4>
                       {doc.specialties?.map((spec) => (
                         <span
                           key={spec}

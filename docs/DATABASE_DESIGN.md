@@ -1289,3 +1289,12 @@ CREATE INDEX IF NOT EXISTS idx_clinical_knowledge_hnsw_cosine
 ## 19. Chuẩn Hóa Catalog Comment Sang MinIO S3 (Flyway V32)
 
 Bản di trú [`V32__update_storage_comments_to_minio.sql`](../backend/src/main/resources/db/migration/V32__update_storage_comments_to_minio.sql) cập nhật trực tiếp metadata `COMMENT ON COLUMN` trong PostgreSQL cho `medical_documents.storage_path` và `doctor_profiles.license_document_storage_path` sang chuẩn **MinIO S3 PRIVATE Bucket**, đồng thời giữ nguyên tính bất biến checksum đối với các bản di trú lịch sử `V20` và `V25` khi `spring.flyway.validate-on-migrate=true`.
+
+---
+
+## 20. Dọn Dẹp URL Avatar Supabase Cũ, Khởi Tạo Avatar SVG Cục Bộ & Khử Trùng Học Vị (Flyway V33)
+
+Bản di trú [`V33__cleanup_legacy_avatars_and_dedup_titles.sql`](../backend/src/main/resources/db/migration/V33__cleanup_legacy_avatars_and_dedup_titles.sql) xử lý 3 vấn đề tồn đọng trên dữ liệu và lược đồ nâng cấp:
+1. **Bảo toàn tính lũy đẳng cho V26 (`doctor_profiles` & `doctor_schedule_exceptions`):** Đảm bảo các cột `slot_duration_minutes`, `buffer_time_minutes`, bảng `doctor_schedule_exceptions` và `doctor_schedule_slots.updated_at` luôn tồn tại ngay cả trên các volume PostgreSQL từng gắn nhãn lịch sử Flyway v26/v27 cũ.
+2. **Xóa sạch URL Supabase cũ & liên kết bên thứ ba lỗi (`users.avatar_url`):** Loại bỏ mọi `avatar_url` chứa `supabase` hoặc ảnh ngoài bị chặn ORB, thay thế cho các bác sĩ chưa có ảnh tùy chỉnh bằng bộ chân dung bác sĩ SVG cục bộ tại `/avatars/doctors/*.svg` (giữ nguyên các ảnh hợp lệ đã tải lên MinIO S3 / OAuth2).
+3. **Khử trùng tiền tố học vị trong `users.full_name` & `doctor_profiles.bio`:** Tự động loại bỏ tiền tố học vị lặp lại (ví dụ `BS.CKII` trùng giữa `academic_title` và `full_name`) khi kết hợp cùng tiện ích `DoctorDisplayUtils`.

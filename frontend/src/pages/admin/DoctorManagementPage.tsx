@@ -22,6 +22,7 @@ import {
 import { api } from '../../services/api';
 import { Pagination } from '../../components/common/Pagination';
 import { formatRating, formatVnd } from '../../utils/display';
+import { stripDuplicateAcademicTitle } from '../../utils/doctorDisplay';
 import { getApiErrorMessage } from '../../utils/apiError';
 import { devLog } from '../../utils/logger';
 import { EmptyState, ErrorState, SkeletonTable } from '../../components/ui';
@@ -599,7 +600,7 @@ export const DoctorManagementPage: React.FC = () => {
                                   </span>
                                 )}
                                 <span className="font-bold text-slate-900 hover:text-emerald-700 cursor-pointer" onClick={() => setSelectedDoctorView(doc)}>
-                                  {doc.fullName}
+                                  {stripDuplicateAcademicTitle(doc.fullName, doc.academicTitle)}
                                 </span>
                               </div>
                               <p className="text-xs text-slate-500 mt-0.5">{doc.email}</p>
@@ -791,7 +792,9 @@ export const DoctorManagementPage: React.FC = () => {
                                   {doc.academicTitle}
                                 </span>
                               )}
-                              <h4 className="font-bold text-slate-900 text-base">{doc.fullName}</h4>
+                              <h4 className="font-bold text-slate-900 text-base">
+                                {stripDuplicateAcademicTitle(doc.fullName, doc.academicTitle)}
+                              </h4>
                             </div>
                             <p className="text-xs text-slate-500">{doc.email} • {doc.phone || 'Chưa có SĐT'}</p>
                           </div>
@@ -927,7 +930,9 @@ export const DoctorManagementPage: React.FC = () => {
                         {selectedDoctorView.academicTitle}
                       </span>
                     )}
-                    <h2 className="text-xl font-extrabold text-slate-900">{selectedDoctorView.fullName}</h2>
+                    <h2 className="text-xl font-extrabold text-slate-900">
+                      {stripDuplicateAcademicTitle(selectedDoctorView.fullName, selectedDoctorView.academicTitle)}
+                    </h2>
                   </div>
                   <p className="text-xs text-slate-500 mt-1 flex items-center gap-3">
                     <span>{selectedDoctorView.email}</span>

@@ -14,6 +14,7 @@ import com.mediassist.model.entity.User;
 import com.mediassist.repository.DocumentAnalysisRepository;
 import com.mediassist.repository.MedicalDocumentRepository;
 import com.mediassist.repository.UserRepository;
+import com.mediassist.util.DoctorDisplayUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -1861,7 +1862,7 @@ public class MedicalDocumentAnalysisService {
     }
 
     private String buildClinicalDoctorRecommendationReason(DoctorMatchDto doctor, String specialtyName, List<AbnormalIndicatorDto> indicators) {
-        String titleAndName = String.format("%s %s", doctor.getAcademicTitle() != null ? doctor.getAcademicTitle() : "BS", doctor.getFullName());
+        String titleAndName = DoctorDisplayUtils.formatTitleAndName(doctor.getAcademicTitle(), doctor.getFullName());
 
         if (indicators != null && !indicators.isEmpty()) {
             List<String> abnormalSummary = indicators.stream()

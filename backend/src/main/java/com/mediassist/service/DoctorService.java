@@ -4,6 +4,7 @@ import com.mediassist.common.AppException;
 import com.mediassist.dto.*;
 import com.mediassist.model.entity.*;
 import com.mediassist.repository.*;
+import com.mediassist.util.DoctorDisplayUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -353,7 +354,7 @@ public class DoctorService {
                 userModified = true;
             }
             if (req.getAvatarUrl() != null) {
-                user.setAvatarUrl(req.getAvatarUrl().isBlank() ? null : req.getAvatarUrl().trim());
+                user.setAvatarUrl(DoctorDisplayUtils.sanitizeAvatarUrl(req.getAvatarUrl()));
                 userModified = true;
             }
             if (userModified) {

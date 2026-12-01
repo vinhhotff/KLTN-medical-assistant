@@ -4,6 +4,7 @@ import com.mediassist.ai.ClinicalAiResult;
 import com.mediassist.dto.AbnormalIndicatorDto;
 import com.mediassist.dto.DoctorMatchDto;
 import com.mediassist.dto.clinical.ClinicalKnowledgeChunkDto;
+import com.mediassist.util.DoctorDisplayUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -174,8 +175,8 @@ public class ClinicalRagService {
             for (int i = 0; i < candidateDoctors.size(); i++) {
                 DoctorMatchDto d = candidateDoctors.get(i);
                 String specs = d.getSpecialties() != null ? String.join(", ", d.getSpecialties()) : "Chuyen khoa";
-                docsContext.append(String.format("\n%d. ID: %s | BS: %s %s | Chuyen khoa: %s | BV: %s | CCHN: %s | Kinh nghiem: %d nam | Phi: %s",
-                        (i + 1), d.getDoctorId(), d.getAcademicTitle(), d.getFullName(), specs,
+                docsContext.append(String.format("\n%d. ID: %s | BS: %s | Chuyen khoa: %s | BV: %s | CCHN: %s | Kinh nghiem: %d nam | Phi: %s",
+                        (i + 1), d.getDoctorId(), DoctorDisplayUtils.formatTitleAndName(d.getAcademicTitle(), d.getFullName(), ""), specs,
                         d.getHospitalAffiliation(), d.getLicenseNumber(), d.getYearsOfExperience(), d.getConsultationFee()));
             }
         }
@@ -405,7 +406,7 @@ public class ClinicalRagService {
         StringBuilder docsContext = new StringBuilder();
         if (candidateDoctors != null && !candidateDoctors.isEmpty()) {
             for (DoctorMatchDto d : candidateDoctors) {
-                docsContext.append(String.format("\n- ID: %s | BS: %s %s | BV: %s", d.getDoctorId(), d.getAcademicTitle(), d.getFullName(), d.getHospitalAffiliation()));
+                docsContext.append(String.format("\n- ID: %s | BS: %s | BV: %s", d.getDoctorId(), DoctorDisplayUtils.formatTitleAndName(d.getAcademicTitle(), d.getFullName(), ""), d.getHospitalAffiliation()));
             }
         }
 
