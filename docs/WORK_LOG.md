@@ -7,6 +7,18 @@
 
 ---
 
+## [2026-12-01 14:49:15] - ĐỒNG BỘ GOOGLE DOC REPORT 7 (`1HIUEEwv...wlhI`) & BẢN NHÁP CANVA (`DAHb4VpfAYA`) VỚI MÃ NGUỒN MỚI NHẤT
+- **Thời gian & Tiêu đề:** `2026-12-01 14:49:15` — Rà soát và đồng bộ trực tiếp Google Doc Báo cáo Report 7 (`https://docs.google.com/document/d/1HIUEEwv_fG8XVgPrE1etzOoqzTLK1tQwMQczcqqwlhI/edit?tab=t.0`) qua CLI `gdocs`, cập nhật [`docs/REPORT7_SECTION_III_ENHANCEMENT.md`](./REPORT7_SECTION_III_ENHANCEMENT.md) và tạo bản nháp cập nhật Slide 18–19 trên Canva (`DAHb4VpfAYA`, chờ duyệt commit).
+- **Nội dung đã đồng bộ trên Google Doc Report 7 (`t.0`) & tài liệu cục bộ:**
+  - Flyway migrations: `V1–V31` (`31` scripts) $\rightarrow$ **`V1–V33`** (`33` scripts, gồm `V32` MinIO & `V33` local clinical SVG avatars + khử lặp học vị).
+  - Giao diện React: `31` page components (`32` route paths) $\rightarrow$ **`32` page components (`34` route paths)** bổ sung `DoctorPublicProfilePage.tsx` (`/doctors/:doctorId`, `/patient/doctors/:doctorId`).
+  - Use cases: Cập nhật `UC-PAT-04` (hồ sơ bác sĩ kiểu Facebook tách khỏi tự động mở `BookingModal`, avatar SVG cục bộ) và `UC-PAT-06` (`GET /api/v1/documents/{id}/analysis` truy vấn động `DoctorSemanticSearchService` để hiển thị bác sĩ phù hợp khi mở lại bản scan cũ, khôi phục đa bệnh nhân).
+  - Kiểm thử & Build: `47 Test Classes / 395 Tests` $\rightarrow$ **`49 Test Classes / 465 Tests PASS`** (`33.361s`), Vite build `2,357` $\rightarrow$ **`2,359 modules` (`8.89s`, `0` lỗi TS)**, Playwright E2E `68`/`74` $\rightarrow$ **`78 Passed / 32 UX-Audit Skipped`**.
+- **Canva (`DAHb4VpfAYA`, transaction `6516106641421494888`):** Đã sửa bản nháp Slide 18 & Slide 19 (`32 UI pages`, `V1–V33 DB`, `49 suites / 465 tests`, `126/126 TCs`, `78/78 Playwright E2E PASS`), đang ở trạng thái chờ Tech Lead xác nhận **`COMMIT CANVA`** theo quy tắc an toàn của plugin Canva.
+- **Tài liệu đã đồng bộ:** `docs/REPORT7_SECTION_III_ENHANCEMENT.md`, `docs/WORK_LOG.md`, Google Doc `1HIUEEwv_fG8XVgPrE1etzOoqzTLK1tQwMQczcqqwlhI`.
+
+---
+
 ## [2026-12-01 14:07:36] - KHẮC PHỤC MẤT DANH SÁCH BÁC SĨ PHÙ HỢP KHI MỞ LẠI BẢN SCAN CŨ (`GET /api/v1/documents/{id}/analysis`)
 - **Thời gian & Tiêu đề:** `2026-12-01 14:07:36` — Khắc phục lỗi khi người bệnh bấm mở lại các bản scan xét nghiệm cũ từ *"Tài liệu gần đây"*, *"Lịch sử sức khỏe"* hoặc *"Bảng điều khiển"* (`/patient/documents?focusId={id}`), phần **"Bác sĩ phù hợp"** và nút **"Đặt lịch với bác sĩ"** bị mất do endpoint `GET /api/v1/documents/{id}/analysis` (`MedicalDocumentAnalysisService.getDocumentAnalysis`) chưa nạp `matchedDoctors`, `doctorRecommendationReason` và `patientAnalyses`.
 - **Danh sách tệp tin đã cập nhật:**
