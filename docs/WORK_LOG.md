@@ -7,6 +7,24 @@
 
 ---
 
+## [2026-12-01 13:42:30] - TRANG HỒ SƠ & KINH NGHIỆM BÁC SĨ KIỂU FACEBOOK (`DoctorPublicProfilePage`) VÀ TÁCH LUỒNG KHỎI TỰ ĐỘNG ĐẶT LỊCH (`77` E2E PASS)
+- **Thời gian & Tiêu đề:** `2026-12-01 13:42:30` — Xây dựng trang hồ sơ chuyên môn & kinh nghiệm bác sĩ công khai kiểu Facebook (`/patient/doctors/:doctorId` và `/doctors/:doctorId`), đồng thời khắc phục tình trạng nhấn `"Xem hồ sơ bác sĩ"` từ chi tiết lịch hẹn hoặc trợ lý AI bị tự động mở hộp thoại đặt lịch `BookingModal`.
+- **Danh sách tệp tin đã tạo / cập nhật:**
+  - `[NEW]` `frontend/src/pages/patient/DoctorPublicProfilePage.tsx`: Giao diện hồ sơ bác sĩ phong cách Facebook gồm: (1) ảnh bìa ECG lâm sàng + avatar xếp chồng có dấu tích thẩm định CCHN + thanh chỉ số xã hội (kinh nghiệm, lượt khám hoàn tất, đánh giá, phí/lượt) + nút hành động chủ động (`Đặt lịch khám`, `Tư vấn Online`, `Bác sĩ khác`), (2) 4 thẻ điều hướng (`Hồ sơ & Kinh nghiệm`, `Chứng chỉ & Chuyên môn`, `Lịch khám còn trống`, `Đánh giá người bệnh`), (3) bố cục 2 cột với cột trái *Giới thiệu (Intro)* + preview đánh giá và cột phải dòng thời gian bài ghim, quá trình công tác, mã ICD-10, triệu chứng lâm sàng & tình huống người bệnh thường hỏi, (4) `BookingModal` chỉ mở khi người dùng bấm nút đặt khám chủ động.
+  - `[MOD]` `frontend/src/utils/doctorDisplay.ts`: Bổ sung `parseDoctorClinicalBio(...)` phân tích cả tiểu sử có cấu trúc (`• Key: Value`) lẫn văn xuôi tự do thành dữ liệu hiển thị không bịa thông tin.
+  - `[MOD]` `frontend/src/App.tsx`: Đăng ký hai tuyến `/doctors/:doctorId` (công khai) và `/patient/doctors/:doctorId` (trong `PatientLayout`).
+  - `[MOD]` `frontend/src/pages/patient/DoctorSearchPage.tsx`, `AppointmentDetailPage.tsx`, `PatientDashboard.tsx`, `SymptomTriagePage.tsx`, `DocumentSummarizerPage.tsx`, `LandingPage.tsx`: Chuyển toàn bộ liên kết `"Xem hồ sơ bác sĩ"` / `"Hồ sơ"` và thẻ bác sĩ về tuyến `/patient/doctors/:doctorId` (hoặc `/doctors/:doctorId`), giữ nguyên `auto-open` `BookingModal` **chỉ khi có query `?book=1`**.
+  - `[MOD]` `frontend/src/mocks/mockHandlers.ts`, `frontend/e2e/fixtures/mockApi.ts`, `frontend/e2e/doctor-search.spec.ts`: Bổ sung mock handler `GET /doctors/:id`, `GET /doctors/:id/reviews` và +3 kịch bản Playwright E2E (`74 -> 77` passed).
+- **Tài liệu đã đồng bộ:** `docs/USE_CASES.md` (`UC-PAT-04`), `docs/WORK_LOG.md`.
+- **Bằng chứng kiểm thử:**
+  - `npm --prefix frontend run build`: Thành công (`2,359 modules`, `6.22s`, `0` lỗi TypeScript).
+  - `npx playwright test --project=chromium --workers=2`: **77 passed, 32 skipped (`ux-capture.spec.ts`), 0 failed** (`52.7s`).
+  - Xác minh trực tiếp trên trình duyệt tại `http://localhost:5173/doctors/e9f75404-104f-4d93-b7de-ec4b853ebb6f`: `GET /api/v1/doctors/...`, `/reviews`, `/slots` đều HTTP `200`, `0` console error, `0` failed requests, `0` hộp thoại tự động mở, bố cục header & contrast đạt chuẩn.
+- **Điểm nóng Tech Lead cần Review:**
+  - Mọi liên kết cũ `/patient/doctors?doctorId=...` không kèm `&book=1` sẽ tự động chuyển hướng sang trang hồ sơ bác sĩ `/patient/doctors/:doctorId` thay vì ép mở `BookingModal`.
+
+---
+
 ## [2026-12-01 13:27:00] - LOẠI BỎ HOÀN TOÀN URL SUPABASE/UNSPLASH LỖI, CHUẨN HÓA AVATAR SVG CỤC BỘ & KHỬ TRÙNG HỌC VỊ BÁC SĨ (FLYWAY `V33`, `461` UNIT TESTS)
 - **Thời gian & Tiêu đề:** `2026-12-01 13:27:00` — Xử lý triệt để các vấn đề hiển thị bác sĩ khi chạy web cục bộ: (1) khắc phục đồng bộ schema `V26` (`slot_duration_minutes`, `buffer_time_minutes`, `doctor_schedule_exceptions`) trên volume PostgreSQL cũ, (2) gỡ bỏ URL ảnh Supabase cũ sót lại trong CSDL (`Nguyễn Văn An`) và danh sách Unsplash ngoài bị `ERR_BLOCKED_BY_ORB` (`Đỗ Bích Thảo`) / ảnh lệch tông (`Vũ Đức Toàn`) để chuyển đồng nhất sang ảnh chân dung bác sĩ SVG cục bộ tại `/avatars/doctors/*.svg` kèm fallback `onError`, (3) khử trùng lặp tiền tố học vị (ví dụ `BS.CKII BS.CKII Le Hoang Quan` $\rightarrow$ `BS.CKII Le Hoang Quan`).
 - **Danh sách tệp tin đã tạo / cập nhật:**

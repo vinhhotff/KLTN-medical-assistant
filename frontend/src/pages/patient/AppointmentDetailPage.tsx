@@ -235,7 +235,7 @@ export const AppointmentDetailPage: React.FC = () => {
               <p className="font-semibold text-slate-900 truncate">{apt.doctorName}</p>
               {apt.doctorEmail && <p className="text-sm text-slate-500 truncate">{apt.doctorEmail}</p>}
             </div>
-            <Link to={`/patient/doctors?doctorId=${encodeURIComponent(apt.doctorId)}`} className="text-sm font-medium text-teal-700 underline underline-offset-2 shrink-0">
+            <Link to={`/patient/doctors/${encodeURIComponent(apt.doctorId)}`} className="text-sm font-medium text-teal-700 underline underline-offset-2 shrink-0">
               Xem hồ sơ bác sĩ
             </Link>
           </div>

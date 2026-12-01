@@ -195,6 +195,16 @@ export async function handleMockRequest(
     return ok(doctors);
   }
 
+  if (method === 'GET' && /^\/doctors\/[^/]+$/.test(path) && path !== '/doctors/me') {
+    const targetId = path.split('/')[2];
+    const found = doctors.find((d) => d.id === targetId || d.profileId === targetId) || doctors[0];
+    return ok(found);
+  }
+
+  if (method === 'GET' && /^\/doctors\/[^/]+\/reviews$/.test(path)) {
+    return ok([]);
+  }
+
   if (method === 'GET' && path === '/doctors/me/stats') {
     const waiting = appointments.filter((a) => a.status === 'SCHEDULED' || a.status === 'CHECKED_IN').length;
     const completed = appointments.filter((a) => a.status === 'COMPLETED').length;

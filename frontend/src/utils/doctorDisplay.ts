@@ -111,3 +111,103 @@ export function formatDoctorDisplayName(
   const cleanName = stripDuplicateAcademicTitle(fullName, title);
   return [title, cleanName].filter(Boolean).join(' ');
 }
+
+export interface ParsedClinicalBio {
+  isStructured: boolean;
+  summary: string | null;
+  workplace: string | null;
+  clinicalExperience: string | null;
+  pathologyScope: string | null;
+  icdCodes: string[];
+  symptoms: string[];
+  patientComplaints: string[];
+  extraSections: Array<{ label: string; value: string }>;
+}
+
+const KNOWN_BIO_KEYS = {
+  summary: ['tóm tắt tiểu sử chuyên môn', 'tiểu sử chuyên môn', 'tóm tắt'],
+  workplace: ['nơi công tác'],
+  experience: ['kinh nghiệm lâm sàng'],
+  pathology: ['phạm vi bệnh học', 'chuyên môn'],
+  icd: ['mã chẩn đoán icd-10', 'icd-10'],
+  symptoms: ['triệu chứng lâm sàng tiếp nhận', 'triệu chứng'],
+  complaints: ['tình trạng bệnh nhân than phiền', 'than phiền thực tế'],
+} as const;
+
+function matchesAnyKeyword(lowerKey: string, candidates: readonly string[]): boolean {
+  return candidates.some((kw) => lowerKey.includes(kw));
+}
+
+/**
+ * Parse both structured Meddies persona doctor bios ("• Key: Value") and plain-text bios
+ * into clean sections for profile display without fabricating unstored clinical claims.
+ */
+export function parseDoctorClinicalBio(bio?: string | null): ParsedClinicalBio {
+  const raw = (bio || '').trim();
+  const empty: ParsedClinicalBio = {
+    isStructured: false,
+    summary: null,
+    workplace: null,
+    clinicalExperience: null,
+    pathologyScope: null,
+    icdCodes: [],
+    symptoms: [],
+    patientComplaints: [],
+    extraSections: [],
+  };
+  if (!raw) return empty;
+
+  const lines = raw
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter((line) => line.length > 0 && !line.startsWith('[HỒ SƠ BÁC SĨ'));
+
+  const bulletLines = lines.filter((line) => line.startsWith('•') || line.startsWith('- '));
+  if (bulletLines.length < 2) {
+    return { ...empty, summary: raw };
+  }
+
+  const result: ParsedClinicalBio = { ...empty, isStructured: true };
+  for (const line of bulletLines) {
+    const cleaned = line.replace(/^[•\-]\s*/, '').trim();
+    const colonIdx = cleaned.indexOf(':');
+    if (colonIdx <= 0) continue;
+    const label = cleaned.slice(0, colonIdx).trim();
+    const value = cleaned.slice(colonIdx + 1).trim();
+    if (!value) continue;
+
+    const lower = label.toLowerCase();
+    if (matchesAnyKeyword(lower, KNOWN_BIO_KEYS.summary)) {
+      result.summary = value;
+    } else if (matchesAnyKeyword(lower, KNOWN_BIO_KEYS.workplace)) {
+      result.workplace = value;
+    } else if (matchesAnyKeyword(lower, KNOWN_BIO_KEYS.experience)) {
+      result.clinicalExperience = value;
+    } else if (matchesAnyKeyword(lower, KNOWN_BIO_KEYS.pathology)) {
+      result.pathologyScope = value;
+    } else if (matchesAnyKeyword(lower, KNOWN_BIO_KEYS.icd)) {
+      result.icdCodes = value
+        .split(/[,;]+/)
+        .map((c) => c.trim())
+        .filter(Boolean);
+    } else if (matchesAnyKeyword(lower, KNOWN_BIO_KEYS.symptoms)) {
+      result.symptoms = value
+        .split(/[,;]+/)
+        .map((s) => s.trim())
+        .filter(Boolean);
+    } else if (matchesAnyKeyword(lower, KNOWN_BIO_KEYS.complaints)) {
+      result.patientComplaints = value
+        .split(/;+/)
+        .map((q) => q.trim())
+        .filter(Boolean);
+    } else if (!lower.includes('bác sĩ') && !lower.includes('chuyên khoa')) {
+      result.extraSections.push({ label, value });
+    }
+  }
+
+  if (!result.summary) {
+    result.summary = result.pathologyScope || result.clinicalExperience || raw;
+  }
+  return result;
+}
+

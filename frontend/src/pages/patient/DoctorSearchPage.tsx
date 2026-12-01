@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
-import { useSearchParams } from 'react-router-dom';
-import { Search, Calendar, BadgeCheck, CheckCircle2, Building2, MapPin, Navigation, Star, Filter, Sparkles, Loader2, Zap, PowerOff, Wrench } from 'lucide-react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Search, Calendar, BadgeCheck, CheckCircle2, Building2, MapPin, Navigation, Star, Filter, Sparkles, Loader2, Zap, PowerOff, Wrench, User } from 'lucide-react';
 import gsap from 'gsap';
 import { useGSAP } from '@gsap/react';
 import { api } from '../../services/api';
@@ -83,10 +83,13 @@ export const DoctorSearchPage: React.FC = () => {
     },
     { scope: rootRef }
   );
-  const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const queryDoctorId = searchParams.get('doctorId');
+  const shouldAutoBook = searchParams.get('book') === '1';
   const querySpecialty = searchParams.get('specialty');
   const initialMode = searchParams.get('mode') === 'ONLINE' ? 'ONLINE' : 'IN_PERSON';
+  const autoBookedIdRef = useRef<string | null>(null);
 
   const [doctors, setDoctors] = useState<DoctorDetail[]>([]);
   const [specialtiesList, setSpecialtiesList] = useState<{ id: string; name: string; slug: string }[]>([]);
@@ -238,13 +241,24 @@ export const DoctorSearchPage: React.FC = () => {
     if (match) setSelectedSpecialty(match.name);
   }, [querySpecialty, specialtiesList]);
 
-  // Auto-open booking modal if navigated with ?doctorId=...
+  // Navigate to Facebook-style profile by default for ?doctorId=...; only auto-open BookingModal once when ?book=1
   useEffect(() => {
-    if (queryDoctorId && doctors.length > 0 && !bookingDoctor) {
-      const targetDoc = doctors.find((d) => d.id === queryDoctorId || d.profileId === queryDoctorId);
-      if (targetDoc) setBookingDoctor(targetDoc);
+    if (!queryDoctorId) {
+      autoBookedIdRef.current = null;
+      return;
     }
-  }, [queryDoctorId, doctors]);
+    if (!shouldAutoBook) {
+      navigate(`/patient/doctors/${encodeURIComponent(queryDoctorId)}`, { replace: true });
+      return;
+    }
+    if (doctors.length > 0 && autoBookedIdRef.current !== queryDoctorId) {
+      const targetDoc = doctors.find((d) => d.id === queryDoctorId || d.profileId === queryDoctorId);
+      if (targetDoc) {
+        autoBookedIdRef.current = queryDoctorId;
+        setBookingDoctor(targetDoc);
+      }
+    }
+  }, [queryDoctorId, shouldAutoBook, doctors, navigate]);
 
   // Defense metadata comes from the raw API list (not filteredDoctors) so the specialty
   // filter never hides it; it is dropped as soon as the query changes or falls under 3 chars.
@@ -447,19 +461,25 @@ export const DoctorSearchPage: React.FC = () => {
                 className="bg-white rounded-3xl border border-slate-200/90 p-5 sm:p-6 shadow-sm hover:-translate-y-0.5 hover:shadow-md transition-all duration-300 flex flex-col md:flex-row md:items-center justify-between gap-5"
               >
                 <div className="flex items-start gap-4">
-                  <img
-                    src={getDoctorAvatar(doc, idx)}
-                    alt={displayName}
-                    onError={(e) => handleDoctorAvatarError(e, doc.fullName, idx)}
-                    loading="lazy"
-                    className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl object-cover border border-teal-200/80 shadow-2xs bg-teal-50 flex-shrink-0"
-                  />
+                  <Link to={`/patient/doctors/${encodeURIComponent(doc.id)}`} className="shrink-0">
+                    <img
+                      src={getDoctorAvatar(doc, idx)}
+                      alt={displayName}
+                      onError={(e) => handleDoctorAvatarError(e, doc.fullName, idx)}
+                      loading="lazy"
+                      className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl object-cover border border-teal-200/80 shadow-2xs bg-teal-50 flex-shrink-0 hover:border-teal-400 transition"
+                    />
+                  </Link>
                   <div className="space-y-1.5 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
                       {doc.academicTitle && (
                         <span className="px-2 py-0.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 border border-slate-200">{doc.academicTitle}</span>
                       )}
-                      <h2 className="font-display text-base font-bold text-slate-900">{displayName}</h2>
+                      <h2 className="font-display text-base font-bold text-slate-900">
+                        <Link to={`/patient/doctors/${encodeURIComponent(doc.id)}`} className="hover:text-teal-700 transition">
+                          {displayName}
+                        </Link>
+                      </h2>
                       {doc.similarityScore != null && (
                         <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-teal-50 text-teal-700 border border-teal-200 flex items-center gap-1">
                           <Sparkles className="w-3 h-3" />
@@ -552,13 +572,21 @@ export const DoctorSearchPage: React.FC = () => {
                       <span className="text-sm font-semibold text-slate-600">Liên hệ</span>
                     )}
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => setBookingDoctor(doc)}
-                    className="inline-flex items-center gap-2 px-5 py-2.5 bg-teal-600 hover:bg-teal-700 text-white rounded-xl text-sm font-bold transition shadow-xs cursor-pointer"
-                  >
-                    <Calendar className="w-4 h-4" /> Đặt khám
-                  </button>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <Link
+                      to={`/patient/doctors/${encodeURIComponent(doc.id)}`}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2.5 border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 rounded-xl text-sm font-semibold transition"
+                    >
+                      <User className="w-4 h-4 text-slate-500" /> Xem hồ sơ
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => setBookingDoctor(doc)}
+                      className="inline-flex items-center gap-2 px-5 py-2.5 bg-teal-600 hover:bg-teal-700 text-white rounded-xl text-sm font-bold transition shadow-xs cursor-pointer"
+                    >
+                      <Calendar className="w-4 h-4" /> Đặt khám
+                    </button>
+                  </div>
                 </div>
               </div>
             );
@@ -578,7 +606,20 @@ export const DoctorSearchPage: React.FC = () => {
         </div>
       )}
 
-      <BookingModal open={bookingDoctor !== null} doctor={bookingDoctor} initialConsultationType={initialMode} onClose={() => setBookingDoctor(null)} />
+      <BookingModal
+        open={bookingDoctor !== null}
+        doctor={bookingDoctor}
+        initialConsultationType={initialMode}
+        onClose={() => {
+          setBookingDoctor(null);
+          if (searchParams.has('book') || searchParams.has('doctorId')) {
+            const next = new URLSearchParams(searchParams);
+            next.delete('book');
+            next.delete('doctorId');
+            setSearchParams(next, { replace: true });
+          }
+        }}
+      />
 
       {/* Doctor Reviews List Modal */}
       {viewingReviewsDoctor && (

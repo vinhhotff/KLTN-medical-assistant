@@ -388,26 +388,26 @@ graph TD
 
 > [!IMPORTANT]
 > **ÁNH XẠ KỸ THUẬT 1-TO-1 (TECHNICAL TRACEABILITY MAPPING)**
-> - **Backend Controller & Endpoint:** `DoctorController` $\rightarrow$ `GET /api/v1/doctors/{id}, GET /api/v1/doctors/{id}/slots` (Quyền: `PUBLIC / AUTH_DEFAULT`)
-> - **Frontend Tuyến & Giao Diện:** Tuyến `/patient/doctors` $\rightarrow$ Màn hình `DoctorSearchPage.tsx, SlotPicker.tsx`
-> - **Cơ Sở Dữ Liệu & Di Trú Flyway:** Bảng `doctor_profiles, doctor_schedule_slots, specialties` $\rightarrow$ Bản di trú `V1__initial_schema.sql, V2__seed_rich_hospital_data.sql`
-> - **Tầng Dịch Vụ & Kho Dữ Liệu:** `DoctorService, TwoLayerCacheService` $\rightarrow$ `DoctorProfileRepository, DoctorScheduleSlotRepository`
-> - **Kiểm Thử Tự Động (Unit / Integration Test):** `DoctorServiceTest.java` (**100% PASS**)
+> - **Backend Controller & Endpoint:** `DoctorController, DoctorReviewController` $\rightarrow$ `GET /api/v1/doctors/{id}, GET /api/v1/doctors/{id}/slots, GET /api/v1/doctors/{id}/reviews` (Quyền: `PUBLIC / AUTH_DEFAULT`)
+> - **Frontend Tuyến & Giao Diện:** Tuyến `/patient/doctors/:doctorId` và `/doctors/:doctorId` (tách biệt với `/patient/doctors?doctorId=...&book=1`) $\rightarrow$ Màn hình `DoctorPublicProfilePage.tsx`, `DoctorSearchPage.tsx`, `SlotPicker.tsx`
+> - **Cơ Sở Dữ Liệu & Di Trú Flyway:** Bảng `doctor_profiles, doctor_schedule_slots, doctor_reviews, specialties` $\rightarrow$ Bản di trú `V1__initial_schema.sql, V2__seed_rich_hospital_data.sql, V17__create_doctor_reviews_and_rating_system.sql, V33__cleanup_legacy_avatars_and_dedup_titles.sql`
+> - **Tầng Dịch Vụ & Kho Dữ Liệu:** `DoctorService, DoctorReviewService, TwoLayerCacheService` $\rightarrow$ `DoctorProfileRepository, DoctorScheduleSlotRepository, DoctorReviewRepository`
+> - **Kiểm Thử Tự Động (Unit / Integration Test):** `DoctorServiceTest.java`, `doctor-search.spec.ts` (**100% PASS**)
 
 | Attribute | Specification Details |
 | :--- | :--- |
 | **Use Case ID** | `UC-PAT-04` |
-| **Use Case Name** | View Doctor Details & Available Slots |
+| **Use Case Name** | View Doctor Public Profile, Experience Timeline & Available Slots |
 | **Created By** | SE-AI Capstone Team |
 | **Created Date** | 15/02/2026 |
-| **Primary Actor** | Patient |
+| **Primary Actor** | Patient / Guest Visitor |
 | **Secondary Actor** | External Gateway |
-| **Description** | MediAssist-AI Doctor Directory Subsystem — Doctor bio, credentials, CCHN number, and 30-min consultation slots rendered. |
-| **Trigger** | Patient selects doctor card to view schedule and credentials. |
-| **Pre-conditions** | Doctor account exists and is verified. |
-| **Post-conditions** | Doctor bio, credentials, CCHN number, and 30-min consultation slots rendered. |
-| **Normal Flow** | Step 1: Patient clicks doctor card on `/patient/doctors`.<br>Step 2: Frontend calls HTTP GET `/api/v1/doctors/{id}` to fetch `DoctorDetailDto`.<br>Step 3: Frontend calls HTTP GET `/api/v1/doctors/{id}/slots?date=YYYY-MM-DD` to fetch available slots.<br>Step 4: Backend retrieves `doctor_schedule_slots` and filters out existing bookings from `appointments`.<br>Step 5: Backend returns list of `DoctorSlotDto` (startTime, endTime, isAvailable).<br>Step 6: Frontend renders doctor profile header, CCHN license badge, bio, fee, and slot grid. |
-| **Alternative Flow** | None. |
+| **Description** | MediAssist-AI Doctor Directory Subsystem — Renders Facebook-style doctor profile cover header, left clinical intro card, right clinical experience/ICD-10/symptom timeline feed, credentials tab, live available slots preview, and verified reviews without auto-opening booking modal. |
+| **Trigger** | Patient clicks `"Xem hồ sơ bác sĩ"` (từ chi tiết lịch hẹn `/patient/appointments/:id`, dashboard `/patient`, trợ lý AI hoặc trang tìm bác sĩ `/patient/doctors`) hoặc khách nhấn vào thẻ bác sĩ trên Landing Page. |
+| **Pre-conditions** | Doctor account exists (`id` hoặc `profileId` hợp lệ). |
+| **Post-conditions** | Facebook-style profile page (`/patient/doctors/:doctorId` hoặc `/doctors/:doctorId`) hiển thị đầy đủ ảnh bìa lâm sàng, avatar cục bộ, khung Giới thiệu, dòng thời gian kinh nghiệm, chứng chỉ CCHN, lịch trống và đánh giá; `BookingModal` chỉ mở khi người dùng bấm nút `"Đặt lịch khám"` hoặc `"Tư vấn Online"`. |
+| **Normal Flow** | Step 1: User navigates to `/patient/doctors/:doctorId` (hoặc `/doctors/:doctorId`, hoặc URL cũ `/patient/doctors?doctorId=...` không kèm `book=1`).<br>Step 2: Frontend executes parallel HTTP GET `/api/v1/doctors/{id}` (`DoctorDetailDto`) và `/api/v1/doctors/{id}/reviews` (`DoctorReviewDto[]`).<br>Step 3: Frontend renders Facebook-style Profile Header Card + 4 tabs (`Hồ sơ & Kinh nghiệm`, `Chứng chỉ & Chuyên môn`, `Lịch khám còn trống`, `Đánh giá người bệnh`), parsing real clinical bio sections (`parseDoctorClinicalBio`) into ICD-10 badges, symptom chips, and experience timeline.<br>Step 4: If user selects `"Lịch khám còn trống"`, `SlotPicker` calls `/api/v1/doctors/{id}/slots?date=YYYY-MM-DD` to preview real slots.<br>Step 5: Booking modal opens ONLY when user explicitly clicks `"Đặt lịch khám"` or `"Tư vấn Online"` (or arrives via explicit CTA with `?doctorId=...&book=1`). |
+| **Alternative Flow** | - Alt Flow 1a: Unauthenticated guest visits `/doctors/:doctorId` and clicks `"Đặt lịch khám"` $\rightarrow$ redirects to `/login`. |
 | **Exceptions** | - Exc Flow 12a: Doctor Not Found:<br>1. Backend throws HTTP 404 Not Found. |
 | **Priority** | Medium (P1) |
 | **Frequency of Use** | High (Frequent operational use) |

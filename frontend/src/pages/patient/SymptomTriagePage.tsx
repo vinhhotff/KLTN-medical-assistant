@@ -755,7 +755,7 @@ const ResultCard: React.FC<ResultCardProps> = ({ msg, expanded, onToggleSbar, on
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
                       <Link
-                        to={`/patient/doctors?doctorId=${encodeURIComponent(doc.doctorId)}`}
+                        to={`/patient/doctors/${encodeURIComponent(doc.doctorId)}`}
                         className="px-3 py-2 rounded-lg border border-slate-200 text-sm font-medium text-slate-800 hover:bg-slate-50 transition"
                       >
                         Hồ sơ

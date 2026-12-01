@@ -31,6 +31,7 @@ const DoctorSchedulePage = lazy(() => import('./pages/doctor/DoctorSchedulePage'
 const DoctorAppointmentDetailPage = lazy(() => import('./pages/doctor/DoctorAppointmentDetailPage').then((m) => ({ default: m.DoctorAppointmentDetailPage })));
 const PatientDashboard = lazy(() => import('./pages/patient/PatientDashboard').then((m) => ({ default: m.PatientDashboard })));
 const DoctorSearchPage = lazy(() => import('./pages/patient/DoctorSearchPage').then((m) => ({ default: m.DoctorSearchPage })));
+const DoctorPublicProfilePage = lazy(() => import('./pages/patient/DoctorPublicProfilePage').then((m) => ({ default: m.DoctorPublicProfilePage })));
 const DocumentSummarizerPage = lazy(() => import('./pages/patient/DocumentSummarizerPage').then((m) => ({ default: m.DocumentSummarizerPage })));
 const SymptomTriagePage = lazy(() => import('./pages/patient/SymptomTriagePage').then((m) => ({ default: m.SymptomTriagePage })));
 const PatientProfilePage = lazy(() => import('./pages/patient/PatientProfilePage').then((m) => ({ default: m.PatientProfilePage })));
@@ -63,6 +64,7 @@ export function App() {
           {/* Public Routes */}
           <Route path="/" element={<LandingPage />} />
           <Route path="/landing" element={<LandingPage />} />
+          <Route path="/doctors/:doctorId" element={<DoctorPublicProfilePage />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/forgot-password" element={<ForgotPasswordPage />} />
           <Route path="/reset-password" element={<ResetPasswordPage />} />
@@ -109,6 +111,7 @@ export function App() {
               <Route path="triage" element={<SymptomTriagePage />} />
               <Route path="documents" element={<DocumentSummarizerPage />} />
               <Route path="doctors" element={<DoctorSearchPage />} />
+              <Route path="doctors/:doctorId" element={<DoctorPublicProfilePage />} />
               <Route path="history" element={<HealthHistoryPage />} />
               <Route path="profile" element={<PatientProfilePage />} />
               <Route path="appointments/:id" element={<AppointmentDetailPage />} />

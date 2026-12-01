@@ -183,7 +183,12 @@ function resolveDefault(method: string, path: string, role: Role | null, query: 
     if (/^\/doctors\/[^/]+\/slots$/.test(path)) return slotsFor(query.get('date') || localDate(today));
     if (/^\/doctors\/[^/]+\/reviews$/.test(path)) return [];
     if (path === '/doctors/me/profile') return { ...DOCTORS[0], id: USERS.DOCTOR.id, fullName: USERS.DOCTOR.fullName };
-    if (/^\/doctors\/[^/]+$/.test(path) && path !== '/doctors/me') return { ...DOCTORS[0], id: USERS.DOCTOR.id, fullName: USERS.DOCTOR.fullName };
+    if (/^\/doctors\/[^/]+$/.test(path) && path !== '/doctors/me') {
+      const targetId = path.split('/')[2];
+      const match = DOCTORS.find((d) => d.id === targetId || d.profileId === targetId);
+      if (match) return match;
+      return { ...DOCTORS[0], id: targetId || USERS.DOCTOR.id, fullName: USERS.DOCTOR.fullName };
+    }
     if (path === '/appointments/my') {
       return role === 'DOCTOR' ? APPOINTMENTS : APPOINTMENTS.filter((a) => a.patientId === USERS.PATIENT.id);
     }

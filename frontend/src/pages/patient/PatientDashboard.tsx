@@ -821,7 +821,13 @@ export const PatientDashboard: React.FC = () => {
                       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 text-xs">
                         <div>
                           <span className="text-slate-500 block font-semibold">Bác sĩ phụ trách:</span>
-                          <span className="font-bold text-slate-900 text-sm">{apt.doctorName}</span>
+                          <Link
+                            to={`/patient/doctors/${encodeURIComponent(apt.doctorId)}`}
+                            className="font-bold text-slate-900 hover:text-teal-700 hover:underline text-sm inline-flex items-center gap-1"
+                            title="Xem hồ sơ bác sĩ"
+                          >
+                            {apt.doctorName}
+                          </Link>
                           <span className="text-slate-500 block text-[11px]">{apt.doctorEmail}</span>
                         </div>
 
@@ -1520,7 +1526,19 @@ export const PatientDashboard: React.FC = () => {
                 </div>
                 <div className="space-y-1">
                   <div className="text-xs font-bold text-slate-500 uppercase">Bác Sĩ Phụ Trách</div>
-                  <div className="font-bold text-base text-teal-900">{selectedEmrAppointment.doctorName}</div>
+                  <div className="font-bold text-base text-teal-900">
+                    {selectedEmrAppointment.doctorId ? (
+                      <Link
+                        to={`/patient/doctors/${encodeURIComponent(selectedEmrAppointment.doctorId)}`}
+                        onClick={() => setSelectedEmrAppointment(null)}
+                        className="hover:underline"
+                      >
+                        {selectedEmrAppointment.doctorName}
+                      </Link>
+                    ) : (
+                      selectedEmrAppointment.doctorName
+                    )}
+                  </div>
                   <div className="text-xs text-slate-600">Thời gian khám: {new Date(selectedEmrAppointment.scheduledStart).toLocaleString('vi-VN')}</div>
                   <div className="text-xs text-emerald-700 font-semibold">Trạng thái: Đã khám xong</div>
                 </div>

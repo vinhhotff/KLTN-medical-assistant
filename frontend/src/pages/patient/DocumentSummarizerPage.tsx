@@ -1183,18 +1183,28 @@ Kết luận: Thiểu năng tuần hoàn não, rối loạn tiền đình trung 
                                 </p>
                                 {doc.aiRecommendationReason && <p className="mt-1.5 text-xs text-slate-600">{doc.aiRecommendationReason}</p>}
                               </div>
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  handleOpenBooking(
-                                    doc,
-                                    isMulti ? `Bệnh nhân: ${displayPatientName} (${displayFileName}) - ${displaySummary.slice(0, 140)}...` : undefined,
-                                  )
-                                }
-                                className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-sm font-semibold transition cursor-pointer shrink-0"
-                              >
-                                <CalendarDays className="w-4 h-4" /> Đặt lịch
-                              </button>
+                              <div className="flex items-center gap-2 shrink-0">
+                                {(doc.doctorId || doc.id) && (
+                                  <Link
+                                    to={`/patient/doctors/${encodeURIComponent(doc.doctorId || doc.id || '')}`}
+                                    className="px-3 py-2 rounded-lg border border-slate-200 text-sm font-medium text-slate-800 hover:bg-slate-50 transition"
+                                  >
+                                    Hồ sơ
+                                  </Link>
+                                )}
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    handleOpenBooking(
+                                      doc,
+                                      isMulti ? `Bệnh nhân: ${displayPatientName} (${displayFileName}) - ${displaySummary.slice(0, 140)}...` : undefined,
+                                    )
+                                  }
+                                  className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-sm font-semibold transition cursor-pointer shrink-0"
+                                >
+                                  <CalendarDays className="w-4 h-4" /> Đặt lịch
+                                </button>
+                              </div>
                             </li>
                           );
                         })}

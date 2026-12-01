@@ -391,13 +391,18 @@ export const LandingPage: React.FC = () => {
   const handleDoctorBooking = (doctorId?: string) => {
     if (isAuthenticated) {
       if (doctorId) {
-        navigate(`/patient/doctors?doctorId=${doctorId}`);
+        navigate(`/patient/doctors?doctorId=${encodeURIComponent(doctorId)}&book=1`);
       } else {
         navigate('/patient/doctors');
       }
     } else {
       navigate('/login');
     }
+  };
+
+  const getDoctorProfilePath = (doctorId?: string) => {
+    if (!doctorId) return isAuthenticated ? '/patient/doctors' : '/login';
+    return isAuthenticated ? `/patient/doctors/${encodeURIComponent(doctorId)}` : `/doctors/${encodeURIComponent(doctorId)}`;
   };
 
   const currentSample = SAMPLE_PROFILES[activeSample];
@@ -646,15 +651,21 @@ export const LandingPage: React.FC = () => {
 
                   <div className="p-3.5 rounded-xl bg-white border border-slate-200/80 flex items-center justify-between gap-3 shadow-clinical-sm">
                     <div className="flex items-center gap-3 min-w-0">
-                      <img
-                        alt={topDoctor?.fullName || "Bác sĩ tiêu biểu"}
-                        className="w-12 h-12 rounded-xl object-cover border border-slate-200 flex-shrink-0"
-                        src={getDoctorAvatar(topDoctor, 0)}
-                        onError={(e) => handleDoctorAvatarError(e, topDoctor?.fullName, 0)}
-                      />
+                      <Link to={getDoctorProfilePath(topDoctor?.id)} className="shrink-0">
+                        <img
+                          alt={topDoctor?.fullName || "Bác sĩ tiêu biểu"}
+                          className="w-12 h-12 rounded-xl object-cover border border-slate-200 flex-shrink-0 hover:border-teal-400 transition-colors"
+                          src={getDoctorAvatar(topDoctor, 0)}
+                          onError={(e) => handleDoctorAvatarError(e, topDoctor?.fullName, 0)}
+                        />
+                      </Link>
                       <div className="min-w-0">
                         <div className="font-display text-sm text-slate-900 font-bold truncate">
-                          {topDoctor ? formatDoctorDisplayName(topDoctor.fullName, topDoctor.academicTitle) : isLoadingData ? 'Đang tải...' : 'Chưa có bác sĩ'}
+                          {topDoctor ? (
+                            <Link to={getDoctorProfilePath(topDoctor.id)} className="hover:text-teal-700 transition-colors">
+                              {formatDoctorDisplayName(topDoctor.fullName, topDoctor.academicTitle)}
+                            </Link>
+                          ) : isLoadingData ? 'Đang tải...' : 'Chưa có bác sĩ'}
                         </div>
                         <div className="text-xs text-slate-500 truncate">
                           {[topDoctor?.specialties?.[0], topDoctor?.yearsOfExperience ? `${topDoctor.yearsOfExperience} năm kinh nghiệm` : null].filter(Boolean).join(' · ')}
@@ -1231,18 +1242,22 @@ export const LandingPage: React.FC = () => {
                   >
                     <div>
                       <div className="flex items-center gap-4 mb-4">
-                        <img
-                          alt={doc.fullName}
-                          className="w-16 h-16 rounded-xl object-cover border border-slate-200 shadow-2xs"
-                          src={getDoctorAvatar(doc, idx)}
-                          onError={(e) => handleDoctorAvatarError(e, doc.fullName, idx)}
-                        />
+                        <Link to={getDoctorProfilePath(doc.id)} className="shrink-0">
+                          <img
+                            alt={doc.fullName}
+                            className="w-16 h-16 rounded-xl object-cover border border-slate-200 shadow-2xs hover:border-teal-400 transition-colors"
+                            src={getDoctorAvatar(doc, idx)}
+                            onError={(e) => handleDoctorAvatarError(e, doc.fullName, idx)}
+                          />
+                        </Link>
                         <div className="min-w-0">
                           <span className="text-[11px] uppercase tracking-wide px-2 py-0.5 rounded-lg bg-teal-50 text-teal-800 border border-teal-200/80 font-semibold">
                             {doc.specialties?.[0] || "Đa Khoa"}
                           </span>
                           <h4 className="font-display text-base text-slate-900 mt-1 font-bold truncate">
-                            {formatDoctorDisplayName(doc.fullName, doc.academicTitle)}
+                            <Link to={getDoctorProfilePath(doc.id)} className="hover:text-teal-700 transition-colors">
+                              {formatDoctorDisplayName(doc.fullName, doc.academicTitle)}
+                            </Link>
                           </h4>
                           <p className="text-xs text-slate-500 truncate">
                             {doc.hospitalAffiliation || "Bệnh Viện Tuyến Trung Ương"}
