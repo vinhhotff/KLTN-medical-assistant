@@ -2,11 +2,22 @@ package com.mediassist;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.mediassist.dto.AbnormalIndicatorDto;
+import com.mediassist.dto.clinical.LabIndicatorDto;
+import com.mediassist.service.ClinicalOntologyService;
 import com.mediassist.service.MeddiesPdfGeneratorService;
+import com.mediassist.service.MedicalDocumentAnalysisService;
 import com.mediassist.service.PdfExtractionService;
+import org.apache.pdfbox.Loader;
+import org.apache.pdfbox.pdmodel.PDDocument;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -138,5 +149,43 @@ class MeddiesPdfGeneratorServiceTest {
         assertTrue(text.contains("Di ung: Penicillin, Hai san"));
         assertTrue(text.contains("Thuoc dang dung: Ferrovit, Calcium Corbiere"));
         assertTrue(text.contains("Khoa San - Phu Khoa"));
+        assertEquals(30, model.indicators.size(), "Pregnancy persona should receive full 30-indicator panel");
+    }
+
+    @Test
+    @DisplayName("Should render multi-page full 30-LOINC PDF and parse all 30 indicators through document parser & LOINC ontology")
+    void testFull30LoincPanel_RenderAndParse30Of30() throws Exception {
+        MeddiesPdfGeneratorService.GeneratedPdfResult result = generatorService.generateRandomMeddiesPdf();
+        byte[] pdfBytes = result.getPdfBytes();
+
+        try (PDDocument doc = Loader.loadPDF(pdfBytes)) {
+            assertTrue(doc.getNumberOfPages() >= 2, "Full 30-indicator panel should paginate cleanly across >= 2 pages");
+        }
+
+        String extractedText = pdfExtractionService.extractTextFromPdf(pdfBytes);
+        assertTrue(extractedText.contains("I. HUYET HOC TE BAO"));
+        assertTrue(extractedText.contains("II. DUONG HUYET & TUYEN GIAP"));
+        assertTrue(extractedText.contains("III. MO MAU & TIM MACH"));
+        assertTrue(extractedText.contains("IV. CHUC NANG GAN MAT & VIEM GAN"));
+        assertTrue(extractedText.contains("V. CHUC NANG THAN, DIEN GIAI & NUOC TIEU"));
+        assertTrue(extractedText.contains("VI. MIEN DICH & CHI SO VIEM"));
+
+        ClinicalOntologyService ontologyService = new ClinicalOntologyService(new ObjectMapper());
+        ontologyService.initOntologies();
+        MedicalDocumentAnalysisService parserService = new MedicalDocumentAnalysisService(
+                pdfExtractionService, null, null, null, null, new ObjectMapper(), null, null, null, null, ontologyService
+        );
+
+        List<AbnormalIndicatorDto> parsed = parserService.parseIndicators(extractedText, result.getFileName(), "Nam");
+        assertEquals(30, parsed.size(),
+                "Document parser must extract all 30 standard LOINC indicators cleanly. Parsed: "
+                        + parsed.stream().map(AbnormalIndicatorDto::getName).collect(Collectors.joining(", ")));
+
+        Set<String> matchedLoincCodes = parsed.stream()
+                .map(ind -> ontologyService.fuzzyMatchIndicator(ind.getName()))
+                .filter(Optional::isPresent)
+                .map(opt -> opt.get().getLoincCode())
+                .collect(Collectors.toSet());
+        assertEquals(30, matchedLoincCodes.size(), "All 30 extracted indicators must match distinct LOINC codes");
     }
 }

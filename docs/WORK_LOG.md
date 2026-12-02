@@ -7,6 +7,21 @@
 
 ---
 
+## [2026-12-02 19:50:10] - NÂNG CẤP PHIẾU XÉT NGHIỆM PDF MẪU LÊN FULL 30 CHỈ SỐ LOINC / QĐ 3280/QĐ-BYT (ĐA TRANG A4)
+- **Thời gian & Tiêu đề:** `2026-12-02 19:50:10` — Nâng cấp `MeddiesPdfGeneratorService`, `ClinicalOntologyService` và bộ bóc tách `MedicalDocumentAnalysisService` để mỗi tệp PDF mẫu (cả động qua `GET /api/v1/documents/sample-random-pdf` lẫn tĩnh tại `frontend/public/sample_medical_report.pdf`) chứa trọn vẹn **30/30 chỉ số cận lâm sàng chuẩn LOINC / QĐ 3280/QĐ-BYT** chia theo 6 nhóm chuyên khoa trên bố cục A4 đa trang và bóc tách chuẩn 30/30.
+- **Danh sách tệp tin đã cập nhật:**
+  - `[MOD]` `backend/src/main/java/com/mediassist/service/MeddiesPdfGeneratorService.java`: Bỏ giới hạn 10 dòng, bổ sung `buildFullClinicalPanel()` phủ kín 30 chỉ số LOINC thuộc 6 nhóm (`Huyết học tế bào & Sắt`, `Đường huyết & Tuyến giáp`, `Mỡ máu & Tim mạch`, `Gan mật & Viêm gan`, `Thận - Điện giải - Nước tiểu`, `Miễn dịch & Chỉ số viêm`), kết hợp override bất thường theo từng bệnh lý và tự động phân trang A4 kèm header bảng lặp lại.
+  - `[MOD]` `backend/src/main/java/com/mediassist/service/ClinicalOntologyService.java`: Bổ sung Phase 0 đối chiếu trực tiếp mã LOINC trong ngoặc (`[\[(]\d{3,5}-\d[\])]`), sắp xếp lại thứ tự `HDL`/`LDL` trước `Cholesterol` và `Neutrophil` trước `WBC`, đồng thời bổ sung alias cho `TSH`, `FT4`, `HBsAg`, `Ferritin`, `Procalcitonin`, `Protein nieu`.
+  - `[MOD]` `backend/src/main/java/com/mediassist/service/MedicalDocumentAnalysisService.java`: Mở rộng `tableRowPattern` & `genericPattern` hỗ trợ ngoặc `[...]`, dấu `%`, tên tới 55 ký tự và đơn vị đa dấu `/` như `mL/min/1.73m2`.
+  - `[MOD]` `backend/src/test/java/com/mediassist/MeddiesPdfGeneratorServiceTest.java`: Bổ sung test `testFull30LoincPanel_RenderAndParse30Of30()` kiểm chứng PDF 2 trang & bóc tách khớp 30/30 mã LOINC, đồng thời tái xuất `frontend/public/sample_medical_report.pdf` (`3.629 bytes`).
+- **Tài liệu đã đồng bộ:** `[MOD]` `docs/WORK_LOG.md`.
+- **Bằng chứng kiểm thử:**
+  - `mvn -f backend/pom.xml test`: **471/471 PASS** (`0 Failures, 0 Errors, 0 Skipped`).
+  - Live end-to-end (`:5173/api/v1` $\rightarrow$ `:5001`): `GET /api/v1/documents/sample-random-pdf` HTTP `200` (`3.633 bytes`, `Phieu_Xet_Nghiem_Y_Phuc.pdf`), đẩy vào `POST /api/v1/documents/analyze` trả HTTP `200` bóc tách thành công **30/30 chỉ số**, **30/30 khớp LOINC** (`7` chỉ số bất thường tim mạch/lipid/viêm, `23` chỉ số nền bình thường).
+- **Điểm nóng Tech Lead cần Review:** Tệp PDF mẫu cả tĩnh lẫn động giờ đều trả đủ 30 chỉ số chuẩn QĐ 3280/QĐ-BYT, phù hợp để test Stress/OCR và demo trước Hội đồng.
+
+---
+
 ## [2026-12-02 19:28:24] - VÁ LỖI BÁO ĐỘNG GIẢ NEGEX RED-FLAG 115, PROXY AVATAR MINIO S3 & KÉO THẢ ẢNH ĐẠI DIỆN BÁC SĨ
 - **Thời gian & Tiêu đề:** `2026-12-02 19:28:24` — Khắc phục triệt để 2 lỗi phát hiện qua kiểm thử live full-stack (`RedFlagService` kích hoạt nhầm cảnh báo 115 khi triệu chứng bị phủ định bởi NegEx, và URL MinIO bucket private `medical-documents` trả 403 cho `<img src>` avatar) đồng thời nâng cấp giao diện Hồ sơ Bác sĩ (`DoctorProfilePage.tsx`) từ nhập URL sang vùng kéo thả ảnh trực tiếp lên MinIO S3.
 - **Danh sách tệp tin đã cập nhật:**

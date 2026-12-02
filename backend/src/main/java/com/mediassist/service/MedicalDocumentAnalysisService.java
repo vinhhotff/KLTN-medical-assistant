@@ -1593,15 +1593,15 @@ public class MedicalDocumentAnalysisService {
         Set<String> detected = new HashSet<>();
 
         // Pattern 1: Space-separated Table Row (Name Value Unit RefRange Remainder/Status)
-        // Highly resilient for single-space PDFBox extraction: "Glucose huyet doi 9.6 mmol/L 3.9 - 6.4 [!] TANG CAO"
+        // Highly resilient for single-space PDFBox extraction: "Glucose huyet doi [2345-7] 9.6 mmol/L 3.9 - 6.4 [!] TANG CAO"
         Pattern tableRowPattern = Pattern.compile(
-                "^\\s*(?:[0-9]+[.)-]|[-*•])?\\s*([\\p{L}\\p{M}0-9_\\-\\s()/+]{2,35}?)\\s+([0-9]+[.,]?[0-9]*)(?:\\s+([a-zA-Zµ/%]+(?:/[a-zA-Z0-9.]+)?))?\\s+([0-9]+[.,]?[0-9]*\\s*-\\s*[0-9]+[.,]?[0-9]*|[><=]\\s*[0-9]+[.,]?[0-9]*)(?:\\s+(.*))?$",
+                "^\\s*(?:[0-9]+[.)-]|[-*•])?\\s*([\\p{L}\\p{M}0-9_\\-\\s()/+%\\[\\]]{2,55}?)\\s+([0-9]+[.,]?[0-9]*)(?:\\s+([a-zA-Zµ/%]+(?:/[a-zA-Z0-9.]+)*))?\\s+([0-9]+[.,]?[0-9]*\\s*-\\s*[0-9]+[.,]?[0-9]*|[><=]\\s*[0-9]+[.,]?[0-9]*)(?:\\s+(.*))?$",
                 Pattern.CASE_INSENSITIVE
         );
 
         // Pattern 2: Delimiter-based (Name : Value Unit RefRange or Name = Value, or Name - Value preceded by letter)
         Pattern genericPattern = Pattern.compile(
-                "^\\s*(?:[0-9]+[.)-]|[-*•])?\\s*([\\p{L}\\p{M}0-9_\\-\\s()/+]{2,45}?)(?:\\s*[:=]\\s*|(?<=[\\p{L}\\)])\\s*[-–]\\s*)([0-9]+[.,]?[0-9]*)\\s*([a-zA-Zµ/%]+(?:/[a-zA-Z0-9.]+)?)*(.*)$",
+                "^\\s*(?:[0-9]+[.)-]|[-*•])?\\s*([\\p{L}\\p{M}0-9_\\-\\s()/+%\\[\\]]{2,55}?)(?:\\s*[:=]\\s*|(?<=[\\p{L}\\)\\]])\\s*[-–]\\s*)([0-9]+[.,]?[0-9]*)\\s*([a-zA-Zµ/%]+(?:/[a-zA-Z0-9.]+)*)*(.*)$",
                 Pattern.CASE_INSENSITIVE
         );
 
@@ -1648,7 +1648,7 @@ public class MedicalDocumentAnalysisService {
                                 } else {
                                     remainder += " " + part;
                                 }
-                            } else if (part.matches("^[a-zA-Zµ/%]+(/[a-zA-Z0-9.]+)?$") && !part.equalsIgnoreCase("H") && !part.equalsIgnoreCase("L")) {
+                            } else if (part.matches("^[a-zA-Zµ/%]+(/[a-zA-Z0-9.]+)*$") && !part.equalsIgnoreCase("H") && !part.equalsIgnoreCase("L")) {
                                 if (unit.isBlank()) {
                                     unit = part;
                                 } else {

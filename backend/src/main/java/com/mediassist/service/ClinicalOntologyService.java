@@ -16,6 +16,8 @@ import org.springframework.stereotype.Service;
 import java.io.InputStream;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 /**
@@ -200,16 +202,27 @@ public class ClinicalOntologyService {
         return Optional.ofNullable(labIndicatorById.get(id.trim()));
     }
 
+    private static final Pattern LOINC_CODE_IN_NAME_PATTERN = Pattern.compile("[\\[(](\\d{3,5}-\\d)[\\])]");
+
     /**
      * Fuzzy-matches an OCR-extracted indicator name against the LOINC/BYT ontology.
-     * Uses normalized Vietnamese text comparison with alias expansion to handle
-     * common OCR artifacts, abbreviations, and Vietnamese medical terminology variants.
+     * Uses exact LOINC code extraction first, followed by normalized Vietnamese text
+     * comparison and alias expansion to handle common OCR artifacts and variants.
      *
-     * @param ocrName Raw indicator name from OCR (e.g., "Men gan AST", "Glucose", "Tieu cau")
+     * @param ocrName Raw indicator name from OCR (e.g., "Men gan AST", "Glucose [2345-7]", "Tieu cau")
      * @return Matched LabIndicatorDto if found with confidence, empty otherwise
      */
     public Optional<LabIndicatorDto> fuzzyMatchIndicator(String ocrName) {
         if (ocrName == null || ocrName.isBlank()) return Optional.empty();
+
+        // Phase 0: Exact LOINC code in brackets/parentheses e.g. "Glucose huyet doi [2345-7]"
+        Matcher loincMatcher = LOINC_CODE_IN_NAME_PATTERN.matcher(ocrName);
+        if (loincMatcher.find()) {
+            LabIndicatorDto exactByLoinc = labIndicatorByLoinc.get(loincMatcher.group(1));
+            if (exactByLoinc != null) {
+                return Optional.of(exactByLoinc);
+            }
+        }
 
         String normalized = normalize(ocrName);
 
@@ -758,12 +771,25 @@ public class ClinicalOntologyService {
         m.put("gamma glutamyl", "GGT");
         m.put("bilirubin", "BILIRUBIN_TOTAL");
         m.put("albumin", "ALBUMIN");
-        // Lipid
+        // Lipid (check HDL/LDL before total Cholesterol to avoid substring collision)
+        m.put("hdl", "HDL_C");
+        m.put("ldl", "LDL_C");
         m.put("cholesterol", "CHOLESTEROL_TOTAL");
         m.put("triglycerid", "TRIGLYCERIDE");
         m.put("triglyceride", "TRIGLYCERIDE");
-        m.put("hdl", "HDL_C");
-        m.put("ldl", "LDL_C");
+        // Thyroid
+        m.put("tsh", "TSH");
+        m.put("tuyen giap", "TSH");
+        m.put("ft4", "FT4");
+        m.put("thyroxine", "FT4");
+        // Viral Hepatitis & Iron & Sepsis & Urine
+        m.put("hbsag", "HBSAG");
+        m.put("viem gan b", "HBSAG");
+        m.put("ferritin", "FERRITIN");
+        m.put("procalcitonin", "PROCALCITONIN");
+        m.put("pct", "PROCALCITONIN");
+        m.put("protein nieu", "URINE_PROTEIN");
+        m.put("urine protein", "URINE_PROTEIN");
         // Cardiac
         m.put("troponin", "TROPONIN_T_HS");
         m.put("tnths", "TROPONIN_T_HS");
@@ -778,14 +804,14 @@ public class ClinicalOntologyService {
         // Inflammation
         m.put("crp", "CRP_HS");
         m.put("c reactive", "CRP_HS");
-        // Hematology
+        // Hematology (check Neutrophil before general WBC/"bach cau")
+        m.put("neutrophil", "NEUTROPHIL_PCT");
+        m.put("neu%", "NEUTROPHIL_PCT");
+        m.put("neu ", "NEUTROPHIL_PCT");
         m.put("wbc", "WBC");
         m.put("bach cau", "WBC");
         m.put("bạch cầu", "WBC");
         m.put("leukocyte", "WBC");
-        m.put("neutrophil", "NEUTROPHIL_PCT");
-        m.put("neu%", "NEUTROPHIL_PCT");
-        m.put("neu ", "NEUTROPHIL_PCT");
         m.put("rbc", "RBC");
         m.put("hong cau", "RBC");
         m.put("erythrocyte", "RBC");
