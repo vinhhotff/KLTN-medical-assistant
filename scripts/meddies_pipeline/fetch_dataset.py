@@ -54,22 +54,85 @@ def fetch_pii_batch(offset: int = 0, limit: int = 50) -> List[Dict[str, Any]]:
     return [item["row"] for item in data.get("rows", [])]
 
 
+def recommend_consultation_mode(
+    transportation_access: Optional[str],
+    residence_type: Optional[str],
+    tech_literacy: Optional[str],
+) -> str:
+    """Recommends ONLINE telehealth vs IN_PERSON clinic visit from socioeconomic & access context."""
+    trans = str(transportation_access or "").strip().lower()
+    res = str(residence_type or "").strip().lower()
+    tech = str(tech_literacy or "").strip().lower()
+    no_tech = any(k in tech for k in ("không có", "mù công nghệ", "none", "very low", "rất thấp"))
+    if no_tech:
+        return "IN_PERSON"
+    limited_transport = any(k in trans for k in ("hạn chế", "khó khăn", "không có", "limited", "poor", "khá xa"))
+    remote_area = any(k in res for k in ("nông thôn", "miền núi", "vùng sâu", "hải đảo", "rural", "remote"))
+    if limited_transport or remote_area:
+        return "ONLINE"
+    return "IN_PERSON"
+
+
 def process_persona_record(raw_row: Dict[str, Any], record_idx: int) -> Dict[str, Any]:
-    """Extracts clinical fields and computes ground-truth specialty from ICD-10."""
+    """Extracts all 8 Meddies clinical/context groups and computes specialty & consultation mode."""
     demographics = raw_row.get("demographics") or {}
+    socioeconomic = raw_row.get("socioeconomic") or {}
+    lifestyle = raw_row.get("lifestyle") or {}
     medical_history = raw_row.get("medical_history") or {}
+    healthcare_behavior = raw_row.get("healthcare_behavior") or {}
+    medications_grp = raw_row.get("medications") or {}
     llm_fields = raw_row.get("llm_fields") or {}
 
     age = demographics.get("age")
     gender = demographics.get("gender") or ""
-    occupation = demographics.get("occupation") or ""
-    location = demographics.get("location") or ""
+    province = str(demographics.get("province") or "").strip()
+    district = str(demographics.get("district") or "").strip()
+    residence_type = str(demographics.get("residence_type") or "").strip()
+    dialect = str(demographics.get("dialect") or "").strip()
+    ethnicity = str(demographics.get("ethnicity") or "").strip()
+    primary_language = str(demographics.get("primary_language") or "").strip()
+
+    occupation = str(socioeconomic.get("occupation") or demographics.get("occupation") or "").strip()
+    location = ", ".join(p for p in [district, province] if p) or str(demographics.get("location") or "").strip()
 
     chronic_conditions = _safe_list(medical_history.get("chronic_conditions"))
     allergies = _safe_list(medical_history.get("allergies"))
-    medications = _safe_list(medical_history.get("current_medications"))
+    medications = _safe_list(medications_grp.get("current_medications")) or _safe_list(
+        medical_history.get("current_medications")
+    )
+    traditional_medicines = _safe_list(medications_grp.get("traditional_medicines")) + _safe_list(
+        medical_history.get("traditional_remedies")
+    )
+
+    pregnancy_status = str(medical_history.get("pregnancy_status") or "").strip()
+    mental_health_context = medical_history.get("mental_health_context") or {}
+    blood_type = str(medical_history.get("blood_type") or "").strip()
+    bmi = medical_history.get("bmi")
+    height_cm = medical_history.get("height_cm")
+    weight_kg = medical_history.get("weight_kg")
+
+    smoking_status = str(lifestyle.get("smoking_status") or "").strip()
+    alcohol_consumption = str(lifestyle.get("alcohol_consumption") or "").strip()
+    diet_quality = str(lifestyle.get("diet_quality") or "").strip()
+    exercise_frequency = str(lifestyle.get("exercise_frequency") or "").strip()
+
+    insurance_type = str(socioeconomic.get("insurance_type") or "").strip()
+    economic_quintile = str(socioeconomic.get("economic_quintile") or "").strip()
+    education_level = str(socioeconomic.get("education_level") or "").strip()
+    transportation_access = str(socioeconomic.get("transportation_access") or "").strip()
+    caregiver_availability = str(socioeconomic.get("caregiver_availability") or "").strip()
+    tech_literacy = str(socioeconomic.get("tech_literacy") or "").strip()
+
+    health_literacy_level = str(healthcare_behavior.get("health_literacy_level") or "").strip()
+    self_medication_tendency = str(healthcare_behavior.get("self_medication_tendency") or "").strip()
+    traditional_medicine_usage = str(healthcare_behavior.get("traditional_medicine_usage") or "").strip()
+    healthcare_seeking_pattern = str(healthcare_behavior.get("healthcare_seeking_pattern") or "").strip()
+    primary_care_preference = str(healthcare_behavior.get("primary_care_preference") or "").strip()
 
     chief_complaint = str(llm_fields.get("chief_complaint") or "").strip()
+    history_of_present_illness = str(llm_fields.get("history_of_present_illness") or "").strip()
+    communication_style = str(llm_fields.get("communication_style") or "").strip()
+    social_barriers = llm_fields.get("social_barriers")
     patient_narrative = str(llm_fields.get("patient_narrative") or "").strip()
 
     raw_symptoms = _safe_list(llm_fields.get("presenting_symptoms"))
@@ -80,7 +143,9 @@ def process_persona_record(raw_row: Dict[str, Any], record_idx: int) -> Dict[str
         elif isinstance(s, str) and s.strip():
             symptom_names.append(s.strip())
 
-    specialty_slug, specialty_name = resolve_primary_specialty(chronic_conditions, age=age)
+    specialty_slug, specialty_name = resolve_primary_specialty(
+        chronic_conditions, age=age, pregnancy_status=pregnancy_status
+    )
 
     clinical_query = chief_complaint
     if symptom_names:
@@ -92,10 +157,49 @@ def process_persona_record(raw_row: Dict[str, Any], record_idx: int) -> Dict[str
         "gender": gender,
         "occupation": occupation,
         "location": location,
+        "province": province,
+        "district": district,
+        "residence_type": residence_type,
+        "dialect": dialect,
+        "ethnicity": ethnicity,
+        "primary_language": primary_language,
         "chronic_conditions": chronic_conditions,
         "allergies": allergies,
         "current_medications": medications,
+        "traditional_medicines": traditional_medicines,
+        "pregnancy_status": pregnancy_status,
+        "mental_health_context": mental_health_context,
+        "blood_type": blood_type,
+        "bmi": bmi,
+        "height_cm": height_cm,
+        "weight_kg": weight_kg,
+        "family_history": _safe_list(medical_history.get("family_history")),
+        "surgical_history": _safe_list(medical_history.get("surgical_history")),
+        "previous_hospitalizations": _safe_list(medical_history.get("previous_hospitalizations")),
+        "environmental_exposure": medical_history.get("environmental_exposure"),
+        "disability_status": medical_history.get("disability_status"),
+        "smoking_status": smoking_status,
+        "alcohol_consumption": alcohol_consumption,
+        "diet_quality": diet_quality,
+        "exercise_frequency": exercise_frequency,
+        "insurance_type": insurance_type,
+        "economic_quintile": economic_quintile,
+        "education_level": education_level,
+        "transportation_access": transportation_access,
+        "caregiver_availability": caregiver_availability,
+        "tech_literacy": tech_literacy,
+        "recommended_consultation_mode": recommend_consultation_mode(
+            transportation_access, residence_type, tech_literacy
+        ),
+        "health_literacy_level": health_literacy_level,
+        "self_medication_tendency": self_medication_tendency,
+        "traditional_medicine_usage": traditional_medicine_usage,
+        "healthcare_seeking_pattern": healthcare_seeking_pattern,
+        "primary_care_preference": primary_care_preference,
         "chief_complaint": chief_complaint,
+        "history_of_present_illness": history_of_present_illness,
+        "communication_style": communication_style,
+        "social_barriers": social_barriers,
         "presenting_symptoms": symptom_names,
         "patient_narrative": patient_narrative,
         "clinical_query": clinical_query,

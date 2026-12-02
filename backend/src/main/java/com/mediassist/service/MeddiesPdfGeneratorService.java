@@ -92,9 +92,19 @@ public class MeddiesPdfGeneratorService {
         public String gender;
         public String province;
         public String district;
+        public String dialect;
         public String cccd;
         public String bhyt;
+        public String insuranceType;
         public String patientCode;
+        public String bloodType;
+        public String bmi;
+        public String allergiesSummary;
+        public String medicationsSummary;
+        public String traditionalMedicinesSummary;
+        public String lifestyleSummary;
+        public String pregnancyStatus;
+        public String healthLiteracy;
         public String chiefComplaint;
         public String history;
         public String hospitalName;
@@ -111,7 +121,13 @@ public class MeddiesPdfGeneratorService {
         if (patient == null) {
             patient = pickFallbackPersona();
         }
+        return renderPdfForPatient(patient);
+    }
 
+    /**
+     * Renders a GeneratedPdfResult directly from a populated PatientModel.
+     */
+    public GeneratedPdfResult renderPdfForPatient(PatientModel patient) {
         byte[] pdfBytes = renderPdf(patient);
         String safeName = stripAccents(patient.fullName).replaceAll("[^a-zA-Z0-9]+", "_");
         String fileName = "Phieu_Xet_Nghiem_" + safeName + ".pdf";
@@ -123,11 +139,11 @@ public class MeddiesPdfGeneratorService {
     }
 
     /**
-     * Attempts to query a random record from the Meddies Persona VIE Hugging Face dataset.
+     * Attempts to query a random record from the 150,000 Meddies Persona VIE Hugging Face dataset.
      */
     private PatientModel fetchRandomPersonaFromHuggingFace() {
         try {
-            int offset = ThreadLocalRandom.current().nextInt(0, 1000);
+            int offset = ThreadLocalRandom.current().nextInt(0, 150000);
             String url = MEDDIES_API_URL + offset;
 
             HttpRequest req = HttpRequest.newBuilder()
@@ -142,22 +158,7 @@ public class MeddiesPdfGeneratorService {
                 JsonNode root = objectMapper.readTree(resp.body());
                 JsonNode rows = root.path("rows");
                 if (rows.isArray() && !rows.isEmpty()) {
-                    JsonNode row = rows.get(0).path("row");
-                    JsonNode demo = row.path("demographics");
-                    JsonNode llm = row.path("llm_fields");
-                    JsonNode med = row.path("medical_history");
-
-                    PatientModel p = new PatientModel();
-                    p.fullName = demo.path("full_name").asText("Nguyen Van An");
-                    p.age = demo.path("age").asInt(45);
-                    p.gender = demo.path("gender").asText("Nam");
-                    p.province = demo.path("province").asText("Ha Noi");
-                    p.district = demo.path("district").asText("Dong Da");
-                    p.chiefComplaint = llm.path("chief_complaint").asText("Kham tong quat va xet nghiem dinh ky");
-                    p.history = llm.path("history_of_present_illness").asText("");
-
-                    populateClinicalMetadata(p, med);
-                    return p;
+                    return parseHuggingFaceRow(rows.get(0).path("row"));
                 }
             }
         } catch (InterruptedException e) {
@@ -167,6 +168,87 @@ public class MeddiesPdfGeneratorService {
             log.warn("Could not query HuggingFace Meddies API (falling back to resilient persona pool): {}", e.getMessage());
         }
         return null;
+    }
+
+    /**
+     * Parses all 8 clinical/context root groups of a Meddies/meddies-persona-vie row into a PatientModel.
+     */
+    public PatientModel parseHuggingFaceRow(JsonNode row) {
+        JsonNode demo = row.path("demographics");
+        JsonNode socio = row.path("socioeconomic");
+        JsonNode lifestyle = row.path("lifestyle");
+        JsonNode med = row.path("medical_history");
+        JsonNode meds = row.path("medications");
+        JsonNode behavior = row.path("healthcare_behavior");
+        JsonNode llm = row.path("llm_fields");
+
+        PatientModel p = new PatientModel();
+        p.fullName = demo.path("full_name").asText("Nguyen Van An");
+        p.age = demo.path("age").asInt(45);
+        p.gender = demo.path("gender").asText("Nam");
+        p.province = demo.path("province").asText("Ha Noi");
+        p.district = demo.path("district").asText("Dong Da");
+        p.dialect = demo.path("dialect").asText("");
+        p.insuranceType = socio.path("insurance_type").asText("BHYT");
+
+        p.bloodType = med.path("blood_type").asText("O+");
+        JsonNode bmiNode = med.path("bmi");
+        p.bmi = bmiNode.isNumber() ? String.format(Locale.US, "%.1f", bmiNode.asDouble()) : bmiNode.asText("22.5");
+        p.pregnancyStatus = med.path("pregnancy_status").asText("");
+
+        p.allergiesSummary = summarizeArrayField(med.path("allergies"), "Khong ghi nhan", 2);
+        String westernMeds = summarizeArrayField(meds.path("current_medications"), "", 2);
+        if (westernMeds.isBlank()) {
+            westernMeds = summarizeArrayField(med.path("current_medications"), "", 2);
+        }
+        p.medicationsSummary = westernMeds.isBlank() ? "Khong dung thuoc" : westernMeds;
+
+        String herbal = summarizeArrayField(meds.path("traditional_medicines"), "", 1);
+        if (herbal.isBlank()) {
+            herbal = summarizeArrayField(med.path("traditional_remedies"), "", 1);
+        }
+        p.traditionalMedicinesSummary = herbal;
+
+        String smoking = lifestyle.path("smoking_status").asText("");
+        String alcohol = lifestyle.path("alcohol_consumption").asText("");
+        List<String> lifeParts = new ArrayList<>();
+        if (!smoking.isBlank()) lifeParts.add("Thuoc la: " + smoking);
+        if (!alcohol.isBlank()) lifeParts.add("Ruou bia: " + alcohol);
+        p.lifestyleSummary = lifeParts.isEmpty() ? "Binh thuong" : String.join(", ", lifeParts);
+        p.healthLiteracy = behavior.path("health_literacy_level").asText("");
+
+        p.chiefComplaint = llm.path("chief_complaint").asText("Kham tong quat va xet nghiem dinh ky");
+        String hpi = llm.path("history_of_present_illness").asText("");
+        p.history = hpi;
+
+        populateClinicalMetadata(p, med);
+        return p;
+    }
+
+    private String summarizeArrayField(JsonNode arrNode, String fallback, int maxItems) {
+        if (arrNode == null || !arrNode.isArray() || arrNode.isEmpty()) {
+            return fallback;
+        }
+        List<String> items = new ArrayList<>();
+        for (JsonNode item : arrNode) {
+            String text;
+            if (item.isObject()) {
+                text = item.path("drug_name").asText(
+                        item.path("name").asText(
+                                item.path("remedy_name").asText(
+                                        item.path("allergen").asText(""))));
+            } else {
+                text = item.asText("");
+            }
+            text = text == null ? "" : text.trim();
+            if (!text.isEmpty() && !"none".equalsIgnoreCase(text) && !"khong".equalsIgnoreCase(stripAccents(text))) {
+                items.add(text);
+            }
+            if (items.size() >= maxItems) {
+                break;
+            }
+        }
+        return items.isEmpty() ? fallback : String.join(", ", items);
     }
 
     private void populateClinicalMetadata(PatientModel p, JsonNode medHistory) {
@@ -202,8 +284,23 @@ public class MeddiesPdfGeneratorService {
         };
         p.doctorName = doctors[ThreadLocalRandom.current().nextInt(doctors.length)];
 
-        String complaintLower = (p.chiefComplaint + " " + p.history).toLowerCase();
-        if (complaintLower.contains("nguc") || complaintLower.contains("tim") || complaintLower.contains("mach")) {
+        String pregLower = stripAccents(p.pregnancyStatus).toLowerCase();
+        boolean isActivePregnancy = !pregLower.isBlank()
+                && !pregLower.contains("khong")
+                && !pregLower.contains("chua")
+                && !pregLower.contains("sau sinh")
+                && (pregLower.contains("mang thai") || pregLower.contains("co thai") || pregLower.contains("thai ky") || pregLower.contains("pregnant"));
+
+        String complaintLower = stripAccents((p.chiefComplaint == null ? "" : p.chiefComplaint) + " " + (p.history == null ? "" : p.history)).toLowerCase();
+        String lifestyleLower = stripAccents(p.lifestyleSummary).toLowerCase();
+        if (isActivePregnancy) {
+            p.department = "Khoa San - Phu Khoa";
+            p.indicators.add(new IndicatorRow("Hemoglobin (Hb)", "718-7", "10.6", "g/dL", "11.5 - 15.0", "GIAM"));
+            p.indicators.add(new IndicatorRow("Ferritin huyet thanh", "2276-4", "11.2", "ng/mL", "15.0 - 150.0", "GIAM"));
+            p.indicators.add(new IndicatorRow("Glucose huyet doi", "2345-7", "5.3", "mmol/L", "3.9 - 5.1", "TANG NHE"));
+            p.indicators.add(new IndicatorRow("HBsAg (Sàng loc)", "5195-3", "Am tinh", "COI", "Am tinh", "BINH THUONG"));
+            p.indicators.add(new IndicatorRow("Protein nieu", "2888-6", "Am tinh", "mg/dL", "Am tinh", "BINH THUONG"));
+        } else if (complaintLower.contains("nguc") || complaintLower.contains("tim") || complaintLower.contains("mach")) {
             p.department = "Khoa Noi Tim Mach";
             p.indicators.add(new IndicatorRow("Cholesterol toan phan", "2093-3", "6.8", "mmol/L", "3.9 - 5.2", "TANG"));
             p.indicators.add(new IndicatorRow("Triglyceride", "2571-8", "2.9", "mmol/L", "0.46 - 1.88", "TANG"));
@@ -233,6 +330,21 @@ public class MeddiesPdfGeneratorService {
             p.indicators.add(new IndicatorRow("eGFR", "33914-3", "36.0", "mL/min", "> 90.0", "GIAM NANG"));
             p.indicators.add(new IndicatorRow("Acid Uric", "3084-1", "495.0", "umol/L", "200.0 - 420.0", "TANG"));
             p.indicators.add(new IndicatorRow("Kali mau (K+)", "2823-3", "5.1", "mmol/L", "3.5 - 5.0", "TANG NHE"));
+        } else if (lifestyleLower.contains("nhieu") || lifestyleLower.contains("hang ngay") || lifestyleLower.contains("thuong xuyen")) {
+            p.department = lifestyleLower.contains("ruou") ? "Khoa Noi Tieu Hoa - Gan Mat" : "Khoa Ho Hap & Phoi";
+            if (lifestyleLower.contains("ruou")) {
+                p.indicators.add(new IndicatorRow("GGT", "2324-2", "118.0", "U/L", "11.0 - 50.0", "TANG CAO"));
+                p.indicators.add(new IndicatorRow("Men gan ALT (GPT)", "1742-6", "74.0", "U/L", "< 41.0", "TANG"));
+                p.indicators.add(new IndicatorRow("Men gan AST (GOT)", "1920-8", "68.0", "U/L", "< 37.0", "TANG"));
+                p.indicators.add(new IndicatorRow("Triglyceride", "2571-8", "2.6", "mmol/L", "0.46 - 1.88", "TANG"));
+                p.indicators.add(new IndicatorRow("Albumin", "1751-7", "39.0", "g/L", "35.0 - 52.0", "BINH THUONG"));
+            } else {
+                p.indicators.add(new IndicatorRow("Bach cau (WBC)", "6690-2", "11.9", "G/L", "4.0 - 10.0", "TANG"));
+                p.indicators.add(new IndicatorRow("Protein C phan ung (CRP)", "1988-5", "18.2", "mg/L", "< 5.0", "TANG CAO"));
+                p.indicators.add(new IndicatorRow("SpO2 (Do bao hoa Oxy)", "2708-6", "94.0", "%", "95.0 - 100.0", "GIAM"));
+                p.indicators.add(new IndicatorRow("Hong cau (RBC)", "789-8", "5.1", "T/L", "3.8 - 5.3", "BINH THUONG"));
+                p.indicators.add(new IndicatorRow("Tieu cau (PLT)", "777-3", "255.0", "G/L", "150.0 - 450.0", "BINH THUONG"));
+            }
         } else {
             p.department = "Khoa Xet Nghiem Tong Quat";
             p.indicators.add(new IndicatorRow("Bach cau (WBC)", "6690-2", "13.8", "G/L", "4.0 - 10.0", "TANG"));
@@ -253,6 +365,12 @@ public class MeddiesPdfGeneratorService {
         p1.gender = "Nam";
         p1.province = "Ha Noi";
         p1.district = "Hai Ba Trung";
+        p1.bloodType = "A+";
+        p1.bmi = "25.4";
+        p1.allergiesSummary = "Khong ghi nhan";
+        p1.medicationsSummary = "Aspirin 81mg, Atorvastatin 20mg";
+        p1.lifestyleSummary = "Thuoc la: Da bo, Ruou bia: Thinh thoang";
+        p1.insuranceType = "BHYT 80%";
         p1.chiefComplaint = "Dau that nguc trai khi len cau thang, hoi hop danh trong nguc";
         p1.history = "Tien su tang huyet ap va roi loan lipid mau 3 nam. Khoang 1 tuan nay xuat hien con dau tuc nguc trai...";
         populateClinicalMetadata(p1, null);
@@ -265,6 +383,12 @@ public class MeddiesPdfGeneratorService {
         p2.gender = "Nam";
         p2.province = "TP.HCM";
         p2.district = "Quan 5";
+        p2.bloodType = "O+";
+        p2.bmi = "24.8";
+        p2.allergiesSummary = "Penicillin";
+        p2.medicationsSummary = "Silymarin 140mg";
+        p2.lifestyleSummary = "Ruou bia: Thuong xuyen";
+        p2.insuranceType = "BHYT 80%";
         p2.chiefComplaint = "Met moi, chieu an khong ngon, dau am i ha suon phai";
         p2.history = "Uong bia ruou thuong xuyen. Men gan tang cao trong lan kham suc khoe dinh ky...";
         populateClinicalMetadata(p2, null);
@@ -277,6 +401,12 @@ public class MeddiesPdfGeneratorService {
         p3.gender = "Nu";
         p3.province = "Da Nang";
         p3.district = "Hai Chau";
+        p3.bloodType = "B+";
+        p3.bmi = "26.1";
+        p3.allergiesSummary = "Khong ghi nhan";
+        p3.medicationsSummary = "Metformin 500mg";
+        p3.lifestyleSummary = "Binh thuong";
+        p3.insuranceType = "BHYT 100%";
         p3.chiefComplaint = "Uong nhieu, tieu nhieu, sut 3kg trong 1 thang";
         p3.history = "Phat hien duong huyet luc doi cao 9.6 mmol/L, mat nhin mo nhe...";
         populateClinicalMetadata(p3, null);
@@ -289,6 +419,12 @@ public class MeddiesPdfGeneratorService {
         p4.gender = "Nam";
         p4.province = "Can Tho";
         p4.district = "Ninh Kieu";
+        p4.bloodType = "AB+";
+        p4.bmi = "23.2";
+        p4.allergiesSummary = "NSAID";
+        p4.medicationsSummary = "Losartan 50mg";
+        p4.lifestyleSummary = "It van dong";
+        p4.insuranceType = "BHYT 100%";
         p4.chiefComplaint = "Phu hai chi duoi vao buoi sang, tieu dem 3-4 lan";
         p4.history = "Tien su tang huyet ap lau nam. Xet nghiem thay Creatinine tang cao, eGFR suy giam...";
         populateClinicalMetadata(p4, null);
@@ -301,6 +437,12 @@ public class MeddiesPdfGeneratorService {
         p5.gender = "Nu";
         p5.province = "Hai Phong";
         p5.district = "Le Chan";
+        p5.bloodType = "O+";
+        p5.bmi = "20.8";
+        p5.allergiesSummary = "Hai san";
+        p5.medicationsSummary = "Paracetamol 500mg";
+        p5.lifestyleSummary = "Khong hut thuoc";
+        p5.insuranceType = "BHYT 80%";
         p5.chiefComplaint = "Sot cao 39 do C kem ho khan, dau nhuc co toan than";
         p5.history = "Sot lien tuc 3 ngay nay, da uong ha sot Paracetamol nhung con sot tai phat...";
         populateClinicalMetadata(p5, null);
@@ -391,6 +533,22 @@ public class MeddiesPdfGeneratorService {
                 String complaint = stripAccents(p.chiefComplaint);
                 if (complaint.length() > 80) complaint = complaint.substring(0, 80) + "...";
                 drawText(cs, fontRegular, 9, margin, y, "Ly do kham: " + complaint);
+
+                y -= 13;
+                String blood = (p.bloodType != null && !p.bloodType.isBlank()) ? p.bloodType : "O+";
+                String bmiVal = (p.bmi != null && !p.bmi.isBlank()) ? p.bmi : "22.5";
+                String allergyVal = (p.allergiesSummary != null && !p.allergiesSummary.isBlank()) ? p.allergiesSummary : "Khong ghi nhan";
+                String insVal = (p.insuranceType != null && !p.insuranceType.isBlank()) ? p.insuranceType : "BHYT";
+                String contextLine1 = stripAccents("Nhom mau / BMI: " + blood + " | BMI " + bmiVal + "  -  Di ung: " + allergyVal + "  -  BHYT: " + insVal);
+                if (contextLine1.length() > 92) contextLine1 = contextLine1.substring(0, 92) + "...";
+                drawText(cs, fontRegular, 8.5f, margin, y, contextLine1);
+
+                y -= 13;
+                String medsVal = (p.medicationsSummary != null && !p.medicationsSummary.isBlank()) ? p.medicationsSummary : "Khong dung thuoc";
+                String lifeVal = (p.lifestyleSummary != null && !p.lifestyleSummary.isBlank()) ? p.lifestyleSummary : "Binh thuong";
+                String contextLine2 = stripAccents("Thuoc dang dung: " + medsVal + "  |  Loi song: " + lifeVal);
+                if (contextLine2.length() > 92) contextLine2 = contextLine2.substring(0, 92) + "...";
+                drawText(cs, fontRegular, 8.5f, margin, y, contextLine2);
 
                 // Divider line
                 y -= 10;

@@ -1,5 +1,7 @@
 package com.mediassist;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.mediassist.service.MeddiesPdfGeneratorService;
 import com.mediassist.service.PdfExtractionService;
 import org.junit.jupiter.api.BeforeEach;
@@ -68,5 +70,73 @@ class MeddiesPdfGeneratorServiceTest {
         if (java.nio.file.Files.exists(target.getParent())) {
             java.nio.file.Files.write(target, result.getPdfBytes());
         }
+    }
+
+    @Test
+    @DisplayName("Should parse all 8 Meddies groups, route active pregnancy to OB-GYN, and render clinical context")
+    void testParseHuggingFaceRow_Full8GroupEnrichedSchemaAndPregnancy() throws Exception {
+        String sampleRowJson = """
+                {
+                  "demographics": {
+                    "full_name": "Nguyen Thi Hoa",
+                    "age": 28,
+                    "gender": "Nu",
+                    "province": "Ha Noi",
+                    "district": "Cau Giay",
+                    "dialect": "Giọng Bắc"
+                  },
+                  "socioeconomic": {
+                    "insurance_type": "BHYT 100%"
+                  },
+                  "lifestyle": {
+                    "smoking_status": "Khong",
+                    "alcohol_consumption": "Khong"
+                  },
+                  "medical_history": {
+                    "blood_type": "AB+",
+                    "bmi": 21.8,
+                    "pregnancy_status": "Đang mang thai tuần 24",
+                    "allergies": ["Penicillin", "Hai san"],
+                    "chronic_conditions": []
+                  },
+                  "medications": {
+                    "current_medications": [
+                      {"drug_name": "Ferrovit", "dose": "1 vien"},
+                      {"drug_name": "Calcium Corbiere", "dose": "1 ong"}
+                    ],
+                    "traditional_medicines": [
+                      {"drug_name": "Tra gung"}
+                    ]
+                  },
+                  "healthcare_behavior": {
+                    "health_literacy_level": "Cao"
+                  },
+                  "llm_fields": {
+                    "chief_complaint": "Kham thai dinh ky va met moi nhe",
+                    "history_of_present_illness": "Khong ra huyet am dao"
+                  }
+                }
+                """;
+
+        JsonNode rowNode = new ObjectMapper().readTree(sampleRowJson);
+        MeddiesPdfGeneratorService.PatientModel model = generatorService.parseHuggingFaceRow(rowNode);
+
+        assertEquals("Nguyen Thi Hoa", model.fullName);
+        assertEquals("AB+", model.bloodType);
+        assertEquals("21.8", model.bmi);
+        assertEquals("Penicillin, Hai san", model.allergiesSummary);
+        assertEquals("Ferrovit, Calcium Corbiere", model.medicationsSummary);
+        assertEquals("Tra gung", model.traditionalMedicinesSummary);
+        assertEquals("BHYT 100%", model.insuranceType);
+        assertEquals("Giọng Bắc", model.dialect);
+        assertEquals("Cao", model.healthLiteracy);
+        assertEquals("Khoa San - Phu Khoa", model.department);
+
+        MeddiesPdfGeneratorService.GeneratedPdfResult pdf = generatorService.renderPdfForPatient(model);
+        String text = pdfExtractionService.extractTextFromPdf(pdf.getPdfBytes());
+        assertTrue(text.contains("Nhom mau / BMI: AB+ | BMI 21.8"));
+        assertTrue(text.contains("Di ung: Penicillin, Hai san"));
+        assertTrue(text.contains("Thuoc dang dung: Ferrovit, Calcium Corbiere"));
+        assertTrue(text.contains("Khoa San - Phu Khoa"));
     }
 }

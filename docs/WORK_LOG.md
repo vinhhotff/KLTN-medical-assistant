@@ -7,6 +7,21 @@
 
 ---
 
+## [2026-12-02 17:19:40] - KHAI THÁC TOÀN DIỆN 8 NHÓM DỮ LIỆU `Meddies/meddies-persona-vie` TRONG PIPELINE PYTHON & `MeddiesPdfGeneratorService`
+- **Thời gian & Tiêu đề:** `2026-12-02 17:19:40` — Khắc phục sai lệch mapping trong `scripts/meddies_pipeline/fetch_dataset.py`, tích hợp đầy đủ 8 nhóm trường dữ liệu của `Meddies/meddies-persona-vie` (150.000 hồ sơ), bổ sung kịch bản đánh giá đa chiều `eval_meddies_enriched.py`, và nâng cấp `MeddiesPdfGeneratorService.java` dùng toàn bộ dải `0..150.000` + ngữ cảnh lâm sàng trên phiếu xét nghiệm PDF.
+- **Danh sách tệp tin đã tạo/sửa:**
+  - `[MOD]` `scripts/meddies_pipeline/icd10_specialty_mapper.py`: Bổ sung `is_active_pregnancy()`, `has_mental_health_signal()` (hỗ trợ cả `mental_health_context` dạng dict từ Hugging Face), và tham số `pregnancy_status` vào `resolve_primary_specialty()` để khôi phục phân loại Sản - Phụ Khoa.
+  - `[MOD]` `scripts/meddies_pipeline/fetch_dataset.py`: Sửa 3 lỗi ánh xạ schema (`socioeconomic.occupation`, `demographics.province/district/residence_type`, `medications.current_medications` + `traditional_medicines`), trích xuất toàn bộ 8 nhóm trường (`dialect`, `blood_type`, `bmi`, `pregnancy_status`, `lifestyle`, `healthcare_behavior`, `transportation_access`, `history_of_present_illness`, `communication_style`) và thêm `recommend_consultation_mode()` (`ONLINE` vs `IN_PERSON`).
+  - `[NEW]` `scripts/meddies_pipeline/eval_meddies_enriched.py` & `[NEW]` `data/meddies/enriched_clinical_eval.json`: Script & kết quả đánh giá 100 ca phân tầng trên dải `0..149.900`.
+  - `[MOD]` `backend/src/main/java/com/mediassist/service/MeddiesPdfGeneratorService.java`: Mở rộng random offset `0..1000` → `0..150.000`, tách `parseHuggingFaceRow(JsonNode)` & `renderPdfForPatient(PatientModel)` đọc đủ 8 nhóm, bổ sung nhánh xét nghiệm Sản - Phụ Khoa / Lối sống và in 2 dòng ngữ cảnh lâm sàng (`Nhóm máu/BMI`, `Dị ứng`, `BHYT`, `Thuốc đang dùng`, `Lối sống`) lên phiếu PDF.
+  - `[MOD]` `backend/src/test/java/com/mediassist/MeddiesPdfGeneratorServiceTest.java`: Bổ sung test `testParseHuggingFaceRow_Full8GroupEnrichedSchemaAndPregnancy()`.
+- **Kết quả thực nghiệm & kiểm thử:**
+  - `python scripts/meddies_pipeline/eval_meddies_enriched.py --limit 100` (100 ca phân tầng trực tiếp từ Hugging Face `0..149.900`): `current_medications` **36.0%** (trước đó 0%), `traditional_medicines` **96.0%** (`15` ca dùng đồng thời Tây y + Đông y), `allergies` **30.0%**, `dialect` **89.0%**, `bmi_or_blood_type`/`lifestyle`/`health_literacy_level`/`pregnancy_status`/`transportation_access` **100.0%**; `negex_presence_pct` **100.0%** trên bệnh sử dài (`13.0%` kích hoạt Red-Flag 115), `24%` tín hiệu tâm thần tích cực, phân bổ khuyến nghị `ONLINE` **64%** / `IN_PERSON` **36%**.
+  - `mvn -f backend/pom.xml test`: **466/466 PASS** (`0 Failures, 0 Errors, 0 Skipped`, `20.778 s`; gồm `MeddiesPdfGeneratorServiceTest` **4/4 PASS**).
+- **Điểm nóng Tech Lead cần Review:** Không đụng vào `docs/MediAssist_AI_Review3_Presentation_Script.docx` (giữ untracked nếu Tech Lead chỉ dùng nội bộ).
+
+---
+
 ## [2026-12-01 14:49:15] - ĐỒNG BỘ GOOGLE DOC REPORT 7 (`1HIUEEwv...wlhI`) & BẢN NHÁP CANVA (`DAHb4VpfAYA`) VỚI MÃ NGUỒN MỚI NHẤT
 - **Thời gian & Tiêu đề:** `2026-12-01 14:49:15` — Rà soát và đồng bộ trực tiếp Google Doc Báo cáo Report 7 (`https://docs.google.com/document/d/1HIUEEwv_fG8XVgPrE1etzOoqzTLK1tQwMQczcqqwlhI/edit?tab=t.0`) qua CLI `gdocs`, cập nhật [`docs/REPORT7_SECTION_III_ENHANCEMENT.md`](./REPORT7_SECTION_III_ENHANCEMENT.md) và tạo bản nháp cập nhật Slide 18–19 trên Canva (`DAHb4VpfAYA`, chờ duyệt commit).
 - **Nội dung đã đồng bộ trên Google Doc Report 7 (`t.0`) & tài liệu cục bộ:**
