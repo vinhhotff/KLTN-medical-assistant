@@ -542,6 +542,18 @@ public class MedicalDocumentAnalysisService {
         }
 
         resp.setCriticalPanic(isCriticalPanic);
+        if (!isMulti && resp.getModelUsed() != null && resp.getModelUsed().contains("local-deterministic-engine")) {
+            String dominantSlug = resolveDominantAbnormalSpecialty(indicators);
+            if (dominantSlug != null && !dominantSlug.equalsIgnoreCase(specialtySlug)) {
+                String dominantName = getSpecialtyDisplayName(dominantSlug);
+                resp.setRecommendedSpecialtySlug(dominantSlug);
+                resp.setRecommendedSpecialtyName(dominantName);
+                SavedDoctorResolution corrected = resolveDoctorsForSavedAnalysis(
+                        dominantSlug, dominantName, indicators, effectiveFileName, null, null);
+                resp.setMatchedDoctors(corrected.doctors());
+                resp.setDoctorRecommendationReason(corrected.reason());
+            }
+        }
         applyClinicalUrgency(resp);
         return resp;
     }
@@ -625,8 +637,12 @@ public class MedicalDocumentAnalysisService {
                 && !matchesTargetSpecialty(top, "general-internal-medicine", "Nội tổng quát")
                 && candidateReason.contains("chuyên khoa Nội tổng quát");
 
+        boolean noBasisWithData = candidateReason != null
+                && indicators != null && !indicators.isEmpty()
+                && candidateReason.toLowerCase(Locale.ROOT).contains("không đủ cơ sở lâm sàng");
+
         String reason = candidateReason;
-        if (reason == null || reason.isBlank() || isMetaComplaint(reason) || topChangedFromPreferred || staleWrongSpecialtyApology) {
+        if (reason == null || reason.isBlank() || isMetaComplaint(reason) || topChangedFromPreferred || staleWrongSpecialtyApology || noBasisWithData) {
             reason = buildClinicalDoctorRecommendationReason(top, specialtyDisplay, indicators);
         } else {
             ClinicalSafetyGuardrailService.SanitizationResult reasonCheck =
@@ -2458,8 +2474,25 @@ public class MedicalDocumentAnalysisService {
     private String buildInitialDoctorQuery(List<AbnormalIndicatorDto> indicators, String clinicalContext) {
         StringBuilder sb = new StringBuilder();
         if (indicators != null && !indicators.isEmpty()) {
-            for (AbnormalIndicatorDto ind : indicators) {
-                sb.append(ind.getName()).append(" ");
+            List<AbnormalIndicatorDto> abnormal = indicators.stream()
+                    .filter(i -> "ELEVATED".equalsIgnoreCase(i.getStatus())
+                            || "HIGH".equalsIgnoreCase(i.getStatus())
+                            || "LOW".equalsIgnoreCase(i.getStatus())
+                            || "CRITICAL_PANIC".equalsIgnoreCase(i.getStatus()))
+                    .toList();
+            if (!abnormal.isEmpty()) {
+                String dominantSlug = resolveDominantAbnormalSpecialty(abnormal);
+                if (dominantSlug != null) {
+                    sb.append("Bác sĩ chuyên khoa ").append(getSpecialtyDisplayName(dominantSlug)).append(". ");
+                }
+                sb.append("Chỉ số bất thường: ");
+                for (AbnormalIndicatorDto ind : abnormal) {
+                    sb.append(ind.getName()).append(" ").append(ind.getValue()).append(" ").append(ind.getUnit() != null ? ind.getUnit() : "").append(" (").append(ind.getStatus()).append("), ");
+                }
+            } else {
+                for (AbnormalIndicatorDto ind : indicators) {
+                    sb.append(ind.getName()).append(" ");
+                }
             }
         }
         if (clinicalContext != null && !clinicalContext.isBlank()) {
@@ -2467,6 +2500,55 @@ public class MedicalDocumentAnalysisService {
             sb.append(cleanContext);
         }
         return sb.toString().trim();
+    }
+
+    /**
+     * Aggregates LOINC targetSpecialty votes strictly across ABNORMAL indicators
+     * so normal baseline tests (e.g., normal WBC in a 30-biomarker panel) never hijack specialty routing.
+     */
+    public String resolveDominantAbnormalSpecialty(List<AbnormalIndicatorDto> indicators) {
+        if (indicators == null || indicators.isEmpty() || clinicalOntologyService == null) {
+            return null;
+        }
+        Map<String, Integer> scores = new LinkedHashMap<>();
+        for (AbnormalIndicatorDto ind : indicators) {
+            if (ind == null) continue;
+            String st = ind.getStatus();
+            int weight;
+            if ("CRITICAL_PANIC".equalsIgnoreCase(st)) {
+                weight = 3;
+            } else if ("ELEVATED".equalsIgnoreCase(st) || "HIGH".equalsIgnoreCase(st) || "LOW".equalsIgnoreCase(st)) {
+                weight = 2;
+            } else {
+                continue;
+            }
+            Optional<LabIndicatorDto> match = (ind.getLoincCode() != null && !ind.getLoincCode().isBlank())
+                    ? clinicalOntologyService.getLabIndicatorByLoinc(ind.getLoincCode())
+                    : Optional.empty();
+            if (match.isEmpty()) {
+                match = clinicalOntologyService.fuzzyMatchIndicator(ind.getName());
+            }
+            if (match.isPresent()) {
+                String spec = match.get().getTargetSpecialty();
+                if (spec != null && !spec.isBlank()) {
+                    scores.merge(spec.trim().toLowerCase(Locale.ROOT), weight, Integer::sum);
+                }
+            }
+        }
+        if (scores.isEmpty()) {
+            return null;
+        }
+        String bestSpec = null;
+        int bestScore = -1;
+        for (Map.Entry<String, Integer> e : scores.entrySet()) {
+            boolean isGeneral = "general-internal-medicine".equals(e.getKey());
+            int effectiveScore = e.getValue() * 10 + (isGeneral ? 0 : 1);
+            if (effectiveScore > bestScore) {
+                bestScore = effectiveScore;
+                bestSpec = e.getKey();
+            }
+        }
+        return bestSpec;
     }
 
     /**
@@ -2554,6 +2636,16 @@ public class MedicalDocumentAnalysisService {
             specialtySlug = (ragResult.getRecommendedSpecialtySlug() != null && !ragResult.getRecommendedSpecialtySlug().isBlank())
                     ? ragResult.getRecommendedSpecialtySlug().toLowerCase().trim()
                     : "general-internal-medicine";
+            boolean isOfflineModel = ragResult.getModelUsed() != null
+                    && (ragResult.getModelUsed().contains("local-deterministic-engine") || ragResult.getModelUsed().toLowerCase(Locale.ROOT).contains("offline"));
+            if (isOfflineModel) {
+                String dominantSlug = resolveDominantAbnormalSpecialty(indicators);
+                if (dominantSlug != null && !dominantSlug.isBlank()) {
+                    specialtySlug = dominantSlug;
+                    ragResult.setRecommendedSpecialtySlug(dominantSlug);
+                    ragResult.setRecommendedSpecialtyName(getSpecialtyDisplayName(dominantSlug));
+                }
+            }
             specialtyName = (ragResult.getRecommendedSpecialtyName() != null && !ragResult.getRecommendedSpecialtyName().isBlank())
                     ? ragResult.getRecommendedSpecialtyName()
                     : getSpecialtyDisplayName(specialtySlug);

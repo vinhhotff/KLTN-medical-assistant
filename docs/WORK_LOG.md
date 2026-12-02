@@ -7,6 +7,19 @@
 
 ---
 
+## [2026-12-02 20:28:00] - SỬA ĐỊNH TUYẾN CHỈ SỐ BẤT THƯỜNG LOINC & LOẠI BỎ LỆCH CHUYÊN KHOA HÔ HẤP Ở CHẾ ĐỘ NGOẠI TUYẾN
+- **Thời gian & Tiêu đề:** `2026-12-02 20:28:00` — Khắc phục nguyên nhân phiếu 30 chỉ số Gan mật (`AST 88, ALT 95, GGT 145, Bilirubin 22.5, Albumin 32.5`) bị đẩy nhầm sang `Pulmonology (Hô Hấp & Phổi)` kèm dòng `"Không đủ cơ sở lâm sàng..."` khi LLM hết hạn/timeout về chế độ Ngoại tuyến.
+- **Danh sách tệp tin đã cập nhật:**
+  - `[MOD]` `backend/src/main/java/com/mediassist/service/MedicalDocumentAnalysisService.java`: Cập nhật `buildInitialDoctorQuery()` ưu tiên các chỉ số BẤT THƯỜNG thay vì 25+ chỉ số `NORMAL` đầu bảng (`WBC` → `pulmonology`), bổ sung `resolveDominantAbnormalSpecialty()` tổng hợp phiếu chuyên khoa theo LOINC trên các chỉ số bất thường, tự phục hồi chuyên khoa & bác sĩ ngay trong `resolvePostRagOutcome()` & `hydrateSavedAnalysisResponse()` cho bản ghi `local-deterministic-engine`, và bỏ lý do giả `"Không đủ cơ sở lâm sàng..."`.
+  - `[MOD]` `backend/src/main/java/com/mediassist/service/ClinicalRagService.java`: Thu gọn bảng chứng cứ cho chỉ số bình thường để giảm kích thước prompt 30 chỉ số, chọn chunk `pgvector` khớp mã LOINC bất thường trong chế độ Ngoại tuyến, và kiểm tra `hasVerifiedIndicators` khi xác định `hasIndicators`.
+  - `[MOD]` `backend/src/test/java/com/mediassist/MedicalDocumentAnalysisServiceTest.java`: Bổ sung `testOfflineFallback_LiverAbnormalPanelWithNormalWbc_RoutesToGastroenterology()`.
+- **Tài liệu đã đồng bộ:** `[MOD]` `docs/WORK_LOG.md`.
+- **Bằng chứng kiểm thử:**
+  - `mvn -f backend/pom.xml test`: **476/476 PASS** (`0 Failures, 0 Errors, 0 Skipped`).
+  - Live verification (`:5173/api/v1` $\rightarrow$ `:5001`) trên đúng 2 tệp 30 chỉ số thực tế (`Phieu_Xet_Nghiem_Thanh_Thi_Hoang.pdf` & `full_panel_sample.pdf`): Gan mật định tuyến chính xác về **`Gastroenterology (Tiêu Hóa - Gan Mật)`** (`BS.CKII Le Hoang Quan`, `96.9%`, `URGENT`); Tim mạch định tuyến về **`Cardiology (Tim Mạch)`** (`BS. CKI. Nguyễn Văn An`, `98.6%`, `URGENT`).
+
+---
+
 ## [2026-12-02 20:10:45] - BỔ SUNG TẦNG CẢNH BÁO CAM (`URGENT`) PHÂN TẦNG 3 MỨC (`CRITICAL_PANIC` ĐỎ / `URGENT` CAM / `ROUTINE`) TRÊN BỆNH ÁN
 - **Thời gian & Tiêu đề:** `2026-12-02 20:10:45` — Bổ sung tầng cảnh báo lâm sàng mức Cam (`URGENT`) có nhận thức phủ định NegEx cho các hồ sơ bệnh án có triệu chứng/nguy cơ cao (như đau thắt ngực khi gắng sức, thiếu máu cơ tim, hoặc nhiều chỉ số bất thường) khi chỉ số xét nghiệm chưa vượt ngưỡng nguy kịch 115 (`CRITICAL_PANIC`).
 - **Danh sách tệp tin đã cập nhật:**

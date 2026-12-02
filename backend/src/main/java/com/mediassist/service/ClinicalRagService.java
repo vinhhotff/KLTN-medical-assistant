@@ -9,8 +9,11 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 @Service
@@ -189,22 +192,39 @@ public class ClinicalRagService {
                     piiResult.getPiiEntitiesCount(), piiResult.getMaskedTypes(), fileName);
         }
 
-        // Build Scientific Evidence Grounding Table (QĐ 3280/QĐ-BYT & LOINC v2.76)
+        // Build Scientific Evidence Grounding Table (QĐ 3280/QĐ-BYT & LOINC v2.76) — detailed for abnormal indicators, compact for normal baseline
         StringBuilder evidenceTable = new StringBuilder();
         if (verifiedIndicators != null && !verifiedIndicators.isEmpty()) {
-            boolean hasEvidence = false;
+            boolean hasEvidenceHeader = false;
+            List<String> normalCompact = new ArrayList<>();
             for (AbnormalIndicatorDto ind : verifiedIndicators) {
-                if (ind.getLoincCode() != null && !ind.getLoincCode().isBlank()) {
-                    if (!hasEvidence) {
-                        evidenceTable.append("\n\n[BẢNG ĐỐI SOÁT Y HỌC CHỨNG CỨ CHUẨN BỘ Y TẾ (QĐ 3280/QĐ-BYT) & LOINC v2.76]:\n");
-                        evidenceTable.append("Các chỉ số sau đây đã được hệ thống đối chiếu chính xác với Ngưỡng Tham Chiếu Sinh Học Chuẩn Quốc Gia:\n");
-                        hasEvidence = true;
-                    }
-                    evidenceTable.append(String.format("• %s [LOINC: %s]: Giá trị đo = %s %s | Ngưỡng chuẩn BYT: %s | Đánh giá: %s\n  -> Định hướng lâm sàng: %s\n",
-                            ind.getName(), ind.getLoincCode(), ind.getValue(), ind.getUnit(),
-                            ind.getBytReferenceRange() != null ? ind.getBytReferenceRange() : ind.getReferenceRange(),
-                            ind.getStatus(), ind.getClinicalSignificance()));
+                if (ind.getLoincCode() == null || ind.getLoincCode().isBlank()) continue;
+                String st = ind.getStatus();
+                boolean isAbn = "ELEVATED".equalsIgnoreCase(st) || "HIGH".equalsIgnoreCase(st)
+                        || "LOW".equalsIgnoreCase(st) || "CRITICAL_PANIC".equalsIgnoreCase(st);
+                if (!isAbn) {
+                    normalCompact.add(String.format("%s [%s]=%s %s", ind.getName(), ind.getLoincCode(), ind.getValue(), ind.getUnit() != null ? ind.getUnit() : ""));
+                    continue;
                 }
+                if (!hasEvidenceHeader) {
+                    evidenceTable.append("\n\n[BẢNG ĐỐI SOÁT Y HỌC CHỨNG CỨ CHUẨN BỘ Y TẾ (QĐ 3280/QĐ-BYT) & LOINC v2.76]:\n");
+                    evidenceTable.append("Các chỉ số bất thường đã được đối chiếu với Ngưỡng Tham Chiếu Sinh Học Chuẩn Quốc Gia:\n");
+                    hasEvidenceHeader = true;
+                }
+                evidenceTable.append(String.format("• %s [LOINC: %s]: Giá trị đo = %s %s | Ngưỡng chuẩn BYT: %s | Đánh giá: %s\n  -> Định hướng lâm sàng: %s\n",
+                        ind.getName(), ind.getLoincCode(), ind.getValue(), ind.getUnit(),
+                        ind.getBytReferenceRange() != null ? ind.getBytReferenceRange() : ind.getReferenceRange(),
+                        ind.getStatus(), ind.getClinicalSignificance()));
+            }
+            if (!normalCompact.isEmpty()) {
+                if (!hasEvidenceHeader) {
+                    evidenceTable.append("\n\n[BẢNG ĐỐI SOÁT Y HỌC CHỨNG CỨ CHUẨN BỘ Y TẾ (QĐ 3280/QĐ-BYT) & LOINC v2.76]:\n");
+                }
+                evidenceTable.append("• Các chỉ số nằm trong giới hạn bình thường (")
+                        .append(normalCompact.size())
+                        .append(" chỉ số): ")
+                        .append(String.join("; ", normalCompact))
+                        .append("\n");
             }
         }
 
@@ -231,7 +251,7 @@ public class ClinicalRagService {
                 && result.getModelUsed().contains("local-deterministic-engine");
         if (result.isMedicalRelated() && isOfflineFallback && hasVerifiedIndicators
                 && knowledgeChunks != null && !knowledgeChunks.isEmpty()) {
-            ClinicalKnowledgeChunkDto topEvidence = knowledgeChunks.get(0);
+            ClinicalKnowledgeChunkDto topEvidence = selectOfflineEvidenceForAbnormal(verifiedIndicators, knowledgeChunks);
             if (topEvidence.getSpecialtySlug() != null && !topEvidence.getSpecialtySlug().isBlank()) {
                 result.setRecommendedSpecialtySlug(topEvidence.getSpecialtySlug());
                 result.setRecommendedSpecialtyName(topEvidence.getSpecialtyName() != null
@@ -282,7 +302,7 @@ public class ClinicalRagService {
         }
 
         boolean hasExplicitDoctor = result.getRecommendedDoctorId() != null;
-        boolean hasIndicators = result.getIndicators() != null && !result.getIndicators().isEmpty();
+        boolean hasIndicators = (result.getIndicators() != null && !result.getIndicators().isEmpty()) || hasVerifiedIndicators;
 
         if (hasExplicitDoctor && candidateDoctors != null) {
             for (DoctorMatchDto doc : candidateDoctors) {
@@ -318,6 +338,30 @@ public class ClinicalRagService {
             result.setDoctorRecommendationReason("Không đủ cơ sở lâm sàng để đề xuất bác sĩ do tài liệu chưa có kết quả xét nghiệm cụ thể.");
         }
         return result;
+    }
+
+    private ClinicalKnowledgeChunkDto selectOfflineEvidenceForAbnormal(
+            List<AbnormalIndicatorDto> verifiedIndicators,
+            List<ClinicalKnowledgeChunkDto> knowledgeChunks) {
+        if (verifiedIndicators != null && !verifiedIndicators.isEmpty()) {
+            Set<String> abnormalCodes = new HashSet<>();
+            for (AbnormalIndicatorDto ind : verifiedIndicators) {
+                String st = ind.getStatus();
+                boolean isAbn = "ELEVATED".equalsIgnoreCase(st) || "HIGH".equalsIgnoreCase(st)
+                        || "LOW".equalsIgnoreCase(st) || "CRITICAL_PANIC".equalsIgnoreCase(st);
+                if (isAbn && ind.getLoincCode() != null && !ind.getLoincCode().isBlank()) {
+                    abnormalCodes.add(ind.getLoincCode().trim());
+                }
+            }
+            if (!abnormalCodes.isEmpty()) {
+                for (ClinicalKnowledgeChunkDto chunk : knowledgeChunks) {
+                    if (chunk.getCodeRef() != null && abnormalCodes.contains(chunk.getCodeRef().trim())) {
+                        return chunk;
+                    }
+                }
+            }
+        }
+        return knowledgeChunks.get(0);
     }
 
     public ClinicalAiResult performTriageRagAnalysis(String symptoms, List<DoctorMatchDto> candidateDoctors) {

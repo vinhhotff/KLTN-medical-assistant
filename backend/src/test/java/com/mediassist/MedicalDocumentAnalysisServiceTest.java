@@ -1614,4 +1614,58 @@ class MedicalDocumentAnalysisServiceTest {
         assertEquals("ROUTINE", routineResp.getClinicalUrgencyLevel());
         assertNull(routineResp.getUrgentClinicalAlertTitle());
     }
+
+    @Test
+    @DisplayName("Offline fallback routes 30-indicator Liver abnormality panel to gastroenterology even when WBC is normal, and avoids false missing-basis reason")
+    void testOfflineFallback_LiverAbnormalPanelWithNormalWbc_RoutesToGastroenterology() {
+        com.mediassist.service.ClinicalOntologyService realOntology = new com.mediassist.service.ClinicalOntologyService(objectMapper);
+        realOntology.initOntologies();
+        MedicalDocumentAnalysisService serviceWithOntology = new MedicalDocumentAnalysisService(
+                pdfExtractionService, doctorSemanticSearchService, medicalDocumentRepository,
+                documentAnalysisRepository, userRepository, objectMapper, medicalDocumentValidator,
+                storageService, clinicalRagService, rateLimiterService, realOntology
+        );
+
+        List<com.mediassist.dto.AbnormalIndicatorDto> panel = List.of(
+                new com.mediassist.dto.AbnormalIndicatorDto("Bach cau (WBC) [6690-2]", "6.8", "G/L", "4.0 - 10.0", "NORMAL", "Bình thường"),
+                new com.mediassist.dto.AbnormalIndicatorDto("Neutrophil (NEU%) [770-8]", "58.2", "%", "40.0 - 70.0", "NORMAL", "Bình thường"),
+                new com.mediassist.dto.AbnormalIndicatorDto("Men gan AST (SGOT) [1920-8]", "88.0", "U/L", "< 37.0", "ELEVATED", "Tăng"),
+                new com.mediassist.dto.AbnormalIndicatorDto("Men gan ALT (SGPT) [1742-6]", "95.0", "U/L", "< 41.0", "ELEVATED", "Tăng"),
+                new com.mediassist.dto.AbnormalIndicatorDto("Gamma-GT (GGT) [2324-2]", "145.0", "U/L", "11.0 - 50.0", "ELEVATED", "Tăng"),
+                new com.mediassist.dto.AbnormalIndicatorDto("Bilirubin toan phan [1975-2]", "22.5", "umol/L", "5.1 - 17.0", "ELEVATED", "Tăng"),
+                new com.mediassist.dto.AbnormalIndicatorDto("Albumin huyet thanh [1751-7]", "32.5", "g/L", "35.0 - 52.0", "LOW", "Giảm")
+        );
+
+        UUID docId = UUID.randomUUID();
+        MedicalDocument doc = new MedicalDocument();
+        doc.setId(docId);
+        doc.setFileName("Phieu_Xet_Nghiem_Gan.pdf");
+
+        DocumentAnalysis staleOffline = new DocumentAnalysis();
+        staleOffline.setId(UUID.randomUUID());
+        staleOffline.setDocument(doc);
+        staleOffline.setClinicalSummary("Chế độ Ngoại tuyến: Đã bóc tách 30 chỉ số...");
+        staleOffline.setPlainLanguageExplanation("Ngoại tuyến.");
+        staleOffline.setRecommendedSpecialtySlug("pulmonology");
+        staleOffline.setRecommendedSpecialtyName("Pulmonology (Hô Hấp & Phổi)");
+        try {
+            staleOffline.setAbnormalIndicatorsJson(objectMapper.writeValueAsString(panel));
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
+        staleOffline.setSuggestedQuestionsJson("[]");
+        staleOffline.setMetadataJson("{\"modelUsed\":\"local-deterministic-engine (Safe Offline Fallback)\",\"doctorRecommendationReason\":\"Không đủ cơ sở lâm sàng để đề xuất bác sĩ do tài liệu chưa có kết quả xét nghiệm cụ thể.\"}");
+
+        DoctorMatchDto gastroDoc = new DoctorMatchDto(UUID.randomUUID(), "Phạm Quốc Tuấn", "Tiêu hóa - Gan mật", "CCHN-G1", 16, new BigDecimal("350000"), 0.88, List.of("Gastroenterology (Tiêu hóa - Gan mật)"));
+        when(medicalDocumentRepository.findById(docId)).thenReturn(Optional.of(doc));
+        when(documentAnalysisRepository.findByDocumentId(docId)).thenReturn(Optional.of(staleOffline));
+        when(doctorSemanticSearchService.searchDoctors(anyString(), eq(4))).thenReturn(List.of(gastroDoc));
+
+        DocumentAnalysisResponse response = serviceWithOntology.getDocumentAnalysis(docId);
+
+        assertEquals("gastroenterology", response.getRecommendedSpecialtySlug());
+        assertEquals("URGENT", response.getClinicalUrgencyLevel());
+        assertFalse(response.getDoctorRecommendationReason().contains("Không đủ cơ sở lâm sàng"));
+        assertTrue(response.getDoctorRecommendationReason().contains("Phạm Quốc Tuấn"));
+    }
 }
