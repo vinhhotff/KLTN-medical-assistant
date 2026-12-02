@@ -48,6 +48,7 @@ public class StorageController {
             "image/jpeg", "image/jpg", "image/png", "image/webp", "image/gif", "application/pdf"
     );
     private static final Set<String> PUBLIC_LOCAL_FOLDERS = Set.of("avatars", "licenses", "general", "consultations");
+    private static final Set<String> MINIO_PROXY_FOLDERS = Set.of("avatars", "general", "consultations");
     private static final String LOCAL_UPLOADS_PREFIX = "/uploads/";
     private static final String API_FILES_PREFIX = "/api/v1/storage/files/";
 
@@ -187,6 +188,17 @@ public class StorageController {
             Path baseDir = Paths.get("uploads", folder).toAbsolutePath().normalize();
             Path targetPath = baseDir.resolve(owner).resolve(filename).normalize();
             if (!targetPath.startsWith(baseDir) || !Files.exists(targetPath) || !Files.isRegularFile(targetPath)) {
+                if (MINIO_PROXY_FOLDERS.contains(folder)) {
+                    StorageService.SignedUrl signed = storageService.createSignedUrl(
+                            folder + "/" + owner + "/" + filename,
+                            false,
+                            filename
+                    );
+                    return ResponseEntity.status(HttpStatus.FOUND)
+                            .location(java.net.URI.create(signed.url()))
+                            .cacheControl(CacheControl.noStore())
+                            .build();
+                }
                 throw new AppException(HttpStatus.NOT_FOUND, "FILE_NOT_FOUND", "Tệp không tồn tại.");
             }
 
@@ -238,6 +250,10 @@ public class StorageController {
     public static FileUploadResult normalizeResultUrl(FileUploadResult result) {
         if (result == null) return null;
         String accessibleUrl = toAccessibleUrl(result.url());
+        String path = result.storagePath();
+        if (path != null && (path.startsWith("avatars/") || path.startsWith("general/") || path.startsWith("consultations/"))) {
+            accessibleUrl = API_FILES_PREFIX + path;
+        }
         if (accessibleUrl.equals(result.url())) {
             return result;
         }

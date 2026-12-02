@@ -66,7 +66,7 @@ class StorageControllerTest {
 
         assertEquals(HttpStatus.OK, resp.getStatusCode());
         assertNotNull(resp.getBody());
-        assertEquals("http://localhost:9000/medical-documents/img.png", resp.getBody().getData().url());
+        assertEquals("/api/v1/storage/files/avatars/u/img.png", resp.getBody().getData().url());
     }
 
     @Test
@@ -102,7 +102,7 @@ class StorageControllerTest {
         ResponseEntity<ApiResponse<FileUploadResult>> resp = controller.uploadAvatar(userPrincipal, file);
 
         assertEquals(HttpStatus.OK, resp.getStatusCode());
-        assertEquals("http://localhost:9000/medical-documents/me.jpg", mockUser.getAvatarUrl());
+        assertEquals("/api/v1/storage/files/avatars/u/me.jpg", mockUser.getAvatarUrl());
         verify(userRepository).save(mockUser);
     }
 
@@ -178,5 +178,22 @@ class StorageControllerTest {
     void serveLocalFile_BlocksPrivateFoldersAndTraversal() {
         assertThrows(AppException.class, () -> controller.serveLocalFile("medical_documents", "u1", "secret.pdf"));
         assertThrows(AppException.class, () -> controller.serveLocalFile("avatars", "..", "etc.png"));
+    }
+
+    @Test
+    @DisplayName("serveLocalFile: avatar trên MinIO -> redirect 302 tới presigned URL")
+    void serveLocalFile_MinioAvatar_RedirectsToSignedUrl() {
+        when(storageService.createSignedUrl("avatars/u/me.jpg", false, "me.jpg"))
+                .thenReturn(new StorageService.SignedUrl(
+                        "http://localhost:9000/medical-documents/avatars/u/me.jpg?X-Amz-Signature=abc",
+                        java.time.Instant.now().plusSeconds(900),
+                        900
+                ));
+
+        ResponseEntity<org.springframework.core.io.Resource> resp = controller.serveLocalFile("avatars", "u", "me.jpg");
+
+        assertEquals(HttpStatus.FOUND, resp.getStatusCode());
+        assertNotNull(resp.getHeaders().getLocation());
+        assertTrue(resp.getHeaders().getLocation().toString().contains("X-Amz-Signature=abc"));
     }
 }

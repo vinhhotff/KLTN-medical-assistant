@@ -7,6 +7,21 @@
 
 ---
 
+## [2026-12-02 19:28:24] - VÁ LỖI BÁO ĐỘNG GIẢ NEGEX RED-FLAG 115, PROXY AVATAR MINIO S3 & KÉO THẢ ẢNH ĐẠI DIỆN BÁC SĨ
+- **Thời gian & Tiêu đề:** `2026-12-02 19:28:24` — Khắc phục triệt để 2 lỗi phát hiện qua kiểm thử live full-stack (`RedFlagService` kích hoạt nhầm cảnh báo 115 khi triệu chứng bị phủ định bởi NegEx, và URL MinIO bucket private `medical-documents` trả 403 cho `<img src>` avatar) đồng thời nâng cấp giao diện Hồ sơ Bác sĩ (`DoctorProfilePage.tsx`) từ nhập URL sang vùng kéo thả ảnh trực tiếp lên MinIO S3.
+- **Danh sách tệp tin đã cập nhật:**
+  - `[MOD]` `backend/src/main/java/com/mediassist/service/RedFlagService.java`: Tách câu theo mệnh đề (`CLAUSE_SPLIT_PATTERN`) và kiểm tra tiền tố phủ định (`NEGATION_PATTERN` trước vị trí khớp keyword để giữ nguyên phát hiện `"chảy máu không cầm"` nhưng triệt tiêu `"hoàn toàn không đau ngực dữ dội"`).
+  - `[MOD]` `backend/src/main/java/com/mediassist/service/ClinicalQueryDefenseEngine.java`: Chuẩn hóa slang (Stage 2) và phân tách NegEx (Stage 3) trước khi sàng lọc Red-Flag 115 trên các mệnh đề khẳng định.
+  - `[MOD]` `backend/src/test/java/com/mediassist/RedFlagServiceTest.java`: Bổ sung 3 unit test phủ định NegEx & `"chảy máu không cầm"`.
+  - `[MOD]` `backend/src/main/java/com/mediassist/controller/StorageController.java` & `StorageControllerTest.java`: Chuyển URL trả về cho thư mục `avatars/`, `general/`, `consultations/` sang `/api/v1/storage/files/{objectKey}` và bổ sung fallback redirect `302` tới MinIO 15-min Presigned URL trong `serveLocalFile` (giữ bucket `medical-documents` và thư mục `licenses/`/`patients/` private tuyệt đối).
+  - `[MOD]` `frontend/src/pages/doctor/DoctorProfilePage.tsx`: Thay 2 ô nhập Avatar URL bằng khung kéo thả ảnh JPG/PNG/WebP/GIF (tối đa 10MB) tải trực tiếp lên `/api/v1/storage/avatar` kèm nút *"Xóa ảnh"* và preview trực tiếp.
+- **Kiểm chứng:**
+  - `mvn -f backend/pom.xml test`: **470/470 PASS** (`0 Failures, 0 Errors`).
+  - `npm run build` (`frontend/`): **2.359 modules**, **0 lỗi TypeScript**.
+  - Live verification (`:5173/api/v1` $\rightarrow$ `:5001` + PostgreSQL `:5433` + MinIO `:9000`): NegEx suppression `emergency=False` PASS; affirmed 115 `emergency=True` PASS; multipart avatar upload + `GET /api/v1/storage/files/avatars/...` HTTP `200 OK` (`image/jpeg` & `image/png`); `/api/v1/notifications/unread-count` HTTP `200 OK`.
+
+---
+
 ## [2026-12-02 17:19:40] - KHAI THÁC TOÀN DIỆN 8 NHÓM DỮ LIỆU `Meddies/meddies-persona-vie` TRONG PIPELINE PYTHON & `MeddiesPdfGeneratorService`
 - **Thời gian & Tiêu đề:** `2026-12-02 17:19:40` — Khắc phục sai lệch mapping trong `scripts/meddies_pipeline/fetch_dataset.py`, tích hợp đầy đủ 8 nhóm trường dữ liệu của `Meddies/meddies-persona-vie` (150.000 hồ sơ), bổ sung kịch bản đánh giá đa chiều `eval_meddies_enriched.py`, và nâng cấp `MeddiesPdfGeneratorService.java` dùng toàn bộ dải `0..150.000` + ngữ cảnh lâm sàng trên phiếu xét nghiệm PDF.
 - **Danh sách tệp tin đã tạo/sửa:**

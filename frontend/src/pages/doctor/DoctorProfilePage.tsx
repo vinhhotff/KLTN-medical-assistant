@@ -100,6 +100,9 @@ export const DoctorProfilePage: React.FC = () => {
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
   const [avatarUrl, setAvatarUrl] = useState('');
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  const [avatarDragActive, setAvatarDragActive] = useState(false);
+  const avatarInputRef = useRef<HTMLInputElement>(null);
 
   // Nhóm 2: Pháp lý & Bằng cấp (Chuẩn Bộ Y Tế & MinIO Storage (S3))
   const [licenseNumber, setLicenseNumber] = useState('');
@@ -338,6 +341,43 @@ export const DoctorProfilePage: React.FC = () => {
     }
   };
 
+  const handleAvatarFileUpload = async (file?: File | null) => {
+    if (!file) return;
+    const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/gif'];
+    if (!allowedTypes.includes(file.type.toLowerCase())) {
+      toast.error('Chỉ hỗ trợ tệp ảnh JPG, PNG, WebP hoặc GIF.');
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      toast.error('Dung lượng ảnh tối đa là 10MB.');
+      return;
+    }
+
+    try {
+      setUploadingAvatar(true);
+      const formData = new FormData();
+      formData.append('file', file);
+      const res = await api.post('/storage/avatar', formData, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      });
+      const uploadedUrl: string | undefined = res.data?.data?.url;
+      if (!uploadedUrl) {
+        toast.error('Không nhận được đường dẫn ảnh sau khi tải lên.');
+        return;
+      }
+      setAvatarUrl(uploadedUrl);
+      if (user) {
+        setUser({ ...user, avatarUrl: uploadedUrl });
+      }
+      toast.success('Đã tải ảnh đại diện lên MinIO S3 thành công!');
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, 'Tải ảnh đại diện thất bại. Vui lòng thử lại.'));
+    } finally {
+      setUploadingAvatar(false);
+      if (avatarInputRef.current) avatarInputRef.current.value = '';
+    }
+  };
+
   const handleSaveInternal = async (submitForVerification = false) => {
     setAttempted(true);
     setSavedBannerMsg(null);
@@ -567,30 +607,100 @@ export const DoctorProfilePage: React.FC = () => {
         <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden min-w-0">
           {/* Account summary */}
           <div className="px-5 sm:px-6 py-4 border-b border-slate-200 bg-slate-50 grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="sm:col-span-2 flex items-center gap-4 pb-2 border-b border-slate-200/70">
-              {avatarUrl ? (
-                <img
-                  src={avatarUrl}
-                  alt={fullName || 'Ảnh đại diện bác sĩ'}
-                  className="w-16 h-16 rounded-2xl object-cover border border-teal-200 bg-white shadow-xs shrink-0"
-                />
-              ) : (
-                <div className="w-16 h-16 rounded-2xl bg-teal-50 border border-teal-200 text-teal-700 font-display font-bold text-xl flex items-center justify-center shrink-0">
-                  {(fullName || 'BS').trim().split(' ').pop()?.charAt(0)}
-                </div>
-              )}
+            <div className="sm:col-span-2 flex flex-col sm:flex-row sm:items-center gap-4 pb-3 border-b border-slate-200/70">
+              <div className="flex flex-col items-center gap-1.5 shrink-0">
+                {avatarUrl ? (
+                  <img
+                    src={avatarUrl}
+                    alt={fullName || 'Ảnh đại diện bác sĩ'}
+                    className="w-20 h-20 rounded-2xl object-cover border border-teal-200 bg-white shadow-xs"
+                  />
+                ) : (
+                  <div className="w-20 h-20 rounded-2xl bg-teal-50 border border-teal-200 text-teal-700 font-display font-bold text-xl flex items-center justify-center">
+                    <ImageIcon className="w-7 h-7 text-teal-600/70" />
+                  </div>
+                )}
+                {avatarUrl && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAvatarUrl('');
+                      if (user) setUser({ ...user, avatarUrl: undefined });
+                    }}
+                    className="text-[11px] font-medium text-rose-600 hover:text-rose-700 cursor-pointer"
+                  >
+                    Xóa ảnh
+                  </button>
+                )}
+              </div>
               <div className="flex-1 min-w-0">
-                <label htmlFor="dp-avatar-url" className={label}>
-                  Ảnh đại diện hồ sơ (Avatar URL)
-                </label>
-                <input
-                  id="dp-avatar-url"
-                  className={inputCls}
-                  value={avatarUrl}
-                  onChange={(e) => setAvatarUrl(e.target.value)}
-                  placeholder="/avatars/doctors/doc-01.svg hoặc https://..."
-                />
-                <p className="mt-1 text-xs text-slate-500">Hiển thị công khai trên thẻ bác sĩ khi bệnh nhân tìm kiếm và đặt lịch.</p>
+                <p className={label}>Ảnh đại diện hồ sơ bác sĩ</p>
+                <div
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => !uploadingAvatar && avatarInputRef.current?.click()}
+                  onKeyDown={(e) => {
+                    if ((e.key === 'Enter' || e.key === ' ') && !uploadingAvatar) {
+                      e.preventDefault();
+                      avatarInputRef.current?.click();
+                    }
+                  }}
+                  onDragEnter={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    setAvatarDragActive(true);
+                  }}
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    setAvatarDragActive(true);
+                  }}
+                  onDragLeave={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    setAvatarDragActive(false);
+                  }}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    setAvatarDragActive(false);
+                    const file = e.dataTransfer.files?.[0];
+                    void handleAvatarFileUpload(file);
+                  }}
+                  className={cn(
+                    'mt-1 flex items-center gap-3 rounded-xl border-2 border-dashed px-4 py-3 text-left transition cursor-pointer select-none',
+                    avatarDragActive
+                      ? 'border-teal-600 bg-teal-50/80'
+                      : 'border-slate-300 bg-white hover:border-teal-500 hover:bg-teal-50/30',
+                    uploadingAvatar && 'opacity-60 pointer-events-none'
+                  )}
+                >
+                  <input
+                    ref={avatarInputRef}
+                    id="dp-avatar-file"
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp,image/gif"
+                    className="hidden"
+                    onChange={(e) => void handleAvatarFileUpload(e.target.files?.[0])}
+                  />
+                  <div className="w-9 h-9 rounded-lg bg-teal-50 text-teal-700 flex items-center justify-center shrink-0">
+                    {uploadingAvatar ? (
+                      <Clock className="w-5 h-5 animate-spin" />
+                    ) : (
+                      <UploadCloud className="w-5 h-5" />
+                    )}
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-slate-800">
+                      {uploadingAvatar
+                        ? 'Đang tải ảnh lên MinIO S3...'
+                        : 'Kéo thả ảnh chân dung vào đây hoặc bấm để chọn từ máy'}
+                    </p>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      Hỗ trợ JPG, PNG, WebP, GIF (tối đa 10MB) · Tự động lưu trên MinIO S3 và hiển thị công khai.
+                    </p>
+                  </div>
+                </div>
               </div>
             </div>
             <div>
@@ -911,7 +1021,7 @@ export const DoctorProfilePage: React.FC = () => {
                 </label>
                 <textarea id="dp-bio" rows={4} className={cn(inputCls, 'resize-y')} value={bio} onChange={(e) => setBio(e.target.value)} />
               </div>
-              <div>
+              <div className="sm:col-span-2">
                 <label htmlFor="dp-fee" className={label}>
                   Phí khám mỗi lượt (VNĐ)
                 </label>
@@ -926,21 +1036,6 @@ export const DoctorProfilePage: React.FC = () => {
                 />
                 <p className="mt-1 text-xs text-slate-500">{formattedFeePreview}</p>
                 {err('consultationFee')}
-              </div>
-              <div>
-                <label htmlFor="dp-avatar" className={label}>
-                  Ảnh đại diện (đường dẫn) <span className="font-normal text-slate-500">(không bắt buộc)</span>
-                </label>
-                <div className="flex items-center gap-2">
-                  <span className="w-10 h-10 rounded-full bg-slate-100 overflow-hidden flex items-center justify-center shrink-0">
-                    {/^https?:\/\//.test(avatarUrl.trim()) ? (
-                      <img src={avatarUrl.trim()} alt="" className="w-full h-full object-cover" />
-                    ) : (
-                      <ImageIcon className="w-4 h-4 text-slate-400" />
-                    )}
-                  </span>
-                  <input id="dp-avatar" type="url" className={inputCls} value={avatarUrl} onChange={(e) => setAvatarUrl(e.target.value)} placeholder="https://…" />
-                </div>
               </div>
             </div>
           </section>

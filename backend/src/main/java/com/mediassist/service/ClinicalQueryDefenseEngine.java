@@ -110,20 +110,6 @@ public class ClinicalQueryDefenseEngine {
         String text = rawQuery.trim();
 
         // -------------------------------------------------------------
-        // STAGE 1: Red-Flag Emergency Screening
-        // -------------------------------------------------------------
-        Matcher redFlagMatcher = RED_FLAG_PATTERN.matcher(text);
-        if (redFlagMatcher.find()) {
-            String emergencyMarker = redFlagMatcher.group();
-            result.setEmergencyRedFlag(true);
-            result.setEmergencyWarning(
-                    "Phát hiện triệu chứng cấp cứu nguy kịch: '" + emergencyMarker + "'. " +
-                    "Vui lòng gọi ngay Cấp Cứu 115 hoặc di chuyển tới Bệnh viện gần nhất lập tức! Không nên chờ lịch khám phòng khám thông thường."
-            );
-            log.warn("🚨 [RED-FLAG EMERGENCY INTERCEPTED] Query: '{}' matched emergency trigger: '{}'", text, emergencyMarker);
-        }
-
-        // -------------------------------------------------------------
         // STAGE 2: Slang & Typo Normalization
         // -------------------------------------------------------------
         String normalized = normalizeSlangAndTypos(text);
@@ -135,6 +121,26 @@ public class ClinicalQueryDefenseEngine {
         NegationExtractionResult negEx = extractNegationAndAffirmation(normalized);
         result.setAffirmedSymptoms(negEx.affirmedClauses);
         result.setNegatedSymptoms(negEx.negatedClauses);
+
+        // -------------------------------------------------------------
+        // STAGE 1 (NegEx-Aware): Red-Flag Emergency Screening on Affirmed Clauses
+        // -------------------------------------------------------------
+        for (String clause : negEx.affirmedClauses) {
+            Matcher redFlagMatcher = RED_FLAG_PATTERN.matcher(clause);
+            if (redFlagMatcher.find()) {
+                String emergencyMarker = redFlagMatcher.group();
+                String prefix = clause.substring(0, redFlagMatcher.start());
+                if (!NEGATION_TRIGGER_PATTERN.matcher(prefix).find()) {
+                    result.setEmergencyRedFlag(true);
+                    result.setEmergencyWarning(
+                            "Phát hiện triệu chứng cấp cứu nguy kịch: '" + emergencyMarker + "'. " +
+                            "Vui lòng gọi ngay Cấp Cứu 115 hoặc di chuyển tới Bệnh viện gần nhất lập tức! Không nên chờ lịch khám phòng khám thông thường."
+                    );
+                    log.warn("🚨 [RED-FLAG EMERGENCY INTERCEPTED] Query: '{}' matched affirmed trigger: '{}'", text, emergencyMarker);
+                    break;
+                }
+            }
+        }
 
         // Construct optimized clinical query strictly from affirmed clinical complaints
         String optimizedQuery = !negEx.affirmedClauses.isEmpty()
