@@ -7,6 +7,21 @@
 
 ---
 
+## [2026-12-02 20:10:45] - BỔ SUNG TẦNG CẢNH BÁO CAM (`URGENT`) PHÂN TẦNG 3 MỨC (`CRITICAL_PANIC` ĐỎ / `URGENT` CAM / `ROUTINE`) TRÊN BỆNH ÁN
+- **Thời gian & Tiêu đề:** `2026-12-02 20:10:45` — Bổ sung tầng cảnh báo lâm sàng mức Cam (`URGENT`) có nhận thức phủ định NegEx cho các hồ sơ bệnh án có triệu chứng/nguy cơ cao (như đau thắt ngực khi gắng sức, thiếu máu cơ tim, hoặc nhiều chỉ số bất thường) khi chỉ số xét nghiệm chưa vượt ngưỡng nguy kịch 115 (`CRITICAL_PANIC`).
+- **Danh sách tệp tin đã cập nhật:**
+  - `[MOD]` `backend/src/main/java/com/mediassist/dto/DocumentAnalysisResponse.java`: Bổ sung 3 trường `clinicalUrgencyLevel`, `urgentClinicalAlertTitle`, `urgentClinicalAlertMessage`.
+  - `[MOD]` `backend/src/main/java/com/mediassist/service/MedicalDocumentAnalysisService.java`: Bổ sung `evaluateClinicalUrgency()` & `applyClinicalUrgency()` kiểm tra mệnh đề khẳng định NegEx (Tim mạch / Thần kinh-Toàn thân / $\ge 3$ chỉ số bất thường) và áp dụng đồng nhất tại tất cả nhánh phân tích & `hydrateSavedAnalysisResponse`.
+  - `[MOD]` `frontend/src/pages/patient/DocumentSummarizerPage.tsx`: Hiển thị Banner Cam `URGENT` dưới Banner Đỏ `CRITICAL_PANIC` kèm nút đặt lịch chuyên khoa sớm và nút hướng dẫn gọi 115 nếu đau lúc nghỉ / khó thở.
+  - `[MOD]` `backend/src/test/java/com/mediassist/MedicalDocumentAnalysisServiceTest.java`: Bổ sung `testClinicalUrgencyTier_CardiacUrgentVsNegatedRoutine()`.
+- **Tài liệu đã đồng bộ:** `[MOD]` `docs/USE_CASES.md` (`UC-PAT-06`) & `docs/WORK_LOG.md`.
+- **Bằng chứng kiểm thử:**
+  - `mvn -f backend/pom.xml test`: **475/475 PASS** (`0 Failures, 0 Errors, 0 Skipped`).
+  - `npm run build` (`frontend/`): **2.359 modules**, **0 lỗi TypeScript**.
+  - Live verification (`:5173/api/v1` $\rightarrow$ `:5001`) trên `Hồ Sơ Bệnh Án Nội Khoa.pdf`: `criticalPanic = False`, `clinicalUrgencyLevel = "URGENT"`, tiêu đề `"CẢNH BÁO NGUY CƠ TIM MẠCH — CẦN KHÁM CHUYÊN KHOA SỚM (URGENT)"`, Top 1 `BS. CKI. Nguyễn Văn An` (`Cardiology`, `1.0`).
+
+---
+
 ## [2026-12-02 20:02:15] - VÁ LỖI BÁO ĐỘNG GIẢ TROPONIN `ng/L`, XẾP HẠNG VECTOR BÁC SĨ TIM MẠCH & XEM LẠI TÀI LIỆU GẦN ĐÂY
 - **Thời gian & Tiêu đề:** `2026-12-02 20:02:15` — Khắc phục 3 lỗi thực tế phát hiện trên hồ sơ `Hồ Sơ Bệnh Án Nội Khoa.pdf`: (1) quy đổi đơn vị `ng/L` sang `ng/mL` cho Troponin (`12 ng/L = 0.012 ng/mL` → `NORMAL`, bỏ cảnh báo giả nguy kịch 115), (2) sửa phân tầng WHRF & lọc hồ sơ rỗng trong `DoctorSemanticSearchService` / `MedicalDocumentAnalysisService` + khôi phục liên kết chuyên khoa `Cardiology (Tim mạch)` cho `BS. CKI. Nguyễn Văn An`, và (3) giữ thẻ *"Tài liệu gần đây"* hoạt động trực tiếp trên cả màn hình Kết quả lẫn Tải lên của `DocumentSummarizerPage.tsx`.
 - **Danh sách tệp tin đã cập nhật:**

@@ -244,6 +244,115 @@ public class MedicalDocumentAnalysisService {
         return indicators.stream().anyMatch(i -> "CRITICAL_PANIC".equalsIgnoreCase(i.getStatus()));
     }
 
+    private record ClinicalUrgencyAssessment(String level, String title, String message) {}
+
+    private static final List<String> URGENT_CARDIAC_KEYWORDS = List.of(
+            "dau that nguc", "thieu mau co tim", "benh mach vanh", "hoi chung vanh",
+            "nhoi mau co tim", "nguy co nhoi mau", "roi loan nhip", "suy tim",
+            "con tang huyet ap", "tang huyet ap kich phat"
+    );
+
+    private static final List<String> URGENT_SYSTEMIC_KEYWORDS = List.of(
+            "thieu mau nao cuc bo", "con thoang thieu mau nao", "yeu nua nguoi",
+            "co giat", "dong kinh", "xuat huyet tieu hoa", "suy than",
+            "tien san giat", "tran dich mang phoi", "kho tho gang suc"
+    );
+
+    private static final Pattern URGENCY_NEGATION_PATTERN = Pattern.compile(
+            "\\b(?:khong|chua|phu nhan|loai tru|am tinh|khong co|khong ghi nhan|binh thuong)\\b"
+    );
+
+    private void applyClinicalUrgency(DocumentAnalysisResponse resp) {
+        if (resp == null) return;
+        ClinicalUrgencyAssessment assessment = evaluateClinicalUrgency(
+                resp.isCriticalPanic(),
+                resp.getRecommendedSpecialtySlug(),
+                resp.getRecommendedSpecialtyName(),
+                resp.getClinicalSummary(),
+                resp.getPlainLanguageExplanation(),
+                resp.getIndicators()
+        );
+        resp.setClinicalUrgencyLevel(assessment.level());
+        resp.setUrgentClinicalAlertTitle(assessment.title());
+        resp.setUrgentClinicalAlertMessage(assessment.message());
+    }
+
+    private ClinicalUrgencyAssessment evaluateClinicalUrgency(
+            boolean isCriticalPanic,
+            String specialtySlug,
+            String specialtyName,
+            String clinicalSummary,
+            String plainExplanation,
+            List<AbnormalIndicatorDto> indicators) {
+        if (isCriticalPanic) {
+            return new ClinicalUrgencyAssessment("CRITICAL_PANIC", null, null);
+        }
+        if (specialtySlug == null || specialtySlug.isBlank() || "Không thuộc phạm vi y tế".equalsIgnoreCase(specialtyName)) {
+            return new ClinicalUrgencyAssessment("ROUTINE", null, null);
+        }
+
+        String combinedText = ((clinicalSummary != null ? clinicalSummary : "") + "\n"
+                + (plainExplanation != null ? plainExplanation : "")).trim();
+        if (!combinedText.isBlank()) {
+            String normalized = stripAccents(combinedText).toLowerCase(Locale.ROOT);
+            String[] clauses = normalized.split("[.;,!?\\n]+");
+
+            if (containsAffirmedUrgentKeyword(clauses, URGENT_CARDIAC_KEYWORDS)) {
+                return new ClinicalUrgencyAssessment(
+                        "URGENT",
+                        "CẢNH BÁO NGUY CƠ TIM MẠCH — CẦN KHÁM CHUYÊN KHOA SỚM (URGENT)",
+                        "Dù chỉ số xét nghiệm hiện chưa vượt ngưỡng báo động đỏ cấp cứu, hồ sơ ghi nhận triệu chứng/nguy cơ tim mạch cần đánh giá sớm "
+                                + "(đo điện tâm đồ ECG, siêu âm tim, kiểm tra mạch vành). Vui lòng đặt lịch khám bác sĩ Tim mạch sớm; "
+                                + "nếu xuất hiện đau thắt ngực lúc nghỉ, kéo dài > 15 phút, vã mồ hôi lạnh hoặc khó thở, hãy gọi Cấp cứu 115 ngay."
+                );
+            }
+
+            if (containsAffirmedUrgentKeyword(clauses, URGENT_SYSTEMIC_KEYWORDS)) {
+                String specDisplay = (specialtyName != null && !specialtyName.isBlank()) ? specialtyName : "chuyên khoa phù hợp";
+                return new ClinicalUrgencyAssessment(
+                        "URGENT",
+                        "CẢNH BÁO NGUY CƠ LÂM SÀNG — CẦN KHÁM CHUYÊN KHOA SỚM (URGENT)",
+                        "Hồ sơ ghi nhận dấu hiệu lâm sàng có nguy cơ diễn tiến nặng cần được bác sĩ " + specDisplay
+                                + " thăm khám trực tiếp trong thời gian sớm nhất. Nếu triệu chứng đột ngột trở nặng (khó thở, yếu liệt, co giật, chảy máu nhiều), hãy liên hệ Cấp cứu 115 ngay."
+                );
+            }
+        }
+
+        long abnormalCount = indicators == null ? 0 : indicators.stream()
+                .filter(i -> "ELEVATED".equalsIgnoreCase(i.getStatus())
+                        || "HIGH".equalsIgnoreCase(i.getStatus())
+                        || "LOW".equalsIgnoreCase(i.getStatus()))
+                .count();
+        if (abnormalCount >= 3) {
+            String specDisplay = (specialtyName != null && !specialtyName.isBlank()) ? specialtyName : "chuyên khoa";
+            return new ClinicalUrgencyAssessment(
+                    "URGENT",
+                    "PHÁT HIỆN NHIỀU CHỈ SỐ BẤT THƯỜNG — NÊN KHÁM CHUYÊN KHOA SỚM",
+                    "Phiếu xét nghiệm có " + abnormalCount + " chỉ số ngoài ngưỡng bình thường. Bạn nên đặt lịch trao đổi sớm với bác sĩ "
+                            + specDisplay + " để được đánh giá toàn diện và điều chỉnh hướng điều trị kịp thời."
+            );
+        }
+
+        return new ClinicalUrgencyAssessment("ROUTINE", null, null);
+    }
+
+    private boolean containsAffirmedUrgentKeyword(String[] clauses, List<String> keywords) {
+        for (String rawClause : clauses) {
+            String clause = rawClause.trim();
+            if (clause.isEmpty()) continue;
+            for (String kw : keywords) {
+                int idx = clause.indexOf(kw);
+                if (idx >= 0) {
+                    String prefix = clause.substring(0, idx).trim();
+                    if (!URGENCY_NEGATION_PATTERN.matcher(prefix).find()) {
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
     private record SavedDoctorResolution(List<DoctorMatchDto> doctors, String reason) {}
 
     public DocumentAnalysisResponse getDocumentAnalysis(UUID documentId) {
@@ -433,6 +542,7 @@ public class MedicalDocumentAnalysisService {
         }
 
         resp.setCriticalPanic(isCriticalPanic);
+        applyClinicalUrgency(resp);
         return resp;
     }
 
@@ -1001,6 +1111,7 @@ public class MedicalDocumentAnalysisService {
                     response.setPatientAge(first.getPatientAge());
                     response.setPatientGender(first.getPatientGender());
                 }
+                applyClinicalUrgency(response);
                 return response;
             }
 
@@ -1255,6 +1366,7 @@ public class MedicalDocumentAnalysisService {
             response.setPiiEntitiesCount(ragResult.getPiiEntitiesCount());
             response.setPiiMaskedTypes(ragResult.getPiiMaskedTypes());
             response.setCriticalPanic(isCriticalPanic);
+            applyClinicalUrgency(response);
             // 13. Record AI FinOps Token Usage
             if (aiUsageAnalyticsService != null) {
                 try {
@@ -1502,6 +1614,7 @@ public class MedicalDocumentAnalysisService {
         response.setPiiEntitiesCount(ragResult.getPiiEntitiesCount());
         response.setPiiMaskedTypes(ragResult.getPiiMaskedTypes());
         response.setCriticalPanic(isCriticalPanic);
+        applyClinicalUrgency(response);
 
         return response;
     }

@@ -155,6 +155,9 @@ interface DocumentPatientAnalysis {
   suggestedQuestions: string[];
   isCriticalPanic?: boolean;
   criticalPanic?: boolean;
+  clinicalUrgencyLevel?: 'CRITICAL_PANIC' | 'URGENT' | 'ROUTINE';
+  urgentClinicalAlertTitle?: string;
+  urgentClinicalAlertMessage?: string;
 }
 
 interface AnalysisResult {
@@ -188,6 +191,9 @@ interface AnalysisResult {
   patientAnalyses?: DocumentPatientAnalysis[];
   isCriticalPanic?: boolean;
   criticalPanic?: boolean;
+  clinicalUrgencyLevel?: 'CRITICAL_PANIC' | 'URGENT' | 'ROUTINE';
+  urgentClinicalAlertTitle?: string;
+  urgentClinicalAlertMessage?: string;
 }
 
 interface UserQuota {
@@ -892,6 +898,41 @@ Kết luận: Thiểu năng tuần hoàn não, rối loạn tiền đình trung 
                         className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-rose-700 hover:bg-rose-800 text-white text-xs font-bold transition shadow-xs cursor-pointer"
                       >
                         Gọi Cấp cứu 115
+                      </a>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {!isCriticalPanic && analysis.clinicalUrgencyLevel === 'URGENT' && analysis.urgentClinicalAlertMessage && (
+                <div
+                  className="flex items-start gap-3.5 p-4 sm:p-5 rounded-2xl bg-amber-50 border-2 border-amber-400 shadow-xs text-amber-950"
+                  role="status"
+                >
+                  <div className="p-2.5 rounded-xl bg-amber-500 text-white shrink-0 shadow-xs">
+                    <TriangleAlert className="w-6 h-6" />
+                  </div>
+                  <div className="space-y-1.5 flex-1 min-w-0">
+                    <h3 className="font-bold text-base sm:text-lg text-amber-900 tracking-tight">
+                      {analysis.urgentClinicalAlertTitle || 'CẢNH BÁO NGUY CƠ LÂM SÀNG — CẦN KHÁM CHUYÊN KHOA SỚM (URGENT)'}
+                    </h3>
+                    <p className="text-sm sm:text-base font-medium text-amber-900 leading-relaxed">
+                      {analysis.urgentClinicalAlertMessage}
+                    </p>
+                    <div className="pt-2 flex flex-wrap gap-2">
+                      {displaySpecialtySlug && displayDoctors.length > 0 && (
+                        <a
+                          href="#matched-doctors"
+                          className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold transition shadow-xs cursor-pointer"
+                        >
+                          <Stethoscope className="w-3.5 h-3.5" /> Đặt lịch bác sĩ chuyên khoa sớm
+                        </a>
+                      )}
+                      <a
+                        href="tel:115"
+                        className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg border border-amber-400 bg-white hover:bg-amber-100 text-amber-900 text-xs font-bold transition cursor-pointer"
+                      >
+                        Gọi 115 nếu đau lúc nghỉ / khó thở
                       </a>
                     </div>
                   </div>

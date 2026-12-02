@@ -1556,9 +1556,62 @@ class MedicalDocumentAnalysisServiceTest {
 
         assertFalse(response.isCriticalPanic(), "Troponin 12 ng/L must NOT trigger critical panic banner");
         assertEquals("NORMAL", response.getIndicators().get(0).getStatus());
+        assertEquals("URGENT", response.getClinicalUrgencyLevel(), "Symptomatic angina should trigger amber URGENT clinical warning");
+        assertNotNull(response.getUrgentClinicalAlertTitle());
+        assertNotNull(response.getUrgentClinicalAlertMessage());
         assertEquals(cardioId, response.getMatchedDoctors().get(0).getDoctorId());
         assertTrue(response.getMatchedDoctors().get(0).isAiRecommended());
         assertFalse(response.getMatchedDoctors().get(1).isAiRecommended(), "Only the top doctor should have aiRecommended=true");
         assertFalse(response.getDoctorRecommendationReason().contains("Mặc dù danh sách bác sĩ hiện có chuyên khoa Nội tổng quát"));
+    }
+
+    @Test
+    @DisplayName("getDocumentAnalysis assigns URGENT for exertional angina + normal Troponin, and ROUTINE when angina is negated")
+    void testClinicalUrgencyTier_CardiacUrgentVsNegatedRoutine() {
+        UUID urgentDocId = UUID.randomUUID();
+        MedicalDocument urgentDoc = new MedicalDocument();
+        urgentDoc.setId(urgentDocId);
+        urgentDoc.setFileName("Ho_So_Noi_Khoa.pdf");
+
+        DocumentAnalysis urgentAnalysis = new DocumentAnalysis();
+        urgentAnalysis.setId(UUID.randomUUID());
+        urgentAnalysis.setDocument(urgentDoc);
+        urgentAnalysis.setClinicalSummary("Đau thắt ngực khi gắng sức nghi ngờ thiếu máu cơ tim.");
+        urgentAnalysis.setPlainLanguageExplanation("Chỉ số men tim Troponin 12 ng/L an toàn, cần bác sĩ Tim mạch theo dõi kỹ.");
+        urgentAnalysis.setRecommendedSpecialtySlug("cardiology");
+        urgentAnalysis.setRecommendedSpecialtyName("Cardiology (Tim Mạch)");
+        urgentAnalysis.setAbnormalIndicatorsJson("[{\"name\":\"Troponin I hs\",\"value\":\"12\",\"unit\":\"ng/L\",\"referenceRange\":\"< 14\",\"status\":\"NORMAL\"}]");
+        urgentAnalysis.setSuggestedQuestionsJson("[]");
+
+        when(medicalDocumentRepository.findById(urgentDocId)).thenReturn(Optional.of(urgentDoc));
+        when(documentAnalysisRepository.findByDocumentId(urgentDocId)).thenReturn(Optional.of(urgentAnalysis));
+
+        DocumentAnalysisResponse urgentResp = analysisService.getDocumentAnalysis(urgentDocId);
+        assertFalse(urgentResp.isCriticalPanic());
+        assertEquals("URGENT", urgentResp.getClinicalUrgencyLevel());
+        assertTrue(urgentResp.getUrgentClinicalAlertTitle().contains("TIM MẠCH"));
+
+        UUID routineDocId = UUID.randomUUID();
+        MedicalDocument routineDoc = new MedicalDocument();
+        routineDoc.setId(routineDocId);
+        routineDoc.setFileName("Kham_Dinh_Ky.pdf");
+
+        DocumentAnalysis routineAnalysis = new DocumentAnalysis();
+        routineAnalysis.setId(UUID.randomUUID());
+        routineAnalysis.setDocument(routineDoc);
+        routineAnalysis.setClinicalSummary("Khám tổng quát định kỳ.");
+        routineAnalysis.setPlainLanguageExplanation("Không đau thắt ngực, loại trừ thiếu máu cơ tim. Mọi chỉ số bình thường.");
+        routineAnalysis.setRecommendedSpecialtySlug("general-internal-medicine");
+        routineAnalysis.setRecommendedSpecialtyName("Nội Tổng Quát");
+        routineAnalysis.setAbnormalIndicatorsJson("[{\"name\":\"Troponin I hs\",\"value\":\"8\",\"unit\":\"ng/L\",\"referenceRange\":\"< 14\",\"status\":\"NORMAL\"}]");
+        routineAnalysis.setSuggestedQuestionsJson("[]");
+
+        when(medicalDocumentRepository.findById(routineDocId)).thenReturn(Optional.of(routineDoc));
+        when(documentAnalysisRepository.findByDocumentId(routineDocId)).thenReturn(Optional.of(routineAnalysis));
+
+        DocumentAnalysisResponse routineResp = analysisService.getDocumentAnalysis(routineDocId);
+        assertFalse(routineResp.isCriticalPanic());
+        assertEquals("ROUTINE", routineResp.getClinicalUrgencyLevel());
+        assertNull(routineResp.getUrgentClinicalAlertTitle());
     }
 }
