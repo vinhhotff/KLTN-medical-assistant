@@ -314,6 +314,16 @@ public class DoctorSemanticSearchService {
             String scoringQuery = (queryText + " " + cleansedSymptom).trim();
             List<DoctorMatchDto> results = rankDoctors(candidates, scoringQuery, effectiveLimit, patientLat, patientLng, patientLocation);
 
+            // Filter out low-confidence (< 0.35) or incomplete-profile doctors when stronger matches exist
+            if (results.size() > 1) {
+                List<DoctorMatchDto> qualified = results.stream()
+                        .filter(d -> d.getSimilarityScore() >= 0.35 && detectDoctorDomain(d) != null)
+                        .collect(Collectors.toList());
+                if (!qualified.isEmpty()) {
+                    results = qualified;
+                }
+            }
+
             // Stamp clinical input defense metadata onto candidates
             for (DoctorMatchDto doc : results) {
                 doc.setNormalizedClinicalQuery(defense.getOptimizedClinicalQuery());
@@ -388,17 +398,22 @@ public class DoctorSemanticSearchService {
         );
 
         for (DoctorMatchDto candidate : candidates) {
+            candidate.setAiRecommended(false);
+            candidate.setAiRecommendationReason(null);
+
             double clinicalScore = calculateCompositeScore(candidate, queryText);
             candidate.setSimilarityScore(Math.round(clinicalScore * 1000.0) / 1000.0);
 
             double specialtyAlignment = computeSpecialtyAlignment(candidate, queryText);
             int clinicalTier;
-            if (specialtyAlignment >= 0.15 || (specialtyAlignment >= 0.0 && clinicalScore >= 0.65)) {
-                clinicalTier = 2; // Tier 1 (Highest): Clinically matched specialty
-            } else if (specialtyAlignment >= 0.0) {
-                clinicalTier = 1; // Tier 2: Allied or General Internal Medicine
+            if (specialtyAlignment >= 0.15) {
+                clinicalTier = 3; // Tier 1 (Highest): Direct specialist match
+            } else if (specialtyAlignment > 0.0) {
+                clinicalTier = 2; // Tier 2: General Internal Medicine primary care fallback
+            } else if (specialtyAlignment == 0.0) {
+                clinicalTier = 1; // Tier 3: Allied specialty overlap
             } else {
-                clinicalTier = 0; // Tier 3 (Lowest): Divergent / unrelated specialty
+                clinicalTier = 0; // Tier 4 (Lowest): Divergent specialty or incomplete profile
             }
 
             Double distanceKm = null;
@@ -625,12 +640,15 @@ public class DoctorSemanticSearchService {
      *   (e.g., Ob/Gyn or Gastroenterology for Neurology complaints).
      */
     private double computeSpecialtyAlignment(DoctorMatchDto doc, String queryText) {
-        if (queryText == null || queryText.isBlank() || doc.getSpecialties() == null || doc.getSpecialties().isEmpty()) {
+        if (queryText == null || queryText.isBlank()) {
             return 0.0;
         }
 
         String lowerQuery = queryText.toLowerCase();
         SpecialtyDomain docDomain = detectDoctorDomain(doc);
+        if (docDomain == null) {
+            return -0.35; // Penalize blank / unconfigured doctor profiles with neither specialties nor bio
+        }
 
         // Case 1: Query contains an explicit target specialty (e.g. from Triage focused query or explicit search)
         SpecialtyDomain targetDomain = detectExplicitTargetSpecialty(lowerQuery);
@@ -679,12 +697,23 @@ public class DoctorSemanticSearchService {
     }
 
     private SpecialtyDomain detectDoctorDomain(DoctorMatchDto doc) {
-        if (doc.getSpecialties() == null || doc.getSpecialties().isEmpty()) {
+        if (doc.getSpecialties() != null && !doc.getSpecialties().isEmpty()) {
+            String specStr = String.join(" ", doc.getSpecialties()).toLowerCase();
+            for (SpecialtyDomain domain : SpecialtyDomain.values()) {
+                if (domain.matches(specStr)) {
+                    return domain;
+                }
+            }
             return SpecialtyDomain.GENERAL_INTERNAL;
         }
-        String specStr = String.join(" ", doc.getSpecialties()).toLowerCase();
+        // Fallback: infer from clinical bio only if sufficiently populated; blank profiles return null
+        String bio = doc.getBio() != null ? doc.getBio().trim() : "";
+        if (bio.length() < 20) {
+            return null;
+        }
+        String bioAndHospital = (bio + " " + (doc.getHospitalAffiliation() != null ? doc.getHospitalAffiliation() : "")).toLowerCase();
         for (SpecialtyDomain domain : SpecialtyDomain.values()) {
-            if (domain.matches(specStr)) {
+            if (domain.matches(bioAndHospital)) {
                 return domain;
             }
         }

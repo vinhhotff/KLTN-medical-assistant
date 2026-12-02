@@ -524,4 +524,43 @@ class DoctorSemanticSearchServiceTest {
     void testUpdateDoctorEmbedding_NullSafeNoThrow() {
         assertDoesNotThrow(() -> searchService.updateDoctorEmbedding(null, "Bác sĩ Nội tổng quát"));
     }
+
+    @Test
+    @DisplayName("WHRF ranking strictly orders Cardiology specialist > General Internal > Pulmonology and penalizes empty-bio doctors")
+    void testRankDoctors_StrictClinicalTiering_CardiologyBeatsGeneralInternalAndBlankProfile() {
+        String query = "Bác sĩ chuyên khoa Cardiology (Tim Mạch) đau thắt ngực";
+
+        DoctorMatchDto cardioDoc = new DoctorMatchDto(
+                UUID.randomUUID(), "Nguyễn Văn An", "Chuyên khoa Tim mạch can thiệp",
+                "LIC-1", 16, BigDecimal.valueOf(320000), 0.76,
+                List.of("Cardiology (Tim mạch)")
+        );
+        DoctorMatchDto generalDoc = new DoctorMatchDto(
+                UUID.randomUUID(), "Bùi Quang Huy", "Khám nội tổng quát tăng huyết áp",
+                "LIC-2", 11, BigDecimal.valueOf(250000), 0.78,
+                List.of("General Internal Medicine (Nội tổng quát)")
+        );
+        DoctorMatchDto pulmDoc = new DoctorMatchDto(
+                UUID.randomUUID(), "Trần Thị Mai Hương", "Chuyên khoa Hô hấp Phổi",
+                "LIC-3", 18, BigDecimal.valueOf(400000), 0.80,
+                List.of("Pulmonology (Hô hấp & Phổi)")
+        );
+        DoctorMatchDto blankDoc = new DoctorMatchDto(
+                UUID.randomUUID(), "Blank Doctor", "",
+                "LIC-4", 1, BigDecimal.valueOf(300000), 0.45,
+                Collections.emptyList()
+        );
+
+        List<DoctorMatchDto> ranked = searchService.rankDoctors(
+                List.of(pulmDoc, blankDoc, generalDoc, cardioDoc), query, 4, null, null, null
+        );
+
+        assertEquals("Nguyễn Văn An", ranked.get(0).getFullName());
+        assertEquals("Bùi Quang Huy", ranked.get(1).getFullName());
+        assertEquals("Trần Thị Mai Hương", ranked.get(2).getFullName());
+        assertEquals("Blank Doctor", ranked.get(3).getFullName());
+        assertTrue(ranked.get(3).getSimilarityScore() < 0.35, "Blank unconfigured profile must be penalized below 0.35 floor");
+        assertTrue(ranked.get(0).isAiRecommended());
+        assertFalse(ranked.get(1).isAiRecommended());
+    }
 }

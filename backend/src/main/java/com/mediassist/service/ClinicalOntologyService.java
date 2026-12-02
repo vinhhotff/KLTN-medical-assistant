@@ -272,22 +272,69 @@ public class ClinicalOntologyService {
      * @return Status string: "CRITICAL_PANIC", "ELEVATED", "LOW", "NORMAL", or "UNKNOWN"
      */
     public String evaluateIndicatorStatus(LabIndicatorDto indicator, Double value) {
+        return evaluateIndicatorStatus(indicator, value, null);
+    }
+
+    /**
+     * Unit-aware quantitative lab evaluation against reference range and critical panic thresholds.
+     * Converts common clinical reporting units (e.g. ng/L -> ng/mL for Troponin, mg/dL -> mmol/L or umol/L)
+     * into the ontology's canonical unit before comparing thresholds.
+     */
+    public String evaluateIndicatorStatus(LabIndicatorDto indicator, Double value, String reportedUnit) {
         if (indicator == null || value == null) {
             return "UNKNOWN";
         }
-        if (indicator.getCriticalLow() != null && value < indicator.getCriticalLow()) {
+        Double normalized = normalizeValueToOntologyUnit(indicator, value, reportedUnit);
+        if (indicator.getCriticalLow() != null && normalized < indicator.getCriticalLow()) {
             return "CRITICAL_PANIC";
         }
-        if (indicator.getCriticalHigh() != null && value > indicator.getCriticalHigh()) {
+        if (indicator.getCriticalHigh() != null && normalized > indicator.getCriticalHigh()) {
             return "CRITICAL_PANIC";
         }
-        if (indicator.getRefRangeMax() != null && value > indicator.getRefRangeMax()) {
+        if (indicator.getRefRangeMax() != null && normalized > indicator.getRefRangeMax()) {
             return "ELEVATED";
         }
-        if (indicator.getRefRangeMin() != null && value < indicator.getRefRangeMin()) {
+        if (indicator.getRefRangeMin() != null && normalized < indicator.getRefRangeMin()) {
             return "LOW";
         }
         return "NORMAL";
+    }
+
+    public Double normalizeValueToOntologyUnit(LabIndicatorDto indicator, Double value, String reportedUnit) {
+        if (indicator == null || value == null || reportedUnit == null || reportedUnit.isBlank()) {
+            return value;
+        }
+        String target = indicator.getUnit() != null ? indicator.getUnit().toLowerCase(Locale.ROOT).replaceAll("\\s+", "") : "";
+        String source = reportedUnit.toLowerCase(Locale.ROOT).replaceAll("\\s+", "");
+        if (target.isEmpty() || source.equals(target)) {
+            return value;
+        }
+
+        String id = indicator.getId() != null ? indicator.getId().toUpperCase(Locale.ROOT) : "";
+        // Troponin: ng/L or pg/mL -> ng/mL (1 ng/mL = 1000 ng/L)
+        if ("ng/ml".equals(target) && (source.contains("ng/l") || source.contains("pg/ml"))) {
+            return value / 1000.0;
+        }
+        if ("ng/l".equals(target) && source.contains("ng/ml")) {
+            return value * 1000.0;
+        }
+        // Hemoglobin / Albumin: g/dL -> g/L (1 g/dL = 10 g/L)
+        if ("g/l".equals(target) && source.contains("g/dl")) {
+            return value * 10.0;
+        }
+        // Glucose / Lipid / Creatinine / Bilirubin / Urea conversions (mg/dL <-> SI)
+        if ("mmol/l".equals(target) && source.contains("mg/dl")) {
+            if (id.contains("GLUCOSE")) return value / 18.0182;
+            if (id.contains("CHOLESTEROL") || id.contains("HDL") || id.contains("LDL")) return value / 38.67;
+            if (id.contains("TRIGLYCERIDE")) return value / 88.57;
+            if (id.contains("UREA")) return value / 2.8;
+        }
+        if ("umol/l".equals(target) && source.contains("mg/dl")) {
+            if (id.contains("CREATININE")) return value * 88.4;
+            if (id.contains("BILIRUBIN")) return value * 17.1;
+            if (id.contains("URIC")) return value * 59.48;
+        }
+        return value;
     }
 
     /**

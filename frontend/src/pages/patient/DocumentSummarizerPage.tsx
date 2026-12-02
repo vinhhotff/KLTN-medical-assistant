@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   UploadCloud,
   FileText,
@@ -219,34 +219,40 @@ export const DocumentSummarizerPage: React.FC = () => {
   const [analysisStage, setAnalysisStage] = useState(0);
   const [activePatientIndex, setActivePatientIndex] = useState<number>(0);
 
+  const loadDocumentAnalysis = useCallback(async (docId: string) => {
+    try {
+      setLoadingFocusDoc(true);
+      setError(null);
+      setAnalysisSuccessNotification(null);
+      setActivePatientIndex(0);
+      setIndicatorFilter('all');
+      const res = await api.get(`/documents/${docId}/analysis`);
+      if (res.data?.data) {
+        setAnalysis(res.data.data);
+        setTimeout(() => {
+          const el = document.getElementById('analysis-results');
+          el?.scrollIntoView({ behavior: 'smooth' });
+        }, 200);
+      }
+    } catch (err) {
+      devLog.warn('Could not load analysis for focusId:', docId, err);
+      toast.error(getApiErrorMessage(err, 'Không mở được kết quả phân tích của tài liệu này.'));
+    } finally {
+      setLoadingFocusDoc(false);
+    }
+  }, [toast]);
+
+  const handleOpenRecentDocument = useCallback((docId: string) => {
+    setSearchParams({ focusId: docId }, { replace: true });
+    void loadDocumentAnalysis(docId);
+  }, [loadDocumentAnalysis, setSearchParams]);
+
   // Auto-load document if focusId is present in URL
   useEffect(() => {
     if (focusId) {
-      const loadFocusDocument = async () => {
-        try {
-          setLoadingFocusDoc(true);
-          setError(null);
-          setAnalysisSuccessNotification(null);
-          setActivePatientIndex(0);
-          setIndicatorFilter('all');
-          const res = await api.get(`/documents/${focusId}/analysis`);
-          if (res.data?.data) {
-            setAnalysis(res.data.data);
-            setTimeout(() => {
-              const el = document.getElementById('analysis-results');
-              el?.scrollIntoView({ behavior: 'smooth' });
-            }, 300);
-          }
-        } catch (err) {
-          devLog.warn('Could not load analysis for focusId:', focusId, err);
-          toast.error(getApiErrorMessage(err, 'Không mở được kết quả phân tích của tài liệu này.'));
-        } finally {
-          setLoadingFocusDoc(false);
-        }
-      };
-      loadFocusDocument();
+      void loadDocumentAnalysis(focusId);
     }
-  }, [focusId]);
+  }, [focusId, loadDocumentAnalysis]);
 
   // Progressive Visual Pipeline Stepper Timer
   useEffect(() => {
@@ -1251,7 +1257,12 @@ Kết luận: Thiểu năng tuần hoàn não, rối loạn tiền đình trung 
                         className="mt-3 w-full inline-flex items-center justify-center gap-2 py-2.5 rounded-lg border border-slate-200 text-sm font-medium text-slate-800 hover:bg-slate-50 transition cursor-pointer"
                         title="Mở tệp gốc bằng liên kết tạm thời (hết hạn sau 15 phút)"
                       >
-                        Xem ảnh gốc <ExternalLink className="w-3.5 h-3.5" />
+                        {analysis.contentType?.includes('pdf')
+                          ? 'Xem tệp PDF gốc'
+                          : analysis.contentType?.startsWith('image/')
+                            ? 'Xem ảnh gốc'
+                            : 'Xem tệp gốc'}{' '}
+                        <ExternalLink className="w-3.5 h-3.5" />
                       </button>
                     ) : (
                       <p className="mt-3 text-center text-xs text-slate-500">Tệp gốc không được lưu cho lượt quét này.</p>
@@ -1287,6 +1298,39 @@ Kết luận: Thiểu năng tuần hoàn não, rối loạn tiền đình trung 
                       >
                         <Search className="w-4 h-4" /> Tìm bác sĩ phù hợp
                       </Link>
+                    </div>
+                  )}
+
+                  {user && recentDocs.length > 0 && (
+                    <div className="bg-white rounded-2xl border border-slate-200 p-5">
+                      <h2 className="font-semibold text-slate-900">Tài liệu gần đây</h2>
+                      <ul className="mt-2 divide-y divide-slate-100">
+                        {recentDocs.map((d) => {
+                          const isCurrent = d.id === analysis.documentId;
+                          return (
+                            <li key={d.id}>
+                              <button
+                                type="button"
+                                onClick={() => handleOpenRecentDocument(d.id)}
+                                className={`w-full text-left flex items-center gap-3 py-2.5 px-2 -mx-2 rounded-lg transition cursor-pointer group ${
+                                  isCurrent ? 'bg-teal-50/80 text-teal-900' : 'hover:bg-slate-50'
+                                }`}
+                              >
+                                <span className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
+                                  isCurrent ? 'bg-teal-600 text-white' : 'bg-teal-50 text-teal-700'
+                                }`}>
+                                  <FileText className="w-4 h-4" />
+                                </span>
+                                <span className="flex-1 min-w-0">
+                                  <span className="block text-xs font-medium text-slate-900 truncate group-hover:text-teal-800">{d.fileName}</span>
+                                  <span className="block text-[11px] text-slate-500">{new Date(d.createdAt).toLocaleDateString('vi-VN')}</span>
+                                </span>
+                                <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
+                              </button>
+                            </li>
+                          );
+                        })}
+                      </ul>
                     </div>
                   )}
                 </aside>
@@ -1598,7 +1642,11 @@ Kết luận: Thiểu năng tuần hoàn não, rối loạn tiền đình trung 
                     <ul className="mt-2 divide-y divide-slate-100">
                       {recentDocs.map((d) => (
                         <li key={d.id}>
-                          <Link to={`/patient/documents?focusId=${d.id}`} className="flex items-center gap-3 py-3 group">
+                          <button
+                            type="button"
+                            onClick={() => handleOpenRecentDocument(d.id)}
+                            className="w-full text-left flex items-center gap-3 py-3 group cursor-pointer hover:bg-slate-50 rounded-lg px-2 -mx-2 transition"
+                          >
                             <span className="w-9 h-9 rounded-lg bg-teal-50 text-teal-700 flex items-center justify-center shrink-0">
                               <FileText className="w-4 h-4" />
                             </span>
@@ -1607,7 +1655,7 @@ Kết luận: Thiểu năng tuần hoàn não, rối loạn tiền đình trung 
                               <span className="block text-xs text-slate-500">{new Date(d.createdAt).toLocaleDateString('vi-VN')}</span>
                             </span>
                             <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
-                          </Link>
+                          </button>
                         </li>
                       ))}
                     </ul>

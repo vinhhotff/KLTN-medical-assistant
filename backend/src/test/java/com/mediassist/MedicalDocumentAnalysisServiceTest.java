@@ -1503,4 +1503,62 @@ class MedicalDocumentAnalysisServiceTest {
         assertEquals(doc1Id, response.getMatchedDoctors().get(0).getDoctorId());
         assertEquals(doc2Id, response.getMatchedDoctors().get(1).getDoctorId());
     }
+
+    @Test
+    @DisplayName("isPanicIndicator & evaluateAndFlagPanicValues respect Troponin ng/L units and recover stale false panic")
+    void testTroponinNgPerLiterUnitNormalization_NoFalseCriticalPanic() {
+        assertFalse(MedicalDocumentAnalysisService.isPanicIndicator("Troponin I hs", 12.0, "ng/L"));
+        assertTrue(MedicalDocumentAnalysisService.isPanicIndicator("Troponin I hs", 65.0, "ng/L"));
+        assertTrue(MedicalDocumentAnalysisService.isPanicIndicator("Troponin T hs", 0.08, "ng/mL"));
+
+        com.mediassist.dto.AbnormalIndicatorDto staleTroponin = new com.mediassist.dto.AbnormalIndicatorDto(
+                "Troponin I hs", "12", "ng/L", "< 14", "CRITICAL_PANIC",
+                "CẢNH BÁO NGUY KỊCH: Chỉ số Troponin I hs đo được 12 ng/L đạt ngưỡng báo động đỏ đe dọa tính mạng!"
+        );
+
+        List<com.mediassist.dto.AbnormalIndicatorDto> recovered = analysisService.evaluateAndFlagPanicValues(List.of(staleTroponin));
+        assertEquals("NORMAL", recovered.get(0).getStatus());
+        assertFalse(recovered.get(0).getClinicalSignificance().contains("CẢNH BÁO NGUY KỊCH"));
+    }
+
+    @Test
+    @DisplayName("getDocumentAnalysis keeps Cardiology specialist at #0 over lower-scoring General Internal preferredDoctorId and assigns single aiRecommended")
+    void testGetDocumentAnalysis_CardiologySpecialistNotDemotedByLowerScoringGeneralInternalPreferred() {
+        UUID docId = UUID.randomUUID();
+        UUID cardioId = UUID.randomUUID();
+        UUID generalId = UUID.randomUUID();
+
+        MedicalDocument doc = new MedicalDocument();
+        doc.setId(docId);
+        doc.setFileName("Ho_So_Noi_Khoa.pdf");
+
+        DocumentAnalysis da = new DocumentAnalysis();
+        da.setId(UUID.randomUUID());
+        da.setDocument(doc);
+        da.setClinicalSummary("Đau thắt ngực khi gắng sức.");
+        da.setPlainLanguageExplanation("Troponin 12 ng/L an toàn, cần khám Tim mạch.");
+        da.setRecommendedSpecialtySlug("cardiology");
+        da.setRecommendedSpecialtyName("Cardiology (Tim Mạch)");
+        da.setAbnormalIndicatorsJson("[{\"name\":\"Troponin I hs\",\"value\":\"12\",\"unit\":\"ng/L\",\"referenceRange\":\"< 14\",\"status\":\"CRITICAL_PANIC\",\"clinicalSignificance\":\"CẢNH BÁO NGUY KỊCH: giả\"}]");
+        da.setSuggestedQuestionsJson("[]");
+        da.setMetadataJson(String.format(
+                "{\"isCriticalPanic\":\"true\",\"recommendedDoctorId\":\"%s\",\"doctorRecommendationReason\":\"Mặc dù danh sách bác sĩ hiện có chuyên khoa Nội tổng quát, nhưng bác sĩ đa khoa có thể theo dõi.\",\"modelUsed\":\"gemini-3-flash-preview\"}",
+                generalId));
+
+        DoctorMatchDto cardioDoc = new DoctorMatchDto(cardioId, "Nguyễn Văn An", "Tim mạch can thiệp", "CCHN-1", 16, new BigDecimal("320000"), 0.86, List.of("Cardiology (Tim mạch)"));
+        DoctorMatchDto generalDoc = new DoctorMatchDto(generalId, "Bùi Quang Huy", "Nội tổng quát", "CCHN-2", 11, new BigDecimal("250000"), 0.69, List.of("General Internal Medicine (Nội tổng quát)"));
+
+        when(medicalDocumentRepository.findById(docId)).thenReturn(Optional.of(doc));
+        when(documentAnalysisRepository.findByDocumentId(docId)).thenReturn(Optional.of(da));
+        when(doctorSemanticSearchService.searchDoctors(anyString(), eq(4))).thenReturn(List.of(cardioDoc, generalDoc));
+
+        DocumentAnalysisResponse response = analysisService.getDocumentAnalysis(docId);
+
+        assertFalse(response.isCriticalPanic(), "Troponin 12 ng/L must NOT trigger critical panic banner");
+        assertEquals("NORMAL", response.getIndicators().get(0).getStatus());
+        assertEquals(cardioId, response.getMatchedDoctors().get(0).getDoctorId());
+        assertTrue(response.getMatchedDoctors().get(0).isAiRecommended());
+        assertFalse(response.getMatchedDoctors().get(1).isAiRecommended(), "Only the top doctor should have aiRecommended=true");
+        assertFalse(response.getDoctorRecommendationReason().contains("Mặc dù danh sách bác sĩ hiện có chuyên khoa Nội tổng quát"));
+    }
 }

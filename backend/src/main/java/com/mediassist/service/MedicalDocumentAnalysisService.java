@@ -27,6 +27,7 @@ import java.time.LocalDateTime;
 import java.util.*;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 @Service
 public class MedicalDocumentAnalysisService {
@@ -154,8 +155,12 @@ public class MedicalDocumentAnalysisService {
             return valNum < 30.0;
         }
 
-        // 5. Troponin (cTnT, cTnI, Troponin) (> 0.05 ng/mL)
+        // 5. Troponin (cTnT, cTnI, Troponin): > 0.05 ng/mL (or > 50.0 ng/L / pg/mL)
         if (n.contains("troponin") || n.matches(".*\\btnt\\b.*") || n.matches(".*\\btni\\b.*")) {
+            String u = unit != null ? unit.toLowerCase(Locale.ROOT).replaceAll("\\s+", "") : "";
+            if (u.contains("ng/l") || u.contains("pg/ml")) {
+                return valNum > 50.0;
+            }
             return valNum > 0.05;
         }
 
@@ -173,7 +178,55 @@ public class MedicalDocumentAnalysisService {
                     val = Double.parseDouble(ind.getValue().replace(',', '.'));
                 } catch (Exception ignored) {}
             }
-            if ("CRITICAL_PANIC".equalsIgnoreCase(ind.getStatus()) || (val != null && isPanicIndicator(ind.getName(), val, ind.getUnit()))) {
+            if (val != null) {
+                boolean panic = isPanicIndicator(ind.getName(), val, ind.getUnit());
+                LabIndicatorDto matchedLoinc = clinicalOntologyService != null
+                        ? clinicalOntologyService.fuzzyMatchIndicator(ind.getName()).orElse(null)
+                        : null;
+                if (!panic && matchedLoinc != null) {
+                    String ontStatus = clinicalOntologyService.evaluateIndicatorStatus(matchedLoinc, val, ind.getUnit());
+                    panic = "CRITICAL_PANIC".equalsIgnoreCase(ontStatus);
+                }
+
+                if (panic) {
+                    ind.setStatus("CRITICAL_PANIC");
+                    if (ind.getClinicalSignificance() == null || !ind.getClinicalSignificance().contains("CẢNH BÁO NGUY KỊCH")) {
+                        ind.setClinicalSignificance(String.format(
+                                "CẢNH BÁO NGUY KỊCH: Chỉ số %s đo được %s %s đạt ngưỡng báo động đỏ đe dọa tính mạng! Đề nghị cấp cứu 115 hoặc can thiệp y tế khẩn cấp ngay lập tức.",
+                                ind.getName(), ind.getValue(), ind.getUnit() != null ? ind.getUnit() : ""
+                        ));
+                    }
+                } else if ("CRITICAL_PANIC".equalsIgnoreCase(ind.getStatus())) {
+                    // Recover stale false-positive CRITICAL_PANIC stored with incompatible unit conversions (e.g. Troponin 12 ng/L vs 0.05 ng/mL)
+                    String correctedStatus = matchedLoinc != null
+                            ? clinicalOntologyService.evaluateIndicatorStatus(matchedLoinc, val, ind.getUnit())
+                            : calculateStatus(val, ind.getReferenceRange(), null, null, "", null, ind.getName(), ind.getUnit());
+                    if ("CRITICAL_PANIC".equalsIgnoreCase(correctedStatus) || "UNKNOWN".equalsIgnoreCase(correctedStatus)) {
+                        correctedStatus = "NORMAL";
+                    }
+                    ind.setStatus(correctedStatus);
+                    String unitStr = ind.getUnit() != null ? ind.getUnit() : "";
+                    if ("NORMAL".equalsIgnoreCase(correctedStatus)) {
+                        ind.setClinicalSignificance(String.format(
+                                "Chỉ số %s đo được %s %s nằm trong giới hạn tham chiếu an toàn (%s).",
+                                ind.getName(), ind.getValue(), unitStr,
+                                ind.getReferenceRange() != null ? ind.getReferenceRange() : "theo chuẩn xét nghiệm"
+                        ));
+                    } else if ("ELEVATED".equalsIgnoreCase(correctedStatus)) {
+                        ind.setClinicalSignificance(String.format(
+                                "Chỉ số %s đo được %s %s cao hơn ngưỡng tham chiếu (%s), cần được bác sĩ chuyên khoa theo dõi.",
+                                ind.getName(), ind.getValue(), unitStr,
+                                ind.getReferenceRange() != null ? ind.getReferenceRange() : "theo chuẩn"
+                        ));
+                    } else {
+                        ind.setClinicalSignificance(String.format(
+                                "Chỉ số %s đo được %s %s thấp hơn ngưỡng tham chiếu (%s).",
+                                ind.getName(), ind.getValue(), unitStr,
+                                ind.getReferenceRange() != null ? ind.getReferenceRange() : "theo chuẩn"
+                        ));
+                    }
+                }
+            } else if ("CRITICAL_PANIC".equalsIgnoreCase(ind.getStatus())) {
                 ind.setStatus("CRITICAL_PANIC");
                 if (ind.getClinicalSignificance() == null || !ind.getClinicalSignificance().contains("CẢNH BÁO NGUY KỊCH")) {
                     ind.setClinicalSignificance(String.format(
@@ -298,7 +351,7 @@ public class MedicalDocumentAnalysisService {
                 if (metaNode.has("patientAge") && !metaNode.get("patientAge").isNull()) resp.setPatientAge(metaNode.get("patientAge").asText());
                 if (metaNode.has("patientGender") && !metaNode.get("patientGender").isNull()) resp.setPatientGender(metaNode.get("patientGender").asText());
                 if (metaNode.has("deviceModel") && !metaNode.get("deviceModel").isNull()) resp.setDeviceModel(metaNode.get("deviceModel").asText());
-                if (metaNode.has("isCriticalPanic") && !metaNode.get("isCriticalPanic").isNull()) {
+                if (metaNode.has("isCriticalPanic") && !metaNode.get("isCriticalPanic").isNull() && indicators.isEmpty()) {
                     isCriticalPanic = isCriticalPanic || metaNode.get("isCriticalPanic").asBoolean();
                 }
                 if (metaNode.has("recommendedDoctorId") && !metaNode.get("recommendedDoctorId").isNull()) {
@@ -410,8 +463,24 @@ public class MedicalDocumentAnalysisService {
             return new SavedDoctorResolution(Collections.emptyList(), savedReason);
         }
 
-        matchedDoctors = new ArrayList<>(matchedDoctors);
-        if (preferredDoctorId != null) {
+        String displaySpec = (specialtyName != null && !specialtyName.isBlank()) ? specialtyName : "Chuyên khoa";
+        return reconcileMatchedDoctors(matchedDoctors, preferredDoctorId, specialtySlug, displaySpec, indicators, savedReason);
+    }
+
+    private SavedDoctorResolution reconcileMatchedDoctors(
+            List<DoctorMatchDto> rawDoctors,
+            UUID preferredDoctorId,
+            String specialtySlug,
+            String specialtyDisplay,
+            List<AbnormalIndicatorDto> indicators,
+            String candidateReason) {
+
+        List<DoctorMatchDto> qualified = rawDoctors.stream()
+                .filter(d -> d.getSimilarityScore() >= 0.35)
+                .collect(Collectors.toCollection(ArrayList::new));
+        List<DoctorMatchDto> matchedDoctors = qualified.isEmpty() ? new ArrayList<>(rawDoctors) : qualified;
+
+        if (preferredDoctorId != null && matchedDoctors.size() > 1) {
             int preferredIdx = -1;
             for (int i = 0; i < matchedDoctors.size(); i++) {
                 if (preferredDoctorId.equals(matchedDoctors.get(i).getDoctorId())) {
@@ -420,35 +489,67 @@ public class MedicalDocumentAnalysisService {
                 }
             }
             if (preferredIdx > 0) {
-                DoctorMatchDto preferred = matchedDoctors.remove(preferredIdx);
-                matchedDoctors.add(0, preferred);
+                DoctorMatchDto currentTop = matchedDoctors.get(0);
+                DoctorMatchDto preferred = matchedDoctors.get(preferredIdx);
+                boolean topMatchesTarget = matchesTargetSpecialty(currentTop, specialtySlug, specialtyDisplay);
+                boolean preferredMatchesTarget = matchesTargetSpecialty(preferred, specialtySlug, specialtyDisplay);
+                boolean closeEnoughScore = preferred.getSimilarityScore() >= currentTop.getSimilarityScore() - 0.055;
+                if (closeEnoughScore && (!topMatchesTarget || preferredMatchesTarget)) {
+                    matchedDoctors.remove(preferredIdx);
+                    matchedDoctors.add(0, preferred);
+                }
             }
+        }
+
+        for (DoctorMatchDto doc : matchedDoctors) {
+            doc.setAiRecommended(false);
+            doc.setAiRecommendationReason(null);
         }
 
         DoctorMatchDto top = matchedDoctors.get(0);
         top.setAiRecommended(true);
 
-        String reason = savedReason;
-        if (reason == null || reason.isBlank() || isMetaComplaint(reason)) {
-            reason = buildClinicalDoctorRecommendationReason(
-                    top,
-                    (specialtyName != null && !specialtyName.isBlank()) ? specialtyName : "Chuyên khoa",
-                    indicators);
+        boolean topChangedFromPreferred = preferredDoctorId != null && !preferredDoctorId.equals(top.getDoctorId());
+        boolean staleWrongSpecialtyApology = candidateReason != null
+                && matchesTargetSpecialty(top, specialtySlug, specialtyDisplay)
+                && !matchesTargetSpecialty(top, "general-internal-medicine", "Nội tổng quát")
+                && candidateReason.contains("chuyên khoa Nội tổng quát");
+
+        String reason = candidateReason;
+        if (reason == null || reason.isBlank() || isMetaComplaint(reason) || topChangedFromPreferred || staleWrongSpecialtyApology) {
+            reason = buildClinicalDoctorRecommendationReason(top, specialtyDisplay, indicators);
         } else {
             ClinicalSafetyGuardrailService.SanitizationResult reasonCheck =
                     clinicalSafetyGuardrailService.sanitizeDocumentAdvice(reason);
             if (reasonCheck.intercepted()) {
                 reason = ClinicalSafetyGuardrailService.SAFE_DOCUMENT_FALLBACK_ADVICE.equals(reasonCheck.sanitizedText())
-                        ? buildClinicalDoctorRecommendationReason(
-                                top,
-                                (specialtyName != null && !specialtyName.isBlank()) ? specialtyName : "Chuyên khoa",
-                                indicators)
+                        ? buildClinicalDoctorRecommendationReason(top, specialtyDisplay, indicators)
                         : reasonCheck.sanitizedText();
             }
         }
 
         top.setAiRecommendationReason(reason);
         return new SavedDoctorResolution(matchedDoctors, reason);
+    }
+
+    private boolean matchesTargetSpecialty(DoctorMatchDto doc, String specialtySlug, String specialtyName) {
+        if (doc == null || doc.getSpecialties() == null || doc.getSpecialties().isEmpty()) {
+            return false;
+        }
+        String docSpecs = stripAccents(String.join(" ", doc.getSpecialties())).toLowerCase(Locale.ROOT);
+        String targetSlug = specialtySlug != null ? stripAccents(specialtySlug).toLowerCase(Locale.ROOT) : "";
+        String targetName = specialtyName != null ? stripAccents(specialtyName).toLowerCase(Locale.ROOT) : "";
+        if (!targetSlug.isBlank() && docSpecs.contains(targetSlug)) {
+            return true;
+        }
+        // Extract primary keyword from display name e.g. "Cardiology (Tim Mach)" -> "cardiology" or "tim mach"
+        for (String token : targetName.split("[()/,\\-]+")) {
+            String trimmed = token.trim();
+            if (trimmed.length() >= 4 && docSpecs.contains(trimmed)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public DocumentAnalysisResponse analyzeDocument(MultipartFile file, String userEmail) {
@@ -1712,7 +1813,7 @@ public class MedicalDocumentAnalysisService {
                 Double valNum = null;
                 try { valNum = Double.parseDouble(valStr); } catch (Exception ignored) {}
 
-                String status = calculateStatus(valNum, refRange, null, null, line, patientGender, candidateName);
+                String status = calculateStatus(valNum, refRange, null, null, line, patientGender, candidateName, unit);
                 String significance = "Chỉ số cận lâm sàng đo được trong tài liệu y tế.";
                 if ("CRITICAL_PANIC".equals(status)) {
                     significance = String.format("CẢNH BÁO NGUY KỊCH: Chỉ số %s đo được %s %s vượt ngưỡng an toàn đe dọa tính mạng! Đề nghị bệnh nhân liên hệ Cấp cứu 115 hoặc đến Bệnh viện gần nhất để xử trí khẩn cấp.", candidateName, valStr, unit);
@@ -1793,9 +1894,9 @@ public class MedicalDocumentAnalysisService {
             Double valNum = null;
             try { valNum = Double.parseDouble(ind.getValue().replace(',', '.')); } catch (Exception ignored) {}
 
-            boolean isPanic = "CRITICAL_PANIC".equalsIgnoreCase(ind.getStatus());
-            if (!isPanic && valNum != null) {
-                String ontologyStatus = clinicalOntologyService.evaluateIndicatorStatus(loinc, valNum);
+            boolean isPanic = false;
+            if (valNum != null) {
+                String ontologyStatus = clinicalOntologyService.evaluateIndicatorStatus(loinc, valNum, ind.getUnit());
                 if ("CRITICAL_PANIC".equalsIgnoreCase(ontologyStatus)) {
                     isPanic = true;
                 } else {
@@ -1803,15 +1904,18 @@ public class MedicalDocumentAnalysisService {
                             || isPanicIndicator(loinc.getId(), valNum, ind.getUnit())
                             || isPanicIndicator(loinc.getNameEn(), valNum, ind.getUnit());
                 }
+            } else {
+                isPanic = "CRITICAL_PANIC".equalsIgnoreCase(ind.getStatus());
             }
 
             if (isPanic) {
                 ind.setStatus("CRITICAL_PANIC");
             } else if (valNum != null && loinc.getRefRangeMin() != null && loinc.getRefRangeMax() != null) {
+                Double normalizedVal = clinicalOntologyService.normalizeValueToOntologyUnit(loinc, valNum, ind.getUnit());
                 String recalculatedStatus;
-                if (valNum > loinc.getRefRangeMax()) {
+                if (normalizedVal > loinc.getRefRangeMax()) {
                     recalculatedStatus = "ELEVATED";
-                } else if (valNum < loinc.getRefRangeMin()) {
+                } else if (normalizedVal < loinc.getRefRangeMin()) {
                     recalculatedStatus = "LOW";
                 } else {
                     recalculatedStatus = "NORMAL";
@@ -1872,7 +1976,11 @@ public class MedicalDocumentAnalysisService {
     }
 
     private String calculateStatus(Double valNum, String refRange, Double defaultLow, Double defaultHigh, String line, String patientGender, String candidateName) {
-        if (candidateName != null && valNum != null && isPanicIndicator(candidateName, valNum, null)) {
+        return calculateStatus(valNum, refRange, defaultLow, defaultHigh, line, patientGender, candidateName, null);
+    }
+
+    private String calculateStatus(Double valNum, String refRange, Double defaultLow, Double defaultHigh, String line, String patientGender, String candidateName, String unit) {
+        if (candidateName != null && valNum != null && isPanicIndicator(candidateName, valNum, unit)) {
             return "CRITICAL_PANIC";
         }
 
@@ -2345,44 +2453,18 @@ public class MedicalDocumentAnalysisService {
             }
 
             if (matchedDoctors != null && !matchedDoctors.isEmpty()) {
-                matchedDoctors = new ArrayList<>(matchedDoctors);
-                if (ragResult.getRecommendedDoctorId() != null) {
-                    UUID recId = ragResult.getRecommendedDoctorId();
-                    int recIdx = -1;
-                    for (int i = 0; i < matchedDoctors.size(); i++) {
-                        if (recId.equals(matchedDoctors.get(i).getDoctorId())) {
-                            recIdx = i;
-                            break;
-                        }
-                    }
-                    if (recIdx > 0) {
-                        DoctorMatchDto recDoc = matchedDoctors.remove(recIdx);
-                        matchedDoctors.add(0, recDoc);
-                    }
+                SavedDoctorResolution reconciled = reconcileMatchedDoctors(
+                        matchedDoctors,
+                        ragResult.getRecommendedDoctorId(),
+                        specialtySlug,
+                        specialtyName,
+                        indicators,
+                        ragResult.getDoctorRecommendationReason());
+                matchedDoctors = reconciled.doctors();
+                if (!matchedDoctors.isEmpty()) {
+                    ragResult.setRecommendedDoctorId(matchedDoctors.get(0).getDoctorId());
                 }
-
-                DoctorMatchDto top = matchedDoctors.get(0);
-                top.setAiRecommended(true);
-
-                String aiReason = ragResult.getDoctorRecommendationReason();
-                boolean isMeta = isMetaComplaint(aiReason);
-                String finalReason = isMeta
-                        ? buildClinicalDoctorRecommendationReason(top, specialtyName, indicators)
-                        : aiReason;
-
-                if (finalReason != null && !finalReason.isBlank()) {
-                    ClinicalSafetyGuardrailService.SanitizationResult reasonCheck =
-                            clinicalSafetyGuardrailService.sanitizeDocumentAdvice(finalReason);
-                    if (reasonCheck.intercepted()) {
-                        finalReason = ClinicalSafetyGuardrailService.SAFE_DOCUMENT_FALLBACK_ADVICE.equals(reasonCheck.sanitizedText())
-                                ? buildClinicalDoctorRecommendationReason(top, specialtyName, indicators)
-                                : reasonCheck.sanitizedText();
-                    }
-                }
-
-                top.setAiRecommendationReason(finalReason);
-                ragResult.setRecommendedDoctorId(top.getDoctorId());
-                ragResult.setDoctorRecommendationReason(finalReason);
+                ragResult.setDoctorRecommendationReason(reconciled.reason());
             }
         } else {
             // CRITICAL MEDICAL INTEGRITY RULE: Zero Fake Recommendations on blank / blurry documents

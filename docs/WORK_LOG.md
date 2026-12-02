@@ -7,6 +7,22 @@
 
 ---
 
+## [2026-12-02 20:02:15] - VÁ LỖI BÁO ĐỘNG GIẢ TROPONIN `ng/L`, XẾP HẠNG VECTOR BÁC SĨ TIM MẠCH & XEM LẠI TÀI LIỆU GẦN ĐÂY
+- **Thời gian & Tiêu đề:** `2026-12-02 20:02:15` — Khắc phục 3 lỗi thực tế phát hiện trên hồ sơ `Hồ Sơ Bệnh Án Nội Khoa.pdf`: (1) quy đổi đơn vị `ng/L` sang `ng/mL` cho Troponin (`12 ng/L = 0.012 ng/mL` → `NORMAL`, bỏ cảnh báo giả nguy kịch 115), (2) sửa phân tầng WHRF & lọc hồ sơ rỗng trong `DoctorSemanticSearchService` / `MedicalDocumentAnalysisService` + khôi phục liên kết chuyên khoa `Cardiology (Tim mạch)` cho `BS. CKI. Nguyễn Văn An`, và (3) giữ thẻ *"Tài liệu gần đây"* hoạt động trực tiếp trên cả màn hình Kết quả lẫn Tải lên của `DocumentSummarizerPage.tsx`.
+- **Danh sách tệp tin đã cập nhật:**
+  - `[MOD]` `backend/src/main/java/com/mediassist/service/ClinicalOntologyService.java`: Bổ sung `evaluateIndicatorStatus(..., unit)` & `normalizeValueToOntologyUnit()` quy đổi `ng/L`/`pg/mL` $\leftrightarrow$ `ng/mL`, `g/dL` $\leftrightarrow$ `g/L`, `mg/dL` $\leftrightarrow$ `mmol/L`/`umol/L`.
+  - `[MOD]` `backend/src/main/java/com/mediassist/service/MedicalDocumentAnalysisService.java`: Cập nhật `isPanicIndicator()` cho Troponin theo `ng/L` (`> 50.0`), phục hồi `CRITICAL_PANIC` sai đơn vị đã lưu trong `evaluateAndFlagPanicValues()`, tính `isCriticalPanic` thực tế từ chỉ số đã hiệu chỉnh, và hợp nhất logic `reconcileMatchedDoctors()` đảm bảo chỉ 1 bác sĩ Top 1 nhận badge `AI ưu tiên` và không để bác sĩ `Nội tổng quát` điểm thấp vượt qua bác sĩ đúng chuyên khoa đích.
+  - `[MOD]` `backend/src/main/java/com/mediassist/service/DoctorSemanticSearchService.java`: Siết phân tầng 4 cấp (`Tier 3: Chuyên khoa đích > Tier 2: Nội tổng quát > Tier 1: Liên chuyên khoa > Tier 0: Khác/hồ sơ trống`), phạt & lọc hồ sơ trống / dưới ngưỡng `< 0.35`, chỉ gắn `aiRecommended = true` cho duy nhất Top 1.
+  - `[MOD]` `frontend/src/pages/patient/DocumentSummarizerPage.tsx`: Tách `loadDocumentAnalysis` / `handleOpenRecentDocument` tải trực tiếp khi bấm tài liệu gần đây, hiển thị thẻ *"Tài liệu gần đây"* ngay trong sidebar Kết quả để chuyển nhanh giữa các phiếu, và đổi nhãn nút `"Xem tệp PDF gốc"` theo định dạng tệp.
+  - `[MOD]` `backend/src/test/java/com/mediassist/MedicalDocumentAnalysisServiceTest.java` & `DoctorSemanticSearchServiceTest.java`: Bổ sung 3 unit test cho Troponin `ng/L` & phân tầng WHRF Tim mạch.
+- **Tài liệu đã đồng bộ:** `[MOD]` `docs/WORK_LOG.md` (+ khôi phục hàng `doctor_specialties` của `BS. CKI. Nguyễn Văn An` $\rightarrow$ `Cardiology (Tim mạch)` trong PostgreSQL dev).
+- **Bằng chứng kiểm thử:**
+  - `mvn -f backend/pom.xml test`: **474/474 PASS** (`0 Failures, 0 Errors, 0 Skipped`).
+  - `npm run build` (`frontend/`): **2.359 modules**, **0 lỗi TypeScript**.
+  - Live verification (`:5173/api/v1` $\rightarrow$ `:5001`) trên đúng bản ghi `Hồ Sơ Bệnh Án Nội Khoa.pdf`: `criticalPanic = False`, `Troponin I hs = 12 ng/L` $\rightarrow$ `NORMAL`; `#1` `BS. CKI. Nguyễn Văn An` (`Cardiology`, `1.0`, duy nhất `aiRec = True`), `#2` `BS. CKI. Bùi Quang Huy` (`General Internal`, `0.702`), `#3` `PGS.TS. BS. Trần Thị Mai Hương` (`Pulmonology`, `0.654`), loại bỏ hồ sơ trống `20%`; `/documents/my`, `/analysis`, `/signed-url` đều HTTP `200 OK`.
+
+---
+
 ## [2026-12-02 19:50:10] - NÂNG CẤP PHIẾU XÉT NGHIỆM PDF MẪU LÊN FULL 30 CHỈ SỐ LOINC / QĐ 3280/QĐ-BYT (ĐA TRANG A4)
 - **Thời gian & Tiêu đề:** `2026-12-02 19:50:10` — Nâng cấp `MeddiesPdfGeneratorService`, `ClinicalOntologyService` và bộ bóc tách `MedicalDocumentAnalysisService` để mỗi tệp PDF mẫu (cả động qua `GET /api/v1/documents/sample-random-pdf` lẫn tĩnh tại `frontend/public/sample_medical_report.pdf`) chứa trọn vẹn **30/30 chỉ số cận lâm sàng chuẩn LOINC / QĐ 3280/QĐ-BYT** chia theo 6 nhóm chuyên khoa trên bố cục A4 đa trang và bóc tách chuẩn 30/30.
 - **Danh sách tệp tin đã cập nhật:**
