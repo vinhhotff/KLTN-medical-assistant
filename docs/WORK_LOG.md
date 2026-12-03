@@ -7,6 +7,27 @@
 
 ---
 
+## [2026-12-03 14:07:00] - PUBLIC TOÀN BỘ MEDIASSIST-AI TẠI NHÀ QUA CLOUDFLARE TUNNEL & NGINX GATEWAY (`https://trollyte.dpdns.org`)
+- **Thời gian & Tiêu đề:** `2026-12-03 14:07:00` — Dựng kiến trúc Self-Hosting Single-Domain qua **Nginx Reverse Proxy** (`127.0.0.1:18080`) kết hợp **Cloudflare Tunnel (`cloudflared` 2026.11.2, tunnel `mediassist-home`)** để public toàn bộ hệ thống (React SPA, Spring Boot REST API, STOMP WebSocket Telehealth, Google OAuth2 & MinIO Private Presigned URLs) ra Internet với SSL/HTTPS miễn phí tại `https://trollyte.dpdns.org` và `https://storage.trollyte.dpdns.org`.
+- **Danh sách tệp tin đã tạo / cập nhật:**
+  - `[MOD]` `backend/src/main/resources/application.properties`: Bổ sung `server.forward-headers-strategy=framework` để Spring Boot / Spring Security OAuth2 nhận chuẩn `X-Forwarded-Proto: https` & `X-Forwarded-Host` từ Cloudflare Edge + Nginx.
+  - `[NEW]` `nginx/nginx.home.conf`: Reverse proxy một cổng cho React SPA (`frontend/dist`), WebSocket (`/api/v1/ws`, `/ws`, `/ws-sockjs`), API (`/api/`), Google OAuth2 (`/oauth2/authorization/`, `/login/oauth2/`) và Swagger (`/swagger-ui`, `/api/docs`), chỉ lắng nghe loopback `127.0.0.1:18080` để không xung đột cổng `8080` của PostgreSQL EDB PEM Apache.
+  - `[NEW]` `docker-compose.home.yml`: Docker Compose overlay bổ sung container `mediassist_gateway` (`nginx:alpine`) kết nối `host.docker.internal:5001`.
+  - `[NEW]` `scripts/start_home_host.ps1`: Script 1 lệnh khởi động lại Docker Desktop, `docker compose` (`postgres`, `redis`, `minio`, `gateway`), Backend `:5001` và `cloudflared tunnel run mediassist-home` sau khi khởi động lại máy.
+  - `[LOCAL ONLY / GITIGNORED]` `.env`, `backend/.env`, `frontend/.env` & `C:\Users\ADmin\.cloudflared\config.yml`: Cấu hình `APP_CLIENT_BASE_URL=https://trollyte.dpdns.org`, `MINIO_PUBLIC_URL=https://storage.trollyte.dpdns.org`, `VITE_BACKEND_URL=` (same-origin HTTPS + `wss://`) và 2 tuyến Cloudflare DNS CNAME (`trollyte.dpdns.org`, `storage.trollyte.dpdns.org`).
+  - `[MOD]` `docs/WORK_LOG.md`: Ghi nhận kiến trúc & kết quả kiểm chứng thực tế.
+- **Tài liệu đã đồng bộ:** `[MOD]` `docs/WORK_LOG.md`.
+- **Bằng chứng kiểm thử:**
+  - `npm run build` (`frontend/`): **2.359 modules**, **0 lỗi TypeScript** (`9.92s`).
+  - `mvn -f backend/pom.xml test`: **476/476 PASS** (`0 Failures, 0 Errors, 0 Skipped`, `32.843s`).
+  - Live Public HTTPS (`trollyte.dpdns.org` qua 4 kết nối QUIC Singapore Edge):
+    - `GET https://trollyte.dpdns.org/nginx-health` $\rightarrow$ `200 healthy`
+    - `GET https://trollyte.dpdns.org/` $\rightarrow$ `200 OK` (React production bundle)
+    - `GET https://trollyte.dpdns.org/api/v1/payments/config` $\rightarrow$ `200 OK` (`stripeMode: "REAL"`, `stripeRealConfigured: true`)
+    - `GET https://storage.trollyte.dpdns.org/minio/health/live` $\rightarrow$ `200 OK` (MinIO S3 backend sẵn sàng cấp Presigned URL từ mạng ngoài)
+
+---
+
 ## [2026-12-03 09:14:00] - KÍCH HOẠT STRIPE REAL TEST MODE (LOCAL `.env`) & ĐỒNG BỘ GOOGLE DOC REPORT 7
 - **Thời gian & Tiêu đề:** `2026-12-03 09:14:00` — Nạp cặp khóa Stripe Sandbox thực (`sk_test_51UO...UZB` / `pk_test_51UO...JDm`) vào tệp cấu hình local gitignored (`.env`, `backend/.env`), khởi động lại hạ tầng Docker Compose + Backend (`:5001`) + Frontend (`:5173`), đồng thời đồng bộ an toàn toàn bộ số liệu & phần *Post-Integration Clinical Hardening* lên **Google Doc Report 7** (`1HIUEEwv_fG8XVgPrE1etzOoqzTLK1tQwMQczcqqwlhI`, `--tab t.0`).
 - **Danh sách tệp tin / tài nguyên đã cập nhật:**
