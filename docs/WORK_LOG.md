@@ -7,6 +7,23 @@
 
 ---
 
+## [2026-12-03 14:51:00] - SIẾT PHÂN TẦNG XẾP HẠNG BÁC SĨ TRIAGE ONLINE, SÀN KHẨN CẤP V31 & GIẢM ĐỘ TRỄ FALLBACK
+- **Thời gian & Tiêu đề:** `2026-12-03 14:51:00` — Khắc phục tình trạng khi **Gemini Flash Online** trả lời nhanh nhưng tự đảo bác sĩ khác chuyên khoa (`Pulmonology 0.66` / `Nội tổng quát 0.659`) đè lên bác sĩ đúng chuyên khoa (`Cardiology 1.000`), hạ mức khẩn cấp từ `URGENT` xuống `ROUTINE`, và giảm độ trễ chờ `43s` khi gặp OpenRouter `429`/timeout.
+- **Danh sách tệp tin đã cập nhật:**
+  - `[MOD]` `backend/src/main/java/com/mediassist/service/TriageService.java`:
+    - Bổ sung Pre-RAG theo chuyên khoa đầu bảng `V31` (`evidenceSources.get(0)`) thay vì tìm rộng chỉ bằng chuỗi triệu chứng.
+    - Bổ sung **V31 Clinical Guideline Urgency Floor**: không cho LLM online hạ mức `URGENT` của hướng dẫn chuyên khoa `V31` xuống `ROUTINE`.
+    - Bổ sung **Specialty-Tier Rank Guard** (`matchesTargetSpecialty`, `mentionsDifferentDoctor`, `stripAccents`): từ chối đảo thứ tự nếu ứng viên LLM chọn sai chuyên khoa đích hoặc kém điểm top 1 WHRF (`> 0.08`), chỉ gắn `aiRecommended = true` cho `#1` và tự sinh lại lý do chuẩn lâm sàng khi đổi top 1 hoặc lý do nhắc tên bác sĩ khác.
+  - `[MOD]` `backend/src/main/java/com/mediassist/ai/GeminiAiProvider.java`: Bổ sung helper `postGenerateContentWith503Retry()` retry 1 lần sau `450ms` nếu gặp HTTP `503` quá tải tức thời.
+  - `[MOD]` `backend/src/main/java/com/mediassist/ai/OpenRouterAiProvider.java`: Giảm `connectTimeout` (`5s -> 4s`) và `readTimeout` (`20s -> 6s`) để fail-fast qua model kế tiếp khi gặp endpoint treo.
+  - `[MOD]` `backend/src/test/java/com/mediassist/TriageServiceTest.java`: Bổ sung 2 unit test `testAssessSymptomsRejectsCrossSpecialtyAiDoctorOverrideAndRebuildsGroundedReason()` và `testAssessSymptomsEnforcesUrgencyFloorFromMatchingClinicalGuideline()`.
+- **Tài liệu đã đồng bộ:** `[MOD]` `docs/USE_CASES.md` (`UC-PAT-01`) & `docs/WORK_LOG.md`.
+- **Bằng chứng kiểm thử:**
+  - `mvn -f backend/pom.xml test`: **478/478 PASS** (`0 Failures, 0 Errors, 0 Skipped`, `30.803s`).
+  - Live verification qua HTTPS thực tế `POST https://trollyte.dpdns.org/api/v1/triage/assess` với *"Tôi hay bị hồi hộp, đánh trống ngực khi vận động mạnh"*: `modelUsed=gemini-3-flash-preview`, `urgencyLevel=URGENT`, `primarySpecialtySlug=cardiology`; log ghi nhận `[TRIAGE RANK GUARD]` chặn ghi đè điểm thấp `0.659`, giữ `#1 Nguyễn Văn An` (`Cardiology`, `1.000`, `aiRec=True`) cùng lý do khớp 100% chuyên khoa.
+
+---
+
 ## [2026-12-03 14:07:00] - PUBLIC TOÀN BỘ MEDIASSIST-AI TẠI NHÀ QUA CLOUDFLARE TUNNEL & NGINX GATEWAY (`https://trollyte.dpdns.org`)
 - **Thời gian & Tiêu đề:** `2026-12-03 14:07:00` — Dựng kiến trúc Self-Hosting Single-Domain qua **Nginx Reverse Proxy** (`127.0.0.1:18080`) kết hợp **Cloudflare Tunnel (`cloudflared` 2026.11.2, tunnel `mediassist-home`)** để public toàn bộ hệ thống (React SPA, Spring Boot REST API, STOMP WebSocket Telehealth, Google OAuth2 & MinIO Private Presigned URLs) ra Internet với SSL/HTTPS miễn phí tại `https://trollyte.dpdns.org` và `https://storage.trollyte.dpdns.org`.
 - **Danh sách tệp tin đã tạo / cập nhật:**

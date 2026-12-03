@@ -117,14 +117,7 @@ public class GeminiAiProvider implements AiProvider {
 
             String url = String.format("%s/models/%s:generateContent", baseUrl, targetModel);
 
-            byte[] responseBytes = restClient.post()
-                    .uri(url)
-                    .header("x-goog-api-key", apiKey.trim())
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .accept(MediaType.APPLICATION_JSON, MediaType.ALL)
-                    .body(requestBody)
-                    .retrieve()
-                    .body(byte[].class);
+            byte[] responseBytes = postGenerateContentWith503Retry(url, requestBody, targetModel);
 
             if (responseBytes == null || responseBytes.length == 0) {
                 return "";
@@ -186,14 +179,7 @@ public class GeminiAiProvider implements AiProvider {
 
             String url = String.format("%s/models/%s:generateContent", baseUrl, targetModel);
 
-            byte[] responseBytes = restClient.post()
-                    .uri(url)
-                    .header("x-goog-api-key", apiKey.trim())
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .accept(MediaType.APPLICATION_JSON, MediaType.ALL)
-                    .body(requestBody)
-                    .retrieve()
-                    .body(byte[].class);
+            byte[] responseBytes = postGenerateContentWith503Retry(url, requestBody, targetModel);
 
             if (responseBytes == null || responseBytes.length == 0) {
                 throw new RuntimeException("Gemini returned empty response body");
@@ -227,6 +213,36 @@ public class GeminiAiProvider implements AiProvider {
             }
             log.error("Gemini call failed for {}: {}", targetModel, e.getMessage());
             throw new RuntimeException("Gemini call failed: " + e.getMessage(), e);
+        }
+    }
+
+    /** Sends Gemini generateContent POST with a single brief backoff retry on transient HTTP 503 demand spikes. */
+    private byte[] postGenerateContentWith503Retry(String url, Map<String, Object> requestBody, String targetModel) {
+        try {
+            return restClient.post()
+                    .uri(url)
+                    .header("x-goog-api-key", apiKey.trim())
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .accept(MediaType.APPLICATION_JSON, MediaType.ALL)
+                    .body(requestBody)
+                    .retrieve()
+                    .body(byte[].class);
+        } catch (HttpServerErrorException.ServiceUnavailable transient503) {
+            log.warn("Gemini returned transient 503 for {}; retrying once after 450ms...", targetModel);
+            try {
+                Thread.sleep(450);
+            } catch (InterruptedException ie) {
+                Thread.currentThread().interrupt();
+                throw transient503;
+            }
+            return restClient.post()
+                    .uri(url)
+                    .header("x-goog-api-key", apiKey.trim())
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .accept(MediaType.APPLICATION_JSON, MediaType.ALL)
+                    .body(requestBody)
+                    .retrieve()
+                    .body(byte[].class);
         }
     }
 

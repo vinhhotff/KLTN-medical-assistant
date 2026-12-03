@@ -17,6 +17,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.text.Normalizer;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -110,12 +111,22 @@ public class TriageService {
         log.info("📚 [STRICT VECTOR-RAG] Retrieved {} verified clinical knowledge chunks from pgvector",
                 evidenceSources != null ? evidenceSources.size() : 0);
 
-        // 2b. Pre-RAG Semantic Retrieval: Fetch doctor candidates from pgvector BEFORE calling LLM
-        //     so that Gemini receives real doctor profiles and can make a personalized recommendation.
+        // 2b. Pre-RAG Semantic Retrieval: Seed candidate query with Top-1 V31 clinical guideline specialty when available
+        //     so Gemini evaluates genuine in-specialty doctor profiles rather than skewed cross-specialty candidates.
+        String preRagQuery = symptoms;
+        if (evidenceSources != null && !evidenceSources.isEmpty()) {
+            ClinicalKnowledgeChunkDto leadEvidence = evidenceSources.get(0);
+            if (leadEvidence.getSpecialtySlug() != null && !leadEvidence.getSpecialtySlug().isBlank()) {
+                String leadSpecName = (leadEvidence.getSpecialtyName() != null && !leadEvidence.getSpecialtyName().isBlank())
+                        ? leadEvidence.getSpecialtyName()
+                        : MedicalDocumentAnalysisService.getSpecialtyDisplayName(leadEvidence.getSpecialtySlug());
+                preRagQuery = buildFocusedTriageDoctorQuery(leadEvidence.getSpecialtySlug(), leadSpecName, symptoms);
+            }
+        }
         List<DoctorMatchDto> preRagCandidates = hasPatientLocation
-                ? doctorSemanticSearchService.searchDoctors(symptoms, 4, request.getLatitude(), request.getLongitude(), request.getLocation())
-                : doctorSemanticSearchService.searchDoctors(symptoms, 4);
-        log.info("🧠 [PRE-RAG] Found {} doctor candidates from pgvector for symptom-based broad search", preRagCandidates != null ? preRagCandidates.size() : 0);
+                ? doctorSemanticSearchService.searchDoctors(preRagQuery, 4, request.getLatitude(), request.getLongitude(), request.getLocation())
+                : doctorSemanticSearchService.searchDoctors(preRagQuery, 4);
+        log.info("🧠 [PRE-RAG] Found {} doctor candidates from pgvector for specialty-aware search", preRagCandidates != null ? preRagCandidates.size() : 0);
 
         // 3. Strict Vector-RAG Synthesis: LLM paraphrases & formats verified evidence + recommends matched doctor
         List<DoctorMatchDto> safePreRagDoctors = preRagCandidates != null ? preRagCandidates : Collections.emptyList();
@@ -204,6 +215,16 @@ public class TriageService {
 
             urgency = parseUrgencyLevel(ragResult.getUrgencyLevel());
 
+            // 4a. Clinical Guideline Urgency Floor: prevent online LLM from downgrading URGENT V31 guideline chunks to ROUTINE
+            if (urgency == TriageUrgencyLevel.ROUTINE && evidenceSources != null && !evidenceSources.isEmpty()) {
+                ClinicalKnowledgeChunkDto topEvidence = evidenceSources.get(0);
+                if (topEvidence.getSpecialtySlug() != null
+                        && topEvidence.getSpecialtySlug().equalsIgnoreCase(specialtySlug)
+                        && parseUrgencyLevel(topEvidence.getUrgencyHint()) == TriageUrgencyLevel.URGENT) {
+                    urgency = TriageUrgencyLevel.URGENT;
+                }
+            }
+
             sbar = (ragResult.getSbarSummary() != null && !ragResult.getSbarSummary().isBlank())
                     ? ragResult.getSbarSummary()
                     : buildFallbackSbarSummary(symptoms, urgency, specialtyName);
@@ -250,21 +271,37 @@ public class TriageService {
 
             if (matchedDoctors != null && !matchedDoctors.isEmpty()) {
                 matchedDoctors = new ArrayList<>(matchedDoctors);
-                // If AI explicitly recommended a doctor and no location filter is active, align display order so that doctor is index 0.
-                // When location is provided, preserve Clinical-First Proximity-Aware ordering (nearest matching specialist first).
-                if (!hasPatientLocation && ragResult.getRecommendedDoctorId() != null) {
-                    UUID recId = ragResult.getRecommendedDoctorId();
+                UUID aiPreferredDoctorId = ragResult.getRecommendedDoctorId();
+                // Align AI-selected doctor to index 0 ONLY when no location filter is active,
+                // score is competitive with the WHRF top hit, and the override does not demote an in-specialty doctor
+                // in favor of an unrelated specialty (e.g., Pulmonology overriding Cardiology).
+                if (!hasPatientLocation && aiPreferredDoctorId != null && matchedDoctors.size() > 1) {
                     int recIdx = -1;
                     for (int i = 0; i < matchedDoctors.size(); i++) {
-                        if (recId.equals(matchedDoctors.get(i).getDoctorId())) {
+                        if (aiPreferredDoctorId.equals(matchedDoctors.get(i).getDoctorId())) {
                             recIdx = i;
                             break;
                         }
                     }
                     if (recIdx > 0) {
-                        DoctorMatchDto recDoc = matchedDoctors.remove(recIdx);
-                        matchedDoctors.add(0, recDoc);
+                        DoctorMatchDto currentTop = matchedDoctors.get(0);
+                        DoctorMatchDto recDoc = matchedDoctors.get(recIdx);
+                        boolean topMatchesTarget = matchesTargetSpecialty(currentTop, specialtySlug, specialtyName);
+                        boolean recMatchesTarget = matchesTargetSpecialty(recDoc, specialtySlug, specialtyName);
+                        boolean closeEnoughScore = recDoc.getSimilarityScore() >= currentTop.getSimilarityScore() - 0.08;
+                        if (closeEnoughScore && (!topMatchesTarget || recMatchesTarget)) {
+                            matchedDoctors.remove(recIdx);
+                            matchedDoctors.add(0, recDoc);
+                        } else {
+                            log.info("🛡️ [TRIAGE RANK GUARD] Rejected cross-specialty/low-score AI doctor override '{}' (score={}) for target '{}'; keeping '{}'",
+                                    recDoc.getFullName(), recDoc.getSimilarityScore(), specialtySlug, currentTop.getFullName());
+                        }
                     }
+                }
+
+                for (DoctorMatchDto doc : matchedDoctors) {
+                    doc.setAiRecommended(false);
+                    doc.setAiRecommendationReason(null);
                 }
 
                 DoctorMatchDto top = matchedDoctors.get(0);
@@ -272,10 +309,15 @@ public class TriageService {
 
                 String aiReason = ragResult.getDoctorRecommendationReason();
                 boolean isMeta = MedicalDocumentAnalysisService.isMetaComplaint(aiReason);
+                boolean topChangedFromAiChoice = aiPreferredDoctorId != null && !aiPreferredDoctorId.equals(top.getDoctorId());
+                boolean mentionsOtherCandidate = mentionsDifferentDoctor(aiReason, top, matchedDoctors, safePreRagDoctors);
 
-                String finalReason = isMeta
-                        ? buildClinicalTriageRecommendationReason(top, specialtyName, symptoms)
-                        : aiReason;
+                String finalReason;
+                if (aiReason == null || aiReason.isBlank() || isMeta || topChangedFromAiChoice || mentionsOtherCandidate) {
+                    finalReason = buildClinicalTriageRecommendationReason(top, specialtyName, symptoms);
+                } else {
+                    finalReason = clinicalSafetyGuardrailService.sanitizePatientAdvice(aiReason).sanitizedText();
+                }
 
                 top.setAiRecommendationReason(finalReason);
                 ragResult.setRecommendedDoctorId(top.getDoctorId());
@@ -433,5 +475,59 @@ public class TriageService {
         return String.format(
                 "Đề xuất %s%s thuộc chuyên khoa %s vì bệnh nhân mô tả triệu chứng \"%s\", phù hợp với lĩnh vực chuyên sâu và kinh nghiệm %d năm của bác sĩ.",
                 titleAndName, hospital, specialtyName, briefSymptom, doctor.getYearsOfExperience());
+    }
+
+    private boolean matchesTargetSpecialty(DoctorMatchDto doc, String specialtySlug, String specialtyName) {
+        if (doc == null || doc.getSpecialties() == null || doc.getSpecialties().isEmpty()) {
+            return false;
+        }
+        String docSpecs = stripAccents(String.join(" ", doc.getSpecialties())).toLowerCase(Locale.ROOT);
+        String targetSlug = specialtySlug != null ? stripAccents(specialtySlug).toLowerCase(Locale.ROOT) : "";
+        String targetName = specialtyName != null ? stripAccents(specialtyName).toLowerCase(Locale.ROOT) : "";
+        if (!targetSlug.isBlank() && docSpecs.contains(targetSlug)) {
+            return true;
+        }
+        for (String token : targetName.split("[()/,\\-]+")) {
+            String trimmed = token.trim();
+            if (trimmed.length() >= 4 && docSpecs.contains(trimmed)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean mentionsDifferentDoctor(
+            String reason,
+            DoctorMatchDto top,
+            List<DoctorMatchDto> postDoctors,
+            List<DoctorMatchDto> preDoctors) {
+        if (reason == null || reason.isBlank() || top == null || top.getFullName() == null) {
+            return false;
+        }
+        String normReason = stripAccents(reason).toLowerCase(Locale.ROOT);
+        String normTopName = stripAccents(top.getFullName()).toLowerCase(Locale.ROOT);
+        if (!normTopName.isBlank() && normReason.contains(normTopName)) {
+            return false;
+        }
+        List<DoctorMatchDto> allCandidates = new ArrayList<>();
+        if (postDoctors != null) allCandidates.addAll(postDoctors);
+        if (preDoctors != null) allCandidates.addAll(preDoctors);
+        for (DoctorMatchDto candidate : allCandidates) {
+            if (candidate == null || candidate.getFullName() == null) continue;
+            if (candidate.getDoctorId() != null && candidate.getDoctorId().equals(top.getDoctorId())) continue;
+            String normOther = stripAccents(candidate.getFullName()).toLowerCase(Locale.ROOT);
+            if (normOther.length() >= 4 && normReason.contains(normOther)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private String stripAccents(String input) {
+        if (input == null) return "";
+        return Normalizer.normalize(input, Normalizer.Form.NFD)
+                .replaceAll("\\p{M}+", "")
+                .replace('đ', 'd')
+                .replace('Đ', 'D');
     }
 }

@@ -39,10 +39,10 @@ public class OpenRouterAiProvider implements AiProvider {
     public OpenRouterAiProvider(ObjectMapper objectMapper) {
         this.objectMapper = objectMapper;
         var httpClient = java.net.http.HttpClient.newBuilder()
-                .connectTimeout(java.time.Duration.ofSeconds(5))
+                .connectTimeout(java.time.Duration.ofSeconds(4))
                 .build();
         var requestFactory = new org.springframework.http.client.JdkClientHttpRequestFactory(httpClient);
-        requestFactory.setReadTimeout(java.time.Duration.ofSeconds(20));
+        requestFactory.setReadTimeout(java.time.Duration.ofSeconds(6));
         this.restClient = RestClient.builder()
                 .requestFactory(requestFactory)
                 .build();

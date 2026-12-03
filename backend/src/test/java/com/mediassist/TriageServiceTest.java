@@ -389,4 +389,93 @@ class TriageServiceTest {
         verify(triageSessionRepository).save(argThat(s ->
                 patient.equals(s.getUser()) && s.getUrgencyLevel() == TriageUrgencyLevel.EMERGENCY));
     }
+
+    @Test
+    @DisplayName("Should reject cross-specialty AI doctor override and rebuild grounded recommendation reason")
+    void testAssessSymptomsRejectsCrossSpecialtyAiDoctorOverrideAndRebuildsGroundedReason() {
+        when(redFlagService.evaluateRedFlag(anyString())).thenReturn(Optional.empty());
+
+        UUID cardiacId = UUID.randomUUID();
+        DoctorMatchDto cardiacDoc = new DoctorMatchDto(
+                cardiacId, "BS. CKI. Nguyễn Văn An", "Bệnh viện ĐH Y Dược TP.HCM",
+                "CCHN-CARD-01", 16, new BigDecimal("320000"), 1.0,
+                List.of("Cardiology (Tim mạch)")
+        );
+
+        UUID pulmonologyId = UUID.randomUUID();
+        DoctorMatchDto pulmonologyDoc = new DoctorMatchDto(
+                pulmonologyId, "PGS.TS. BS. Trần Thị Mai Hương", "Bệnh viện Bạch Mai",
+                "CCHN-PULM-01", 18, new BigDecimal("400000"), 0.66,
+                List.of("Pulmonology (Hô hấp & Phổi)")
+        );
+
+        com.mediassist.ai.ClinicalAiResult aiCrossSpecialty = new com.mediassist.ai.ClinicalAiResult();
+        aiCrossSpecialty.setModelUsed("gemini-3-flash-preview");
+        aiCrossSpecialty.setMedicalRelated(true);
+        aiCrossSpecialty.setRecommendedSpecialtySlug("cardiology");
+        aiCrossSpecialty.setRecommendedSpecialtyName("Cardiology (Tim Mạch)");
+        aiCrossSpecialty.setUrgencyLevel("URGENT");
+        aiCrossSpecialty.setSbarSummary("SBAR tim mạch");
+        aiCrossSpecialty.setAiAdvice("Hãy thăm khám chuyên khoa Tim mạch sớm.");
+        aiCrossSpecialty.setRecommendedDoctorId(pulmonologyId);
+        aiCrossSpecialty.setDoctorRecommendationReason("PGS.TS. BS. Trần Thị Mai Hương là chuyên gia đầu ngành tại Bệnh viện Bạch Mai về tim mạch.");
+
+        when(clinicalRagService.performTriageRagAnalysis(anyString(), anyList())).thenReturn(aiCrossSpecialty);
+        when(doctorSemanticSearchService.searchDoctors(anyString(), eq(4)))
+                .thenReturn(new java.util.ArrayList<>(List.of(cardiacDoc, pulmonologyDoc)));
+
+        TriageResponse resp = triageService.assessSymptoms(
+                new TriageRequest("Tôi hay bị hồi hộp, đánh trống ngực khi vận động mạnh", null), null);
+
+        assertEquals(2, resp.getMatchedDoctors().size());
+        assertEquals(cardiacId, resp.getMatchedDoctors().get(0).getDoctorId());
+        assertTrue(resp.getMatchedDoctors().get(0).isAiRecommended());
+        assertFalse(resp.getMatchedDoctors().get(1).isAiRecommended());
+        assertNotNull(resp.getDoctorRecommendationReason());
+        assertTrue(resp.getDoctorRecommendationReason().contains("Nguyễn Văn An"));
+        assertFalse(resp.getDoctorRecommendationReason().contains("Mai Hương"));
+    }
+
+    @Test
+    @DisplayName("Should enforce URGENT urgency floor when matching V31 clinical guideline requires URGENT")
+    void testAssessSymptomsEnforcesUrgencyFloorFromMatchingClinicalGuideline() {
+        when(redFlagService.evaluateRedFlag(anyString())).thenReturn(Optional.empty());
+
+        com.mediassist.service.ClinicalKnowledgeRagService kbService = mock(com.mediassist.service.ClinicalKnowledgeRagService.class);
+        com.mediassist.dto.clinical.ClinicalKnowledgeChunkDto cardiacGuideline = new com.mediassist.dto.clinical.ClinicalKnowledgeChunkDto(
+                UUID.randomUUID(), "CH-TIM-MACH", "CLINICAL_GUIDELINE", "CH-TIM-MACH",
+                "Hướng dẫn Phân luồng Triệu chứng Tim Mạch",
+                "cardiology", "Cardiology (Tim Mạch)", "URGENT",
+                "Triệu chứng tim mạch gắng sức cần khám chuyên khoa sớm.",
+                "WHO & Bộ Y Tế VN", true, 0.94
+        );
+        when(kbService.retrieveRelevantKnowledge(anyString(), eq(5))).thenReturn(List.of(cardiacGuideline));
+        triageService.setClinicalKnowledgeRagService(kbService);
+
+        DoctorMatchDto cardiacDoc = new DoctorMatchDto(
+                UUID.randomUUID(), "BS. CKI. Nguyễn Văn An", "Tim mạch", "CCHN-01",
+                16, new BigDecimal("320000"), 1.0, List.of("Cardiology (Tim mạch)")
+        );
+        when(doctorSemanticSearchService.searchDoctors(anyString(), eq(4))).thenReturn(List.of(cardiacDoc));
+
+        com.mediassist.ai.ClinicalAiResult onlineDowngraded = new com.mediassist.ai.ClinicalAiResult();
+        onlineDowngraded.setModelUsed("gemini-3-flash-preview");
+        onlineDowngraded.setMedicalRelated(true);
+        onlineDowngraded.setRecommendedSpecialtySlug("cardiology");
+        onlineDowngraded.setRecommendedSpecialtyName("Cardiology (Tim Mạch)");
+        onlineDowngraded.setUrgencyLevel("ROUTINE");
+        onlineDowngraded.setSbarSummary("SBAR tim mạch");
+        onlineDowngraded.setAiAdvice("Hạn chế gắng sức và đặt lịch khám Tim mạch.");
+        onlineDowngraded.setRecommendedDoctorId(cardiacDoc.getDoctorId());
+        onlineDowngraded.setDoctorRecommendationReason("Đề xuất BS. CKI. Nguyễn Văn An chuyên khoa Tim mạch.");
+        when(clinicalRagService.performTriageRagAnalysis(anyString(), any(), anyList(), eq(List.of(cardiacGuideline))))
+                .thenReturn(onlineDowngraded);
+
+        TriageResponse resp = triageService.assessSymptoms(
+                new TriageRequest("Tôi hay bị hồi hộp, đánh trống ngực khi vận động mạnh", null), null);
+
+        assertEquals("cardiology", resp.getPrimarySpecialtySlug());
+        assertEquals(TriageUrgencyLevel.URGENT, resp.getUrgencyLevel());
+        assertEquals("BS. CKI. Nguyễn Văn An", resp.getMatchedDoctors().get(0).getFullName());
+    }
 }
