@@ -7,6 +7,19 @@
 
 ---
 
+## [2026-12-03 20:28:00] - SỬA LỖI NGINX CHẶN WEBSOCKET UPGRADE `/api/v1/ws` TRONG TELEHEALTH (`HTTP 101`)
+- **Thời gian & Tiêu đề:** `2026-12-03 20:28:00` — Khắc phục lỗi `WebSocket connection to 'wss://trollyte.dpdns.org/api/v1/ws' failed` (`Handshake failed due to invalid Upgrade header: null`) khiến phòng khám Telehealth bị rơi về REST Polling.
+- **Nguyên nhân:** Khối `location ^~ /api/` trong `nginx/nginx.home.conf` dùng tiền tố `^~` nên Nginx bỏ qua việc so khớp biểu thức regex `location ~ ^/(api/v1/ws|ws|ws-sockjs)(/|$)`, khiến các request WebSocket đi nhầm vào nhánh `/api/` và bị xóa header `Connection` / `Upgrade`.
+- **Danh sách tệp tin đã cập nhật:**
+  - `[MOD]` `nginx/nginx.home.conf`: Thêm `map $http_upgrade $connection_upgrade`; chuyển `/api/v1/ws`, `/ws-sockjs`, `/ws` thành các khối `^~` dài hơn `/api/` với đầy đủ `Upgrade`, `Connection $connection_upgrade`, `proxy_buffering off` và timeout `3600s`; đồng thời giữ truyền `Upgrade`/`Connection` ngay cả trong `location ^~ /api/`.
+  - `[MOD]` `docs/WORK_LOG.md`: Bổ sung nhật ký sửa lỗi và bằng chứng kiểm chứng live.
+- **Tài liệu đã đồng bộ:** `[MOD]` `docs/WORK_LOG.md`.
+- **Bằng chứng kiểm thử:**
+  - `docker exec mediassist_gateway nginx -t && docker exec mediassist_gateway nginx -s reload`: Syntax OK, reload không downtime.
+  - Kiểm chứng bắt tay TLS WebSocket thực tế tới `wss://trollyte.dpdns.org/api/v1/ws?token=<JWT>` (tài khoản `bs.tranminhkhoa.thankinh@gmail.com`): Trả về **`HTTP/1.1 101 Switching Protocols`**, log Backend không còn `invalid Upgrade header: null`.
+
+---
+
 ## [2026-12-03 20:12:00] - ĐỒNG BỘ SCHEMA `scripts/reset-and-seed.mjs` & NẠP SẠCH 36 BÁC SĨ VERIFIED + `pgvector` (TP.HCM & QUY NHƠN)
 - **Thời gian & Tiêu đề:** `2026-12-03 20:12:00` — Căn chỉnh lại toàn bộ câu lệnh `INSERT INTO` trong `scripts/reset-and-seed.mjs` theo schema PostgreSQL Flyway V1–V33 / Hibernate (`id`, `created_at`, `updated_at`, xóa cột `is_active` và `icd10_name` không tồn tại, thêm `DELETE FROM consultation_messages` cho V29), chạy reset sạch dữ liệu test cũ và nạp đủ **36 bác sĩ verified** cùng **36/36** vector `bio_embedding` 1536 chiều.
 - **Danh sách tệp tin đã cập nhật:**
