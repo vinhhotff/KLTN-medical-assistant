@@ -7,6 +7,30 @@
 
 ---
 
+## [2026-12-03 20:43:00] - SỬA LỖI TELEHEALTH WEBRTC CROSS-NAT (`KẾT NỐI GIÁN ĐOẠN`), ÂM THANH & HỖ TRỢ TURN RELAY
+- **Thời gian & Tiêu đề:** `2026-12-03 20:43:00` — Khắc phục triệt để 4 nguyên nhân khiến phòng khám Telehealth không nghe tiếng, không thấy hình và báo `"Kết nối gián đoạn"` khi 2 peer ở khác nhà mạng/NAT trên `https://trollyte.dpdns.org`.
+- **Nguyên nhân đã xác định & xử lý:**
+  1. Thiếu **TURN Relay Server** cho kết nối xuyên CGNAT/tường lửa giữa 2 ISP khác nhau (`ConsultationRoomDto.IceServerDto` chưa có `username`/`credential`, Backend mới hardcode STUN Google).
+  2. `handleIncomingSignal` (`case 'OFFER'`) gọi `createPeerConnection()` làm xóa sạch hàng đợi `pendingCandidatesRef` trước khi `flushIceCandidates()` chạy, gây mất ICE candidate đến sớm.
+  3. Thẻ `<video ref={remoteVideoRef}>` dùng lớp CSS `hidden` (`display: none`) khi camera đối tác tắt/đang tải, khiến Chromium/Edge/Safari ngắt phát âm thanh từ xa; thiếu gọi `.play()` và `track.onunmute`.
+  4. Bộ đếm `retryTimer` `8000ms` reset `RTCPeerConnection` liên tục trong lúc ICE đang kiểm tra, chưa hỗ trợ `iceRestart: true` và nút **"Kết nối lại"** cho cả Bệnh nhân lẫn Bác sĩ.
+- **Danh sách tệp tin đã cập nhật:**
+  - `[MOD]` `backend/src/main/java/com/mediassist/dto/ConsultationRoomDto.java`: Bổ sung `username`, `credential` (với `@JsonInclude(JsonInclude.Include.NON_NULL)`) cho `IceServerDto`, giữ nguyên constructor cũ để tương thích ngược.
+  - `[MOD]` `backend/src/main/java/com/mediassist/service/ConsultationService.java`: Thêm `resolveIceServers()` đọc cấu hình `WEBRTC_STUN_URLS`, `WEBRTC_TURN_URLS`/`USERNAME`/`CREDENTIAL` và `WEBRTC_METERED_API_URL` (kèm cache RAM 10 phút, fallback an toàn về STUN).
+  - `[MOD]` `backend/src/main/resources/application.properties`: Khai báo cụm biến `app.webrtc.*` (`stun-urls`, `turn-urls`, `turn-username`, `turn-credential`, `metered-api-url`).
+  - `[MOD]` `backend/src/test/java/com/mediassist/service/ConsultationServiceTest.java`: Thêm unit test `getRoomInfo_IncludesConfiguredTurnServerWhenPresent` kiểm chứng STUN + TURN credentials.
+  - `[MOD]` `frontend/src/components/telehealth/TelehealthRoomModal.tsx`: Bảo toàn `pendingCandidatesRef` khi nhận `OFFER`, thay `hidden` bằng `opacity-0 pointer-events-none absolute inset-0` cho `<video>` từ xa, gọi `.play()` + `track.onunmute`, thêm `iceRestart` & nút **"Kết nối lại"** cho cả 2 phía, hiển thị cảnh báo thiếu TURN relay nếu kết nối khác mạng bị chặn.
+  - `[MOD]` `docs/WORK_LOG.md`: Bổ sung nhật ký kỹ thuật và hướng dẫn nạp khóa TURN miễn phí vào `.env`.
+- **Tài liệu đã đồng bộ:** `[MOD]` `docs/WORK_LOG.md`.
+- **Bằng chứng kiểm thử:**
+  - `mvn -f backend/pom.xml test`: **Tests run: 479, Failures: 0, Errors: 0, Skipped: 0** (`BUILD SUCCESS`, `33.021 s`).
+  - `npm run build` (`frontend/`): **2.359 modules**, **0 lỗi TS** (`TelehealthRoomModal-bgmKfBjq.js`, `6.76 s`).
+  - Kiểm chứng TCP từ máy host: `openrelay.metered.ca` đã ngừng hoạt động (`192.0.2.1`, port `80/443: False`); các relay sống hiện tại là `global.relay.metered.ca`, `standard.relay.metered.ca`, `relay1.expressturn.com` (`443: True | 3478: True`).
+- **Điểm nóng Tech Lead cần Review:**
+  - Vì `openrelay.metered.ca` đã khai tử, để 2 thiết bị ở 2 mạng ISP/4G khác nhau gọi xuyên NAT 100%, chỉ cần đăng ký 1 tài khoản miễn phí (không cần thẻ) tại Metered.ca (`20GB/tháng`) hoặc ExpressTURN (`50GB/tháng`) rồi điền `WEBRTC_METERED_API_URL` (hoặc `WEBRTC_TURN_URLS` / `WEBRTC_TURN_USERNAME` / `WEBRTC_TURN_CREDENTIAL`) vào `.env` và khởi động lại Backend `:5001`.
+
+---
+
 ## [2026-12-03 20:28:00] - SỬA LỖI NGINX CHẶN WEBSOCKET UPGRADE `/api/v1/ws` TRONG TELEHEALTH (`HTTP 101`)
 - **Thời gian & Tiêu đề:** `2026-12-03 20:28:00` — Khắc phục lỗi `WebSocket connection to 'wss://trollyte.dpdns.org/api/v1/ws' failed` (`Handshake failed due to invalid Upgrade header: null`) khiến phòng khám Telehealth bị rơi về REST Polling.
 - **Nguyên nhân:** Khối `location ^~ /api/` trong `nginx/nginx.home.conf` dùng tiền tố `^~` nên Nginx bỏ qua việc so khớp biểu thức regex `location ~ ^/(api/v1/ws|ws|ws-sockjs)(/|$)`, khiến các request WebSocket đi nhầm vào nhánh `/api/` và bị xóa header `Connection` / `Upgrade`.

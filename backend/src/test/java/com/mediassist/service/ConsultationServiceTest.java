@@ -306,4 +306,32 @@ class ConsultationServiceTest {
         assertEquals(1, patientPoll2.size());
         assertEquals("ICE_CANDIDATE", patientPoll2.get(0).getType());
     }
+
+    @Test
+    @DisplayName("getRoomInfo: includes configured TURN relay server with credentials alongside default STUN servers")
+    void getRoomInfo_IncludesConfiguredTurnServerWhenPresent() {
+        when(appointmentRepository.findByIdWithUsers(appointmentId)).thenReturn(Optional.of(onlineAppointment));
+        ReflectionTestUtils.setField(consultationService, "turnUrls",
+                "turn:global.relay.metered.ca:443?transport=tcp,turns:global.relay.metered.ca:443?transport=tcp");
+        ReflectionTestUtils.setField(consultationService, "turnUsername", "demo-turn-user");
+        ReflectionTestUtils.setField(consultationService, "turnCredential", "demo-turn-secret");
+
+        ConsultationRoomDto room = consultationService.getRoomInfo(appointmentId, patientId, Role.PATIENT);
+
+        assertNotNull(room.getIceServers());
+        assertEquals(2, room.getIceServers().size());
+
+        ConsultationRoomDto.IceServerDto stun = room.getIceServers().get(0);
+        assertNull(stun.getUsername());
+        assertNull(stun.getCredential());
+        assertTrue(stun.getUrls().contains("stun:stun.l.google.com:19302"));
+
+        ConsultationRoomDto.IceServerDto turn = room.getIceServers().get(1);
+        assertEquals(List.of(
+                "turn:global.relay.metered.ca:443?transport=tcp",
+                "turns:global.relay.metered.ca:443?transport=tcp"
+        ), turn.getUrls());
+        assertEquals("demo-turn-user", turn.getUsername());
+        assertEquals("demo-turn-secret", turn.getCredential());
+    }
 }

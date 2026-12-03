@@ -1,5 +1,6 @@
 package com.mediassist.dto;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.mediassist.model.entity.AppointmentStatus;
 import com.mediassist.model.entity.ConsultationType;
 
@@ -84,14 +85,28 @@ public class ConsultationRoomDto {
     public List<ParticipantDto> getActiveParticipants() { return activeParticipants; }
     public void setActiveParticipants(List<ParticipantDto> activeParticipants) { this.activeParticipants = activeParticipants; }
 
+    @JsonInclude(JsonInclude.Include.NON_NULL)
     public static class IceServerDto {
         private List<String> urls;
+        private String username;
+        private String credential;
 
         public IceServerDto() {}
         public IceServerDto(List<String> urls) { this.urls = urls; }
+        public IceServerDto(List<String> urls, String username, String credential) {
+            this.urls = urls;
+            this.username = username;
+            this.credential = credential;
+        }
 
         public List<String> getUrls() { return urls; }
         public void setUrls(List<String> urls) { this.urls = urls; }
+
+        public String getUsername() { return username; }
+        public void setUsername(String username) { this.username = username; }
+
+        public String getCredential() { return credential; }
+        public void setCredential(String credential) { this.credential = credential; }
     }
 
     public static class ParticipantDto {

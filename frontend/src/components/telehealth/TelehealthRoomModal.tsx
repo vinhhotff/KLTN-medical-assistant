@@ -57,8 +57,41 @@ type MediaMode = 'initializing' | 'video-audio' | 'audio-only' | 'chat-only';
 type PeerConnectionState = 'idle' | 'waiting' | 'connecting' | 'connected' | 'disconnected';
 
 const DEFAULT_ICE_SERVERS: RTCIceServer[] = [
-  { urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] },
+  {
+    urls: [
+      'stun:stun.l.google.com:19302',
+      'stun:stun1.l.google.com:19302',
+      'stun:stun.cloudflare.com:3478',
+    ],
+  },
 ];
+
+const normalizeIceServers = (raw?: ConsultationRoomDto['iceServers']): RTCIceServer[] => {
+  if (!raw || raw.length === 0) {
+    return DEFAULT_ICE_SERVERS;
+  }
+  const normalized: RTCIceServer[] = [];
+  for (const item of raw) {
+    if (!item || !item.urls || (Array.isArray(item.urls) && item.urls.length === 0)) {
+      continue;
+    }
+    const server: RTCIceServer = { urls: item.urls };
+    if (typeof item.username === 'string' && item.username.trim().length > 0) {
+      server.username = item.username.trim();
+    }
+    if (typeof item.credential === 'string' && item.credential.trim().length > 0) {
+      server.credential = item.credential.trim();
+    }
+    normalized.push(server);
+  }
+  return normalized.length > 0 ? normalized : DEFAULT_ICE_SERVERS;
+};
+
+const hasTurnServer = (servers: RTCIceServer[]): boolean =>
+  servers.some((srv) => {
+    const urls = Array.isArray(srv.urls) ? srv.urls : [srv.urls];
+    return urls.some((u) => /^turns?:/i.test(u));
+  });
 
 const formatDuration = (seconds: number) => {
   const mins = Math.floor(seconds / 60);
@@ -144,6 +177,8 @@ export const TelehealthRoomModal: React.FC<TelehealthRoomModalProps> = ({
   const pendingCandidatesRef = useRef<RTCIceCandidateInit[]>([]);
   const processedSignalIdsRef = useRef<Set<string>>(new Set());
   const lastSignalTsRef = useRef<number>(Date.now() - 5000);
+  const iceRestartAttemptsRef = useRef(0);
+  const disconnectGraceTimerRef = useRef<number | undefined>(undefined);
   const isMountedRef = useRef(false);
   const micEnabledRef = useRef(micEnabled);
   const camEnabledRef = useRef(camEnabled);
@@ -182,14 +217,25 @@ export const TelehealthRoomModal: React.FC<TelehealthRoomModalProps> = ({
   }, [currentUserId, isDoctorOrAdmin]);
 
   const attachLocalPreview = useCallback((stream: MediaStream | null) => {
-    if (localVideoRef.current) {
-      localVideoRef.current.srcObject = stream;
+    const el = localVideoRef.current;
+    if (!el) return;
+    if (el.srcObject !== stream) {
+      el.srcObject = stream;
+    }
+    if (stream) {
+      void el.play().catch(() => {});
     }
   }, []);
 
   const attachRemotePreview = useCallback((stream: MediaStream | null) => {
-    if (remoteVideoRef.current) {
-      remoteVideoRef.current.srcObject = stream;
+    const el = remoteVideoRef.current;
+    if (!el) return;
+    el.muted = false;
+    if (el.srcObject !== stream) {
+      el.srcObject = stream;
+    }
+    if (stream) {
+      void el.play().catch(() => {});
     }
   }, []);
 
@@ -201,23 +247,32 @@ export const TelehealthRoomModal: React.FC<TelehealthRoomModalProps> = ({
     attachLocalPreview(null);
   }, [attachLocalPreview]);
 
-  const closePeerConnection = useCallback(() => {
-    if (pcRef.current) {
-      pcRef.current.onicecandidate = null;
-      pcRef.current.ontrack = null;
-      pcRef.current.onconnectionstatechange = null;
-      pcRef.current.oniceconnectionstatechange = null;
-      pcRef.current.close();
-      pcRef.current = null;
-    }
-    pendingCandidatesRef.current = [];
-    if (remoteStreamRef.current) {
-      remoteStreamRef.current.getTracks().forEach((t) => t.stop());
-      remoteStreamRef.current = null;
-    }
-    attachRemotePreview(null);
-    setRemoteHasVideo(false);
-  }, [attachRemotePreview]);
+  const closePeerConnection = useCallback(
+    (preservePendingCandidates = false) => {
+      if (disconnectGraceTimerRef.current) {
+        window.clearTimeout(disconnectGraceTimerRef.current);
+        disconnectGraceTimerRef.current = undefined;
+      }
+      if (pcRef.current) {
+        pcRef.current.onicecandidate = null;
+        pcRef.current.ontrack = null;
+        pcRef.current.onconnectionstatechange = null;
+        pcRef.current.oniceconnectionstatechange = null;
+        pcRef.current.close();
+        pcRef.current = null;
+      }
+      if (!preservePendingCandidates) {
+        pendingCandidatesRef.current = [];
+      }
+      if (remoteStreamRef.current) {
+        remoteStreamRef.current.getTracks().forEach((t) => t.stop());
+        remoteStreamRef.current = null;
+      }
+      attachRemotePreview(null);
+      setRemoteHasVideo(false);
+    },
+    [attachRemotePreview]
+  );
 
   const sendSignal = useCallback(
     async (payload: {
@@ -249,92 +304,152 @@ export const TelehealthRoomModal: React.FC<TelehealthRoomModalProps> = ({
     [appointmentId]
   );
 
-  const createPeerConnection = useCallback(() => {
-    closePeerConnection();
-    const iceServers =
-      roomRef.current?.iceServers && roomRef.current.iceServers.length > 0
-        ? (roomRef.current.iceServers as RTCIceServer[])
-        : DEFAULT_ICE_SERVERS;
+  const initiateOfferRef = useRef<(iceRestart?: boolean) => Promise<void>>(async () => {});
 
-    const pc = new RTCPeerConnection({ iceServers });
-
-    const remoteStream = new MediaStream();
-    remoteStreamRef.current = remoteStream;
-    attachRemotePreview(remoteStream);
-
-    const localStream = localStreamRef.current;
-    let hasLocalAudio = false;
-    let hasLocalVideo = false;
-    if (localStream) {
-      localStream.getTracks().forEach((track) => {
-        pc.addTrack(track, localStream);
-        if (track.kind === 'audio') hasLocalAudio = true;
-        if (track.kind === 'video') hasLocalVideo = true;
+  const createPeerConnection = useCallback(
+    (preservePendingCandidates = false) => {
+      closePeerConnection(preservePendingCandidates);
+      const iceServers = normalizeIceServers(roomRef.current?.iceServers);
+      console.info('[Telehealth WebRTC] Creating PeerConnection', {
+        iceServerCount: iceServers.length,
+        hasTurnRelay: hasTurnServer(iceServers),
       });
-    }
 
-    if (!hasLocalAudio) {
-      pc.addTransceiver('audio', { direction: 'recvonly' });
-    }
-    if (!hasLocalVideo) {
-      pc.addTransceiver('video', { direction: 'recvonly' });
-    }
+      const pc = new RTCPeerConnection({ iceServers });
 
-    pc.onicecandidate = (event) => {
-      if (event.candidate) {
-        void sendSignal({
-          type: 'ICE_CANDIDATE',
-          candidate: JSON.stringify(event.candidate.toJSON()),
+      const remoteStream = new MediaStream();
+      remoteStreamRef.current = remoteStream;
+      attachRemotePreview(remoteStream);
+
+      const localStream = localStreamRef.current;
+      let hasLocalAudio = false;
+      let hasLocalVideo = false;
+      if (localStream) {
+        localStream.getTracks().forEach((track) => {
+          pc.addTrack(track, localStream);
+          if (track.kind === 'audio') hasLocalAudio = true;
+          if (track.kind === 'video') hasLocalVideo = true;
         });
       }
-    };
 
-    pc.ontrack = (event) => {
-      const target = remoteStreamRef.current;
-      if (!target) return;
-      if (event.streams && event.streams[0]) {
-        event.streams[0].getTracks().forEach((track) => {
-          if (!target.getTracks().some((t) => t.id === track.id)) {
-            target.addTrack(track);
-          }
-        });
-      } else {
-        target.addTrack(event.track);
+      if (!hasLocalAudio) {
+        pc.addTransceiver('audio', { direction: 'recvonly' });
       }
-      if (event.track.kind === 'video') {
-        setRemoteHasVideo(true);
-        event.track.onended = () => setRemoteHasVideo(false);
+      if (!hasLocalVideo) {
+        pc.addTransceiver('video', { direction: 'recvonly' });
       }
-      attachRemotePreview(target);
-    };
 
-    pc.onconnectionstatechange = () => {
-      if (!isMountedRef.current) return;
-      const st = pc.connectionState;
-      if (st === 'connected') {
+      pc.onicecandidate = (event) => {
+        if (event.candidate) {
+          console.info('[Telehealth WebRTC] ICE candidate gathered', event.candidate.type || event.candidate.candidate);
+          void sendSignal({
+            type: 'ICE_CANDIDATE',
+            candidate: JSON.stringify(event.candidate.toJSON()),
+          });
+        }
+      };
+
+      pc.ontrack = (event) => {
+        const target = remoteStreamRef.current;
+        if (!target) return;
+        if (event.streams && event.streams[0]) {
+          event.streams[0].getTracks().forEach((track) => {
+            if (!target.getTracks().some((t) => t.id === track.id)) {
+              target.addTrack(track);
+            }
+          });
+        } else {
+          target.addTrack(event.track);
+        }
+        if (event.track.kind === 'video') {
+          setRemoteHasVideo(true);
+          event.track.onunmute = () => {
+            setRemoteHasVideo(true);
+            attachRemotePreview(target);
+          };
+          event.track.onended = () => setRemoteHasVideo(false);
+        } else if (event.track.kind === 'audio') {
+          event.track.onunmute = () => attachRemotePreview(target);
+        }
+        attachRemotePreview(target);
+      };
+
+      const markConnected = () => {
+        if (disconnectGraceTimerRef.current) {
+          window.clearTimeout(disconnectGraceTimerRef.current);
+          disconnectGraceTimerRef.current = undefined;
+        }
+        iceRestartAttemptsRef.current = 0;
         setPeerState('connected');
-      } else if (st === 'connecting') {
-        setPeerState('connecting');
-      } else if (st === 'disconnected' || st === 'failed') {
+      };
+
+      const scheduleIceRestartOrDisconnect = (reason: string) => {
+        console.info('[Telehealth WebRTC] Connection transition:', reason);
         setPeerState('disconnected');
-      } else if (st === 'closed') {
-        setPeerState('waiting');
-      }
-    };
+        if (isInitiator() && iceRestartAttemptsRef.current < 2) {
+          iceRestartAttemptsRef.current += 1;
+          window.setTimeout(() => {
+            if (!isMountedRef.current || pcRef.current !== pc) return;
+            if (pc.iceConnectionState !== 'connected' && pc.iceConnectionState !== 'completed') {
+              void initiateOfferRef.current(true);
+            }
+          }, 1200);
+        }
+      };
 
-    pc.oniceconnectionstatechange = () => {
-      if (!isMountedRef.current) return;
-      const st = pc.iceConnectionState;
-      if (st === 'connected' || st === 'completed') {
-        setPeerState('connected');
-      } else if (st === 'checking') {
-        setPeerState('connecting');
-      }
-    };
+      pc.onconnectionstatechange = () => {
+        if (!isMountedRef.current) return;
+        const st = pc.connectionState;
+        console.info('[Telehealth WebRTC] connectionState ->', st);
+        if (st === 'connected') {
+          markConnected();
+        } else if (st === 'connecting') {
+          setPeerState('connecting');
+        } else if (st === 'disconnected') {
+          if (disconnectGraceTimerRef.current) {
+            window.clearTimeout(disconnectGraceTimerRef.current);
+          }
+          disconnectGraceTimerRef.current = window.setTimeout(() => {
+            if (!isMountedRef.current || pcRef.current !== pc) return;
+            if (pc.connectionState === 'disconnected' || pc.iceConnectionState === 'disconnected') {
+              scheduleIceRestartOrDisconnect('connectionState=disconnected (grace elapsed)');
+            }
+          }, 4000);
+        } else if (st === 'failed') {
+          scheduleIceRestartOrDisconnect('connectionState=failed');
+        } else if (st === 'closed') {
+          setPeerState('waiting');
+        }
+      };
 
-    pcRef.current = pc;
-    return pc;
-  }, [attachRemotePreview, closePeerConnection, sendSignal]);
+      pc.oniceconnectionstatechange = () => {
+        if (!isMountedRef.current) return;
+        const st = pc.iceConnectionState;
+        console.info('[Telehealth WebRTC] iceConnectionState ->', st);
+        if (st === 'connected' || st === 'completed') {
+          markConnected();
+        } else if (st === 'checking') {
+          setPeerState('connecting');
+        } else if (st === 'disconnected') {
+          if (disconnectGraceTimerRef.current) {
+            window.clearTimeout(disconnectGraceTimerRef.current);
+          }
+          disconnectGraceTimerRef.current = window.setTimeout(() => {
+            if (!isMountedRef.current || pcRef.current !== pc) return;
+            if (pc.iceConnectionState === 'disconnected' || pc.iceConnectionState === 'failed') {
+              scheduleIceRestartOrDisconnect('iceConnectionState=disconnected (grace elapsed)');
+            }
+          }, 4000);
+        } else if (st === 'failed') {
+          scheduleIceRestartOrDisconnect('iceConnectionState=failed');
+        }
+      };
+
+      pcRef.current = pc;
+      return pc;
+    },
+    [attachRemotePreview, closePeerConnection, isInitiator, sendSignal]
+  );
 
   const flushIceCandidates = useCallback(async (pc: RTCPeerConnection) => {
     const queued = [...pendingCandidatesRef.current];
@@ -348,27 +463,50 @@ export const TelehealthRoomModal: React.FC<TelehealthRoomModalProps> = ({
     }
   }, []);
 
-  const initiateOffer = useCallback(async () => {
-    try {
-      setPeerState('connecting');
-      const pc = createPeerConnection();
-      const offer = await pc.createOffer({
-        offerToReceiveAudio: true,
-        offerToReceiveVideo: true,
-      });
-      await pc.setLocalDescription(offer);
-      if (offer.sdp) {
-        await sendSignal({
-          type: 'OFFER',
-          sdp: offer.sdp,
-          audioEnabled: micEnabledRef.current,
-          videoEnabled: camEnabledRef.current,
+  const initiateOffer = useCallback(
+    async (iceRestart = false) => {
+      try {
+        setPeerState('connecting');
+        const existingPc = pcRef.current;
+        const canRestartInPlace = Boolean(
+          iceRestart && existingPc && existingPc.signalingState === 'stable'
+        );
+        const pc = canRestartInPlace ? existingPc! : createPeerConnection(false);
+        const offer = await pc.createOffer({
+          iceRestart: canRestartInPlace,
+          offerToReceiveAudio: true,
+          offerToReceiveVideo: true,
         });
+        await pc.setLocalDescription(offer);
+        if (offer.sdp) {
+          await sendSignal({
+            type: 'OFFER',
+            sdp: offer.sdp,
+            audioEnabled: micEnabledRef.current,
+            videoEnabled: camEnabledRef.current,
+          });
+        }
+      } catch {
+        setPeerState('disconnected');
       }
-    } catch {
-      setPeerState('disconnected');
+    },
+    [createPeerConnection, sendSignal]
+  );
+  initiateOfferRef.current = initiateOffer;
+
+  const handleReconnectCall = useCallback(async () => {
+    iceRestartAttemptsRef.current = 0;
+    if (isInitiator()) {
+      await initiateOffer(false);
+    } else {
+      setPeerState('connecting');
+      await sendSignal({
+        type: 'JOIN',
+        audioEnabled: micEnabledRef.current,
+        videoEnabled: camEnabledRef.current,
+      });
     }
-  }, [createPeerConnection, sendSignal]);
+  }, [initiateOffer, isInitiator, sendSignal]);
 
   const handleIncomingSignal = useCallback(
     async (signal: SignalMessageDto) => {
@@ -403,7 +541,7 @@ export const TelehealthRoomModal: React.FC<TelehealthRoomModalProps> = ({
           if (typeof signal.audioEnabled === 'boolean') setRemoteMicOn(signal.audioEnabled);
           if (typeof signal.videoEnabled === 'boolean') setRemoteCamOn(signal.videoEnabled);
           setPeerState('connecting');
-          const pc = createPeerConnection();
+          const pc = createPeerConnection(true);
           await pc.setRemoteDescription(new RTCSessionDescription({ type: 'offer', sdp: signal.sdp }));
           await flushIceCandidates(pc);
           const answer = await pc.createAnswer();
@@ -431,7 +569,11 @@ export const TelehealthRoomModal: React.FC<TelehealthRoomModalProps> = ({
         case 'ICE_CANDIDATE': {
           if (!signal.candidate) break;
           try {
-            const parsed = JSON.parse(signal.candidate) as RTCIceCandidateInit;
+            const parsed = (
+              typeof signal.candidate === 'string'
+                ? JSON.parse(signal.candidate)
+                : signal.candidate
+            ) as RTCIceCandidateInit;
             if (pcRef.current && pcRef.current.remoteDescription) {
               await pcRef.current.addIceCandidate(new RTCIceCandidate(parsed));
             } else {
@@ -755,10 +897,13 @@ export const TelehealthRoomModal: React.FC<TelehealthRoomModalProps> = ({
   useEffect(() => {
     if (!open || peerState !== 'connecting' || !isInitiator()) return;
     const retryTimer = window.setTimeout(() => {
-      if (isMountedRef.current && pcRef.current?.connectionState !== 'connected') {
-        void initiateOffer();
+      if (!isMountedRef.current) return;
+      const iceSt = pcRef.current?.iceConnectionState;
+      if (iceSt !== 'connected' && iceSt !== 'completed' && iceRestartAttemptsRef.current < 2) {
+        iceRestartAttemptsRef.current += 1;
+        void initiateOffer(true);
       }
-    }, 8000);
+    }, 15000);
     return () => window.clearTimeout(retryTimer);
   }, [open, peerState, isInitiator, initiateOffer]);
 
@@ -904,6 +1049,7 @@ export const TelehealthRoomModal: React.FC<TelehealthRoomModalProps> = ({
   const partnerRoleLabel = isDoctorOrAdmin ? 'Bệnh nhân' : 'Bác sĩ phụ trách';
   const appointmentStatus = room?.status || initialAppointment?.status || 'SCHEDULED';
   const canDoctorStart = isDoctorOrAdmin && (appointmentStatus === 'SCHEDULED' || appointmentStatus === 'CHECKED_IN');
+  const hasTurnRelay = hasTurnServer(normalizeIceServers(room?.iceServers));
 
   const statusPill = (() => {
     switch (peerState) {
@@ -984,10 +1130,12 @@ export const TelehealthRoomModal: React.FC<TelehealthRoomModalProps> = ({
             ref={remoteVideoRef}
             autoPlay
             playsInline
-            className={`w-full h-full object-cover ${remoteHasVideo && remoteCamOn ? 'block' : 'hidden'}`}
+            className={`w-full h-full object-cover ${
+              remoteHasVideo && remoteCamOn ? 'opacity-100' : 'opacity-0 pointer-events-none absolute inset-0'
+            }`}
           />
           {(!remoteHasVideo || !remoteCamOn) && (
-            <div className="flex flex-col items-center justify-center text-center p-3 text-slate-400">
+            <div className="relative z-10 flex flex-col items-center justify-center text-center p-3 text-slate-400">
               <div className="w-12 h-12 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center text-teal-400 mb-1">
                 <User className="w-6 h-6" />
               </div>
@@ -1089,6 +1237,18 @@ export const TelehealthRoomModal: React.FC<TelehealthRoomModalProps> = ({
                 <span className={`w-1.5 h-1.5 rounded-full ${statusPill.dot}`} />
                 <span>{statusPill.text}</span>
               </span>
+
+              {peerState === 'disconnected' && (
+                <button
+                  type="button"
+                  onClick={() => void handleReconnectCall()}
+                  className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-bold transition cursor-pointer shadow-xs"
+                  title="Thử kết nối lại P2P Video/Audio"
+                >
+                  <RefreshCw className="w-3 h-3" />
+                  <span>Kết nối lại</span>
+                </button>
+              )}
 
               {peerState === 'connected' && (
                 <span className="font-mono tabular-nums text-xs font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
@@ -1227,12 +1387,14 @@ export const TelehealthRoomModal: React.FC<TelehealthRoomModalProps> = ({
                   ref={remoteVideoRef}
                   autoPlay
                   playsInline
-                  className={`w-full h-full object-cover ${remoteHasVideo && remoteCamOn ? 'block' : 'hidden'}`}
+                  className={`w-full h-full object-cover ${
+                    remoteHasVideo && remoteCamOn ? 'opacity-100' : 'opacity-0 pointer-events-none absolute inset-0'
+                  }`}
                 />
 
                 {/* Remote Placeholder */}
                 {(!remoteHasVideo || !remoteCamOn) && (
-                  <div className="flex flex-col items-center justify-center text-center p-6 space-y-3">
+                  <div className="relative z-10 flex flex-col items-center justify-center text-center p-6 space-y-3">
                     <div className="w-24 h-24 rounded-full bg-gradient-to-br from-teal-500/20 to-teal-500/20 border-2 border-teal-400/30 flex items-center justify-center text-teal-300 shadow-xl">
                       <User className="w-12 h-12" />
                     </div>
@@ -1240,11 +1402,25 @@ export const TelehealthRoomModal: React.FC<TelehealthRoomModalProps> = ({
                       <p className="text-lg font-bold text-white">{partnerName}</p>
                       <p className="text-xs text-slate-400 mt-1 max-w-sm">
                         {peerState === 'connected'
-                          ? 'Đối tác đang tắt camera'
+                          ? 'Đối tác đang tắt camera (vẫn đang kết nối âm thanh)'
+                          : peerState === 'disconnected'
+                          ? hasTurnRelay
+                            ? 'Kết nối P2P bị gián đoạn. Bấm "Kết nối lại" để khôi phục Video & Âm thanh.'
+                            : 'Hai thiết bị khác mạng/NAT có thể cần máy chủ TURN relay để xuyên tường lửa.'
                           : remoteConnectedName
                           ? 'Đang thiết lập luồng Video & Âm thanh...'
                           : `Đang chờ ${partnerRoleLabel.toLowerCase()} tham gia phòng khám...`}
                       </p>
+                      {peerState === 'disconnected' && (
+                        <button
+                          type="button"
+                          onClick={() => void handleReconnectCall()}
+                          className="mt-3 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-bold transition cursor-pointer shadow-lg"
+                        >
+                          <RefreshCw className="w-3.5 h-3.5" />
+                          <span>Kết nối lại</span>
+                        </button>
+                      )}
                     </div>
                   </div>
                 )}
@@ -1310,11 +1486,11 @@ export const TelehealthRoomModal: React.FC<TelehealthRoomModalProps> = ({
                     {camEnabled ? <Video className="w-5 h-5 text-teal-400" /> : <VideoOff className="w-5 h-5" />}
                   </button>
 
-                  {/* Reconnect Video (if initiator and interrupted) */}
-                  {isInitiator() && peerState !== 'connected' && remoteConnectedName && (
+                  {/* Reconnect Video (for either peer when interrupted) */}
+                  {peerState !== 'connected' && remoteConnectedName && (
                     <button
                       type="button"
-                      onClick={() => void initiateOffer()}
+                      onClick={() => void handleReconnectCall()}
                       className="w-11 h-11 rounded-full bg-teal-600 hover:bg-teal-500 text-white flex items-center justify-center transition cursor-pointer shadow-md"
                       title="Kết nối lại luồng Video"
                     >
