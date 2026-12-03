@@ -1253,7 +1253,7 @@ graph TD
 > [!IMPORTANT]
 > **ÁNH XẠ KỸ THUẬT 1-TO-1 (TECHNICAL TRACEABILITY MAPPING)**
 > - **Backend Controller & Endpoint:** `DoctorController` $\rightarrow$ `GET /api/v1/doctors/me/profile, PUT /api/v1/doctors/me/profile, POST /api/v1/doctors/me/license-document, GET /api/v1/doctors/me/license-document/view` (Quyền: `hasRole('DOCTOR')`); `StorageController` $\rightarrow$ `POST /api/v1/storage/avatar, DELETE /api/v1/storage/avatar` (Quyền: `isAuthenticated()`)
-> - **Frontend Tuyến & Giao Diện:** Tuyến `/doctor/profile` $\rightarrow$ Màn hình `DoctorProfilePage.tsx` (bố cục 4 bước: Tài khoản $\rightarrow$ Thông tin hành nghề & Upload CCHN $\rightarrow$ Hồ sơ công khai $\rightarrow$ Thẩm định, hỗ trợ Upload Zone MinIO S3, nút Xóa ảnh đại diện và Modal xem bản scan CCHN có chữ ký)
+> - **Frontend Tuyến & Giao Diện:** Tuyến `/doctor/profile` $\rightarrow$ Màn hình `DoctorProfilePage.tsx` (bố cục Stepper 3 bước đồng bộ: Tài khoản $\rightarrow$ Khai báo CCHN & Hồ sơ $\rightarrow$ Quản trị viên xét duyệt; hỗ trợ Upload Zone MinIO S3, nút Xóa ảnh đại diện và Modal xem bản scan CCHN có chữ ký)
 > - **Cơ Sở Dữ Liệu & Di Trú Flyway:** Bảng `doctor_profiles` $\rightarrow$ Bản di trú `V1__initial_schema.sql, V10__optimize_doctor_hnsw_index.sql, V25__enhance_doctor_vetting_and_credentials.sql, V27__add_clinic_address_to_doctor_profiles.sql`
 > - **Tầng Dịch Vụ & Kho Dữ Liệu:** `DoctorService, MinioStorageService, DoctorSemanticSearchService, TwoLayerCacheService` $\rightarrow$ `DoctorProfileRepository, AuditLogRepository`
 > - **Kiểm Thử Tự Động (Unit / Integration Test):** `DoctorServiceTest.java, MinioStorageServiceTest.java, StorageControllerTest.java` (**100% PASS**)

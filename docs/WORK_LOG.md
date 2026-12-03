@@ -7,6 +7,18 @@
 
 ---
 
+## [2026-12-03 21:16:00] - TINH GỌN STEPPER HỒ SƠ BÁC SĨ THÀNH 3 BƯỚC RÕ RÀNG (`DoctorProfilePage.tsx`)
+- **Thời gian & Tiêu đề:** `2026-12-03 21:16:00` — Gỡ bỏ thẻ bước dư *"Bước 3: Hồ sơ công khai"* trong thanh Stepper của `/doctor/profile` theo yêu cầu Tech Lead, đồng bộ 3 bước nhất quán với `DoctorRegisterForm.tsx` (`1. Tài khoản` $\rightarrow$ `2. Khai báo CCHN & Hồ sơ` $\rightarrow$ `3. Quản trị viên xét duyệt`).
+- **Danh sách tệp tin đã cập nhật:**
+  - `[MOD]` `frontend/src/pages/doctor/DoctorProfilePage.tsx`: Thu gọn `steps` từ 4 bước xuống 3 bước (`grid-cols-1 sm:grid-cols-3`), giữ nguyên phần form nhập `Giới thiệu` và `Phí khám mỗi lượt`.
+  - `[MOD]` `docs/USE_CASES.md`: Cập nhật mô tả Stepper 3 bước trong `UC-DOC-12`.
+  - `[MOD]` `docs/WORK_LOG.md`: Bổ sung nhật ký cập nhật UI.
+- **Tài liệu đã đồng bộ:** `[MOD]` `docs/USE_CASES.md`, `[MOD]` `docs/WORK_LOG.md`.
+- **Bằng chứng kiểm thử:**
+  - `npm run build` (`frontend/`): Kiểm tra 0 lỗi TypeScript và cập nhật `frontend/dist`.
+
+---
+
 ## [2026-12-03 21:14:00] - SỬA LỖI NÚT "XÓA ẢNH" AVATAR HỒ SƠ BÁC SĨ (`DELETE /api/v1/storage/avatar`)
 - **Thời gian & Tiêu đề:** `2026-12-03 21:14:00` — Khắc phục lỗi bấm nút **"Xóa ảnh"** tại màn hình tạo/cập nhật hồ sơ bác sĩ (`/doctor/profile`) không thể xóa được ảnh đại diện vừa tải lên.
 - **Nguyên nhân:**

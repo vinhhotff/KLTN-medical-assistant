@@ -487,15 +487,34 @@ export const DoctorProfilePage: React.FC = () => {
   }
   if (loadError) return <ErrorState message={loadError} onRetry={fetchProfile} retrying={loading} />;
 
-  const step3Done = Boolean(bio.trim() && consultationFee.trim() && fee > 0);
+  const step2Done = (hasSubmittedCchn && verificationStatus !== 'REJECTED') || isVerified;
   const steps = [
     { n: 1, title: 'Tài khoản', state: 'done' as const },
-    { n: 2, title: 'Thông tin hành nghề', state: hasSubmittedCchn ? ('done' as const) : ('current' as const) },
-    { n: 3, title: 'Hồ sơ công khai', state: step3Done && hasSubmittedCchn ? ('done' as const) : hasSubmittedCchn ? ('current' as const) : ('todo' as const) },
-    { n: 4, title: 'Xét duyệt', state: isVerified ? ('done' as const) : hasSubmittedCchn ? ('current' as const) : ('todo' as const) },
+    { n: 2, title: 'Khai báo CCHN & Hồ sơ', state: step2Done ? ('done' as const) : ('current' as const) },
+    {
+      n: 3,
+      title: 'Quản trị viên xét duyệt',
+      state: isVerified
+        ? ('done' as const)
+        : verificationStatus === 'PENDING_VERIFICATION' || step2Done
+        ? ('current' as const)
+        : ('todo' as const),
+    },
   ];
   const stepCaption = (s: (typeof steps)[number]) =>
-    s.n === 4 ? (isVerified ? 'đã xác minh' : hasSubmittedCchn ? 'chờ quản trị viên' : 'chưa gửi') : s.state === 'done' ? 'xong' : s.state === 'current' ? 'đang điền' : '';
+    s.n === 3
+      ? isVerified
+        ? 'đã xác minh'
+        : verificationStatus === 'REJECTED'
+        ? 'cần bổ sung'
+        : verificationStatus === 'PENDING_VERIFICATION' || hasSubmittedCchn
+        ? 'chờ quản trị viên'
+        : 'chưa gửi'
+      : s.state === 'done'
+      ? 'xong'
+      : s.state === 'current'
+      ? 'đang điền'
+      : '';
 
   const label = 'block text-sm font-medium text-slate-800 mb-1.5';
   const field = (k: string) => cn(inputCls, attempted && errors[k] && 'border-rose-500 focus:ring-rose-500');
@@ -521,7 +540,7 @@ export const DoctorProfilePage: React.FC = () => {
       </div>
 
       {/* Stepper */}
-      <ol className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <ol className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         {steps.map((s) => (
           <li
             key={s.n}
