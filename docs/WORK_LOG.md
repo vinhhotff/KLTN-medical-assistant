@@ -7,6 +7,24 @@
 
 ---
 
+## [2026-12-03 21:14:00] - SỬA LỖI NÚT "XÓA ẢNH" AVATAR HỒ SƠ BÁC SĨ (`DELETE /api/v1/storage/avatar`)
+- **Thời gian & Tiêu đề:** `2026-12-03 21:14:00` — Khắc phục lỗi bấm nút **"Xóa ảnh"** tại màn hình tạo/cập nhật hồ sơ bác sĩ (`/doctor/profile`) không thể xóa được ảnh đại diện vừa tải lên.
+- **Nguyên nhân:**
+  1. `DoctorProfilePage.tsx` đặt `[user]` làm dependency của `fetchProfile`, nên khi bấm *"Xóa ảnh"* gọi `setUser({ ...user, avatarUrl: undefined })`, `useEffect` lập tức chạy lại `fetchProfile()` và nạp đè `avatarUrl` cũ từ Backend (đồng thời làm mất dữ liệu đang nhập dở trên form).
+  2. `StorageController` mới có `POST /api/v1/storage/avatar`, chưa có `DELETE /api/v1/storage/avatar` để xóa bền vững `users.avatar_url` trên database.
+- **Danh sách tệp tin đã cập nhật:**
+  - `[MOD]` `backend/src/main/java/com/mediassist/controller/StorageController.java`: Bổ sung endpoint `DELETE /api/v1/storage/avatar` đặt `user.setAvatarUrl(null)` và trả `200 OK`.
+  - `[MOD]` `backend/src/test/java/com/mediassist/controller/StorageControllerTest.java`: Bổ sung unit test `deleteAvatar_ClearsUserAvatarUrl`.
+  - `[MOD]` `frontend/src/pages/doctor/DoctorProfilePage.tsx`: Đổi dependency `fetchProfile` sang `[userId]`, bổ sung `handleRemoveAvatar()` gọi `DELETE /storage/avatar`, thêm trạng thái `removingAvatar`, `onError` fallback và cập nhật UI nút **"Xóa ảnh"**.
+  - `[MOD]` `docs/USE_CASES.md`: Đồng bộ `UC-DOC-12` (thêm `POST/DELETE /api/v1/storage/avatar` và `Alt Flow 12d`).
+  - `[MOD]` `docs/WORK_LOG.md`: Bổ sung nhật ký sửa lỗi và kết quả kiểm chứng.
+- **Tài liệu đã đồng bộ:** `[MOD]` `docs/USE_CASES.md`, `[MOD]` `docs/WORK_LOG.md`.
+- **Bằng chứng kiểm thử:**
+  - `mvn -f backend/pom.xml test`: **Tests run: 481, Failures: 0, Errors: 0, Skipped: 0** (`BUILD SUCCESS`, `38.962 s`).
+  - `npm run build` (`frontend/`): Build production hoàn tất, 0 lỗi TypeScript.
+
+---
+
 ## [2026-12-03 20:51:00] - SỬA LỖI XÁO TRỘN THỨ TỰ TIN NHẮN STOMP & KÍCH HOẠT EXPRESSTURN RELAY LIVE
 - **Thời gian & Tiêu đề:** `2026-12-03 20:51:00` — Khắc phục lỗi tin nhắn phòng khám Telehealth nhảy thứ tự lộn xộn khi vừa gửi/nhận qua STOMP rồi mới trở lại bình thường, đồng thời nạp cấu hình **ExpressTURN** (`free.expressturn.com`) vào môi trường `.env` cục bộ.
 - **Nguyên nhân đã xác định & xử lý:**

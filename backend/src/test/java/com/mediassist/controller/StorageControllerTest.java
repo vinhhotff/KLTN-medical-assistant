@@ -196,4 +196,17 @@ class StorageControllerTest {
         assertNotNull(resp.getHeaders().getLocation());
         assertTrue(resp.getHeaders().getLocation().toString().contains("X-Amz-Signature=abc"));
     }
+
+    @Test
+    @DisplayName("DELETE /avatar: xóa avatarUrl trên tài khoản người dùng và trả về 200 OK")
+    void deleteAvatar_ClearsUserAvatarUrl() {
+        mockUser.setAvatarUrl("/api/v1/storage/files/avatars/" + userId + "/old.jpg");
+        when(userRepository.findById(userId)).thenReturn(Optional.of(mockUser));
+
+        ResponseEntity<ApiResponse<Void>> resp = controller.deleteAvatar(userPrincipal);
+
+        assertEquals(HttpStatus.OK, resp.getStatusCode());
+        assertNull(mockUser.getAvatarUrl());
+        verify(userRepository).save(mockUser);
+    }
 }

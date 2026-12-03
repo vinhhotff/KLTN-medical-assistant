@@ -133,6 +133,24 @@ public class StorageController {
         }
     }
 
+    @DeleteMapping("/avatar")
+    @PreAuthorize("isAuthenticated()")
+    @Transactional
+    @Operation(summary = "Xóa ảnh đại diện (Avatar) hiện tại của người dùng",
+            description = "Xóa đường dẫn avatarUrl trên tài khoản người dùng hiện tại.")
+    public ResponseEntity<ApiResponse<Void>> deleteAvatar(
+            @AuthenticationPrincipal UserPrincipal principal) {
+        if (principal == null) {
+            throw new AppException(HttpStatus.UNAUTHORIZED, "UNAUTHORIZED", "Vui lòng đăng nhập để thực hiện.");
+        }
+        User user = userRepository.findById(principal.getId())
+                .orElseThrow(() -> new AppException(HttpStatus.NOT_FOUND, "USER_NOT_FOUND", "Không tìm thấy người dùng."));
+        user.setAvatarUrl(null);
+        userRepository.save(user);
+        log.info("🗑️ Avatar cleared for user {}", principal.getId());
+        return ResponseEntity.ok(ApiResponse.success(null, "Đã xóa ảnh đại diện thành công."));
+    }
+
     @PostMapping(value = "/doctor/license", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @PreAuthorize("hasRole('DOCTOR')")
     @Transactional

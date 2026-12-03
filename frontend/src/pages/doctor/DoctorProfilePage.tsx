@@ -101,8 +101,12 @@ export const DoctorProfilePage: React.FC = () => {
   const [phone, setPhone] = useState('');
   const [avatarUrl, setAvatarUrl] = useState('');
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  const [removingAvatar, setRemovingAvatar] = useState(false);
   const [avatarDragActive, setAvatarDragActive] = useState(false);
   const avatarInputRef = useRef<HTMLInputElement>(null);
+  const userId = user?.id;
+  const userFullNameRef = useRef(user?.fullName || '');
+  userFullNameRef.current = user?.fullName || '';
 
   // Nhóm 2: Pháp lý & Bằng cấp (Chuẩn Bộ Y Tế & MinIO Storage (S3))
   const [licenseNumber, setLicenseNumber] = useState('');
@@ -147,12 +151,12 @@ export const DoctorProfilePage: React.FC = () => {
   const [savedBannerMsg, setSavedBannerMsg] = useState<string | null>(null);
 
   const fetchProfile = useCallback(async () => {
-    if (!user) return;
+    if (!userId) return;
     setLoading(true);
     setLoadError(null);
     try {
       const [profileRes, specRes] = await Promise.all([
-        api.get('/doctors/me/profile').catch(() => api.get(`/doctors/${user.id}`)),
+        api.get('/doctors/me/profile').catch(() => api.get(`/doctors/${userId}`)),
         api.get('/specialties'),
       ]);
       const specsList: SpecialtyOption[] = Array.isArray(specRes.data?.data) ? specRes.data.data : [];
@@ -161,7 +165,7 @@ export const DoctorProfilePage: React.FC = () => {
       const d = profileRes.data?.data;
       if (!d) throw new Error('empty profile');
 
-      setFullName(d.fullName || user.fullName || '');
+      setFullName(d.fullName || userFullNameRef.current || '');
       setPhone(d.phone || '');
       setAvatarUrl(d.avatarUrl || '');
       setBio(d.bio || '');
@@ -209,7 +213,7 @@ export const DoctorProfilePage: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  }, [user]);
+  }, [userId]);
 
   useEffect(() => {
     fetchProfile();
@@ -366,8 +370,9 @@ export const DoctorProfilePage: React.FC = () => {
         return;
       }
       setAvatarUrl(uploadedUrl);
-      if (user) {
-        setUser({ ...user, avatarUrl: uploadedUrl });
+      const currentUser = useAuthStore.getState().user;
+      if (currentUser) {
+        setUser({ ...currentUser, avatarUrl: uploadedUrl });
       }
       toast.success('Đã tải ảnh đại diện lên MinIO S3 thành công!');
     } catch (err) {
@@ -375,6 +380,25 @@ export const DoctorProfilePage: React.FC = () => {
     } finally {
       setUploadingAvatar(false);
       if (avatarInputRef.current) avatarInputRef.current.value = '';
+    }
+  };
+
+  const handleRemoveAvatar = async () => {
+    if (removingAvatar || uploadingAvatar) return;
+    try {
+      setRemovingAvatar(true);
+      await api.delete('/storage/avatar');
+      setAvatarUrl('');
+      if (avatarInputRef.current) avatarInputRef.current.value = '';
+      const currentUser = useAuthStore.getState().user;
+      if (currentUser) {
+        setUser({ ...currentUser, avatarUrl: undefined });
+      }
+      toast.success('Đã xóa ảnh đại diện.');
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, 'Không thể xóa ảnh đại diện. Vui lòng thử lại.'));
+    } finally {
+      setRemovingAvatar(false);
     }
   };
 
@@ -417,9 +441,10 @@ export const DoctorProfilePage: React.FC = () => {
         setVerificationStatus('PENDING_VERIFICATION');
       }
 
-      if (user) {
+      const currentUser = useAuthStore.getState().user;
+      if (currentUser) {
         setUser({
-          ...user,
+          ...currentUser,
           fullName: updated?.fullName || fullName.trim(),
           avatarUrl: updated?.avatarUrl ?? (avatarUrl.trim() || undefined),
         });
@@ -613,6 +638,7 @@ export const DoctorProfilePage: React.FC = () => {
                   <img
                     src={avatarUrl}
                     alt={fullName || 'Ảnh đại diện bác sĩ'}
+                    onError={() => setAvatarUrl('')}
                     className="w-20 h-20 rounded-2xl object-cover border border-teal-200 bg-white shadow-xs"
                   />
                 ) : (
@@ -623,13 +649,16 @@ export const DoctorProfilePage: React.FC = () => {
                 {avatarUrl && (
                   <button
                     type="button"
-                    onClick={() => {
-                      setAvatarUrl('');
-                      if (user) setUser({ ...user, avatarUrl: undefined });
-                    }}
-                    className="text-[11px] font-medium text-rose-600 hover:text-rose-700 cursor-pointer"
+                    disabled={removingAvatar || uploadingAvatar}
+                    onClick={() => void handleRemoveAvatar()}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-rose-200 bg-rose-50 text-[11px] font-semibold text-rose-700 hover:bg-rose-100 transition cursor-pointer disabled:opacity-50"
                   >
-                    Xóa ảnh
+                    {removingAvatar ? (
+                      <Clock className="w-3 h-3 animate-spin" />
+                    ) : (
+                      <X className="w-3 h-3" />
+                    )}
+                    <span>{removingAvatar ? 'Đang xóa...' : 'Xóa ảnh'}</span>
                   </button>
                 )}
               </div>
@@ -638,9 +667,9 @@ export const DoctorProfilePage: React.FC = () => {
                 <div
                   role="button"
                   tabIndex={0}
-                  onClick={() => !uploadingAvatar && avatarInputRef.current?.click()}
+                  onClick={() => !uploadingAvatar && !removingAvatar && avatarInputRef.current?.click()}
                   onKeyDown={(e) => {
-                    if ((e.key === 'Enter' || e.key === ' ') && !uploadingAvatar) {
+                    if ((e.key === 'Enter' || e.key === ' ') && !uploadingAvatar && !removingAvatar) {
                       e.preventDefault();
                       avatarInputRef.current?.click();
                     }
