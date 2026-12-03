@@ -1,5 +1,8 @@
 package com.mediassist.service;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.mediassist.common.AppException;
 import com.mediassist.dto.AppointmentDto;
 import com.mediassist.dto.ConsultationMessageDto;
@@ -333,5 +336,29 @@ class ConsultationServiceTest {
         ), turn.getUrls());
         assertEquals("demo-turn-user", turn.getUsername());
         assertEquals("demo-turn-secret", turn.getCredential());
+    }
+
+    @Test
+    @DisplayName("sendMessage: guarantees non-null createdAt and serializes timestamp as ISO string")
+    void sendMessage_BroadcastsNonNullTimestampAndSerializesAsIsoString() throws Exception {
+        when(appointmentRepository.findByIdWithUsers(appointmentId)).thenReturn(Optional.of(onlineAppointment));
+        when(consultationMessageRepository.save(any(ConsultationMessage.class))).thenAnswer(inv -> {
+            ConsultationMessage msg = inv.getArgument(0);
+            msg.setId(UUID.randomUUID());
+            return msg;
+        });
+
+        SendConsultationMessageRequest req = new SendConsultationMessageRequest(
+                ConsultationMessageType.TEXT,
+                "Tin nhắn kiểm tra thứ tự thời gian",
+                null
+        );
+
+        ConsultationMessageDto dto = consultationService.sendMessage(appointmentId, patientId, Role.PATIENT, req);
+        assertNotNull(dto.getCreatedAt(), "createdAt must never be null on STOMP broadcast");
+
+        ObjectMapper mapper = new ObjectMapper().registerModule(new JavaTimeModule());
+        JsonNode json = mapper.readTree(mapper.writeValueAsString(dto));
+        assertTrue(json.get("createdAt").isTextual(), "createdAt must serialize as ISO-8601 string, not array");
     }
 }

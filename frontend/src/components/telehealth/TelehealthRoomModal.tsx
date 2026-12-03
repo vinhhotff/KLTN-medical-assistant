@@ -788,7 +788,9 @@ export const TelehealthRoomModal: React.FC<TelehealthRoomModalProps> = ({
             stomp.subscribe(`/topic/consultation.${appointmentId}.messages`, (frame) => {
               try {
                 const msg = JSON.parse(frame.body) as ConsultationMessageDto;
-                setWsMessages((prev) => [...prev.slice(-30), msg]);
+                setWsMessages((prev) =>
+                  prev.some((m) => m.id === msg.id) ? prev : [...prev.slice(-30), msg]
+                );
               } catch {
                 // ignore
               }

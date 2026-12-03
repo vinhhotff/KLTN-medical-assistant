@@ -250,8 +250,14 @@ public class ConsultationService {
         entity.setMessageType(messageType);
         entity.setContent(content);
         entity.setAttachmentUrl(attachmentUrl);
+        if (entity.getCreatedAt() == null) {
+            entity.setCreatedAt(LocalDateTime.now());
+        }
 
         ConsultationMessage saved = consultationMessageRepository.save(entity);
+        if (saved.getCreatedAt() == null) {
+            saved.setCreatedAt(LocalDateTime.now());
+        }
         ConsultationMessageDto dto = ConsultationMessageDto.fromEntity(saved);
 
         if (messagingTemplate != null) {

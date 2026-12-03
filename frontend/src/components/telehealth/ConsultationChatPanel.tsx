@@ -37,6 +37,35 @@ const isPdfUrl = (url?: string | null, content?: string | null) => {
   return target.includes('.pdf') || label.endsWith('.pdf');
 };
 
+const parseMessageTimestamp = (raw: unknown): { ms: number; iso: string } => {
+  if (typeof raw === 'string' && raw.trim().length > 0) {
+    const parsed = Date.parse(raw);
+    if (Number.isFinite(parsed)) {
+      return { ms: parsed, iso: raw };
+    }
+  }
+  if (Array.isArray(raw) && raw.length >= 6) {
+    const [year, month, day, hour, minute, second, nano = 0] = raw.map((v) => Number(v) || 0);
+    const ms = new Date(year, Math.max(0, month - 1), day, hour, minute, second, Math.floor(nano / 1e6)).getTime();
+    if (Number.isFinite(ms)) {
+      return { ms, iso: new Date(ms).toISOString() };
+    }
+  }
+  const now = Date.now();
+  return { ms: now, iso: new Date(now).toISOString() };
+};
+
+const normalizeMessage = (msg: ConsultationMessageDto): ConsultationMessageDto => {
+  const { iso } = parseMessageTimestamp(msg.createdAt as unknown);
+  return msg.createdAt === iso ? msg : { ...msg, createdAt: iso };
+};
+
+const sortMessagesChronologically = (list: ConsultationMessageDto[]): ConsultationMessageDto[] =>
+  [...list].sort((a, b) => {
+    const diff = parseMessageTimestamp(a.createdAt).ms - parseMessageTimestamp(b.createdAt).ms;
+    return diff !== 0 ? diff : a.id.localeCompare(b.id);
+  });
+
 export const ConsultationChatPanel: React.FC<ConsultationChatPanelProps> = ({
   appointmentId,
   currentUserId,
@@ -65,11 +94,9 @@ export const ConsultationChatPanel: React.FC<ConsultationChatPanelProps> = ({
     if (!incoming || incoming.length === 0) return;
     setMessages((prev) => {
       const map = new Map<string, ConsultationMessageDto>();
-      for (const m of prev) map.set(m.id, m);
-      for (const m of incoming) map.set(m.id, m);
-      const merged = Array.from(map.values()).sort(
-        (a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
-      );
+      for (const m of prev) map.set(m.id, normalizeMessage(m));
+      for (const m of incoming) map.set(m.id, normalizeMessage(m));
+      const merged = sortMessagesChronologically(Array.from(map.values()));
       if (merged.length > 0) {
         lastCreatedAtRef.current = merged[merged.length - 1].createdAt;
       }
@@ -94,10 +121,16 @@ export const ConsultationChatPanel: React.FC<ConsultationChatPanelProps> = ({
         if (incremental) {
           mergeMessages(list);
         } else {
-          setMessages(list);
-          if (list.length > 0) {
-            lastCreatedAtRef.current = list[list.length - 1].createdAt;
-          }
+          setMessages((prev) => {
+            const map = new Map<string, ConsultationMessageDto>();
+            for (const m of prev) map.set(m.id, normalizeMessage(m));
+            for (const m of list) map.set(m.id, normalizeMessage(m));
+            const sorted = sortMessagesChronologically(Array.from(map.values()));
+            if (sorted.length > 0) {
+              lastCreatedAtRef.current = sorted[sorted.length - 1].createdAt;
+            }
+            return sorted;
+          });
         }
         setError(null);
       } catch (err) {
@@ -297,7 +330,7 @@ export const ConsultationChatPanel: React.FC<ConsultationChatPanelProps> = ({
                     {isOwn ? 'Bạn' : msg.senderRole === 'DOCTOR' ? `BS. ${msg.senderName}` : msg.senderName}
                   </span>
                   <span className="text-[10px] text-slate-400 tabular-nums font-mono">
-                    {new Date(msg.createdAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}
+                    {new Date(parseMessageTimestamp(msg.createdAt).ms).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}
                   </span>
                 </div>
 

@@ -1,5 +1,6 @@
 package com.mediassist.dto;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
 import com.mediassist.model.entity.ConsultationMessage;
 import com.mediassist.model.entity.ConsultationMessageType;
 
@@ -16,6 +17,8 @@ public class ConsultationMessageDto {
     private ConsultationMessageType messageType = ConsultationMessageType.TEXT;
     private String content;
     private String attachmentUrl;
+
+    @JsonFormat(shape = JsonFormat.Shape.STRING)
     private LocalDateTime createdAt;
 
     public ConsultationMessageDto() {}

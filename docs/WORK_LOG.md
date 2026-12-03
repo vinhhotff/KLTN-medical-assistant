@@ -7,6 +7,29 @@
 
 ---
 
+## [2026-12-03 20:51:00] - SỬA LỖI XÁO TRỘN THỨ TỰ TIN NHẮN STOMP & KÍCH HOẠT EXPRESSTURN RELAY LIVE
+- **Thời gian & Tiêu đề:** `2026-12-03 20:51:00` — Khắc phục lỗi tin nhắn phòng khám Telehealth nhảy thứ tự lộn xộn khi vừa gửi/nhận qua STOMP rồi mới trở lại bình thường, đồng thời nạp cấu hình **ExpressTURN** (`free.expressturn.com`) vào môi trường `.env` cục bộ.
+- **Nguyên nhân đã xác định & xử lý:**
+  1. `WebSocketConfig` mặc định dùng `MappingJackson2MessageConverter` riêng chưa dùng `ObjectMapper` (JavaTimeModule ISO-8601) của Spring Boot, nên frame STOMP gửi `createdAt` dạng mảng `[yyyy, M, d, H, m, s, ns]` (hoặc `null` trước khi Hibernate flush `@CreationTimestamp`), làm `new Date(createdAt).getTime()` trên Frontend ra `NaN`.
+  2. Hàm sắp xếp cũ trong `ConsultationChatPanel.tsx` trả về `NaN` và `fetchMessages(false)` ghi đè thẳng danh sách thay vì gộp ổn định; `TelehealthRoomModal.tsx` chưa khử trùng `wsMessages`.
+- **Danh sách tệp tin đã cập nhật:**
+  - `[MOD]` `backend/src/main/java/com/mediassist/config/WebSocketConfig.java`: Override `configureMessageConverters` dùng Spring Boot `ObjectMapper` để frame STOMP serialize `LocalDateTime` thành chuỗi ISO-8601.
+  - `[MOD]` `backend/src/main/java/com/mediassist/dto/ConsultationMessageDto.java`: Thêm `@JsonFormat(shape = JsonFormat.Shape.STRING)` cho `createdAt`.
+  - `[MOD]` `backend/src/main/java/com/mediassist/service/ConsultationService.java`: Bảo đảm `createdAt` không bao giờ `null` trước khi broadcast STOMP trong `sendMessage(...)`.
+  - `[MOD]` `backend/src/test/java/com/mediassist/service/ConsultationServiceTest.java`: Thêm unit test `sendMessage_BroadcastsNonNullTimestampAndSerializesAsIsoString`.
+  - `[MOD]` `frontend/src/components/telehealth/ConsultationChatPanel.tsx`: Bổ sung `parseMessageTimestamp`, `normalizeMessage`, `sortMessagesChronologically` (có fallback đọc cả chuỗi ISO lẫn mảng) và merge ổn định ở cả initial load lẫn realtime.
+  - `[MOD]` `frontend/src/components/telehealth/TelehealthRoomModal.tsx`: Khử trùng `wsMessages` theo `id`.
+  - `[MOD]` `docs/WORK_LOG.md`: Bổ sung nhật ký sửa lỗi và kết quả kiểm chứng.
+- **Cấu hình môi trường cục bộ (gitignored):**
+  - Cập nhật `WEBRTC_TURN_URLS` (`free.expressturn.com:3478` & `:443?transport=tcp`), `WEBRTC_TURN_USERNAME` và `WEBRTC_TURN_CREDENTIAL` trong `.env` và `backend/.env` cục bộ (không commit secret lên Git).
+- **Tài liệu đã đồng bộ:** `[MOD]` `docs/WORK_LOG.md`.
+- **Bằng chứng kiểm thử:**
+  - `free.expressturn.com`: Kiểm tra TCP cổng `3478 -> True` và `443 -> True`.
+  - `mvn -f backend/pom.xml test`: **Tests run: 480, Failures: 0, Errors: 0, Skipped: 0** (`BUILD SUCCESS`, `29.178 s`).
+  - `npm run build` (`frontend/`): **2.359 modules**, **0 lỗi TS** (`TelehealthRoomModal-OmOanziC.js`, `7.56 s`).
+
+---
+
 ## [2026-12-03 20:43:00] - SỬA LỖI TELEHEALTH WEBRTC CROSS-NAT (`KẾT NỐI GIÁN ĐOẠN`), ÂM THANH & HỖ TRỢ TURN RELAY
 - **Thời gian & Tiêu đề:** `2026-12-03 20:43:00` — Khắc phục triệt để 4 nguyên nhân khiến phòng khám Telehealth không nghe tiếng, không thấy hình và báo `"Kết nối gián đoạn"` khi 2 peer ở khác nhà mạng/NAT trên `https://trollyte.dpdns.org`.
 - **Nguyên nhân đã xác định & xử lý:**
