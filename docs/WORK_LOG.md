@@ -7,6 +7,20 @@
 
 ---
 
+## [2026-12-03 20:12:00] - ĐỒNG BỘ SCHEMA `scripts/reset-and-seed.mjs` & NẠP SẠCH 36 BÁC SĨ VERIFIED + `pgvector` (TP.HCM & QUY NHƠN)
+- **Thời gian & Tiêu đề:** `2026-12-03 20:12:00` — Căn chỉnh lại toàn bộ câu lệnh `INSERT INTO` trong `scripts/reset-and-seed.mjs` theo schema PostgreSQL Flyway V1–V33 / Hibernate (`id`, `created_at`, `updated_at`, xóa cột `is_active` và `icd10_name` không tồn tại, thêm `DELETE FROM consultation_messages` cho V29), chạy reset sạch dữ liệu test cũ và nạp đủ **36 bác sĩ verified** cùng **36/36** vector `bio_embedding` 1536 chiều.
+- **Danh sách tệp tin đã cập nhật:**
+  - `[MOD]` `scripts/reset-and-seed.mjs`: Thêm `DELETE FROM consultation_messages;`; bỏ `users.is_active` và `appointments.icd10_name`; bổ sung `gen_random_uuid()`, `NOW()`, `version`, cùng `city`/`latitude`/`longitude` (TP.HCM / Quy Nhơn) cho 36 bác sĩ.
+  - `[MOD]` `docs/WORK_LOG.md`: Bổ sung nhật ký reset/seed và kết quả kiểm chứng.
+- **Tài liệu đã đồng bộ:** `[MOD]` `docs/WORK_LOG.md`.
+- **Bằng chứng kiểm thử:**
+  - `node scripts/reset-and-seed.mjs`: Exit code `0`, tạo đủ `36` SVG avatar tại `frontend/public/avatars/doctors/doc-01..36.svg`, nạp nguyên tử **1 Admin + 36 Doctor + 5 Patient + 396 slot lịch trực + 2 exception + 15 lịch khám**, flush Redis `FLUSHDB`.
+  - PostgreSQL verification: `total_doctors = 36`, `verified_doctors = 36`, `vectorized_doctors (bio_embedding IS NOT NULL) = 36` (`openai/text-embedding-3-small`).
+  - Frontend build (`npm run build`): **2.359 modules**, **0 lỗi TS** (`8.32s`).
+  - Live HTTPS verification: `GET https://trollyte.dpdns.org/api/v1/doctors?size=100` $\rightarrow$ **`36` bác sĩ**, `GET https://trollyte.dpdns.org/avatars/doctors/doc-36.svg` $\rightarrow$ **`200 OK`**, `stripeMode` = **`REAL`**.
+
+---
+
 ## [2026-12-03 20:01:00] - MỞ RỘNG 3 SUBDOMAIN VẬN HÀNH CÓ BẢO MẬT (`db`, `minio`, `mail`) TRÊN `trollyte.dpdns.org`
 - **Thời gian & Tiêu đề:** `2026-12-03 20:01:00` — Bổ sung 3 subdomain nội bộ qua cùng Cloudflare Tunnel `mediassist-home` phục vụ xem trực tiếp PostgreSQL (`pgweb :8081`), MinIO Console (`:9001`) và Mailpit (`:8025`) với lớp bảo mật bắt buộc tại tầng Nginx Gateway.
 - **Danh sách tệp tin đã cập nhật:**

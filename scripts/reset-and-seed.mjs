@@ -1369,6 +1369,7 @@ function buildSql() {
   lines.push('DELETE FROM password_reset_tokens;');
   lines.push('DELETE FROM email_verification_tokens;');
   lines.push('DELETE FROM audit_logs;');
+  lines.push('DELETE FROM consultation_messages;');
   lines.push('DELETE FROM appointments;');
   lines.push('DELETE FROM triage_sessions;');
   lines.push('DELETE FROM medical_documents;');
@@ -1404,12 +1405,16 @@ function buildSql() {
   lines.push('  -- 2. SEED 36 VERIFIED DOCTORS ACROSS ALL 12 SPECIALTIES (12 TP.HCM + 24 QUY NHƠN)');
   DOCTORS.forEach((d, idx) => {
     const avatar = doctorAvatarUrl(idx);
-    lines.push(`  INSERT INTO users (email, password_hash, full_name, phone, avatar_url, role, status, is_active, email_verified, email_verified_at)`);
-    lines.push(`  VALUES (${esc(d.email)}, v_pw_hash, ${esc(d.fullName)}, ${esc(d.phone)}, ${esc(avatar)}, 'DOCTOR', 'ACTIVE', TRUE, TRUE, NOW())`);
+    const isQuyNhon = d.clinicAddress.includes('Quy Nhơn');
+    const docCity = isQuyNhon ? 'Quy Nhơn' : 'TP. Hồ Chí Minh';
+    const docLat = isQuyNhon ? 13.7829 : 10.7769;
+    const docLng = isQuyNhon ? 109.2196 : 106.7009;
+    lines.push(`  INSERT INTO users (id, email, password_hash, full_name, phone, avatar_url, role, status, email_verified, email_verified_at, created_at, updated_at)`);
+    lines.push(`  VALUES (gen_random_uuid(), ${esc(d.email)}, v_pw_hash, ${esc(d.fullName)}, ${esc(d.phone)}, ${esc(avatar)}, 'DOCTOR', 'ACTIVE', TRUE, NOW(), NOW(), NOW())`);
     lines.push(`  RETURNING id INTO v_user_${d.key};`);
 
-    lines.push(`  INSERT INTO doctor_profiles (user_id, bio, license_number, consultation_fee, years_of_experience, academic_title, hospital_affiliation, clinic_address, department, license_issued_by, license_issued_date, scope_of_practice, verification_status, is_verified, verified_at, rating, total_consultations, review_count, slot_duration_minutes, buffer_time_minutes)`);
-    lines.push(`  VALUES (v_user_${d.key}, ${esc(d.bio)}, ${esc(d.licenseNumber)}, ${d.fee.toFixed(2)}, ${d.yearsOfExperience}, ${esc(d.academicTitle)}, ${esc(d.hospitalAffiliation)}, ${esc(d.clinicAddress)}, ${esc(d.department)}, ${esc(d.licenseIssuedBy)}, ${esc(d.licenseIssuedDate)}::date, ${esc(d.scopeOfPractice)}, 'APPROVED', TRUE, NOW(), ${d.rating}, ${d.totalConsultations}, 0, 30, 0)`);
+    lines.push(`  INSERT INTO doctor_profiles (id, user_id, bio, license_number, consultation_fee, years_of_experience, academic_title, hospital_affiliation, clinic_address, city, latitude, longitude, department, license_issued_by, license_issued_date, scope_of_practice, verification_status, is_verified, verified_at, rating, total_consultations, review_count, slot_duration_minutes, buffer_time_minutes, created_at, updated_at)`);
+    lines.push(`  VALUES (gen_random_uuid(), v_user_${d.key}, ${esc(d.bio)}, ${esc(d.licenseNumber)}, ${d.fee.toFixed(2)}, ${d.yearsOfExperience}, ${esc(d.academicTitle)}, ${esc(d.hospitalAffiliation)}, ${esc(d.clinicAddress)}, ${esc(docCity)}, ${docLat}, ${docLng}, ${esc(d.department)}, ${esc(d.licenseIssuedBy)}, ${esc(d.licenseIssuedDate)}::date, ${esc(d.scopeOfPractice)}, 'APPROVED', TRUE, NOW(), ${d.rating}, ${d.totalConsultations}, 0, 30, 0, NOW(), NOW())`);
     lines.push(`  RETURNING id INTO v_prof_${d.key};`);
 
     lines.push(`  SELECT id INTO v_spec_${d.key} FROM specialties WHERE slug = ${esc(d.specialtySlug)} LIMIT 1;`);
@@ -1418,10 +1423,10 @@ function buildSql() {
 
     // Mon-Fri Morning & Afternoon + Saturday Morning
     lines.push(`  FOREACH v_day IN ARRAY v_weekdays LOOP`);
-    lines.push(`    INSERT INTO doctor_schedule_slots (doctor_profile_id, day_of_week, start_time, end_time, slot_duration_minutes, is_active) VALUES (v_prof_${d.key}, v_day, '08:00:00'::time, '12:00:00'::time, 30, TRUE);`);
-    lines.push(`    INSERT INTO doctor_schedule_slots (doctor_profile_id, day_of_week, start_time, end_time, slot_duration_minutes, is_active) VALUES (v_prof_${d.key}, v_day, '13:30:00'::time, '17:00:00'::time, 30, TRUE);`);
+    lines.push(`    INSERT INTO doctor_schedule_slots (id, doctor_profile_id, day_of_week, start_time, end_time, slot_duration_minutes, is_active, created_at, updated_at) VALUES (gen_random_uuid(), v_prof_${d.key}, v_day, '08:00:00'::time, '12:00:00'::time, 30, TRUE, NOW(), NOW());`);
+    lines.push(`    INSERT INTO doctor_schedule_slots (id, doctor_profile_id, day_of_week, start_time, end_time, slot_duration_minutes, is_active, created_at, updated_at) VALUES (gen_random_uuid(), v_prof_${d.key}, v_day, '13:30:00'::time, '17:00:00'::time, 30, TRUE, NOW(), NOW());`);
     lines.push(`  END LOOP;`);
-    lines.push(`  INSERT INTO doctor_schedule_slots (doctor_profile_id, day_of_week, start_time, end_time, slot_duration_minutes, is_active) VALUES (v_prof_${d.key}, 'SATURDAY', '08:00:00'::time, '12:00:00'::time, 30, TRUE);`);
+    lines.push(`  INSERT INTO doctor_schedule_slots (id, doctor_profile_id, day_of_week, start_time, end_time, slot_duration_minutes, is_active, created_at, updated_at) VALUES (gen_random_uuid(), v_prof_${d.key}, 'SATURDAY', '08:00:00'::time, '12:00:00'::time, 30, TRUE, NOW(), NOW());`);
     lines.push('');
   });
 
@@ -1429,9 +1434,9 @@ function buildSql() {
   const ex1Date = localDateOffset(7, true);
   const ex2Date = localDateOffset(10, true);
   lines.push(`  -- Sample Date Exceptions for TS.BS Nguyễn Văn An`);
-  lines.push(`  INSERT INTO doctor_schedule_exceptions (doctor_profile_id, exception_date, is_day_off, custom_shifts_json, reason) VALUES`);
-  lines.push(`    (v_prof_doc_timmach, ${esc(ex1Date)}::date, TRUE, '[]', 'Tham dự Hội nghị Tim mạch Toàn quốc'),`);
-  lines.push(`    (v_prof_doc_timmach, ${esc(ex2Date)}::date, FALSE, '[{"startTime":"08:00","endTime":"11:30"},{"startTime":"18:00","endTime":"20:30"}]', 'Khám tăng cường ngoài giờ buổi tối');`);
+  lines.push(`  INSERT INTO doctor_schedule_exceptions (id, doctor_profile_id, exception_date, is_day_off, custom_shifts_json, reason, created_at, updated_at) VALUES`);
+  lines.push(`    (gen_random_uuid(), v_prof_doc_timmach, ${esc(ex1Date)}::date, TRUE, '[]', 'Tham dự Hội nghị Tim mạch Toàn quốc', NOW(), NOW()),`);
+  lines.push(`    (gen_random_uuid(), v_prof_doc_timmach, ${esc(ex2Date)}::date, FALSE, '[{"startTime":"08:00","endTime":"11:30"},{"startTime":"18:00","endTime":"20:30"}]', 'Khám tăng cường ngoài giờ buổi tối', NOW(), NOW());`);
   lines.push('');
 
   // Patients
@@ -1439,12 +1444,12 @@ function buildSql() {
   for (const p of PATIENTS) {
     const avatar = patientAvatarUrl(p.fullName);
     const vipClause = p.vipDays ? `NOW() + INTERVAL '${p.vipDays} days'` : 'NULL';
-    lines.push(`  INSERT INTO users (email, password_hash, full_name, phone, avatar_url, role, status, is_active, email_verified, email_verified_at, scan_quota, subscription_tier, vip_valid_until)`);
-    lines.push(`  VALUES (${esc(p.email)}, v_pw_hash, ${esc(p.fullName)}, ${esc(p.phone)}, ${esc(avatar)}, 'PATIENT', 'ACTIVE', TRUE, TRUE, NOW(), ${p.quota}, ${esc(p.tier)}, ${vipClause})`);
+    lines.push(`  INSERT INTO users (id, email, password_hash, full_name, phone, avatar_url, role, status, email_verified, email_verified_at, scan_quota, subscription_tier, vip_valid_until, created_at, updated_at)`);
+    lines.push(`  VALUES (gen_random_uuid(), ${esc(p.email)}, v_pw_hash, ${esc(p.fullName)}, ${esc(p.phone)}, ${esc(avatar)}, 'PATIENT', 'ACTIVE', TRUE, NOW(), ${p.quota}, ${esc(p.tier)}, ${vipClause}, NOW(), NOW())`);
     lines.push(`  RETURNING id INTO v_user_${p.key};`);
 
-    lines.push(`  INSERT INTO patient_profiles (user_id, patient_code, citizen_id, health_insurance_number, date_of_birth, gender, blood_group, address, allergies, medical_history, emergency_contact_name, emergency_contact_phone, emergency_contact_relationship)`);
-    lines.push(`  VALUES (v_user_${p.key}, ${esc(p.patientCode)}, ${esc(p.citizenId)}, ${esc(p.bhyt)}, ${esc(p.dob)}::date, ${esc(p.gender)}, ${esc(p.bloodGroup)}, ${esc(p.address)}, ${esc(p.allergies)}, ${esc(p.medicalHistory)}, ${esc(p.ecName)}, ${esc(p.ecPhone)}, ${esc(p.ecRel)});`);
+    lines.push(`  INSERT INTO patient_profiles (id, user_id, patient_code, citizen_id, health_insurance_number, date_of_birth, gender, blood_group, address, allergies, medical_history, emergency_contact_name, emergency_contact_phone, emergency_contact_relationship, created_at, updated_at)`);
+    lines.push(`  VALUES (gen_random_uuid(), v_user_${p.key}, ${esc(p.patientCode)}, ${esc(p.citizenId)}, ${esc(p.bhyt)}, ${esc(p.dob)}::date, ${esc(p.gender)}, ${esc(p.bloodGroup)}, ${esc(p.address)}, ${esc(p.allergies)}, ${esc(p.medicalHistory)}, ${esc(p.ecName)}, ${esc(p.ecPhone)}, ${esc(p.ecRel)}, NOW(), NOW());`);
     lines.push('');
   }
 
@@ -1461,8 +1466,8 @@ function buildSql() {
     const refundedAtSql = a.refundedAt ? `${esc(a.refundedAt)}::timestamptz` : 'NULL';
     const refundNoteSql = esc(a.refundPolicyNote || null);
 
-    lines.push(`  INSERT INTO appointments (appointment_code, patient_id, doctor_id, scheduled_start, scheduled_end, status, payment_status, fee_amount, refund_amount, refund_percentage, refunded_at, refund_policy_note, queue_number, clinic_room, chief_complaint, vital_signs_json, icd_code, icd10code, icd_version, icd10_name, icd10name, prescription_json, treatment_plan, follow_up_date, cancellation_reason, consultation_notes)`);
-    lines.push(`  VALUES (${esc(a.code)}, ${patVar}, ${docVar}, ${esc(a.startAt)}::timestamptz, ${esc(a.endAt)}::timestamptz, ${esc(a.status)}, ${esc(a.paymentStatus)}, ${a.fee.toFixed(2)}, ${refundAmountSql}, ${refundPctSql}, ${refundedAtSql}, ${refundNoteSql}, ${esc(a.queueNumber)}, ${esc(a.room)}, ${esc(a.chiefComplaint)}, ${a.vitals ? sqlJson(a.vitals) : 'NULL'}, ${esc(a.icdCode)}, ${esc(a.icdCode)}, 'ICD-10', ${esc(a.icdName)}, ${esc(a.icdName)}, ${a.prescription ? sqlJson(a.prescription) : 'NULL'}, ${esc(a.treatmentPlan)}, ${followUp}, ${esc(a.cancellationReason || null)}, ${esc(a.notes)})`);
+    lines.push(`  INSERT INTO appointments (id, appointment_code, patient_id, doctor_id, scheduled_start, scheduled_end, status, payment_status, fee_amount, refund_amount, refund_percentage, refunded_at, refund_policy_note, queue_number, clinic_room, chief_complaint, vital_signs_json, icd_code, icd10code, icd_version, icd10name, prescription_json, treatment_plan, follow_up_date, cancellation_reason, consultation_notes, created_at, updated_at, version)`);
+    lines.push(`  VALUES (gen_random_uuid(), ${esc(a.code)}, ${patVar}, ${docVar}, ${esc(a.startAt)}::timestamptz, ${esc(a.endAt)}::timestamptz, ${esc(a.status)}, ${esc(a.paymentStatus)}, ${a.fee.toFixed(2)}, ${refundAmountSql}, ${refundPctSql}, ${refundedAtSql}, ${refundNoteSql}, ${esc(a.queueNumber)}, ${esc(a.room)}, ${esc(a.chiefComplaint)}, ${a.vitals ? sqlJson(a.vitals) : 'NULL'}, ${esc(a.icdCode)}, ${esc(a.icdCode)}, 'ICD-10', ${esc(a.icdName)}, ${a.prescription ? sqlJson(a.prescription) : 'NULL'}, ${esc(a.treatmentPlan)}, ${followUp}, ${esc(a.cancellationReason || null)}, ${esc(a.notes)}, NOW(), NOW(), 0)`);
     lines.push(`  RETURNING id INTO v_appt_id;`);
 
     if (a.paymentStatus === 'PAID' || a.paymentStatus === 'REFUNDED') {
