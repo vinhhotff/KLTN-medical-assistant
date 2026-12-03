@@ -7,6 +7,20 @@
 
 ---
 
+## [2026-12-03 09:14:00] - KÍCH HOẠT STRIPE REAL TEST MODE (LOCAL `.env`) & ĐỒNG BỘ GOOGLE DOC REPORT 7
+- **Thời gian & Tiêu đề:** `2026-12-03 09:14:00` — Nạp cặp khóa Stripe Sandbox thực (`sk_test_51UO...UZB` / `pk_test_51UO...JDm`) vào tệp cấu hình local gitignored (`.env`, `backend/.env`), khởi động lại hạ tầng Docker Compose + Backend (`:5001`) + Frontend (`:5173`), đồng thời đồng bộ an toàn toàn bộ số liệu & phần *Post-Integration Clinical Hardening* lên **Google Doc Report 7** (`1HIUEEwv_fG8XVgPrE1etzOoqzTLK1tQwMQczcqqwlhI`, `--tab t.0`).
+- **Danh sách tệp tin / tài nguyên đã cập nhật:**
+  - `[LOCAL ONLY / GITIGNORED]` `.env` & `backend/.env`: Cập nhật `STRIPE_SECRET_KEY=sk_test_51UO...UZB` và `STRIPE_PUBLISHABLE_KEY=pk_test_51UO...JDm` (tệp `backend/src/main/resources/application.properties` đã bind sẵn `${STRIPE_SECRET_KEY}` / `${STRIPE_PUBLISHABLE_KEY}`, giữ nguyên không lưu secret vào Git).
+  - `[GDOC]` **Report 7** (`1HIUEEwv_fG8XVgPrE1etzOoqzTLK1tQwMQczcqqwlhI`, `--tab t.0`): Sau khi khôi phục Revision `167` (`Dec 1, 2026`), chạy `gdocs mutate batch` với 33 chuỗi dài duy nhất ($\ge 24$ ký tự) cập nhật mốc `2026-12-02`, `32 Page Components / 34 Route Paths`, **49 Test Classes / 476 Tests PASS (`26.997s`)**, **78/78 Playwright E2E**, tóm tắt *Post-Integration Clinical Hardening (2026-12-02)*, và chạy `gdocs mutate update-table` cập nhật Bảng `5.4.1` đầy đủ **49 lớp test** (kèm `ClinicalOntologyControllerTest` 6 tests và `DoctorDisplayUtilsTest` 4 tests, tổng **476 tests**).
+  - `[MOD]` `docs/WORK_LOG.md`: Bổ sung nhật ký phiên đồng bộ & kiểm chứng.
+- **Tài liệu đã đồng bộ:** **Google Doc Report 7** (`1HIUEEwv_fG8XVgPrE1etzOoqzTLK1tQwMQczcqqwlhI`, `--tab t.0`) & `docs/WORK_LOG.md`. *(Giữ nguyên Canva Review 3 & kịch bản Word theo chỉ đạo Tech Lead).*
+- **Bằng chứng kiểm thử:**
+  - Live `GET http://localhost:5001/api/v1/payments/config`: Trả về `"stripeMode": "REAL"`, `"stripeEnabled": true`, `"stripeRealConfigured": true`, `"publishableKey": "pk_test_51UO...JDm"`, `"currency": "VND"`.
+  - Docker Compose (`mediassist_postgres` `:5433`, `mediassist_redis` `:6379`, `mediassist_minio` `:9000/:9001`, `mediassist_mailpit` `:1025/:8025`, `mediassist_pgweb` `:8081`): Toàn bộ `healthy`.
+  - Report 7 JSON & Markdown Audit: **110/110 bảng** & **90/90 inline images** nguyên vẹn, **0** chuỗi lỗi số, **0** chỉ số cũ `395`/`465`/`47 Classes`/`31 Page Components` còn sót, Bảng `5.4.1` khớp đúng **49 lớp / tổng 476 tests / `26.997s`**.
+
+---
+
 ## [2026-12-02 20:28:00] - SỬA ĐỊNH TUYẾN CHỈ SỐ BẤT THƯỜNG LOINC & LOẠI BỎ LỆCH CHUYÊN KHOA HÔ HẤP Ở CHẾ ĐỘ NGOẠI TUYẾN
 - **Thời gian & Tiêu đề:** `2026-12-02 20:28:00` — Khắc phục nguyên nhân phiếu 30 chỉ số Gan mật (`AST 88, ALT 95, GGT 145, Bilirubin 22.5, Albumin 32.5`) bị đẩy nhầm sang `Pulmonology (Hô Hấp & Phổi)` kèm dòng `"Không đủ cơ sở lâm sàng..."` khi LLM hết hạn/timeout về chế độ Ngoại tuyến.
 - **Danh sách tệp tin đã cập nhật:**
