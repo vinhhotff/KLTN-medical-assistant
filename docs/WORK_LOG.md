@@ -7,6 +7,28 @@
 
 ---
 
+## [2026-12-03 20:01:00] - MỞ RỘNG 3 SUBDOMAIN VẬN HÀNH CÓ BẢO MẬT (`db`, `minio`, `mail`) TRÊN `trollyte.dpdns.org`
+- **Thời gian & Tiêu đề:** `2026-12-03 20:01:00` — Bổ sung 3 subdomain nội bộ qua cùng Cloudflare Tunnel `mediassist-home` phục vụ xem trực tiếp PostgreSQL (`pgweb :8081`), MinIO Console (`:9001`) và Mailpit (`:8025`) với lớp bảo mật bắt buộc tại tầng Nginx Gateway.
+- **Danh sách tệp tin đã cập nhật:**
+  - `[MOD]` `.gitignore`: Bổ sung `nginx/.htpasswd` vào danh sách secret cục bộ, tuyệt đối không commit.
+  - `[MOD]` `nginx/nginx.home.conf`: Bổ sung rate-limit `ops_limit` (`30r/m`), header chống lập chỉ mục `X-Robots-Tag: noindex, nofollow, noarchive` & `X-Frame-Options: SAMEORIGIN`, cùng 3 server block:
+    - `db.trollyte.dpdns.org` $\rightarrow$ `pgweb:8081` (khóa bằng `auth_basic` từ `/etc/nginx/secrets/.htpasswd` + xóa header `Authorization` trước khi proxy).
+    - `mail.trollyte.dpdns.org` $\rightarrow$ `mailpit:8025` (khóa bằng `auth_basic` từ `/etc/nginx/secrets/.htpasswd` + hỗ trợ WebSocket).
+    - `minio.trollyte.dpdns.org` $\rightarrow$ `minio:9001` (sử dụng màn hình đăng nhập native & WebSocket của MinIO Console).
+  - `[MOD]` `docker-compose.home.yml`: Mount `./nginx/.htpasswd:/etc/nginx/secrets/.htpasswd:ro` vào `mediassist_gateway`.
+  - `[LOCAL ONLY / GITIGNORED]` `nginx/.htpasswd` & `C:\Users\ADmin\.cloudflared\config.yml`: Sinh mật khẩu ngẫu nhiên 16 ký tự `{SHA}` cho tài khoản `mediassist_admin` và trỏ 3 DNS CNAME `db`, `minio`, `mail` qua Tunnel `mediassist-home`.
+  - `[MOD]` `docs/WORK_LOG.md`: Bổ sung nhật ký cấu hình & kiểm chứng bảo mật.
+- **Tài liệu đã đồng bộ:** `[MOD]` `docs/WORK_LOG.md`.
+- **Bằng chứng kiểm thử:**
+  - `docker exec mediassist_gateway nginx -t`: Syntax OK.
+  - Live HTTPS Security Audit (`User-Agent` trình duyệt):
+    - `https://db.trollyte.dpdns.org/` (không auth $\rightarrow$ **`401 Unauthorized`**; kèm Basic Auth $\rightarrow$ **`200 OK`**, `X-Robots-Tag=noindex, nofollow, noarchive`).
+    - `https://mail.trollyte.dpdns.org/` (không auth $\rightarrow$ **`401 Unauthorized`**; kèm Basic Auth $\rightarrow$ **`200 OK`**, `X-Robots-Tag=noindex, nofollow, noarchive`).
+    - `https://minio.trollyte.dpdns.org/` $\rightarrow$ **`200 OK`** (`X-Robots-Tag=noindex`).
+    - `https://trollyte.dpdns.org/` $\rightarrow$ **`200 OK`**.
+
+---
+
 ## [2026-12-03 14:51:00] - SIẾT PHÂN TẦNG XẾP HẠNG BÁC SĨ TRIAGE ONLINE, SÀN KHẨN CẤP V31 & GIẢM ĐỘ TRỄ FALLBACK
 - **Thời gian & Tiêu đề:** `2026-12-03 14:51:00` — Khắc phục tình trạng khi **Gemini Flash Online** trả lời nhanh nhưng tự đảo bác sĩ khác chuyên khoa (`Pulmonology 0.66` / `Nội tổng quát 0.659`) đè lên bác sĩ đúng chuyên khoa (`Cardiology 1.000`), hạ mức khẩn cấp từ `URGENT` xuống `ROUTINE`, và giảm độ trễ chờ `43s` khi gặp OpenRouter `429`/timeout.
 - **Danh sách tệp tin đã cập nhật:**

@@ -19,6 +19,7 @@ frontend/.env.*
 .mediassist/
 backend/src/main/resources/application-local.properties
 **/application-local.properties
+nginx/.htpasswd
 
 # Logs
 logs
