@@ -88,4 +88,64 @@ test.describe('Clinical Safety: Real-time NEWS-2 & DDI / Allergy Safety Engine',
     await expect(allergyBanner).toContainText('Penicillin');
     await expect(allergyBanner).toContainText('Augmentin');
   });
+
+  test('opens encounter workstation full-screen by default, toggles layout, and shows clinical evidence modal', async ({ page }) => {
+    await installMockApi(page, { role: 'DOCTOR' });
+    await page.goto('/doctor');
+
+    const card = page.locator('div.rounded-2xl', { hasText: 'APT-0002' }).filter({ has: page.getByRole('button', { name: /Bắt Đầu Khám/ }) }).last();
+    await card.getByRole('button', { name: /Bắt Đầu Khám/ }).click();
+
+    // Full-screen by default
+    const workstation = page.getByTestId('encounter-workstation');
+    await expect(workstation).toBeVisible();
+    await expect(workstation).toHaveClass(/w-screen/);
+    await expect(workstation).toHaveClass(/h-screen/);
+
+    // Toggle windowed mode and back to full-screen
+    await page.getByTestId('toggle-fullscreen-workstation').click();
+    await expect(workstation).toHaveClass(/max-w-7xl/);
+    await page.getByTestId('toggle-fullscreen-workstation').click();
+    await expect(workstation).toHaveClass(/w-screen/);
+
+    // Toggle left document panel visibility
+    await expect(page.getByText(/Hồ Sơ & Tài Liệu Xét Nghiệm/i)).toBeVisible();
+    await page.getByTestId('toggle-doc-panel').click();
+    await expect(page.getByText(/Hồ Sơ & Tài Liệu Xét Nghiệm/i)).toBeHidden();
+    await page.getByTestId('toggle-doc-panel').click();
+    await expect(page.getByText(/Hồ Sơ & Tài Liệu Xét Nghiệm/i)).toBeVisible();
+
+    // Fill vitals to trigger specific clinical stages
+    await page.locator('#vs-spo2').fill('90');
+    await page.locator('#vs-bp-sys').fill('185');
+    await page.locator('#vs-bp-dia').fill('112');
+    await page.locator('#vs-height').fill('165');
+    await page.locator('#vs-weight').fill('78');
+
+    // Open clinical evidence modal from NEWS-2 card
+    await page.getByTestId('open-news2-reference').click();
+    const modal = page.getByTestId('clinical-reference-modal');
+    await expect(modal).toBeVisible();
+    await expect(modal).toContainText('Royal College of Physicians');
+    await expect(modal).toContainText('Ma Trận Chấm Điểm Sinh Hiệu NEWS-2');
+
+    // Switch to BP tab -> VNHA / ESC
+    await page.getByTestId('ref-tab-bp').click();
+    await expect(modal).toContainText('VNHA');
+    await expect(modal).toContainText('SBP ≥ 180 hoặc DBP ≥ 110 mmHg');
+
+    // Switch to BMI tab -> WHO WPRO & 2892/QĐ-BYT
+    await page.getByTestId('ref-tab-bmi').click();
+    await expect(modal).toContainText('2892/QĐ-BYT');
+    await expect(modal).toContainText('WHO');
+
+    // Switch to SpO2 & HR tab -> BTS & AHA
+    await page.getByTestId('ref-tab-aux').click();
+    await expect(modal).toContainText('British Thoracic Society');
+    await expect(modal).toContainText('American Heart Association');
+
+    // Close via Escape
+    await page.keyboard.press('Escape');
+    await expect(modal).toBeHidden();
+  });
 });

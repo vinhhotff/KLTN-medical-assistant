@@ -35,7 +35,12 @@ import {
   Download,
   Loader2,
   Video,
-  MessageSquare
+  MessageSquare,
+  BookOpen,
+  Maximize2,
+  Minimize2,
+  PanelLeftClose,
+  PanelLeftOpen
 } from 'lucide-react';
 import { useAuthStore } from '../../store/useAuthStore';
 import { api, isPatientAccessDenied } from '../../services/api';
@@ -54,6 +59,10 @@ import {
   evaluateNews2Score,
   generateClinicalVitalsNote
 } from '../../utils/clinicalStaging';
+import {
+  ClinicalReferenceModal,
+  type ClinicalReferenceTab
+} from '../../components/clinical/ClinicalReferenceModal';
 import { evaluatePrescriptionSafety } from '../../utils/drugSafety';
 import { ConfirmDialog, Field, Input, Missing, SkeletonList, useToast } from '../../components/ui';
 import { VitalValue } from '../../components/clinical/VitalValue';
@@ -485,6 +494,9 @@ export const DoctorDashboard: React.FC = () => {
   const [rightSubTab, setRightSubTab] = useState<'AI' | 'EMR' | 'HISTORY'>('EMR');
   const [checkingInId, setCheckingInId] = useState<string | null>(null);
   const [refreshingAi, setRefreshingAi] = useState(false);
+  const [isEncounterFullScreen, setIsEncounterFullScreen] = useState(true);
+  const [showDocPanel, setShowDocPanel] = useState(true);
+  const [clinicalRefTab, setClinicalRefTab] = useState<ClinicalReferenceTab | null>(null);
 
   // Document & AI Analysis Modal States
   const [docModalOpen, setDocModalOpen] = useState(false);
@@ -2037,8 +2049,21 @@ export const DoctorDashboard: React.FC = () => {
 
       {/* MODAL: CLINICAL ENCOUNTER WORKSTATION (EMR FORM) */}
       {activeEncounterAppointment && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-slate-900/50 backdrop-blur-xs animate-fadeIn">
-          <div className="bg-white w-full max-w-7xl rounded-3xl border border-slate-200 shadow-clinical-lg overflow-hidden h-[92vh] flex flex-col animate-scaleUp">
+        <div
+          className={`fixed inset-0 z-50 flex ${
+            isEncounterFullScreen
+              ? 'items-stretch justify-stretch p-0 bg-white'
+              : 'items-center justify-center p-2 sm:p-4 bg-slate-900/50 backdrop-blur-xs'
+          } animate-fadeIn`}
+        >
+          <div
+            data-testid="encounter-workstation"
+            className={`bg-white overflow-hidden flex flex-col ${
+              isEncounterFullScreen
+                ? 'w-screen h-screen rounded-none border-0 shadow-none'
+                : 'w-full max-w-7xl rounded-3xl border border-slate-200 shadow-clinical-lg h-[92vh] animate-scaleUp'
+            }`}
+          >
             {/* Split-Screen Header */}
             <div className="bg-slate-900 text-white px-6 py-3.5 flex flex-wrap items-center justify-between gap-3 shrink-0 border-b border-slate-800">
               <div className="flex items-center gap-3">
@@ -2061,7 +2086,45 @@ export const DoctorDashboard: React.FC = () => {
                 </div>
               </div>
 
-              <div className="flex items-center gap-2.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  data-testid="toggle-doc-panel"
+                  onClick={() => setShowDocPanel((prev) => !prev)}
+                  className="inline-flex items-center gap-1.5 px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold rounded-xl text-xs transition border border-slate-700 cursor-pointer"
+                  title={showDocPanel ? 'Ẩn cột tài liệu để mở rộng vùng kê đơn' : 'Hiện lại cột tài liệu bệnh nhân'}
+                >
+                  {showDocPanel ? (
+                    <>
+                      <PanelLeftClose className="w-4 h-4 text-teal-300" />
+                      <span>Ẩn tài liệu</span>
+                    </>
+                  ) : (
+                    <>
+                      <PanelLeftOpen className="w-4 h-4 text-teal-300" />
+                      <span>Hiện tài liệu ({patientDocuments.length})</span>
+                    </>
+                  )}
+                </button>
+                <button
+                  type="button"
+                  data-testid="toggle-fullscreen-workstation"
+                  onClick={() => setIsEncounterFullScreen((prev) => !prev)}
+                  className="inline-flex items-center gap-1.5 px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold rounded-xl text-xs transition border border-slate-700 cursor-pointer"
+                  title={isEncounterFullScreen ? 'Thu gọn thành cửa sổ' : 'Mở rộng toàn màn hình'}
+                >
+                  {isEncounterFullScreen ? (
+                    <>
+                      <Minimize2 className="w-4 h-4 text-teal-300" />
+                      <span>Thu gọn</span>
+                    </>
+                  ) : (
+                    <>
+                      <Maximize2 className="w-4 h-4 text-teal-300" />
+                      <span>Toàn màn hình</span>
+                    </>
+                  )}
+                </button>
                 {activeEncounterAppointment.status === 'SCHEDULED' && (
                   <button
                     type="button"
@@ -2129,10 +2192,11 @@ export const DoctorDashboard: React.FC = () => {
               <PatientAccessDeniedNotice className="mx-6 mt-4" />
             )}
 
-            {/* SPLIT-SCREEN 50 / 50 MAIN BODY */}
-            <div className="flex-1 grid grid-cols-1 lg:grid-cols-2 divide-y lg:divide-y-0 lg:divide-x divide-slate-200 overflow-hidden min-h-0">
-              {/* ===================== CỘT TRÁI (50%): DOCUMENT VIEWER ===================== */}
-              <div className="flex flex-col h-full overflow-hidden bg-slate-100/70">
+            {/* SPLIT-SCREEN MAIN BODY */}
+            <div className={`flex-1 grid grid-cols-1 ${showDocPanel ? 'lg:grid-cols-12' : ''} divide-y lg:divide-y-0 lg:divide-x divide-slate-200 overflow-hidden min-h-0`}>
+              {/* ===================== CỘT TRÁI: DOCUMENT VIEWER ===================== */}
+              {showDocPanel && (
+                <div className="lg:col-span-5 xl:col-span-4 flex flex-col h-full overflow-hidden bg-slate-100/70">
                 {/* Document Selector & Action Header */}
                 <div className="p-3.5 bg-white border-b border-slate-200 flex flex-wrap items-center justify-between gap-3 shrink-0">
                   <div className="flex items-center gap-2">
@@ -2212,9 +2276,10 @@ export const DoctorDashboard: React.FC = () => {
                   })()}
                 </div>
               </div>
+              )}
 
-              {/* ===================== CỘT PHẢI (50%): AI ANALYSIS + ENCOUNTER FORM ===================== */}
-              <div className="flex flex-col h-full overflow-hidden bg-white">
+              {/* ===================== CỘT PHẢI: AI ANALYSIS + ENCOUNTER FORM ===================== */}
+              <div className={`${showDocPanel ? 'lg:col-span-7 xl:col-span-8' : 'w-full'} flex flex-col h-full overflow-hidden bg-white`}>
                 {/* Right Column Sub-tabs Header */}
                 <div className="px-5 pt-2.5 border-b border-slate-200 bg-slate-50 flex items-center justify-between text-xs font-bold shrink-0">
                   <div className="flex items-center gap-2">
@@ -2534,19 +2599,31 @@ export const DoctorDashboard: React.FC = () => {
 
                 {/* Section 1: Vital Signs Triage */}
                 <div className="p-4 bg-slate-50 border border-slate-200 rounded-2xl space-y-3">
-                  <div className="font-bold text-slate-800 text-sm flex items-center justify-between">
+                  <div className="font-bold text-slate-800 text-sm flex flex-wrap items-center justify-between gap-2">
                     <span className="flex items-center gap-1.5">
                       <Activity className="w-4 h-4 text-rose-600" /> Dấu Hiệu Sinh Tồn Tiếp Đón (Vital Signs)
                     </span>
-                    <button
-                      type="button"
-                      onClick={handleInsertVitalsNote}
-                      className="px-2.5 py-1 bg-white hover:bg-teal-50 text-teal-700 text-[11px] font-bold rounded-lg border border-teal-200 hover:border-teal-300 shadow-2xs transition flex items-center gap-1 cursor-pointer"
-                      title="Tự động tạo câu nhận xét lâm sàng và đưa vào Hướng xử trí / Lời dặn dò"
-                    >
-                      <Sparkles className="w-3 h-3 text-teal-600" />
-                      <span>Nạp Nhận Xét Vào Lời Dặn</span>
-                    </button>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        data-testid="open-clinical-reference"
+                        onClick={() => setClinicalRefTab('news2')}
+                        className="px-2.5 py-1 bg-white hover:bg-slate-100 text-slate-700 text-[11px] font-bold rounded-lg border border-slate-300 shadow-2xs transition flex items-center gap-1 cursor-pointer"
+                        title="Xem đầy đủ bảng ngưỡng phân độ & tài liệu dẫn chứng y khoa"
+                      >
+                        <BookOpen className="w-3 h-3 text-teal-600" />
+                        <span>Bảng ngưỡng &amp; Dẫn chứng</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleInsertVitalsNote}
+                        className="px-2.5 py-1 bg-white hover:bg-teal-50 text-teal-700 text-[11px] font-bold rounded-lg border border-teal-200 hover:border-teal-300 shadow-2xs transition flex items-center gap-1 cursor-pointer"
+                        title="Tự động tạo câu nhận xét lâm sàng và đưa vào Hướng xử trí / Lời dặn dò"
+                      >
+                        <Sparkles className="w-3 h-3 text-teal-600" />
+                        <span>Nạp Nhận Xét Vào Lời Dặn</span>
+                      </button>
+                    </div>
                   </div>
                   <p className="text-[11px] text-slate-500">
                     Chỉ nhập chỉ số đã đo thực tế. Ô để trống sẽ được lưu là <strong>"Chưa đo"</strong>, hệ thống không tự điền giá trị.
@@ -2649,6 +2726,19 @@ export const DoctorDashboard: React.FC = () => {
                       <p className={`text-[11px] mt-2 leading-relaxed font-medium ${bpEvaluation.textClass}`}>
                         {bpEvaluation.advice}
                       </p>
+                      <div className="mt-2 pt-2 border-t border-slate-200/70 flex flex-wrap items-center justify-between gap-2 text-[10px]">
+                        <span className="text-slate-600 font-medium">
+                          Cơ sở: <strong className="font-mono text-slate-800">{bpEvaluation.matchedRule}</strong>
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setClinicalRefTab('bp')}
+                          className="inline-flex items-center gap-1 font-bold text-teal-700 hover:text-teal-900 underline decoration-dotted cursor-pointer"
+                        >
+                          <BookOpen className="w-3 h-3" />
+                          <span>Dẫn chứng VNHA/ESC</span>
+                        </button>
+                      </div>
                     </div>
 
                     {/* BMI Card according to WHO Asia / WPRO */}
@@ -2670,6 +2760,19 @@ export const DoctorDashboard: React.FC = () => {
                       <p className={`text-[11px] mt-2 leading-relaxed font-medium ${bmiEvaluation.textClass}`}>
                         {bmiEvaluation.advice}
                       </p>
+                      <div className="mt-2 pt-2 border-t border-slate-200/70 flex flex-wrap items-center justify-between gap-2 text-[10px]">
+                        <span className="text-slate-600 font-medium">
+                          Cơ sở: <strong className="font-mono text-slate-800">{bmiEvaluation.matchedRule}</strong>
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setClinicalRefTab('bmi')}
+                          className="inline-flex items-center gap-1 font-bold text-teal-700 hover:text-teal-900 underline decoration-dotted cursor-pointer"
+                        >
+                          <BookOpen className="w-3 h-3" />
+                          <span>Dẫn chứng WHO/BYT</span>
+                        </button>
+                      </div>
                     </div>
                   </div>
 
@@ -2710,43 +2813,100 @@ export const DoctorDashboard: React.FC = () => {
                       </div>
                     </div>
 
-                    {/* Sub-scores breakdown */}
+                    {/* Sub-scores breakdown with matched thresholds */}
                     <div className="mt-3 pt-2.5 border-t border-slate-200/60 grid grid-cols-2 sm:grid-cols-5 gap-2 text-center text-[10px]">
-                      <div className="p-1.5 rounded-xl bg-white/80 border border-slate-200/80 shadow-2xs">
-                        <div className="text-slate-500 font-medium">Nhịp thở</div>
-                        <div className="font-mono font-bold text-slate-800 text-xs mt-0.5">
-                          {respiratoryRate || '16'} <span className="text-[9px] font-semibold text-teal-700">({news2Evaluation.subScores.respiratoryRate}đ)</span>
+                      {([
+                        {
+                          key: 'respiratoryRate' as const,
+                          title: 'Nhịp thở',
+                          display: respiratoryRate || '16',
+                          score: news2Evaluation.subScores.respiratoryRate,
+                          reason: news2Evaluation.subScoreReasons.respiratoryRate,
+                          colSpan: '',
+                        },
+                        {
+                          key: 'spO2' as const,
+                          title: 'SpO2',
+                          display: spO2 ? `${spO2}%` : '--',
+                          score: news2Evaluation.subScores.spO2,
+                          reason: news2Evaluation.subScoreReasons.spO2,
+                          colSpan: '',
+                        },
+                        {
+                          key: 'systolicBp' as const,
+                          title: 'HA tâm thu',
+                          display: bpSystolic || '--',
+                          score: news2Evaluation.subScores.systolicBp,
+                          reason: news2Evaluation.subScoreReasons.systolicBp,
+                          colSpan: '',
+                        },
+                        {
+                          key: 'heartRate' as const,
+                          title: 'Mạch',
+                          display: heartRate || '--',
+                          score: news2Evaluation.subScores.heartRate,
+                          reason: news2Evaluation.subScoreReasons.heartRate,
+                          colSpan: '',
+                        },
+                        {
+                          key: 'temperature' as const,
+                          title: 'Thân nhiệt',
+                          display: temperature ? `${temperature}°C` : '--',
+                          score: news2Evaluation.subScores.temperature,
+                          reason: news2Evaluation.subScoreReasons.temperature,
+                          colSpan: 'col-span-2 sm:col-span-1',
+                        },
+                      ]).map((item) => (
+                        <div
+                          key={item.key}
+                          className={`p-1.5 rounded-xl border shadow-2xs ${item.colSpan} ${
+                            item.score === 3
+                              ? 'bg-rose-50/90 border-rose-300'
+                              : item.score >= 1
+                              ? 'bg-amber-50/90 border-amber-300'
+                              : 'bg-white/80 border-slate-200/80'
+                          }`}
+                        >
+                          <div className="text-slate-500 font-medium">{item.title}</div>
+                          <div className="font-mono font-bold text-slate-800 text-xs mt-0.5">
+                            {item.display}{' '}
+                            <span
+                              className={`text-[9px] font-semibold ${
+                                item.score === 3
+                                  ? 'text-rose-700'
+                                  : item.score >= 1
+                                  ? 'text-amber-700'
+                                  : 'text-teal-700'
+                              }`}
+                            >
+                              ({item.score}đ)
+                            </span>
+                          </div>
+                          <div className="text-[9px] text-slate-500 font-mono mt-0.5 truncate" title={item.reason}>
+                            {item.reason}
+                          </div>
                         </div>
-                      </div>
-                      <div className="p-1.5 rounded-xl bg-white/80 border border-slate-200/80 shadow-2xs">
-                        <div className="text-slate-500 font-medium">SpO2</div>
-                        <div className="font-mono font-bold text-slate-800 text-xs mt-0.5">
-                          {spO2 ? `${spO2}%` : '--'} <span className="text-[9px] font-semibold text-teal-700">({news2Evaluation.subScores.spO2}đ)</span>
-                        </div>
-                      </div>
-                      <div className="p-1.5 rounded-xl bg-white/80 border border-slate-200/80 shadow-2xs">
-                        <div className="text-slate-500 font-medium">HA tâm thu</div>
-                        <div className="font-mono font-bold text-slate-800 text-xs mt-0.5">
-                          {bpSystolic || '--'} <span className="text-[9px] font-semibold text-teal-700">({news2Evaluation.subScores.systolicBp}đ)</span>
-                        </div>
-                      </div>
-                      <div className="p-1.5 rounded-xl bg-white/80 border border-slate-200/80 shadow-2xs">
-                        <div className="text-slate-500 font-medium">Mạch</div>
-                        <div className="font-mono font-bold text-slate-800 text-xs mt-0.5">
-                          {heartRate || '--'} <span className="text-[9px] font-semibold text-teal-700">({news2Evaluation.subScores.heartRate}đ)</span>
-                        </div>
-                      </div>
-                      <div className="p-1.5 rounded-xl bg-white/80 border border-slate-200/80 shadow-2xs col-span-2 sm:col-span-1">
-                        <div className="text-slate-500 font-medium">Thân nhiệt</div>
-                        <div className="font-mono font-bold text-slate-800 text-xs mt-0.5">
-                          {temperature ? `${temperature}°C` : '--'} <span className="text-[9px] font-semibold text-teal-700">({news2Evaluation.subScores.temperature}đ)</span>
-                        </div>
-                      </div>
+                      ))}
                     </div>
 
                     <p className={`text-[11px] mt-2.5 leading-relaxed font-medium ${news2Evaluation.textClass}`}>
                       {news2Evaluation.recommendation}
                     </p>
+
+                    <div className="mt-2.5 pt-2 border-t border-slate-200/70 flex flex-wrap items-center justify-between gap-2 text-[10px]">
+                      <span className="text-slate-600 font-medium">
+                        Nguồn: <strong>{news2Evaluation.sourceCitation}</strong> • Scale 1 (5 chỉ số ngoại trú)
+                      </span>
+                      <button
+                        type="button"
+                        data-testid="open-news2-reference"
+                        onClick={() => setClinicalRefTab('news2')}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white hover:bg-teal-50 text-teal-700 font-bold border border-teal-200 transition cursor-pointer"
+                      >
+                        <BookOpen className="w-3 h-3" />
+                        <span>Xem bảng điểm &amp; dẫn chứng</span>
+                      </button>
+                    </div>
                   </div>
 
                   {/* Auxiliary Status Badges (SpO2 & Heart Rate) */}
@@ -2761,6 +2921,14 @@ export const DoctorDashboard: React.FC = () => {
                     <span className={`px-2.5 py-0.5 rounded-lg border font-semibold ${news2Evaluation.badgeClass}`}>
                       {news2Evaluation.badgeText}
                     </span>
+                    <button
+                      type="button"
+                      onClick={() => setClinicalRefTab('aux')}
+                      className="inline-flex items-center gap-1 text-[10px] font-bold text-teal-700 hover:text-teal-900 underline decoration-dotted cursor-pointer ml-auto"
+                    >
+                      <BookOpen className="w-3 h-3" />
+                      <span>Ngưỡng SpO₂ / Mạch (BTS &amp; AHA)</span>
+                    </button>
                   </div>
                 </div>
 
@@ -3368,6 +3536,27 @@ export const DoctorDashboard: React.FC = () => {
               </div>
             </div>
           </div>
+
+          <ClinicalReferenceModal
+            open={clinicalRefTab !== null}
+            initialTab={clinicalRefTab ?? 'news2'}
+            onClose={() => setClinicalRefTab(null)}
+            vitals={{
+              bpSystolic,
+              bpDiastolic,
+              heartRate,
+              temperature,
+              spO2,
+              respiratoryRate,
+              height,
+              weight,
+            }}
+            bpEvaluation={bpEvaluation}
+            bmiEvaluation={bmiEvaluation}
+            spo2Evaluation={spo2Evaluation}
+            hrEvaluation={hrEvaluation}
+            news2Evaluation={news2Evaluation}
+          />
         </div>
       )}
 

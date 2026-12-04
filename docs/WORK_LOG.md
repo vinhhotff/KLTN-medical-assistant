@@ -7,6 +7,30 @@
 
 ---
 
+## [2026-12-04 13:24:00] - NÂNG CẤP TRẠM KHÁM BÁC SĨ TOÀN MÀN HÌNH & BẢNG NGƯỠNG DẪN CHỨNG Y KHOA CHÍNH THỐNG
+- **Thời gian & Tiêu đề:** `2026-12-04 13:24:00` — Chuyển Trạm Khám Lâm Sàng Bác Sĩ (`DoctorDashboard.tsx`) sang chế độ toàn màn hình mặc định (`100vw × 100vh`) có nút thu gọn/ẩn cột tài liệu, đồng thời bổ sung quy tắc ngưỡng khớp trực tiếp (`matchedRule`, `subScoreReasons`) và Modal Bảng Ngưỡng & Dẫn Chứng Y Khoa Chính Thống (`ClinicalReferenceModal.tsx`).
+- **Quyết định kỹ thuật & Chuyên môn Y khoa:**
+  1. **Trạm khám toàn màn hình & chia cột linh hoạt (`DoctorDashboard.tsx`):** Mở mặc định `isEncounterFullScreen = true` (`w-screen h-screen`) và chuyển tỷ lệ chia cột từ `50/50` sang `lg:grid-cols-12` (`5:7` / `4:8`) giúp bảng kê đơn thuốc (`SL`, `Đơn Vị`, `Ngày`) không bị cắt ngang; bổ sung nút `"Ẩn/Hiện tài liệu"` (`toggle-doc-panel`) và `"Thu gọn/Toàn màn hình"` (`toggle-fullscreen-workstation`).
+  2. **Siêu dữ liệu dẫn chứng & quy tắc khớp (`clinicalStaging.ts`):** Bổ sung `matchedRule`, `sourceCitation`, `subScoreReasons`, `scopeNote` và hằng số chuẩn `CLINICAL_GUIDELINES` cho 4 nhóm chỉ số:
+     - **NEWS-2:** *Royal College of Physicians (RCP London, 12/2017)* — Scale 1 (5 chỉ số ngoại trú; ghi chú rõ phiên bản nội trú có thêm Oxy hỗ trợ `+2đ`, ACVPU `+3đ` và Scale 2 cho COPD).
+     - **Huyết áp:** *VNHA / VSH 2022 & ESC/ESH (2018–2023)*.
+     - **BMI Châu Á:** *WHO WPRO / IDI (2000)* & *Quyết định 2892/QĐ-BYT (2022)*.
+     - **SpO₂ & Nhịp tim:** *British Thoracic Society (BTS 2017)* & *AHA / ESC Guidelines*.
+  3. **Modal Bảng Ngưỡng & Dẫn Chứng (`ClinicalReferenceModal.tsx`):** Giao diện 4 tab tự động highlight hàng/ô khớp với chỉ số bệnh nhân đang nhập theo thời gian thực, kèm liên kết nguồn y khoa gốc và nút đóng `Esc`.
+- **Danh sách tệp tin:**
+  - `[NEW]` `frontend/src/components/clinical/ClinicalReferenceModal.tsx`
+  - `[MOD]` `frontend/src/utils/clinicalStaging.ts`
+  - `[MOD]` `frontend/src/pages/doctor/DoctorDashboard.tsx`
+  - `[MOD]` `frontend/e2e/clinical-safety-news2.spec.ts`
+- **Tài liệu đã đồng bộ:** `[MOD]` `docs/USE_CASES.md` (`UC-DOC-08`), `[MOD]` `docs/WORK_LOG.md`.
+- **Bằng chứng kiểm thử:**
+  - `npm run build --prefix frontend`: `tsc && vite build` **0 lỗi TypeScript**, **2,360 modules transformed**, built in **6.48s**.
+  - `npx playwright test e2e/clinical-safety-news2.spec.ts e2e/doctor-encounter.spec.ts` (trong `frontend/`): **14/14 tests PASS** (`chromium` + `mobile-chrome`, `41.4s`).
+- **Điểm nóng Tech Lead cần Review:**
+  - Giao diện NEWS-2 ngoại trú giữ nguyên công thức tính 5 chỉ số sinh hiệu và minh bạch hóa phạm vi Scale 1 / không có trường tri giác ACVPU & Oxy hỗ trợ ngay trong thẻ & modal dẫn chứng để hội đồng dễ đối chiếu.
+
+---
+
 ## [2026-12-04 10:04:00] - ĐỒNG BỘ HỒ SƠ SỨC KHỎE (PII-FREE) & VỊ TRÍ ĐỊA PHƯƠNG QUY NHƠN VÀO AI TRIAGE, TÓM TẮT BỆNH ÁN & TÌM BÁC SĨ
 - **Thời gian & Tiêu đề:** `2026-12-04 10:04:00` — Tích hợp ngữ cảnh lâm sàng nền từ `PatientProfile` (đã khử hoàn toàn định danh PII) và tọa độ địa phương (mở rộng 17 tỉnh/thành Việt Nam gồm Quy Nhơn/Bình Định `{13.7829, 109.2197}`) xuyên suốt AI Triage, Phân tích tài liệu xét nghiệm, và Tìm kiếm Bác sĩ theo ngữ nghĩa.
 - **Quyết định kỹ thuật & An toàn PII:**
