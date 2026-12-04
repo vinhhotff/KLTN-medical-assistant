@@ -7,6 +7,38 @@
 
 ---
 
+## [2026-12-05 00:38:00] - TRUNG TÂM ĐIỀU KHIỂN CHẾ ĐỘ AI RUNTIME, ĐO TOKEN THẬT & TRACE XOAY TUA MODEL CHO ADMIN
+- **Thời gian & Tiêu đề:** `2026-12-05 00:38:00` — Bổ sung bộ điều khiển bật/tắt AI thời gian thực tại cổng Admin, hạch toán token thật từ API nhà cung cấp & miễn phí (`0₫`) cho model `:free`/Offline, cùng bảng Trace chi tiết từng prompt, lỗi và chuỗi xoay tua model (Flyway `V35`).
+- **Quyết định kỹ thuật & Thay đổi chính:**
+  1. **Điều khiển chế độ AI chủ động ở Runtime (`AiModelRouter`, `SystemConfigController`, `AiControlPanel.tsx`):**
+     - Bổ sung các cờ volatile runtime trên `AiModelRouter`: `geminiRuntimeEnabled`, `openRouterRuntimeEnabled`, `forceOfflineLlm` kèm `getLlmModeLabel()` (`ONLINE` / `DEGRADED` / `OFFLINE`).
+     - Mở rộng `GET /api/v1/system/ai-mode` (giữ tương thích ngược) trả đủ trạng thái LLM + Vector Embedding; bổ sung `POST /api/v1/system/ai-mode/control` cho phép Admin bật/tắt độc lập Google Gemini, OpenRouter Pool, Vector Embedding hoặc ép chế độ Offline toàn hệ thống.
+  2. **Đo Token thật & Hạch toán chi phí theo Model (`GeminiAiProvider`, `OpenRouterAiProvider`, `DeterministicFallbackAiProvider`, `AiUsageAnalyticsService`):**
+     - Đọc trực tiếp `usageMetadata` (`promptTokenCount`, `candidatesTokenCount`) từ Gemini và `usage` (`prompt_tokens`, `completion_tokens`) từ OpenRouter (`tokenSource = PROVIDER_API`), chỉ fallback sang ước lượng `chars/4` khi thiếu metadata; Offline Engine đặt `0` token (`LOCAL_ZERO`).
+     - Bổ sung `calculateCost(modelName, promptTokens, completionTokens)` tính **`$0.000000`** cho các model `:free`, `openrouter/free` và `local-deterministic-engine`.
+  3. **Truy vết Execution Trace & Chuỗi xoay tua (`V35`, `AiTokenUsage`, `AdminController`, `AiTraceTable.tsx`):**
+     - Thêm Flyway `V35__add_ai_trace_telemetry_columns.sql` mở rộng bảng `ai_token_usage` với `latency_ms`, `token_source`, `rotation_trace`, `error_message`, `prompt_preview` (lấy từ văn bản đã khử PII qua `MedicalPiiService`), `fallback_used` và `RequestStatus.FALLBACK`.
+     - Thêm `GET /api/v1/admin/ai-traces` (lọc theo `days`, `status`, `serviceType`, `onlyRotated`) và bảng `AiTraceTable` trên `/admin/ai-cost`, kèm thanh trạng thái gọn trên `/admin/ai-stats`.
+- **Danh sách tệp tin:**
+  - `[NEW]` `backend/src/main/resources/db/migration/V35__add_ai_trace_telemetry_columns.sql`
+  - `[NEW]` `backend/src/main/java/com/mediassist/dto/AiTraceItemDto.java`
+  - `[MOD]` `backend/src/main/java/com/mediassist/model/entity/AiTokenUsage.java`, `backend/src/main/java/com/mediassist/repository/AiTokenUsageRepository.java`
+  - `[MOD]` `backend/src/main/java/com/mediassist/ai/ClinicalAiResult.java`, `GeminiAiProvider.java`, `OpenRouterAiProvider.java`, `DeterministicFallbackAiProvider.java`, `AiModelRouter.java`
+  - `[MOD]` `backend/src/main/java/com/mediassist/service/ClinicalRagService.java`, `AiUsageAnalyticsService.java`, `TriageService.java`, `MedicalDocumentAnalysisService.java`
+  - `[MOD]` `backend/src/main/java/com/mediassist/controller/SystemConfigController.java`, `AdminController.java`
+  - `[MOD]` `backend/src/test/java/com/mediassist/ai/AiModelRouterTest.java`, `backend/src/test/java/com/mediassist/AiUsageAnalyticsServiceTest.java`
+  - `[NEW]` `frontend/src/components/admin/AiControlPanel.tsx`, `frontend/src/components/admin/AiTraceTable.tsx`
+  - `[MOD]` `frontend/src/types/admin.ts`, `frontend/src/pages/admin/AiCostPage.tsx`, `frontend/src/pages/admin/AiStatsPage.tsx`, `frontend/src/mocks/mockHandlers.ts`, `frontend/e2e/fixtures/mockApi.ts`, `frontend/e2e/admin-finops.spec.ts`
+- **Tài liệu đã đồng bộ:** `[MOD]` `docs/DATABASE_DESIGN.md` (Mục 14.3 & bảng migration `V35`), `[MOD]` `docs/USE_CASES.md` (`UC-ADM-02`, `UC-ADM-03`), `[MOD]` `docs/WORK_LOG.md`.
+- **Bằng chứng kiểm thử:**
+  - `Set-Location frontend; npm run build`: **0 lỗi TypeScript**, **2,362 modules transformed**.
+  - `mvn -f backend/pom.xml test`: **Tests run: 500, Failures: 0, Errors: 0, Skipped: 0** (`BUILD SUCCESS`).
+  - `npx playwright test e2e/admin-finops.spec.ts --project=chromium`: **5/5 tests PASS** (`6.4s`).
+- **Điểm nóng Tech Lead cần Review:**
+  - `promptPreview` chỉ cắt tối đa 240 ký tự từ chuỗi đã được `MedicalPiiService.maskPii(...)` xử lý ở `ClinicalRagService`, không lưu PII thô vào `ai_token_usage`.
+
+---
+
 ## [2026-12-05 00:08:00] - MỞ RỘNG KHO TRI THỨC V31 (189 CHUNKS) & LÀM GIÀU VECTOR `bio_embedding` BÁC SĨ KHÔNG LÀM NHIỄU UI `bio`
 - **Thời gian & Tiêu đề:** `2026-12-05 00:08:00` — Mở rộng bản thể luận lâm sàng & phác đồ phân luồng V31 từ `102` lên **`189` vector chunks** (`120` ICD-10 VN phủ đều `10` bệnh/chuyên khoa × `12` chuyên khoa + `45` chỉ số LOINC/QĐ 3280 + `24` phác đồ phân luồng & cờ đỏ BYT), đồng thời tái cấu trúc luồng làm giàu `doctor_profiles.bio_embedding` từ Meddies và ICD-10 Ontology mà **không** ghi đè văn bản hiển thị `doctor_profiles.bio` trên thẻ bác sĩ.
 - **Vấn đề đã giải quyết:**

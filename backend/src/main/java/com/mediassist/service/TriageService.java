@@ -403,16 +403,37 @@ public class TriageService {
         response.setAppliedLocation(effectiveLocation != null
                 ? PatientClinicalContextBuilder.extractCityLabel(effectiveLocation)
                 : (request.getLatitude() != null ? "Vị trí GPS" : null));
-        // 7. Record AI FinOps Token Usage
+        // 7. Record AI FinOps Token Usage & Execution Trace
         try {
-            int promptTokens = Math.max(80, (symptoms.length() / 4) + 120);
-            int completionTokens = Math.max(120, ((sbar != null ? sbar.length() : 0) + (aiAdvice != null ? aiAdvice.length() : 0)) / 4);
-            aiUsageAnalyticsService.recordUsage(
+            String usedModel = ragResult.getModelUsed() != null ? ragResult.getModelUsed() : "gemini-3-flash-preview";
+            boolean offlineModel = isOfflineFallback;
+            int promptTokens = ragResult.getPromptTokens() != null
+                    ? ragResult.getPromptTokens()
+                    : (offlineModel ? 0 : Math.max(80, (symptoms.length() / 4) + 120));
+            int completionTokens = ragResult.getCompletionTokens() != null
+                    ? ragResult.getCompletionTokens()
+                    : (offlineModel ? 0 : Math.max(120, ((sbar != null ? sbar.length() : 0) + (aiAdvice != null ? aiAdvice.length() : 0)) / 4));
+            String tokenSource = ragResult.getTokenSource() != null
+                    ? ragResult.getTokenSource()
+                    : (offlineModel ? "LOCAL_ZERO" : "ESTIMATED");
+            boolean rotatedOrFallback = ragResult.isFallbackUsed() || offlineModel;
+            com.mediassist.model.entity.AiTokenUsage.RequestStatus traceStatus = rotatedOrFallback
+                    ? com.mediassist.model.entity.AiTokenUsage.RequestStatus.FALLBACK
+                    : com.mediassist.model.entity.AiTokenUsage.RequestStatus.SUCCESS;
+            String safePreview = ragResult.getPromptPreview() != null ? ragResult.getPromptPreview() : response.getAppliedLocation();
+
+            aiUsageAnalyticsService.recordUsageWithTrace(
                     com.mediassist.model.entity.AiTokenUsage.ServiceType.TRIAGE,
-                    ragResult.getModelUsed() != null ? ragResult.getModelUsed() : "gemini-3-flash-preview",
+                    usedModel,
                     promptTokens,
                     completionTokens,
-                    com.mediassist.model.entity.AiTokenUsage.RequestStatus.SUCCESS,
+                    tokenSource,
+                    traceStatus,
+                    rotatedOrFallback,
+                    ragResult.getLatencyMs(),
+                    ragResult.getRotationTrace(),
+                    ragResult.getErrorMessage(),
+                    safePreview,
                     patientUser,
                     null
             );

@@ -116,13 +116,39 @@ export const AI_MODE_ONLINE = {
   forcedOfflineSimulation: false, onlineNeuralActive: true,
   activeEngineDescription: 'Mạng Nơ-ron Transformer Trực Tuyến (openai/text-embedding-3-small 1536-d)',
   vectorDimensions: 1536, modelName: 'openai/text-embedding-3-small', statusLabel: 'Neural AI Trực Tuyến (Online Mode)',
+  llmMode: 'ONLINE', forceOfflineLlm: false, geminiConfigured: true, geminiEnabled: true, geminiActive: true,
+  geminiModel: 'gemini-3-flash-preview', openRouterConfigured: true, openRouterEnabled: true, openRouterActive: true,
+  openRouterModels: ['openrouter/free', 'google/gemma-4-26b-a4b-it:free'],
 };
 export const AI_MODE_OFFLINE = {
   forcedOfflineSimulation: true, onlineNeuralActive: false,
   activeEngineDescription: 'Giả Lập Tắt API Key (Unsupervised Character N-gram Hashing 1536-d)',
   vectorDimensions: 1536, modelName: 'unsupervised-feature-hashing', statusLabel: 'Chế Độ Test Offline (Tắt API Key)',
+  llmMode: 'OFFLINE', forceOfflineLlm: true, geminiConfigured: true, geminiEnabled: true, geminiActive: false,
+  geminiModel: 'gemini-3-flash-preview', openRouterConfigured: true, openRouterEnabled: true, openRouterActive: false,
+  openRouterModels: ['openrouter/free', 'google/gemma-4-26b-a4b-it:free'],
   message: 'Đã giả lập TẮT API Key thành công! Hệ thống chuyển sang Unsupervised Feature Hashing (Không phụ thuộc mạng).',
 };
+
+export const AI_TRACES_DEFAULT = [
+  {
+    id: 'trace-e2e-1', serviceType: 'TRIAGE', modelName: 'gemini-3-flash-preview',
+    promptTokens: 310, completionTokens: 195, totalTokens: 505, tokenSource: 'PROVIDER_API',
+    costUsd: 0.001363, requestStatus: 'SUCCESS', fallbackUsed: false, latencyMs: 1250,
+    rotationTrace: 'gemini-3-flash-preview [OK]', errorMessage: null,
+    promptPreview: 'Đau ngực âm ỉ khi leo cầu thang 2 tuần', userEmail: 'patient@mediassist.local',
+    createdAt: atToday(9, 15, 0),
+  },
+  {
+    id: 'trace-e2e-2', serviceType: 'DOCUMENT_ANALYSIS', modelName: 'google/gemma-4-26b-a4b-it:free',
+    promptTokens: 450, completionTokens: 280, totalTokens: 730, tokenSource: 'PROVIDER_API',
+    costUsd: 0, requestStatus: 'FALLBACK', fallbackUsed: true, latencyMs: 3410,
+    rotationTrace: 'gemini-3-flash-preview [429] → google/gemma-4-26b-a4b-it:free [OK]',
+    errorMessage: 'gemini-3-flash-preview: HTTP 429 Too Many Requests',
+    promptPreview: 'Phiếu xét nghiệm Glucose 7.8 mmol/L [MASKED_NAME]', userEmail: 'patient@mediassist.local',
+    createdAt: atToday(8, 30, 0),
+  },
+];
 
 export const PAYMENT_PACKAGES = [
   { code: 'BASIC_5', name: 'Gói Quét Cơ Bản (+5 Lượt)', description: 'Bổ sung 5 lượt phân tích hồ sơ cận lâm sàng chất lượng cao', priceVnd: 29000.0, scans: 5, durationDays: 30, unlimitedScans: false },
@@ -147,8 +173,10 @@ export const DEFAULT_DATA: Record<string, unknown> = {
     totalRequests: 40, totalTokens: 52000, totalCostUsd: 0.42, totalCostVnd: 10689, errorRatePercent: 2.5,
     exchangeRate: 25450, dailyStats: [], serviceStats: [],
   },
+  'GET /admin/ai-traces': AI_TRACES_DEFAULT,
   'GET /system/ai-mode': AI_MODE_ONLINE,
   'POST /system/ai-mode/toggle': AI_MODE_OFFLINE,
+  'POST /system/ai-mode/sync-vectors': { ...AI_MODE_ONLINE, message: 'Đã đồng bộ hóa vector thành công cho toàn bộ bác sĩ từ CSDL.' },
   'GET /notifications/unread-count': { count: 0 },
   // Mirrors PaymentController#getPricingPackages (954071f). NB: checkout in PaymentService still charges 99k/149k for VIP.
   'GET /payments/packages': PAYMENT_PACKAGES,
@@ -245,6 +273,22 @@ function resolveDefault(method: string, path: string, role: Role | null, query: 
   }
   if (method === 'DELETE' && path.startsWith('/doctors/me/schedules/exceptions/')) return null;
 
+  if (method === 'POST' && path === '/system/ai-mode/control') {
+    const req = (body as Record<string, boolean> | null) || {};
+    const nextOffline = typeof req.allOffline === 'boolean' ? req.allOffline : Boolean(req.forceOfflineLlm);
+    const geminiEnabled = typeof req.geminiEnabled === 'boolean' ? req.geminiEnabled : true;
+    const openRouterEnabled = typeof req.openRouterEnabled === 'boolean' ? req.openRouterEnabled : true;
+    const base = nextOffline ? AI_MODE_OFFLINE : AI_MODE_ONLINE;
+    return {
+      ...base,
+      geminiEnabled,
+      geminiActive: !nextOffline && geminiEnabled,
+      openRouterEnabled,
+      openRouterActive: !nextOffline && openRouterEnabled,
+      llmMode: nextOffline || (!geminiEnabled && !openRouterEnabled) ? 'OFFLINE' : (geminiEnabled && openRouterEnabled ? 'ONLINE' : 'DEGRADED'),
+      message: 'Đã cập nhật cấu hình vận hành AI thành công.',
+    };
+  }
   if (method === 'POST' && path === '/auth/login') return null; // handled in route (needs body)
   if (method === 'POST' && path === '/auth/forgot-password') return null;
   return {};

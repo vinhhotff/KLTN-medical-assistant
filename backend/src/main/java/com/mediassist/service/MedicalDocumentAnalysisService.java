@@ -1400,17 +1400,39 @@ public class MedicalDocumentAnalysisService {
             response.setPiiMaskedTypes(ragResult.getPiiMaskedTypes());
             response.setCriticalPanic(isCriticalPanic);
             applyClinicalUrgency(response);
-            // 13. Record AI FinOps Token Usage
+            // 13. Record AI FinOps Token Usage & Execution Trace
             if (aiUsageAnalyticsService != null) {
                 try {
-                    int promptTokens = Math.max(150, (clinicalContext.length() / 4) + 200);
-                    int completionTokens = Math.max(150, ((clinicalSummary != null ? clinicalSummary.length() : 0) + (plainExplanation != null ? plainExplanation.length() : 0)) / 4);
-                    aiUsageAnalyticsService.recordUsage(
+                    String usedModel = ragResult.getModelUsed() != null ? ragResult.getModelUsed() : "gemini-3-flash-preview";
+                    boolean offlineModel = usedModel.toLowerCase(java.util.Locale.ROOT).contains("deterministic")
+                            || usedModel.toLowerCase(java.util.Locale.ROOT).contains("offline");
+                    int promptTokens = ragResult.getPromptTokens() != null
+                            ? ragResult.getPromptTokens()
+                            : (offlineModel ? 0 : Math.max(150, (clinicalContext.length() / 4) + 200));
+                    int completionTokens = ragResult.getCompletionTokens() != null
+                            ? ragResult.getCompletionTokens()
+                            : (offlineModel ? 0 : Math.max(150, ((clinicalSummary != null ? clinicalSummary.length() : 0) + (plainExplanation != null ? plainExplanation.length() : 0)) / 4));
+                    String tokenSource = ragResult.getTokenSource() != null
+                            ? ragResult.getTokenSource()
+                            : (offlineModel ? "LOCAL_ZERO" : "ESTIMATED");
+                    boolean rotatedOrFallback = ragResult.isFallbackUsed() || offlineModel;
+                    com.mediassist.model.entity.AiTokenUsage.RequestStatus traceStatus = rotatedOrFallback
+                            ? com.mediassist.model.entity.AiTokenUsage.RequestStatus.FALLBACK
+                            : com.mediassist.model.entity.AiTokenUsage.RequestStatus.SUCCESS;
+                    String safePreview = ragResult.getPromptPreview() != null ? ragResult.getPromptPreview() : fileName;
+
+                    aiUsageAnalyticsService.recordUsageWithTrace(
                             com.mediassist.model.entity.AiTokenUsage.ServiceType.DOCUMENT_ANALYSIS,
-                            ragResult.getModelUsed() != null ? ragResult.getModelUsed() : "gemini-2.5-flash",
+                            usedModel,
                             promptTokens,
                             completionTokens,
-                            com.mediassist.model.entity.AiTokenUsage.RequestStatus.SUCCESS,
+                            tokenSource,
+                            traceStatus,
+                            rotatedOrFallback,
+                            ragResult.getLatencyMs(),
+                            ragResult.getRotationTrace(),
+                            ragResult.getErrorMessage(),
+                            safePreview,
                             user,
                             null
                     );
@@ -1452,6 +1474,30 @@ public class MedicalDocumentAnalysisService {
             }
             if (rateLimiterService != null) {
                 rateLimiterService.recordFailedUpload(userEmail);
+            }
+            if (aiUsageAnalyticsService != null) {
+                try {
+                    String errMsg = e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();
+                    com.mediassist.model.entity.AiTokenUsage.RequestStatus errStatus =
+                            errMsg.toLowerCase(java.util.Locale.ROOT).contains("timeout")
+                                    ? com.mediassist.model.entity.AiTokenUsage.RequestStatus.TIMEOUT
+                                    : com.mediassist.model.entity.AiTokenUsage.RequestStatus.ERROR;
+                    aiUsageAnalyticsService.recordUsageWithTrace(
+                            com.mediassist.model.entity.AiTokenUsage.ServiceType.DOCUMENT_ANALYSIS,
+                            "pipeline-error",
+                            0,
+                            0,
+                            "ESTIMATED",
+                            errStatus,
+                            false,
+                            null,
+                            null,
+                            errMsg,
+                            fileName,
+                            user,
+                            null
+                    );
+                } catch (Exception ignored) {}
             }
             throw e;
         }

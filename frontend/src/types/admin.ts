@@ -36,6 +36,45 @@ export interface AiUsage {
   serviceStats: AiServiceStat[];
 }
 
+export interface AiSystemMode {
+  forcedOfflineSimulation: boolean;
+  onlineNeuralActive: boolean;
+  activeEngineDescription: string;
+  vectorDimensions: number;
+  modelName: string;
+  statusLabel: string;
+  llmMode?: 'ONLINE' | 'DEGRADED' | 'OFFLINE' | 'UNKNOWN';
+  forceOfflineLlm?: boolean;
+  geminiConfigured?: boolean;
+  geminiEnabled?: boolean;
+  geminiActive?: boolean;
+  geminiModel?: string;
+  openRouterConfigured?: boolean;
+  openRouterEnabled?: boolean;
+  openRouterActive?: boolean;
+  openRouterModels?: string[];
+  message?: string;
+}
+
+export interface AiTraceItem {
+  id: string;
+  serviceType: 'TRIAGE' | 'DOCUMENT_ANALYSIS' | string;
+  modelName: string;
+  promptTokens: number;
+  completionTokens: number;
+  totalTokens: number;
+  tokenSource?: 'PROVIDER_API' | 'ESTIMATED' | 'LOCAL_ZERO' | string;
+  costUsd: number;
+  requestStatus: 'SUCCESS' | 'FALLBACK' | 'ERROR' | 'TIMEOUT' | string;
+  fallbackUsed: boolean;
+  latencyMs?: number | null;
+  rotationTrace?: string | null;
+  errorMessage?: string | null;
+  promptPreview?: string | null;
+  userEmail?: string | null;
+  createdAt: string;
+}
+
 export const AI_SERVICE_LABEL: Record<string, { label: string; code: string }> = {
   TRIAGE: { label: 'Trợ lý triệu chứng', code: 'TRIAGE' },
   DOCUMENT_ANALYSIS: { label: 'Giải nghĩa xét nghiệm', code: 'DOCUMENT_ANALYSIS' },

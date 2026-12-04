@@ -7,6 +7,7 @@ import { ErrorState, Skeleton, cn } from '../../components/ui';
 import { devLog } from '../../utils/logger';
 import { downloadCsv } from '../../utils/csv';
 import { RANGE_OPTIONS, dayKey, shortDay, type AdminTriageSession, type AiUsage } from '../../types/admin';
+import { AiControlPanel } from '../../components/admin/AiControlPanel';
 
 const URGENCY_ROWS = [
   { key: 'HOME', label: 'Theo dõi tại nhà', levels: ['ROUTINE', 'SELF_CARE'] },
@@ -138,6 +139,8 @@ export const AiStatsPage: React.FC = () => {
       </div>
 
       {loadError && <ErrorState message={loadError} onRetry={load} retrying={loading} />}
+
+      <AiControlPanel compact />
 
       {/* KPI tiles */}
       <div className="grid grid-cols-2 xl:grid-cols-4 gap-3">

@@ -826,6 +826,7 @@ spring.flyway.table=flyway_schema_history
 | **33** | `32` | `V32__update_storage_comments_to_minio.sql` | SQL | Cập nhật comment metadata lưu trữ sang MinIO S3 Private Bucket. | **SUCCESS** |
 | **34** | `33` | `V33__cleanup_legacy_avatars_and_dedup_titles.sql` | SQL | Dọn URL avatar cũ, gán SVG nội bộ `/avatars/doctors/*.svg` và loại bỏ trùng lặp học hàm/học vị trong `full_name` & `bio`. | **SUCCESS** |
 | **35** | `34` | `V34__seed_diverse_rich_clinical_data.sql` | SQL | Bản di trú phổ quát (tự thích ứng cả DB mới V2+V9 lẫn DB đang vận hành có dữ liệu bác sĩ tùy chỉnh): nạp +10 bệnh nhân đa vùng miền (`FREE`, `VIP_MONTHLY`, `VIP_ENTERPRISE`, `SUSPENDED`), hồ sơ `REJECTED`/`PENDING` cho Admin Vetting; vòng lặp động qua **100% bác sĩ đã xác thực** bổ sung 5–8 ca khám `COMPLETED` + `PaymentTransaction` + `doctor_reviews` (2★–5★), ca khám hôm nay/sắp tới/hủy hoàn tiền, `doctor_schedule_exceptions`, `consultation_messages`, 10 phiên `triage_sessions`, 7 `medical_documents` & `document_analyses`, 14 `ai_token_usage`, thông báo & nhật ký kiểm toán, đồng thời tái tính chính xác `doctor_profiles.rating` & `review_count` từ dữ liệu thực tế. | **SUCCESS** |
+| **36** | `35` | `V35__add_ai_trace_telemetry_columns.sql` | SQL | Mở rộng bảng `ai_token_usage` với các cột truy vết thực thi AI FinOps (`latency_ms`, `token_source`, `rotation_trace`, `error_message`, `prompt_preview`, `fallback_used`) và chỉ mục `idx_ai_token_fallback_used`. | **PENDING_BOOT** |
 
 ### 6.3. Chi Tiết Tập Dữ Liệu Bệnh Viện Mẫu (Enterprise Hospital Seed Data — V2 + V9 + V17 + V34)
 1. **12–13 Chuyên Khoa Toàn Diện:** Tim mạch, Thần kinh, Tiêu hóa - Gan mật, Da liễu, Nhi khoa, Nội tổng quát, Hô hấp & Phổi, Cơ Xương Khớp, Thận & Tiết niệu, Sản Phụ Khoa, Nội tiết & Đái tháo đường, Tai Mũi Họng.
@@ -1073,6 +1074,15 @@ CREATE INDEX IF NOT EXISTS idx_ai_token_request_status ON ai_token_usage(request
 - `request_status`: Ghi nhận `SUCCESS`, `RATE_LIMITED` (HTTP 429), `FALLBACK_TRIGGERED`, `ERROR`.
 - `cost_usd`: Tính toán chi phí chính xác đến 6 chữ số thập phân dựa trên đơn giá token thực tế của Gemini/OpenRouter.
 - `idx_ai_token_created_at`: Tối ưu hóa truy vấn chuỗi thời gian (Time-series) của biểu đồ thống kê tiêu thụ token 7 ngày / 30 ngày trên Recharts.
+
+### 14.3. Truy Vết Xoay Tua Model & Nguồn Đo Token Thực Tế (Flyway V35)
+- Bản di trú `V35__add_ai_trace_telemetry_columns.sql` bổ sung 6 cột vào bảng `ai_token_usage`:
+  - `latency_ms` (`BIGINT`): Tổng thời gian định tuyến & phản hồi LLM (ms).
+  - `token_source` (`VARCHAR(30)`): Nguồn số liệu token (`PROVIDER_API` đọc từ `usageMetadata`/`usage`, `ESTIMATED` khi thiếu metadata, `LOCAL_ZERO` cho Offline Rule Engine).
+  - `rotation_trace` (`TEXT`): Chuỗi các tầng/model đã thử qua (ví dụ `gemini-3-flash-preview [429] → google/gemma-4-26b-a4b-it:free [OK]`).
+  - `error_message` (`TEXT`): Tóm tắt lỗi HTTP/timeout từ nhà cung cấp khi xoay tua hoặc thất bại.
+  - `prompt_preview` (`VARCHAR(300)`): Đoạn trích prompt **đã qua lớp khử định danh PII (`MedicalPiiService`)** phục vụ kiểm tra chẩn đoán lỗi.
+  - `fallback_used` (`BOOLEAN`) + chỉ mục bộ phận `idx_ai_token_fallback_used`: Lọc nhanh các lượt gọi phải xoay tua hoặc chạy dự phòng offline; các model `:free` trên OpenRouter và Offline Engine được hạch toán chi phí `$0.000000`.
 
 ---
 

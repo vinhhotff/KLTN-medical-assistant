@@ -1391,9 +1391,9 @@ graph TD
 
 > [!IMPORTANT]
 > **ÁNH XẠ KỸ THUẬT 1-TO-1 (TECHNICAL TRACEABILITY MAPPING)**
-> - **Backend Controller & Endpoint:** `AdminController` $\rightarrow$ `GET /api/v1/admin/ai-usage` (Quyền: `PUBLIC / AUTH_DEFAULT`)
-> - **Frontend Tuyến & Giao Diện:** Tuyến `/admin, /admin/ai-cost, /admin/ai-stats` $\rightarrow$ Màn hình `AdminDashboard.tsx (Card FinOps AI Analytics), AiCostPage.tsx (Chi phí AI: tổng USD/VND, chi phí mỗi ngày, theo tính năng, xuất CSV), AiStatsPage.tsx (Thống kê AI & an toàn: phiên phân luồng mỗi ngày, mức khẩn cấp, chuyên khoa gợi ý, cảnh báo đỏ gần đây)` — giao diện Stitch, WORK_LOG #135
-> - **Cơ Sở Dữ Liệu & Di Trú Flyway:** Bảng `ai_token_usage` $\rightarrow$ Bản di trú `V18__align_ai_token_usage_schema.sql`
+> - **Backend Controller & Endpoint:** `AdminController` $\rightarrow$ `GET /api/v1/admin/ai-usage, GET /api/v1/admin/ai-traces` (Quyền: `ADMIN`)
+> - **Frontend Tuyến & Giao Diện:** Tuyến `/admin, /admin/ai-cost, /admin/ai-stats` $\rightarrow$ Màn hình `AdminDashboard.tsx`, `AiCostPage.tsx` (bảng điều khiển chế độ AI `AiControlPanel`, công thức tính token/tiền, biểu đồ chi phí + bảng nhật ký trace xoay tua `AiTraceTable`), `AiStatsPage.tsx`
+> - **Cơ Sở Dữ Liệu & Di Trú Flyway:** Bảng `ai_token_usage` $\rightarrow$ Bản di trú `V18__align_ai_token_usage_schema.sql`, `V35__add_ai_trace_telemetry_columns.sql`
 > - **Tầng Dịch Vụ & Kho Dữ Liệu:** `AiUsageAnalyticsService` $\rightarrow$ `AiTokenUsageRepository`
 > - **Kiểm Thử Tự Động (Unit / Integration Test):** `AiUsageAnalyticsServiceTest.java` (**100% PASS**)
 
@@ -1424,10 +1424,10 @@ graph TD
 
 > [!IMPORTANT]
 > **ÁNH XẠ KỸ THUẬT 1-TO-1 (TECHNICAL TRACEABILITY MAPPING)**
-> - **Backend Controller & Endpoint:** `SystemConfigController` $\rightarrow$ `GET /api/v1/system/ai-mode, POST /api/v1/system/ai-mode/toggle, POST /api/v1/system/ai-mode/sync-vectors` (Quyền: `PUBLIC / AUTH_DEFAULT`)
-> - **Frontend Tuyến & Giao Diện:** Tuyến `/admin` $\rightarrow$ Màn hình `AdminDashboard.tsx (Công tắc AI Engine Switcher)`
+> - **Backend Controller & Endpoint:** `SystemConfigController` $\rightarrow$ `GET /api/v1/system/ai-mode, POST /api/v1/system/ai-mode/toggle, POST /api/v1/system/ai-mode/control, POST /api/v1/system/ai-mode/sync-vectors`
+> - **Frontend Tuyến & Giao Diện:** Tuyến `/admin/ai-cost, /admin/ai-stats` $\rightarrow$ Thành phần `AiControlPanel.tsx` (hiển thị trạng thái Gemini, OpenRouter Pool, Vector Embedding & công tắc bật/tắt chủ động từng tầng)
 > - **Cơ Sở Dữ Liệu & Di Trú Flyway:** Bảng `doctor_profiles` $\rightarrow$ Bản di trú `V10__optimize_doctor_hnsw_index.sql`
-> - **Tầng Dịch Vụ & Kho Dữ Liệu:** `EmbeddingService, DoctorSemanticSearchService` $\rightarrow$ `DoctorProfileRepository`
+> - **Tầng Dịch Vụ & Kho Dữ Liệu:** `EmbeddingService, AiModelRouter, DoctorSemanticSearchService` $\rightarrow$ `DoctorProfileRepository`
 > - **Kiểm Thử Tự Động (Unit / Integration Test):** `SystemConfigControllerTest.java, AiModelRouterTest.java` (**100% PASS**)
 
 | Attribute | Specification Details |

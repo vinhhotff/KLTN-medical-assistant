@@ -51,6 +51,25 @@ test.describe('UC-FIN-29: Admin AI cost analytics', () => {
     await expect.poll(() => calls.filter((c) => c.path === '/admin/ai-usage').length).toBeGreaterThanOrEqual(2);
   });
 
+  test('/admin/ai-cost renders AI runtime controls, toggle calls /system/ai-mode/control, and shows rotation traces', async ({ page }) => {
+    const calls: Array<{ method: string; path: string; body: unknown }> = [];
+    await installMockApi(page, { role: 'ADMIN', calls, overrides: { 'GET /admin/ai-usage': { body: usage(30) } } });
+    await page.goto('/admin/ai-cost');
+
+    await expect(page.getByText('Điều khiển chế độ AI (Runtime)')).toBeVisible();
+    await expect(page.getByText('Google Gemini Direct', { exact: true })).toBeVisible();
+    await expect(page.getByText('OpenRouter Pool', { exact: true })).toBeVisible();
+    await expect(page.getByText('Nhật ký Trace Prompt, Lỗi & Xoay tua Model')).toBeVisible();
+    await expect(page.getByText(/gemini-3-flash-preview \[429\]/)).toBeVisible();
+
+    await page.getByRole('button', { name: 'Tắt AI toàn bộ (Offline)' }).click();
+    await expect.poll(() => calls.some((c) => c.method === 'POST' && c.path === '/system/ai-mode/control')).toBe(true);
+    await expect(page.getByRole('button', { name: 'Bật lại AI Online' })).toBeVisible();
+
+    await page.getByLabel('Chỉ ca xoay tua / lỗi').check();
+    await expect.poll(() => calls.filter((c) => c.path === '/admin/ai-traces').length).toBeGreaterThanOrEqual(2);
+  });
+
   test('/admin/ai-stats loads triage telemetry KPI tiles and timeframe selector cleanly', async ({ page }) => {
     await installMockApi(page, { role: 'ADMIN', overrides: { 'GET /admin/ai-usage': { body: usage(30) } } });
     await page.goto('/admin/ai-stats');

@@ -40,6 +40,18 @@ public class AdminController {
         return ResponseEntity.ok(ApiResponse.success(stats));
     }
 
+    @GetMapping("/ai-traces")
+    @Operation(summary = "Get recent AI execution and model rotation traces", description = "Returns per-request LLM traces including model used, token source, latency, rotation chain, errors, and PII-masked prompt preview.")
+    public ResponseEntity<ApiResponse<List<AiTraceItemDto>>> getAiTraces(
+            @RequestParam(name = "days", defaultValue = "30") int days,
+            @RequestParam(name = "status", required = false) String status,
+            @RequestParam(name = "serviceType", required = false) String serviceType,
+            @RequestParam(name = "onlyRotated", defaultValue = "false") boolean onlyRotated,
+            @RequestParam(name = "limit", defaultValue = "50") int limit) {
+        List<AiTraceItemDto> traces = aiUsageAnalyticsService.getRecentTraces(days, status, serviceType, onlyRotated, limit);
+        return ResponseEntity.ok(ApiResponse.success(traces));
+    }
+
     @GetMapping("/doctors")
     @Operation(summary = "List all doctor profiles", description = "Returns all registered doctors in the system with credentials and user status.")
     public ResponseEntity<ApiResponse<List<DoctorDetailDto>>> getAllDoctors() {

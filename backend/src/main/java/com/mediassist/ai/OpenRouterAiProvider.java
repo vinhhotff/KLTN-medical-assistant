@@ -214,7 +214,16 @@ public class OpenRouterAiProvider implements AiProvider {
             String content = choices.get(0).path("message").path("content").asText();
             log.info("Received response from model {} (length: {} chars)", targetModel, content.length());
 
-            return parseModelJsonOutput(content, targetModel, isTriage);
+            ClinicalAiResult parsed = parseModelJsonOutput(content, targetModel, isTriage);
+            JsonNode usageNode = root.path("usage");
+            int pTokens = usageNode.path("prompt_tokens").asInt(0);
+            int cTokens = usageNode.path("completion_tokens").asInt(0);
+            if (pTokens > 0 || cTokens > 0) {
+                parsed.setPromptTokens(pTokens);
+                parsed.setCompletionTokens(cTokens);
+                parsed.setTokenSource("PROVIDER_API");
+            }
+            return parsed;
 
         } catch (HttpClientErrorException.TooManyRequests e) {
             log.warn("Model {} returned 429 Too Many Requests. Rotating model.", targetModel);

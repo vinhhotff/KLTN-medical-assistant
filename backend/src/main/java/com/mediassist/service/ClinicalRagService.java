@@ -254,6 +254,8 @@ public class ClinicalRagService {
         if (result == null) {
             result = new ClinicalAiResult();
         }
+        result.setPromptPreview(truncatePreview(
+                (safeExtractedText != null && !safeExtractedText.isBlank()) ? safeExtractedText : fileName, 240));
         if (knowledgeChunks != null && !knowledgeChunks.isEmpty()) {
             result.setEvidenceSources(knowledgeChunks);
         }
@@ -523,6 +525,10 @@ public class ClinicalRagService {
         }
 
         ClinicalAiResult result = aiModelRouter.routeTriageAnalysis(systemPrompt, userPrompt.toString());
+        if (result == null) {
+            result = new ClinicalAiResult();
+        }
+        result.setPromptPreview(truncatePreview(safeSymptoms, 240));
         if (knowledgeChunks != null && !knowledgeChunks.isEmpty()) {
             result.setEvidenceSources(knowledgeChunks);
         }
@@ -537,6 +543,13 @@ public class ClinicalRagService {
         }
 
         return result;
+    }
+
+    private String truncatePreview(String raw, int maxLen) {
+        if (raw == null) return null;
+        String clean = raw.replaceAll("\\s+", " ").trim();
+        if (clean.isEmpty()) return null;
+        return clean.length() > maxLen ? clean.substring(0, Math.max(0, maxLen - 3)) + "..." : clean;
     }
 
     private String formatKnowledgeContext(List<ClinicalKnowledgeChunkDto> knowledgeChunks) {

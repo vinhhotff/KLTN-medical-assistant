@@ -16,6 +16,10 @@ public class AiModelRouter {
     private final OpenRouterAiProvider openRouterAiProvider;
     private final DeterministicFallbackAiProvider deterministicFallbackAiProvider;
 
+    private volatile boolean geminiRuntimeEnabled = true;
+    private volatile boolean openRouterRuntimeEnabled = true;
+    private volatile boolean forceOfflineLlm = false;
+
     @Value("${app.ai.openrouter.models:openrouter/free,google/gemma-4-26b-a4b-it:free,google/gemma-4-31b-it:free,nvidia/nemotron-3.5-lightning:free}")
     private String configuredModels;
 
@@ -25,6 +29,60 @@ public class AiModelRouter {
         this.geminiAiProvider = geminiAiProvider;
         this.openRouterAiProvider = openRouterAiProvider;
         this.deterministicFallbackAiProvider = deterministicFallbackAiProvider;
+    }
+
+    public boolean isGeminiRuntimeEnabled() {
+        return geminiRuntimeEnabled;
+    }
+
+    public void setGeminiRuntimeEnabled(boolean geminiRuntimeEnabled) {
+        this.geminiRuntimeEnabled = geminiRuntimeEnabled;
+    }
+
+    public boolean isOpenRouterRuntimeEnabled() {
+        return openRouterRuntimeEnabled;
+    }
+
+    public void setOpenRouterRuntimeEnabled(boolean openRouterRuntimeEnabled) {
+        this.openRouterRuntimeEnabled = openRouterRuntimeEnabled;
+    }
+
+    public boolean isForceOfflineLlm() {
+        return forceOfflineLlm;
+    }
+
+    public void setForceOfflineLlm(boolean forceOfflineLlm) {
+        this.forceOfflineLlm = forceOfflineLlm;
+    }
+
+    public boolean isGeminiConfigured() {
+        return geminiAiProvider != null && geminiAiProvider.isAvailable();
+    }
+
+    public boolean isOpenRouterConfigured() {
+        return openRouterAiProvider != null && openRouterAiProvider.isAvailable();
+    }
+
+    public boolean isGeminiActive() {
+        return !forceOfflineLlm && geminiRuntimeEnabled && isGeminiConfigured();
+    }
+
+    public boolean isOpenRouterActive() {
+        return !forceOfflineLlm && openRouterRuntimeEnabled && isOpenRouterConfigured();
+    }
+
+    public String getGeminiModelName() {
+        return geminiAiProvider != null ? geminiAiProvider.getDefaultModel() : "gemini-3-flash-preview";
+    }
+
+    public String getLlmModeLabel() {
+        if (forceOfflineLlm || (!isGeminiActive() && !isOpenRouterActive())) {
+            return "OFFLINE";
+        }
+        if (isGeminiActive() && isOpenRouterActive()) {
+            return "ONLINE";
+        }
+        return "DEGRADED";
     }
 
     public List<String> getModelRotationPool() {
@@ -43,13 +101,12 @@ public class AiModelRouter {
     }
 
     public boolean canProcessVision() {
-        return (geminiAiProvider != null && geminiAiProvider.isAvailable())
-                || (openRouterAiProvider != null && openRouterAiProvider.isAvailable());
+        return isGeminiActive() || isOpenRouterActive();
     }
 
     public String extractTextWithVision(byte[] imageBytes, String contentType, String fileName) {
         // Priority 1: Google Gemini Flash Vision
-        if (geminiAiProvider != null && geminiAiProvider.isAvailable()) {
+        if (isGeminiActive()) {
             try {
                 log.info("🌟 [PRIORITY 1 - VISION] Routing OCR to Google Gemini Flash...");
                 String ocrResult = geminiAiProvider.extractTextWithVision(imageBytes, contentType, fileName);
@@ -62,7 +119,7 @@ public class AiModelRouter {
         }
 
         // Priority 2: OpenRouter Vision Fallback Pool
-        if (openRouterAiProvider != null && openRouterAiProvider.isAvailable()) {
+        if (isOpenRouterActive()) {
             return openRouterAiProvider.extractTextWithVision(imageBytes, contentType, fileName);
         }
 
@@ -70,71 +127,116 @@ public class AiModelRouter {
     }
 
     public ClinicalAiResult routeClinicalAnalysis(String systemPrompt, String userPrompt) {
-        // Priority 1: Google Gemini Flash (Direct REST, Vietnamese medical leader)
-        if (geminiAiProvider != null && geminiAiProvider.isAvailable()) {
-            try {
-                log.info("🌟 [PRIORITY 1 - CLINICAL] Routing analysis to Google Gemini Flash...");
-                ClinicalAiResult result = geminiAiProvider.generateClinicalAnalysis(systemPrompt, userPrompt, null);
-                log.info("✅ Google Gemini successfully generated clinical analysis");
-                return result;
-            } catch (AiProviderOverloadedException e) {
-                log.warn("Google Gemini 429 rate limit. Rotating to OpenRouter fallback pool...");
-            } catch (Exception e) {
-                log.warn("Google Gemini failed: {}. Rotating to OpenRouter fallback pool...", e.getMessage());
-            }
-        }
-
-        // Priority 2: OpenRouter Free Models Pool
-        List<String> pool = getModelRotationPool();
-        if (openRouterAiProvider != null && openRouterAiProvider.isAvailable()) {
-            for (String modelId : pool) {
-                try {
-                    log.info("Routing to OpenRouter free model: '{}'...", modelId);
-                    ClinicalAiResult result = openRouterAiProvider.generateClinicalAnalysis(systemPrompt, userPrompt, modelId);
-                    log.info("Successfully processed by model '{}'", modelId);
-                    return result;
-                } catch (AiProviderOverloadedException e) {
-                    log.warn("Model '{}' rate limited (HTTP {}). Rotating to next model in pool...",
-                            modelId, e.getStatusCode());
-                } catch (Exception e) {
-                    log.warn("Model '{}' error: {}. Rotating to next model in pool...",
-                            modelId, e.getMessage());
-                }
-            }
-            log.warn("All remote OpenRouter models exhausted or rate-limited. Falling back to safe offline engine.");
-        } else {
-            log.info("Remote AI providers not configured. Using Local Deterministic Safe Engine (0đ cost).");
-        }
-
-        // Priority 3: Local Deterministic Fallback
-        return deterministicFallbackAiProvider.generateClinicalAnalysis(systemPrompt, userPrompt, "deterministic-offline");
+        return routeWithTrace(false, systemPrompt, userPrompt);
     }
 
     public ClinicalAiResult routeTriageAnalysis(String systemPrompt, String userPrompt) {
-        // Priority 1: Google Gemini Flash
-        if (geminiAiProvider != null && geminiAiProvider.isAvailable()) {
+        return routeWithTrace(true, systemPrompt, userPrompt);
+    }
+
+    private ClinicalAiResult routeWithTrace(boolean isTriage, String systemPrompt, String userPrompt) {
+        long startedAt = System.currentTimeMillis();
+        List<String> steps = new ArrayList<>();
+        List<String> errors = new ArrayList<>();
+        String geminiModel = getGeminiModelName();
+        String flowLabel = isTriage ? "TRIAGE" : "CLINICAL";
+
+        // Priority 1: Google Gemini Flash (Direct REST)
+        if (isGeminiActive()) {
             try {
-                log.info("🌟 [PRIORITY 1 - TRIAGE] Routing triage to Google Gemini Flash...");
-                return geminiAiProvider.generateTriageAnalysis(systemPrompt, userPrompt, null);
+                log.info("🌟 [PRIORITY 1 - {}] Routing to Google Gemini Flash...", flowLabel);
+                ClinicalAiResult result = isTriage
+                        ? geminiAiProvider.generateTriageAnalysis(systemPrompt, userPrompt, null)
+                        : geminiAiProvider.generateClinicalAnalysis(systemPrompt, userPrompt, null);
+                if (result != null) {
+                    steps.add(geminiModel + " [OK]");
+                    attachTrace(result, startedAt, steps, errors, false);
+                    return result;
+                }
+                steps.add(geminiModel + " [EMPTY]");
+                errors.add(geminiModel + ": empty response");
+            } catch (AiProviderOverloadedException e) {
+                log.warn("Google Gemini {} overloaded (HTTP {}): {}. Rotating to OpenRouter...",
+                        flowLabel, e.getStatusCode(), e.getMessage());
+                steps.add(geminiModel + " [" + e.getStatusCode() + "]");
+                errors.add(geminiModel + ": HTTP " + e.getStatusCode() + " " + compactError(e.getMessage()));
             } catch (Exception e) {
-                log.warn("Google Gemini Triage failed: {}. Rotating to OpenRouter...", e.getMessage());
+                log.warn("Google Gemini {} failed: {}. Rotating to OpenRouter...", flowLabel, e.getMessage());
+                steps.add(geminiModel + " [ERR]");
+                errors.add(geminiModel + ": " + compactError(e.getMessage()));
             }
+        } else if (forceOfflineLlm) {
+            steps.add(geminiModel + " [FORCED_OFFLINE]");
+        } else if (!geminiRuntimeEnabled) {
+            steps.add(geminiModel + " [ADMIN_DISABLED]");
         }
 
         // Priority 2: OpenRouter Free Models Pool
-        List<String> pool = getModelRotationPool();
-        if (openRouterAiProvider != null && openRouterAiProvider.isAvailable()) {
+        if (isOpenRouterActive()) {
+            List<String> pool = getModelRotationPool();
             for (String modelId : pool) {
                 try {
-                    log.info("Routing Triage to model: '{}'...", modelId);
-                    return openRouterAiProvider.generateTriageAnalysis(systemPrompt, userPrompt, modelId);
+                    log.info("Routing {} to OpenRouter model: '{}'...", flowLabel, modelId);
+                    ClinicalAiResult result = isTriage
+                            ? openRouterAiProvider.generateTriageAnalysis(systemPrompt, userPrompt, modelId)
+                            : openRouterAiProvider.generateClinicalAnalysis(systemPrompt, userPrompt, modelId);
+                    if (result != null) {
+                        steps.add(modelId + " [OK]");
+                        attachTrace(result, startedAt, steps, errors, true);
+                        return result;
+                    }
+                    steps.add(modelId + " [EMPTY]");
+                    errors.add(modelId + ": empty response");
+                } catch (AiProviderOverloadedException e) {
+                    log.warn("Model '{}' {} rate limited (HTTP {}). Rotating to next model...",
+                            modelId, flowLabel, e.getStatusCode());
+                    steps.add(modelId + " [" + e.getStatusCode() + "]");
+                    errors.add(modelId + ": HTTP " + e.getStatusCode() + " " + compactError(e.getMessage()));
                 } catch (Exception e) {
-                    log.warn("Model '{}' failed in Triage: {}. Rotating...", modelId, e.getMessage());
+                    log.warn("Model '{}' {} failed: {}. Rotating...", modelId, flowLabel, e.getMessage());
+                    steps.add(modelId + " [ERR]");
+                    errors.add(modelId + ": " + compactError(e.getMessage()));
                 }
             }
+            log.warn("All remote OpenRouter models exhausted for {}. Falling back to offline engine.", flowLabel);
+        } else if (forceOfflineLlm) {
+            steps.add("openrouter [FORCED_OFFLINE]");
+        } else if (!openRouterRuntimeEnabled) {
+            steps.add("openrouter [ADMIN_DISABLED]");
+        } else {
+            log.info("Remote AI providers not configured for {}. Using Local Deterministic Safe Engine.", flowLabel);
+            steps.add("openrouter [UNCONFIGURED]");
         }
 
         // Priority 3: Local Deterministic Fallback
-        return deterministicFallbackAiProvider.generateTriageAnalysis(systemPrompt, userPrompt, "deterministic-offline");
+        ClinicalAiResult fallback = isTriage
+                ? deterministicFallbackAiProvider.generateTriageAnalysis(systemPrompt, userPrompt, "deterministic-offline")
+                : deterministicFallbackAiProvider.generateClinicalAnalysis(systemPrompt, userPrompt, "deterministic-offline");
+        if (fallback == null) {
+            fallback = new ClinicalAiResult();
+            fallback.setModelUsed("local-deterministic-engine (Safe Offline Fallback)");
+            fallback.setProvider("LocalRuleEngine");
+        }
+        steps.add("local-deterministic-engine [FALLBACK]");
+        attachTrace(fallback, startedAt, steps, errors, true);
+        return fallback;
+    }
+
+    private void attachTrace(ClinicalAiResult result, long startedAt,
+                             List<String> steps, List<String> errors, boolean fallbackUsed) {
+        long latency = Math.max(0L, System.currentTimeMillis() - startedAt);
+        result.setLatencyMs(latency);
+        result.setRotationTrace(String.join(" → ", steps));
+        result.setFallbackUsed(fallbackUsed || !errors.isEmpty());
+        if (!errors.isEmpty()) {
+            String joined = String.join(" | ", errors);
+            result.setErrorMessage(joined.length() > 600 ? joined.substring(0, 597) + "..." : joined);
+        }
+    }
+
+    private String compactError(String msg) {
+        if (msg == null || msg.isBlank()) return "failed";
+        String clean = msg.replaceAll("\\s+", " ").trim();
+        return clean.length() > 140 ? clean.substring(0, 137) + "..." : clean;
     }
 }

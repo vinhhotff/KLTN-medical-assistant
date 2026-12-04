@@ -6,6 +6,8 @@ import { ErrorState, Skeleton } from '../../components/ui';
 import { getApiErrorMessage } from '../../utils/apiError';
 import { downloadCsv } from '../../utils/csv';
 import { AI_SERVICE_LABEL, RANGE_OPTIONS, shortDay, type AiUsage } from '../../types/admin';
+import { AiControlPanel } from '../../components/admin/AiControlPanel';
+import { AiTraceTable } from '../../components/admin/AiTraceTable';
 
 /** Small amounts keep 4 decimals so a real $0.0008 is never shown as "$0.00". */
 const usd = (n: number, digits = 2) => {
@@ -93,6 +95,9 @@ export const AiCostPage: React.FC = () => {
       </div>
 
       {loadError && <ErrorState message={loadError} onRetry={load} retrying={loading} />}
+
+      {/* AI Runtime Control & Formula Explainer */}
+      <AiControlPanel />
 
       {/* Headline */}
       <section className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 grid grid-cols-1 lg:grid-cols-[1fr_auto] gap-6">
@@ -211,6 +216,9 @@ export const AiCostPage: React.FC = () => {
           </p>
         )}
       </section>
+
+      {/* AI Execution & Model Rotation Trace Table */}
+      <AiTraceTable days={days} />
     </div>
   );
 };

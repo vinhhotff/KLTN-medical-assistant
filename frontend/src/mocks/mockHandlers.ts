@@ -596,6 +596,47 @@ export async function handleMockRequest(
     return ok(MOCK_AI_USAGE);
   }
 
+  if (method === 'GET' && path === '/admin/ai-traces') {
+    return ok([
+      {
+        id: 'trace-1',
+        serviceType: 'TRIAGE',
+        modelName: 'gemini-3-flash-preview',
+        promptTokens: 320,
+        completionTokens: 210,
+        totalTokens: 530,
+        tokenSource: 'PROVIDER_API',
+        costUsd: 0.00145,
+        requestStatus: 'SUCCESS',
+        fallbackUsed: false,
+        latencyMs: 1420,
+        rotationTrace: 'gemini-3-flash-preview [OK]',
+        errorMessage: null,
+        promptPreview: 'Đau tức ngực âm ỉ khi leo cầu thang 2 tuần gần đây',
+        userEmail: 'patient@mediassist.local',
+        createdAt: atToday(9, 12, 0),
+      },
+      {
+        id: 'trace-2',
+        serviceType: 'DOCUMENT_ANALYSIS',
+        modelName: 'google/gemma-4-26b-a4b-it:free',
+        promptTokens: 480,
+        completionTokens: 290,
+        totalTokens: 770,
+        tokenSource: 'PROVIDER_API',
+        costUsd: 0,
+        requestStatus: 'FALLBACK',
+        fallbackUsed: true,
+        latencyMs: 3680,
+        rotationTrace: 'gemini-3-flash-preview [429] → openrouter/free [ERR] → google/gemma-4-26b-a4b-it:free [OK]',
+        errorMessage: 'gemini-3-flash-preview: HTTP 429 | openrouter/free: empty response',
+        promptPreview: 'Phiếu xét nghiệm sinh hóa Glucose 7.8 mmol/L, HbA1c 7.1% [MASKED_NAME]',
+        userEmail: 'patient@mediassist.local',
+        createdAt: atToday(8, 45, 0),
+      },
+    ]);
+  }
+
   if (method === 'GET' && path === '/admin/doctors') {
     return ok(doctors);
   }
@@ -691,6 +732,16 @@ export async function handleMockRequest(
       vectorDimensions: 1536,
       modelName: isOfflineAiMode ? 'unsupervised-feature-hashing' : 'openai/text-embedding-3-small',
       statusLabel: isOfflineAiMode ? 'Chế Độ Test Offline (Tắt API Key)' : 'Neural AI Trực Tuyến (Online Mode)',
+      llmMode: isOfflineAiMode ? 'OFFLINE' : 'ONLINE',
+      forceOfflineLlm: isOfflineAiMode,
+      geminiConfigured: true,
+      geminiEnabled: !isOfflineAiMode,
+      geminiActive: !isOfflineAiMode,
+      geminiModel: 'gemini-3-flash-preview',
+      openRouterConfigured: true,
+      openRouterEnabled: !isOfflineAiMode,
+      openRouterActive: !isOfflineAiMode,
+      openRouterModels: ['openrouter/free', 'google/gemma-4-26b-a4b-it:free'],
     });
   }
 
@@ -701,6 +752,48 @@ export async function handleMockRequest(
       onlineNeuralActive: !isOfflineAiMode,
       statusLabel: isOfflineAiMode ? 'Chế Độ Test Offline (Tắt API Key)' : 'Neural AI Trực Tuyến (Online Mode)',
     }, `Đã chuyển đổi trạng thái AI sang: ${isOfflineAiMode ? 'Offline' : 'Online'}`);
+  }
+
+  if (method === 'POST' && path === '/system/ai-mode/control') {
+    const reqBody = (body || {}) as Record<string, boolean>;
+    if (typeof reqBody.allOffline === 'boolean') {
+      isOfflineAiMode = reqBody.allOffline;
+    } else if (typeof reqBody.forceOfflineEmbedding === 'boolean') {
+      isOfflineAiMode = reqBody.forceOfflineEmbedding;
+    }
+    return ok({
+      forcedOfflineSimulation: isOfflineAiMode,
+      onlineNeuralActive: !isOfflineAiMode,
+      activeEngineDescription: isOfflineAiMode
+        ? 'Giả Lập Tắt API Key (Unsupervised Character N-gram Hashing 1536-d)'
+        : 'Mạng Nơ-ron Transformer Trực Tuyến (openai/text-embedding-3-small 1536-d)',
+      vectorDimensions: 1536,
+      modelName: isOfflineAiMode ? 'unsupervised-feature-hashing' : 'openai/text-embedding-3-small',
+      statusLabel: isOfflineAiMode ? 'Chế Độ Test Offline (Tắt API Key)' : 'Neural AI Trực Tuyến (Online Mode)',
+      llmMode: isOfflineAiMode ? 'OFFLINE' : 'ONLINE',
+      forceOfflineLlm: isOfflineAiMode,
+      geminiConfigured: true,
+      geminiEnabled: !isOfflineAiMode,
+      geminiActive: !isOfflineAiMode,
+      geminiModel: 'gemini-3-flash-preview',
+      openRouterConfigured: true,
+      openRouterEnabled: !isOfflineAiMode,
+      openRouterActive: !isOfflineAiMode,
+      openRouterModels: ['openrouter/free', 'google/gemma-4-26b-a4b-it:free'],
+      message: 'Đã cập nhật cấu hình vận hành AI thành công.',
+    });
+  }
+
+  if (method === 'POST' && path === '/system/ai-mode/sync-vectors') {
+    return ok({
+      forcedOfflineSimulation: isOfflineAiMode,
+      onlineNeuralActive: !isOfflineAiMode,
+      vectorDimensions: 1536,
+      modelName: isOfflineAiMode ? 'unsupervised-feature-hashing' : 'openai/text-embedding-3-small',
+      statusLabel: isOfflineAiMode ? 'Chế Độ Test Offline (Tắt API Key)' : 'Neural AI Trực Tuyến (Online Mode)',
+      llmMode: isOfflineAiMode ? 'OFFLINE' : 'ONLINE',
+      message: 'Đã đồng bộ hóa vector thành công cho toàn bộ bác sĩ từ CSDL.',
+    });
   }
 
   if (method === 'GET' && path === '/payments/packages') {

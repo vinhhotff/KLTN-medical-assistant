@@ -58,6 +58,10 @@ public class GeminiAiProvider implements AiProvider {
         return enabled && apiKey != null && !apiKey.trim().isBlank();
     }
 
+    public String getDefaultModel() {
+        return (defaultModel != null && !defaultModel.isBlank()) ? defaultModel : "gemini-3-flash-preview";
+    }
+
     @Override
     public ClinicalAiResult generateClinicalAnalysis(String systemPrompt, String userPrompt, String modelId) {
         return executeGeminiGeneration(systemPrompt, userPrompt, modelId, false);
@@ -195,7 +199,16 @@ public class GeminiAiProvider implements AiProvider {
                 throw new RuntimeException("No text candidates returned from Gemini");
             }
 
-            return parseModelJsonOutput(content, targetModel, isTriage);
+            ClinicalAiResult parsed = parseModelJsonOutput(content, targetModel, isTriage);
+            JsonNode usageNode = root.path("usageMetadata");
+            int pTokens = usageNode.path("promptTokenCount").asInt(0);
+            int cTokens = usageNode.path("candidatesTokenCount").asInt(0);
+            if (pTokens > 0 || cTokens > 0) {
+                parsed.setPromptTokens(pTokens);
+                parsed.setCompletionTokens(cTokens);
+                parsed.setTokenSource("PROVIDER_API");
+            }
+            return parsed;
 
         } catch (HttpClientErrorException.TooManyRequests e) {
             log.warn("Gemini returned 429 Too Many Requests: {}", e.getMessage());
