@@ -7,6 +7,30 @@
 
 ---
 
+## [2026-12-04 22:58:00] - NÂNG CẤP FLYWAY V34 TỰ THÍCH ỨNG LIVE DB & ÁP DỤNG THỰC TẾ LÊN POSTGRESQL / REDIS
+- **Thời gian & Tiêu đề:** `2026-12-04 22:58:00` — Chẩn đoán nguyên nhân dữ liệu `rating` / `review_count` chưa hiển thị trên môi trường chạy thật, nâng cấp `V34__seed_diverse_rich_clinical_data.sql` sang cơ chế phổ quát tự thích ứng schema, khởi động lại backend để Flyway thực thi `V34` và xóa cache Redis.
+- **Nguyên nhân gốc rễ đã phát hiện:**
+  1. Backend (`spring-boot:run`) đang chạy từ trước khi tạo `V34` nên Flyway chưa thực thi bản `34` (`flyway_schema_history` dừng ở `33`).
+  2. Redis (`mediassist_redis`) vẫn đang giữ key `doctors:verified` cũ.
+  3. DB thực tế `mediassist_db` đã chạy reset-and-seed với **37 bác sĩ tùy chỉnh** (khác UUID với `V2/V9`, trong đó 32 bác sĩ có `review_count = 0` nên `DoctorDetailDto` trả `rating = null`), và lược đồ `appointments` có cột `icd10name` (không gạch dưới) còn `audit_logs` không có cột `actor`.
+- **Giải pháp kỹ thuật đã thực hiện:**
+  1. Nâng cấp `V34__seed_diverse_rich_clinical_data.sql`:
+     - Tự động nhận diện tên cột `icd10_name` vs `icd10name` qua `information_schema.columns` và bỏ cột `actor` khi ghi `audit_logs` để chạy sạch trên cả DB mới (`V1`) lẫn DB Hibernate cũ.
+     - Vòng lặp PL/pgSQL động duyệt qua **100% bác sĩ đã xác thực** trong DB, bổ sung 5–8 ca khám `COMPLETED`, giao dịch thanh toán và `doctor_reviews` (`2★–5★`), kèm ca khám hôm nay/sắp tới/hủy hoàn tiền, `doctor_schedule_exceptions`, `consultation_messages`, `triage_sessions`, `medical_documents`/`document_analyses`, `ai_token_usage`, `notifications`, và tái tính chính xác `doctor_profiles.rating` & `review_count`.
+  2. Dừng tiến trình backend cũ, `FLUSHDB` trên `mediassist_redis`, và khởi động lại backend (`mvn -f backend/pom.xml spring-boot:run`) trên `:5001`.
+- **Danh sách tệp tin:**
+  - `[MOD]` `backend/src/main/resources/db/migration/V34__seed_diverse_rich_clinical_data.sql`
+- **Tài liệu đã đồng bộ:** `[MOD]` `docs/DATABASE_DESIGN.md` (Mục 6.2 & 6.3), `[MOD]` `docs/WORK_LOG.md`.
+- **Bằng chứng kiểm thử & Kiểm chứng Live DB/API:**
+  - Flyway trên `mediassist_postgres` (`:5433/mediassist_db`): `version = 34 | success = t`.
+  - Số liệu thực tế trong `mediassist_db` sau khi chạy `V34`: `doctor_profiles = 38` (`37` verified, `1` rejected), `patient_profiles = 18`, `appointments = 267`, `doctor_reviews = 240`, `payment_transactions = 254`, `triage_sessions = 17`, `medical_documents = 8`, `ai_token_usage = 22`, `notifications = 15`, `doctor_schedule_exceptions = 8`.
+  - Kiểm chứng API thật `GET http://localhost:5001/api/v1/doctors` & `GET /api/v1/doctors/{id}/reviews`: **37/37 bác sĩ đã xác thực đều có `rating` và `reviewCount` > 0** (**0 bác sĩ bị trống đánh giá**).
+  - `mvn -f backend/pom.xml test`: **Tests run: 495, Failures: 0, Errors: 0, Skipped: 0** (`BUILD SUCCESS`).
+- **Điểm nóng Tech Lead cần Review:**
+  - Backend đang chạy nền trên cổng `:5001` đã nạp đầy đủ `V34` và xóa cache cũ; chỉ cần tải lại trang trên trình duyệt là thấy toàn bộ điểm sao và đánh giá của từng bác sĩ.
+
+---
+
 ## [2026-12-04 21:05:00] - MỞ RỘNG DỮ LIỆU FLYWAY ĐA DẠNG & ĐỒNG BỘ ĐÁNH GIÁ BÁC SĨ (V34)
 - **Thời gian & Tiêu đề:** `2026-12-04 21:05:00` — Bổ sung bản di trú Flyway `V34__seed_diverse_rich_clinical_data.sql` nhằm làm giàu và đa dạng hóa dữ liệu cho toàn bộ các bảng còn thiếu hoặc thưa dữ liệu (đặc biệt là `doctor_reviews`, `rating`, `review_count`, phân bố bác sĩ/bệnh nhân đa vùng miền gồm TP. Quy Nhơn/Bình Định, Đà Nẵng, Cần Thơ, Hà Nội, TP.HCM, ngoại lệ lịch khám, phiên AI Triage, tài liệu xét nghiệm OCR, hội thoại Telehealth, giao dịch thanh toán, thông báo, `ai_token_usage` FinOps và `audit_logs`).
 - **Quyết định kỹ thuật & Độ bao phủ dữ liệu:**
