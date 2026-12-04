@@ -33,6 +33,9 @@ public class OpenRouterAiProvider implements AiProvider {
     @Value("${app.ai.openrouter.vision-models:inclusionai/ling-3.0-flash-vl:free,nex-agi/nex-n2.5-pro:free,nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free}")
     private String visionModelsConfig;
 
+    @Value("${app.client-base-url:http://localhost:5173}")
+    private String clientBaseUrl = "http://localhost:5173";
+
     private final ObjectMapper objectMapper;
     private final RestClient restClient;
 
@@ -119,7 +122,7 @@ public class OpenRouterAiProvider implements AiProvider {
                         .uri(baseUrl + "/chat/completions")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + apiKey.trim())
                         .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
-                        .header("HTTP-Referer", "http://localhost:5173")
+                        .header("HTTP-Referer", resolveReferer())
                         .header("X-Title", "MediAssist-AI Telehealth")
                         .accept(MediaType.APPLICATION_JSON, MediaType.ALL)
                         .body(requestBody)
@@ -149,6 +152,12 @@ public class OpenRouterAiProvider implements AiProvider {
 
         log.error("❌ All vision models in fallback pool failed to extract text from image '{}'", fileName);
         return "";
+    }
+
+    private String resolveReferer() {
+        return (clientBaseUrl != null && !clientBaseUrl.isBlank())
+                ? clientBaseUrl.trim()
+                : "http://localhost:5173";
     }
 
     private List<String> parseVisionModels() {
@@ -183,7 +192,7 @@ public class OpenRouterAiProvider implements AiProvider {
                     .uri(baseUrl + "/chat/completions")
                     .header(HttpHeaders.AUTHORIZATION, "Bearer " + apiKey.trim())
                     .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
-                    .header("HTTP-Referer", "http://localhost:5173")
+                    .header("HTTP-Referer", resolveReferer())
                     .header("X-Title", "MediAssist-AI Telehealth")
                     .accept(MediaType.APPLICATION_JSON, MediaType.ALL)
                     .body(requestBody)

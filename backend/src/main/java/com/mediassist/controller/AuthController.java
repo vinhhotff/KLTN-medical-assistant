@@ -53,15 +53,10 @@ public class AuthController {
     @Operation(summary = "Đăng nhập với Email và Mật khẩu")
     public ResponseEntity<ApiResponse<AuthResponse>> login(
             @Valid @RequestBody LoginRequest request,
-            jakarta.servlet.http.HttpServletRequest servletRequest,
+            HttpServletRequest servletRequest,
             HttpServletResponse response
     ) {
-        String clientIp = servletRequest.getHeader("X-Forwarded-For");
-        if (clientIp != null && !clientIp.isBlank()) {
-            clientIp = clientIp.split(",")[0].trim();
-        } else {
-            clientIp = servletRequest.getRemoteAddr();
-        }
+        String clientIp = ClientRequestInfo.clientIp(servletRequest);
 
         if (!rateLimiterService.allowLoginAttempt(clientIp)) {
             throw new com.mediassist.common.AppException(
@@ -74,7 +69,7 @@ public class AuthController {
         AuthResponse authResponse = authService.login(request);
 
         // Set Secure HttpOnly Cookie with SameSite=Lax for access token (Dual-Transport)
-        attachAccessTokenCookie(response, authResponse.getToken());
+        attachAccessTokenCookie(servletRequest, response, authResponse.getToken());
 
         return ResponseEntity.ok(ApiResponse.success(authResponse, "Đăng nhập thành công"));
     }
@@ -88,7 +83,7 @@ public class AuthController {
     ) {
         requireRegistrationRateLimit(servletRequest);
         AuthResponse authResponse = authService.register(request);
-        attachAccessTokenCookie(response, authResponse.getToken());
+        attachAccessTokenCookie(servletRequest, response, authResponse.getToken());
 
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ApiResponse.success(authResponse, "Đăng ký tài khoản bệnh nhân thành công"));
@@ -103,7 +98,7 @@ public class AuthController {
     ) {
         requireRegistrationRateLimit(servletRequest);
         AuthResponse authResponse = authService.registerDoctor(request);
-        attachAccessTokenCookie(response, authResponse.getToken());
+        attachAccessTokenCookie(servletRequest, response, authResponse.getToken());
 
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ApiResponse.success(authResponse,
@@ -121,7 +116,7 @@ public class AuthController {
     ) {
         requireRegistrationRateLimit(servletRequest);
         AuthResponse authResponse = authService.registerDoctor(request, avatar, license);
-        attachAccessTokenCookie(response, authResponse.getToken());
+        attachAccessTokenCookie(servletRequest, response, authResponse.getToken());
 
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ApiResponse.success(authResponse,
@@ -142,10 +137,13 @@ public class AuthController {
 
     @PostMapping("/logout")
     @Operation(summary = "Đăng xuất tài khoản và xóa HttpOnly Cookie")
-    public ResponseEntity<ApiResponse<Void>> logout(HttpServletResponse response) {
+    public ResponseEntity<ApiResponse<Void>> logout(
+            HttpServletRequest servletRequest,
+            HttpServletResponse response
+    ) {
         ResponseCookie cookie = ResponseCookie.from("accessToken", "")
                 .httpOnly(true)
-                .secure(cookieSecure)
+                .secure(isSecureRequest(servletRequest))
                 .path("/")
                 .maxAge(0)
                 .sameSite("Lax")
@@ -235,10 +233,20 @@ public class AuthController {
         }
     }
 
-    private void attachAccessTokenCookie(HttpServletResponse response, String token) {
+    private boolean isSecureRequest(HttpServletRequest request) {
+        if (cookieSecure) {
+            return true;
+        }
+        if (request == null) {
+            return false;
+        }
+        return request.isSecure() || "https".equalsIgnoreCase(request.getHeader("X-Forwarded-Proto"));
+    }
+
+    private void attachAccessTokenCookie(HttpServletRequest servletRequest, HttpServletResponse response, String token) {
         ResponseCookie cookie = ResponseCookie.from("accessToken", token)
                 .httpOnly(true)
-                .secure(cookieSecure)
+                .secure(isSecureRequest(servletRequest))
                 .path("/")
                 .maxAge(Duration.ofMinutes(15))
                 .sameSite("Lax")

@@ -7,6 +7,31 @@
 
 ---
 
+## [2026-12-04 09:46:00] - RÀ SOÁT & CỨNG HÓA TRIỂN KHAI PUBLIC HTTPS (`trollyte.dpdns.org`)
+- **Thời gian & Tiêu đề:** `2026-12-04 09:46:00` — Rà soát toàn diện các khác biệt giữa môi trường `localhost` và public domain `https://trollyte.dpdns.org` (qua Cloudflare Tunnel + Nginx Gateway), khắc phục 6 điểm nghẽn bảo mật, upstream IPv6, cookie HTTPS và cache SPA.
+- **Các lỗi / lỗ hổng khi đưa lên public đã phát hiện & xử lý:**
+  1. Cookie `accessToken` thiếu cờ `Secure` tự động khi chạy sau proxy HTTPS `trollyte.dpdns.org` (`AuthController.java`, `OAuth2AuthenticationSuccessHandler.java`) $\rightarrow$ tự động bật `.secure(true)` khi `cookieSecure=true` hoặc `X-Forwarded-Proto=https` (kể cả khi `logout`) mà vẫn chạy được HTTP `localhost`.
+  2. Rate limit & audit IP (`ClientRequestInfo.java`, `AuthController.java`) chưa ưu tiên header `CF-Connecting-IP` của Cloudflare Edge $\rightarrow$ ưu tiên `CF-Connecting-IP` trước `X-Forwarded-For` / `X-Real-IP` / `remoteAddr`.
+  3. Nginx `proxy_pass http://host.docker.internal:5001` thử kết nối IPv6 `[fdc4:f303:9324::254]:5001` không route được gây log lỗi `101: Network unreachable` liên tục $\rightarrow$ thêm `resolver 127.0.0.11 ipv6=off valid=30s;` + `$backend_upstream` và truyền `CF-Connecting-IP`.
+  4. Đồng bộ giới hạn upload & timeout AI OCR trên Nginx (`client_max_body_size 35M`, `proxy_read_timeout 150s`) khớp Spring Multipart `30MB`.
+  5. Bổ sung rule cache chuẩn SPA: `location = /index.html` và fallback `/` đặt `Cache-Control: no-cache`, còn `location ^~ /assets/` cache `immutable` 1 năm để không dính bản HTML cũ khi deploy.
+  6. Chặn truy cập public `/actuator` (`403 Forbidden` từ internet, giữ nội bộ `:5001`), thêm security headers (`X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy: camera=(self), microphone=(self), geolocation=(self)`), và dùng `app.client-base-url` làm `HTTP-Referer` trong `OpenRouterAiProvider.java`.
+- **Danh sách tệp tin đã cập nhật / tạo mới:**
+  - `[MOD]` `backend/src/main/java/com/mediassist/common/ClientRequestInfo.java`
+  - `[NEW]` `backend/src/test/java/com/mediassist/common/ClientRequestInfoTest.java`
+  - `[MOD]` `backend/src/main/java/com/mediassist/controller/AuthController.java`
+  - `[MOD]` `backend/src/main/java/com/mediassist/security/OAuth2AuthenticationSuccessHandler.java`
+  - `[MOD]` `backend/src/main/java/com/mediassist/ai/OpenRouterAiProvider.java`
+  - `[MOD]` `nginx/nginx.home.conf`
+  - `[MOD]` `docs/WORK_LOG.md`
+- **Tài liệu đã đồng bộ:** `[MOD]` `docs/WORK_LOG.md`.
+- **Bằng chứng kiểm thử:**
+  - `mvn -f backend/pom.xml test`: **Tests run: 483, Failures: 0, Errors: 0, Skipped: 0** (`BUILD SUCCESS`, `26.720 s`).
+  - `docker exec mediassist_gateway nginx -t && nginx -s reload`: Syntax OK, reload không downtime.
+  - Kiểm chứng live trên `https://trollyte.dpdns.org`: `GET /` trả `Cache-Control: no-cache, no-store, must-revalidate` + `Permissions-Policy`; `/assets/index-DJo0YaH9.js` trả `max-age=31536000, immutable`; `GET /actuator/health` bị chặn `403` từ public (nội bộ `:5001` vẫn `UP`); `POST /api/v1/auth/login` gắn đủ `Secure; HttpOnly; SameSite=Lax`; log `mediassist_gateway` còn `0` lỗi IPv6 `[error]`.
+
+---
+
 ## [2026-12-03 21:16:00] - TINH GỌN STEPPER HỒ SƠ BÁC SĨ THÀNH 3 BƯỚC RÕ RÀNG (`DoctorProfilePage.tsx`)
 - **Thời gian & Tiêu đề:** `2026-12-03 21:16:00` — Gỡ bỏ thẻ bước dư *"Bước 3: Hồ sơ công khai"* trong thanh Stepper của `/doctor/profile` theo yêu cầu Tech Lead, đồng bộ 3 bước nhất quán với `DoctorRegisterForm.tsx` (`1. Tài khoản` $\rightarrow$ `2. Khai báo CCHN & Hồ sơ` $\rightarrow$ `3. Quản trị viên xét duyệt`).
 - **Danh sách tệp tin đã cập nhật:**
