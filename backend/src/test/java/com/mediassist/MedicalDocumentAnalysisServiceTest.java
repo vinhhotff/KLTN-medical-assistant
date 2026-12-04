@@ -1668,4 +1668,81 @@ class MedicalDocumentAnalysisServiceTest {
         assertFalse(response.getDoctorRecommendationReason().contains("Không đủ cơ sở lâm sàng"));
         assertTrue(response.getDoctorRecommendationReason().contains("Phạm Quốc Tuấn"));
     }
+
+    @Test
+    @DisplayName("Should inject PII-free patient clinical context + Quy Nhon address into document RAG & doctor search")
+    void testAnalyzeDocumentPassesPatientClinicalContextAndQuyNhonAddress() {
+        com.mediassist.model.entity.PatientProfile profile = new com.mediassist.model.entity.PatientProfile();
+        profile.setUser(testUser);
+        profile.setDateOfBirth(java.time.LocalDate.of(1980, 3, 15));
+        profile.setGender("FEMALE");
+        profile.setBloodGroup("A+");
+        profile.setAllergies("Dị ứng thuốc cản quang Iod");
+        profile.setMedicalHistory("Suy thận mạn giai đoạn 2");
+        profile.setAddress("120 Lê Hồng Phong, TP. Quy Nhơn, Bình Định");
+        profile.setCitizenId("052080009999");
+
+        com.mediassist.repository.PatientProfileRepository profileRepo = mock(com.mediassist.repository.PatientProfileRepository.class);
+        when(profileRepo.findByUserId(testUser.getId())).thenReturn(Optional.of(profile));
+        analysisService.setPatientProfileRepository(profileRepo);
+
+        String mockPdfContent = """
+                BỆNH VIỆN ĐA KHOA TỈNH BÌNH ĐỊNH
+                PHIẾU KẾT QUẢ XÉT NGHIỆM SINH HÓA MÁU
+                Creatinine: 158 µmol/L (Tham chiếu: 44 - 97) -> TĂNG
+                Urea: 9.8 mmol/L (Tham chiếu: 2.5 - 7.5) -> TĂNG
+                """;
+        when(pdfExtractionService.extractTextFromPdf(any(byte[].class))).thenReturn(mockPdfContent);
+
+        DoctorMatchDto qnNephroDoc = new DoctorMatchDto(
+                UUID.randomUUID(), "BS. CKII. Võ Thị Thu Hà", "BVĐK Tỉnh Bình Định",
+                "CCHN-QN-99", 15, new BigDecimal("300000"), 0.95,
+                List.of("Nephrology (Thận - Tiết Niệu)")
+        );
+        qnNephroDoc.setCity("TP. Quy Nhơn");
+        when(doctorSemanticSearchService.searchDoctors(anyString(), eq(4), isNull(), isNull(), eq("120 Lê Hồng Phong, TP. Quy Nhơn, Bình Định")))
+                .thenReturn(List.of(qnNephroDoc));
+
+        com.mediassist.ai.ClinicalAiResult nephroResult = new com.mediassist.ai.ClinicalAiResult();
+        nephroResult.setModelUsed("gemini-3-flash-preview");
+        nephroResult.setMedicalRelated(true);
+        nephroResult.setRecommendedSpecialtySlug("nephrology");
+        nephroResult.setRecommendedSpecialtyName("Nephrology (Thận - Tiết Niệu)");
+        nephroResult.setClinicalSummary("Creatinine và Urea tăng phù hợp nền suy thận mạn giai đoạn 2.");
+        nephroResult.setPlainLanguageExplanation("Cần theo dõi chức năng thận và lưu ý dị ứng thuốc cản quang Iod.");
+        nephroResult.setRecommendedDoctorId(qnNephroDoc.getDoctorId());
+        nephroResult.setDoctorRecommendationReason("Đề xuất BS. CKII. Võ Thị Thu Hà tại Quy Nhơn.");
+
+        org.mockito.ArgumentCaptor<String> contextCaptor = org.mockito.ArgumentCaptor.forClass(String.class);
+        when(clinicalRagService.performDocumentRagAnalysis(
+                anyString(),
+                eq("Ket_Qua_Than_Quy_Nhon.pdf"),
+                anyList(),
+                anyList(),
+                anyList(),
+                contextCaptor.capture()
+        )).thenReturn(nephroResult);
+
+        MockMultipartFile file = new MockMultipartFile(
+                "file", "Ket_Qua_Than_Quy_Nhon.pdf", "application/pdf", mockPdfContent.getBytes()
+        );
+
+        DocumentAnalysisResponse response = analysisService.analyzeDocument(file, "patient@mediassist.local");
+
+        assertNotNull(response);
+        assertEquals("nephrology", response.getRecommendedSpecialtySlug());
+        assertFalse(response.getMatchedDoctors().isEmpty());
+        assertEquals(qnNephroDoc.getDoctorId(), response.getMatchedDoctors().get(0).getDoctorId());
+
+        String capturedContext = contextCaptor.getValue();
+        assertTrue(capturedContext.contains("Suy thận mạn giai đoạn 2"));
+        assertTrue(capturedContext.contains("Dị ứng thuốc cản quang Iod"));
+        assertTrue(capturedContext.contains("Nữ"));
+        assertTrue(capturedContext.contains("A+"));
+        assertFalse(capturedContext.contains("052080009999"));
+        assertFalse(capturedContext.contains("Lê Hồng Phong"));
+
+        verify(doctorSemanticSearchService, times(2))
+                .searchDoctors(anyString(), eq(4), isNull(), isNull(), eq("120 Lê Hồng Phong, TP. Quy Nhơn, Bình Định"));
+    }
 }

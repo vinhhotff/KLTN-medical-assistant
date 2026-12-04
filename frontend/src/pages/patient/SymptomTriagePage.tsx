@@ -12,18 +12,23 @@ import {
   History,
   Plus,
   Check,
+  CheckCircle2,
   ChevronDown,
   ChevronUp,
   Lock,
   User,
   CalendarDays,
+  MapPin,
+  Navigation,
+  Loader2,
 } from 'lucide-react';
 import { api } from '../../services/api';
+import { useAuthStore } from '../../store/useAuthStore';
 import { BookingModal, type BookableDoctor } from '../../components/booking/BookingModal';
 import { EMERGENCY_NUMBER } from '../../config/app';
 import { formatRating, formatVnd } from '../../utils/display';
 import { formatDoctorDisplayName } from '../../utils/doctorDisplay';
-import { cn } from '../../components/ui';
+import { cn, useToast } from '../../components/ui';
 import { initialsOf, type PatientProfileData } from '../../types/patient';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -44,6 +49,8 @@ interface DoctorMatch {
   reviewCount?: number;
   aiRecommended?: boolean;
   aiRecommendationReason?: string;
+  city?: string;
+  distanceKm?: number | null;
 }
 
 type Urgency = 'ROUTINE' | 'URGENT' | 'EMERGENCY';
@@ -62,6 +69,9 @@ interface TriageResponseData {
   matchedDoctors: DoctorMatch[];
   modelUsed?: string;
   doctorRecommendationReason?: string;
+  profileContextUsed?: boolean;
+  profileContextItems?: string[];
+  appliedLocation?: string | null;
 }
 
 interface ChatMessage {
@@ -79,6 +89,9 @@ interface ChatMessage {
   sbarSummary?: string;
   urgencyLevel?: Urgency;
   sessionId?: string;
+  profileContextUsed?: boolean;
+  profileContextItems?: string[];
+  appliedLocation?: string | null;
 }
 
 interface LockoutState {
@@ -140,7 +153,95 @@ const timeOf = (d: Date) => d.toLocaleTimeString('vi-VN', { hour: '2-digit', min
 const hasResult = (m: ChatMessage) =>
   m.role === 'ai' && !m.isEmergency && (!!m.recommendedSpecialty || (m.matchedDoctors?.length ?? 0) > 0);
 
+const PROFILE_PLACEHOLDERS = new Set([
+  'chưa ghi nhận',
+  'chua ghi nhan',
+  'chưa xác định',
+  'chua xac dinh',
+  'không',
+  'khong',
+  'không có',
+  'khong co',
+  'chưa có',
+  'chua co',
+  'none',
+  'n/a',
+  'na',
+  '-',
+  '—',
+]);
+
+const normalizeViText = (value: string) =>
+  value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[đĐ]/g, 'd')
+    .toLowerCase()
+    .trim();
+
+const isMeaningfulProfileValue = (value?: string | null): value is string => {
+  if (!value) return false;
+  const trimmed = value.trim();
+  if (!trimmed) return false;
+  return !PROFILE_PLACEHOLDERS.has(trimmed.toLowerCase()) && !PROFILE_PLACEHOLDERS.has(normalizeViText(trimmed));
+};
+
+const computeAgeFromDob = (dob?: string | null): number | null => {
+  if (!dob) return null;
+  const parsed = new Date(dob);
+  if (Number.isNaN(parsed.getTime())) return null;
+  const now = new Date();
+  let age = now.getFullYear() - parsed.getFullYear();
+  const monthDiff = now.getMonth() - parsed.getMonth();
+  if (monthDiff < 0 || (monthDiff === 0 && now.getDate() < parsed.getDate())) {
+    age -= 1;
+  }
+  return age >= 0 && age <= 130 ? age : null;
+};
+
+const formatGenderLabel = (gender?: string | null): string | null => {
+  if (!isMeaningfulProfileValue(gender)) return null;
+  const norm = normalizeViText(gender);
+  if (norm === 'male' || norm === 'nam') return 'Nam';
+  if (norm === 'female' || norm === 'nu') return 'Nữ';
+  if (norm === 'other' || norm === 'khac') return 'Khác';
+  return gender.trim();
+};
+
+const CITY_MATCH_RULES: { keywords: string[]; label: string }[] = [
+  { keywords: ['quy nhon', 'binh dinh'], label: 'Quy Nhơn' },
+  { keywords: ['ho chi minh', 'tphcm', 'tp hcm', 'hcm', 'sai gon'], label: 'TP. Hồ Chí Minh' },
+  { keywords: ['ha noi', 'hanoi'], label: 'Hà Nội' },
+  { keywords: ['da nang', 'danang'], label: 'Đà Nẵng' },
+  { keywords: ['can tho'], label: 'Cần Thơ' },
+  { keywords: ['hai phong'], label: 'Hải Phòng' },
+  { keywords: ['nha trang', 'khanh hoa'], label: 'Nha Trang' },
+  { keywords: ['hue', 'thua thien hue'], label: 'Huế' },
+  { keywords: ['da lat', 'lam dong'], label: 'Đà Lạt' },
+  { keywords: ['binh duong', 'thu dau mot'], label: 'Bình Dương' },
+  { keywords: ['dong nai', 'bien hoa'], label: 'Đồng Nai' },
+  { keywords: ['vung tau', 'ba ria'], label: 'Vũng Tàu' },
+  { keywords: ['gia lai', 'pleiku'], label: 'Gia Lai' },
+];
+
+const extractCityLabel = (address?: string | null): string | null => {
+  if (!isMeaningfulProfileValue(address)) return null;
+  const norm = normalizeViText(address);
+  for (const rule of CITY_MATCH_RULES) {
+    if (rule.keywords.some((kw) => norm.includes(kw))) {
+      return rule.label;
+    }
+  }
+  const parts = address
+    .split(',')
+    .map((p) => p.trim())
+    .filter(Boolean);
+  return parts.length > 1 ? parts[parts.length - 1] : address.trim();
+};
+
 export const SymptomTriagePage: React.FC = () => {
+  const { user } = useAuthStore();
+  const toast = useToast();
   const [messages, setMessages] = useState<ChatMessage[]>(() => [welcomeMessage()]);
   const [inputText, setInputText] = useState('');
   const [sessionId, setSessionId] = useState<string | null>(null);
@@ -148,7 +249,11 @@ export const SymptomTriagePage: React.FC = () => {
   const [lockout, setLockout] = useState<LockoutState | null>(readLockout);
   const [expandedSbars, setExpandedSbars] = useState<Record<string, boolean>>({});
   const [shareSummary, setShareSummary] = useState(true);
-  const [emergencyContact, setEmergencyContact] = useState<{ name: string; phone: string } | null>(null);
+  const [profile, setProfile] = useState<PatientProfileData | null>(null);
+  const [profileLoaded, setProfileLoaded] = useState(false);
+  const [locationMode, setLocationMode] = useState<'profile' | 'gps'>('profile');
+  const [gpsCoords, setGpsCoords] = useState<{ lat: number; lng: number } | null>(null);
+  const [locatingGps, setLocatingGps] = useState(false);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
@@ -163,23 +268,82 @@ export const SymptomTriagePage: React.FC = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }, [messages, isTyping]);
 
-  // Emergency screen offers a one-tap call to the patient's own emergency contact (from their profile)
+  // Fetch patient clinical profile once on mount when logged in (also supplies emergency contact phone)
   useEffect(() => {
-    if (!isEmergencyLocked) return;
+    if (!user) {
+      setProfile(null);
+      setProfileLoaded(false);
+      return;
+    }
     let cancelled = false;
     api
       .get('/patient/profile')
       .then((res) => {
+        if (cancelled) return;
         const p: PatientProfileData | undefined = res.data?.data;
-        if (!cancelled && p?.emergencyContactPhone) {
-          setEmergencyContact({ name: p.emergencyContactName || 'người thân', phone: p.emergencyContactPhone });
-        }
+        if (p) setProfile(p);
       })
-      .catch(() => undefined);
+      .catch(() => undefined)
+      .finally(() => {
+        if (!cancelled) setProfileLoaded(true);
+      });
     return () => {
       cancelled = true;
     };
-  }, [isEmergencyLocked]);
+  }, [user?.id]);
+
+  const emergencyContact = useMemo(
+    () =>
+      profile?.emergencyContactPhone
+        ? { name: profile.emergencyContactName || 'người thân', phone: profile.emergencyContactPhone }
+        : null,
+    [profile]
+  );
+
+  const profileCityLabel = useMemo(() => extractCityLabel(profile?.address), [profile?.address]);
+
+  const clinicalProfileTags = useMemo(() => {
+    if (!profile) return [];
+    const tags: { key: string; text: string }[] = [];
+    const age = computeAgeFromDob(profile.dateOfBirth);
+    if (age !== null) tags.push({ key: 'age', text: `${age} tuổi` });
+    const gender = formatGenderLabel(profile.gender);
+    if (gender) tags.push({ key: 'gender', text: gender });
+    if (isMeaningfulProfileValue(profile.bloodGroup)) {
+      tags.push({ key: 'blood', text: `Nhóm máu ${profile.bloodGroup.trim()}` });
+    }
+    if (isMeaningfulProfileValue(profile.allergies)) {
+      tags.push({ key: 'allergies', text: `Dị ứng: ${profile.allergies.trim()}` });
+    }
+    if (isMeaningfulProfileValue(profile.medicalHistory)) {
+      tags.push({ key: 'history', text: `Tiền sử: ${profile.medicalHistory.trim()}` });
+    }
+    if (profileCityLabel) {
+      tags.push({ key: 'city', text: `Khu vực: ${profileCityLabel}` });
+    }
+    return tags;
+  }, [profile, profileCityLabel]);
+
+  const handleUseGps = () => {
+    if (!navigator.geolocation) {
+      toast.info('Trình duyệt không hỗ trợ định vị GPS.');
+      return;
+    }
+    setLocatingGps(true);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setGpsCoords({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+        setLocationMode('gps');
+        setLocatingGps(false);
+        toast.success('Đã xác định vị trí GPS hiện tại để ưu tiên bác sĩ gần bạn.');
+      },
+      () => {
+        setLocatingGps(false);
+        toast.info('Không thể truy cập GPS. Hệ thống sẽ dùng khu vực từ hồ sơ sức khỏe.');
+      },
+      { timeout: 8000 }
+    );
+  };
 
   const userMessages = messages.filter((m) => m.role === 'user');
   const latestResult = useMemo(() => [...messages].reverse().find(hasResult), [messages]);
@@ -189,7 +353,6 @@ export const SymptomTriagePage: React.FC = () => {
     setInputText('');
     setSessionId(null);
     setLockout(null);
-    setEmergencyContact(null);
     sessionStorage.removeItem(LOCKOUT_KEY);
   };
 
@@ -211,6 +374,11 @@ export const SymptomTriagePage: React.FC = () => {
       const res = await api.post('/triage/assess', {
         symptoms: text,
         conversationHistory: historyStrings.length > 0 ? historyStrings : undefined,
+        ...(gpsCoords && locationMode === 'gps'
+          ? { latitude: gpsCoords.lat, longitude: gpsCoords.lng }
+          : profile?.address
+            ? { location: profile.address }
+            : {}),
       });
 
       if (res.data?.data) {
@@ -246,6 +414,9 @@ export const SymptomTriagePage: React.FC = () => {
             sbarSummary: data.sbarSummary,
             urgencyLevel: data.urgencyLevel,
             sessionId: data.sessionId,
+            profileContextUsed: data.profileContextUsed,
+            profileContextItems: data.profileContextItems,
+            appliedLocation: data.appliedLocation,
           },
         ]);
       }
@@ -420,6 +591,82 @@ export const SymptomTriagePage: React.FC = () => {
           </button>
         </div>
       </div>
+
+      {user && (
+        <div className="rounded-2xl border border-teal-200/80 bg-teal-50/60 px-4 py-3 space-y-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-xs font-semibold text-teal-900">
+              <ShieldCheck className="w-4 h-4 text-teal-700 shrink-0" aria-hidden />
+              <span>Ngữ cảnh Hồ sơ sức khỏe đang đồng bộ với AI</span>
+            </div>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {profileCityLabel && (
+                <button
+                  type="button"
+                  onClick={() => setLocationMode('profile')}
+                  className={cn(
+                    'inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium transition cursor-pointer',
+                    locationMode === 'profile'
+                      ? 'bg-teal-700 text-white'
+                      : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50',
+                  )}
+                >
+                  <MapPin className="w-3 h-3" aria-hidden />
+                  Theo hồ sơ ({profileCityLabel})
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={handleUseGps}
+                disabled={locatingGps}
+                className={cn(
+                  'inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium transition cursor-pointer disabled:opacity-50',
+                  locationMode === 'gps' && gpsCoords
+                    ? 'bg-sky-700 text-white'
+                    : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50',
+                )}
+              >
+                {locatingGps ? (
+                  <Loader2 className="w-3 h-3 animate-spin" aria-hidden />
+                ) : (
+                  <Navigation className="w-3 h-3" aria-hidden />
+                )}
+                {locatingGps
+                  ? 'Đang định vị...'
+                  : locationMode === 'gps' && gpsCoords
+                    ? 'Đang dùng GPS hiện tại'
+                    : 'Dùng GPS hiện tại'}
+              </button>
+              <Link
+                to="/patient/profile"
+                className="px-2.5 py-1 rounded-full text-xs font-semibold text-teal-800 hover:text-teal-950 underline underline-offset-2"
+              >
+                Cập nhật hồ sơ
+              </Link>
+            </div>
+          </div>
+
+          {clinicalProfileTags.length > 0 ? (
+            <div className="flex flex-wrap items-center gap-1.5">
+              {clinicalProfileTags.map((tag) => (
+                <span
+                  key={tag.key}
+                  title={tag.text}
+                  className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-white border border-teal-200/80 text-xs font-medium text-slate-700 max-w-[260px] truncate"
+                >
+                  {tag.text}
+                </span>
+              ))}
+            </div>
+          ) : (
+            profileLoaded && (
+              <p className="text-xs text-slate-600">
+                Hồ sơ chưa có dữ liệu tuổi, dị ứng, tiền sử bệnh hoặc khu vực. Bổ sung để AI phân luồng và gợi ý bác sĩ gần bạn sát thực tế hơn.
+              </p>
+            )
+          )}
+        </div>
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-[1fr_256px] xl:grid-cols-[1fr_280px] gap-5 items-start">
         {/* Chat card */}
@@ -639,6 +886,18 @@ interface ResultCardProps {
 const ResultCard: React.FC<ResultCardProps> = ({ msg, expanded, onToggleSbar, onBook, shareSummary, onShareSummaryChange }) => {
   const doctors = (msg.matchedDoctors || []).slice(0, 3);
   const specialtyQuery = encodeURIComponent(msg.recommendedSpecialtySlug || msg.recommendedSpecialty || '');
+  const contextConfirmationParts: string[] = [];
+  if (msg.profileContextUsed) {
+    contextConfirmationParts.push(
+      msg.profileContextItems && msg.profileContextItems.length > 0
+        ? `Đã đối soát: ${msg.profileContextItems.join(', ')}`
+        : 'Đã đối soát hồ sơ sức khỏe',
+    );
+  }
+  if (msg.appliedLocation) {
+    contextConfirmationParts.push(`Khu vực: ${msg.appliedLocation}`);
+  }
+  const contextConfirmation = contextConfirmationParts.join(' · ');
 
   return (
     <div className="flex-1 min-w-0 rounded-xl border border-teal-200 overflow-hidden">
@@ -648,6 +907,12 @@ const ResultCard: React.FC<ResultCardProps> = ({ msg, expanded, onToggleSbar, on
       </div>
 
       <div className="p-4 space-y-5 bg-white">
+        {contextConfirmation && (
+          <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-50 border border-emerald-200 text-xs font-medium text-emerald-800">
+            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" aria-hidden />
+            <span>{contextConfirmation}</span>
+          </div>
+        )}
         {msg.urgencyLevel && (
           <div>
             <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Mức độ khẩn cấp</p>
@@ -743,6 +1008,17 @@ const ResultCard: React.FC<ResultCardProps> = ({ msg, expanded, onToggleSbar, on
                         <span className="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 font-semibold">
                           Phù hợp {Math.round(doc.similarityScore * 100)}%
                         </span>
+                        {doc.city && (
+                          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 font-medium">
+                            <MapPin className="w-3 h-3 text-teal-600" aria-hidden />
+                            {doc.city}
+                          </span>
+                        )}
+                        {doc.distanceKm != null && (
+                          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-sky-50 text-sky-700 border border-sky-200 font-semibold tabular-nums">
+                            ~{doc.distanceKm.toFixed(1)} km
+                          </span>
+                        )}
                         {rating ? (
                           <span className="inline-flex items-center gap-1 text-slate-600">
                             <Star className="w-3 h-3 fill-amber-400 text-amber-400" aria-hidden />

@@ -16,6 +16,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.text.Normalizer;
 import java.util.*;
 import java.util.concurrent.TimeUnit;
 import java.util.regex.Pattern;
@@ -48,6 +49,8 @@ public class DoctorSemanticSearchService {
             .expireAfterWrite(15, TimeUnit.MINUTES)
             .maximumSize(2_000)
             .build();
+
+    private static final Pattern DIACRITICS_PATTERN = Pattern.compile("\\p{InCombiningDiacriticalMarks}+");
 
     // Regex pattern to strip conversational filler words without touching medical symptoms
     private static final Pattern CONVERSATIONAL_NOISE_PATTERN = Pattern.compile(
@@ -221,10 +224,11 @@ public class DoctorSemanticSearchService {
         }
 
         int effectiveLimit = Math.max(1, Math.min(20, limit));
-        String locKey = (patientLat != null && patientLng != null)
-                ? String.format(Locale.ROOT, "%.2f,%.2f", patientLat, patientLng)
-                : (patientLocation != null ? patientLocation.trim().toLowerCase(Locale.ROOT) : "");
-        String cacheKey = queryText.trim().toLowerCase() + "::limit=" + effectiveLimit + "::loc=" + locKey;
+        double[] resolvedPatientCoords = resolvePatientCoordinates(patientLat, patientLng, patientLocation);
+        String locKey = resolvedPatientCoords != null
+                ? String.format(Locale.ROOT, "%.4f,%.4f", resolvedPatientCoords[0], resolvedPatientCoords[1])
+                : normalizeGeoText(patientLocation);
+        String cacheKey = queryText.trim().toLowerCase(Locale.ROOT) + "::limit=" + effectiveLimit + "::loc=" + locKey;
         List<DoctorMatchDto> cached = doctorSearchCache.getIfPresent(cacheKey);
         if (cached != null) {
             log.debug("⚡ [L1 CACHE HIT] Doctor semantic search for query: '{}'", queryText);
@@ -485,42 +489,126 @@ public class DoctorSemanticSearchService {
         }
         String combined = ((doc.getCity() != null ? doc.getCity() : "") + " " +
                 (doc.getDistrict() != null ? doc.getDistrict() : "") + " " +
+                (doc.getClinicAddress() != null ? doc.getClinicAddress() : "") + " " +
                 (doc.getHospitalAffiliation() != null ? doc.getHospitalAffiliation() : "")).trim();
         return inferVietnamCityCoordinates(combined);
     }
 
+    static String normalizeGeoText(String text) {
+        if (text == null || text.isBlank()) {
+            return "";
+        }
+        String decomposed = Normalizer.normalize(text.trim(), Normalizer.Form.NFD);
+        String stripped = DIACRITICS_PATTERN.matcher(decomposed).replaceAll("");
+        return stripped
+                .replace('đ', 'd')
+                .replace('Đ', 'D')
+                .toLowerCase(Locale.ROOT)
+                .replaceAll("\\s+", " ")
+                .trim();
+    }
+
+    private static boolean containsGeoWord(String text, String word) {
+        int idx = text.indexOf(word);
+        while (idx >= 0) {
+            boolean startOk = (idx == 0) || !Character.isLetterOrDigit(text.charAt(idx - 1));
+            int end = idx + word.length();
+            boolean endOk = (end == text.length()) || !Character.isLetterOrDigit(text.charAt(end));
+            if (startOk && endOk) {
+                return true;
+            }
+            idx = text.indexOf(word, idx + 1);
+        }
+        return false;
+    }
+
     static double[] inferVietnamCityCoordinates(String text) {
         if (text == null || text.isBlank()) return null;
-        String lower = text.toLowerCase(Locale.ROOT);
-        if (lower.contains("bạch mai")) return new double[]{21.0023, 105.8412};
-        if (lower.contains("việt đức")) return new double[]{21.0268, 105.8467};
-        if (lower.contains("108") || lower.contains("quân y")) return new double[]{21.0185, 105.8602};
-        if (lower.contains("hà nội") || lower.contains("ha noi") || lower.contains("đống đa") || lower.contains("hoàn kiếm") || lower.contains("cầu giấy")) {
-            return new double[]{21.0278, 105.8342};
+        String norm = normalizeGeoText(text);
+        if (norm.isEmpty()) return null;
+
+        // Hospital & inner-district shortcuts (take precedence over general city centroid)
+        if (norm.contains("bach mai")) return new double[]{21.0023, 105.8412};
+        if (norm.contains("viet duc")) return new double[]{21.0268, 105.8467};
+        if (norm.contains("benh vien 108") || norm.contains("bv 108") || norm.contains("bv108")
+                || norm.contains("trung uong quan doi 108") || norm.contains("quan y")) {
+            return new double[]{21.0185, 105.8602};
         }
-        if (lower.contains("đại học y dược") || lower.contains("chợ rẫy") || lower.contains("quận 5")) {
+        if (norm.contains("dai hoc y duoc") || norm.contains("cho ray") || containsGeoWord(norm, "quan 5")) {
             return new double[]{10.7564, 106.6615};
         }
-        if (lower.contains("nhi đồng 1") || lower.contains("quận 10")) {
+        if (norm.contains("nhi dong 1") || containsGeoWord(norm, "quan 10")) {
             return new double[]{10.7689, 106.6697};
         }
-        if (lower.contains("từ dũ") || lower.contains("quận 1")) {
+        if (norm.contains("tu du") || containsGeoWord(norm, "quan 1")) {
             return new double[]{10.7675, 106.6836};
         }
-        if (lower.contains("hồ chí minh") || lower.contains("ho chi minh") || lower.contains("tp.hcm") || lower.contains("tphcm") || lower.contains("hcm") || lower.contains("sài gòn")) {
-            return new double[]{10.7769, 106.7009};
+
+        // Cities & Provinces across Vietnam (accent-insensitive)
+        if (norm.contains("quy nhon") || norm.contains("qui nhon") || norm.contains("binh dinh")) {
+            return new double[]{13.7829, 109.2197};
         }
-        if (lower.contains("đà nẵng") || lower.contains("da nang")) {
+        if (norm.contains("gia lai") || norm.contains("pleiku")) {
+            return new double[]{13.9833, 108.0000};
+        }
+        if (norm.contains("nha trang") || norm.contains("khanh hoa")) {
+            return new double[]{12.2388, 109.1967};
+        }
+        if (norm.contains("thua thien hue") || containsGeoWord(norm, "hue")) {
+            return new double[]{16.4637, 107.5909};
+        }
+        if (norm.contains("quang nam") || norm.contains("hoi an") || norm.contains("tam ky")) {
+            return new double[]{15.5736, 108.4740};
+        }
+        if (norm.contains("da nang") || norm.contains("danang")) {
             return new double[]{16.0544, 108.2022};
         }
-        if (lower.contains("cần thơ") || lower.contains("can tho")) {
+        if (norm.contains("ho chi minh") || norm.contains("tp.hcm") || norm.contains("tphcm")
+                || containsGeoWord(norm, "hcm") || norm.contains("sai gon")) {
+            return new double[]{10.7769, 106.7009};
+        }
+        if (norm.contains("ha noi") || norm.contains("hanoi")
+                || norm.contains("dong da") || norm.contains("hoan kiem") || norm.contains("cau giay")) {
+            return new double[]{21.0278, 105.8342};
+        }
+        if (norm.contains("can tho")) {
             return new double[]{10.0452, 105.7469};
         }
-        if (lower.contains("hải phòng") || lower.contains("hai phong")) {
+        if (norm.contains("hai phong")) {
             return new double[]{20.8449, 106.6881};
         }
-        if (lower.contains("bình dương") || lower.contains("binh duong")) {
+        if (norm.contains("binh duong") || norm.contains("thu dau mot")) {
             return new double[]{10.9804, 106.6519};
+        }
+        if (norm.contains("dong nai") || norm.contains("bien hoa")) {
+            return new double[]{10.9574, 106.8427};
+        }
+        if (norm.contains("vung tau") || norm.contains("ba ria")) {
+            return new double[]{10.4114, 107.1362};
+        }
+        if (norm.contains("da lat") || norm.contains("dalat") || norm.contains("lam dong")) {
+            return new double[]{11.9404, 108.4583};
+        }
+        if (norm.contains("thanh hoa")) {
+            return new double[]{19.8067, 105.7852};
+        }
+        if (norm.contains("nghe an") || norm.contains("tp vinh") || norm.contains("tp. vinh")
+                || norm.contains("thanh pho vinh")
+                || (containsGeoWord(norm, "vinh")
+                && !norm.contains("vinh long")
+                && !norm.contains("vinh phuc")
+                && !norm.contains("vinh yen")
+                && !norm.contains("tra vinh")
+                && !norm.contains("vinhomes"))) {
+            return new double[]{18.6796, 105.6813};
+        }
+        if (norm.contains("ha long") || norm.contains("quang ninh")) {
+            return new double[]{20.9599, 107.0425};
+        }
+
+        // Bare "108" fallback only when no other city matched (avoids street numbers like "108 Quy Nhơn")
+        if (containsGeoWord(norm, "108")) {
+            return new double[]{21.0185, 105.8602};
         }
         return null;
     }

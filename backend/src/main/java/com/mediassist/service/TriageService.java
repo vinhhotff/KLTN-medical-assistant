@@ -6,6 +6,7 @@ import com.mediassist.dto.TriageRequest;
 import com.mediassist.dto.TriageResponse;
 import com.mediassist.dto.clinical.ClinicalKnowledgeChunkDto;
 import com.mediassist.model.entity.*;
+import com.mediassist.repository.PatientProfileRepository;
 import com.mediassist.repository.SpecialtyRepository;
 import com.mediassist.repository.TriageSessionRepository;
 import com.mediassist.repository.UserRepository;
@@ -36,6 +37,7 @@ public class TriageService {
     private final AiUsageAnalyticsService aiUsageAnalyticsService;
     private final ClinicalSafetyGuardrailService clinicalSafetyGuardrailService;
     private ClinicalKnowledgeRagService clinicalKnowledgeRagService;
+    private PatientProfileRepository patientProfileRepository;
 
     public TriageService(RedFlagService redFlagService,
                          DoctorSemanticSearchService doctorSemanticSearchService,
@@ -75,6 +77,11 @@ public class TriageService {
         this.clinicalKnowledgeRagService = clinicalKnowledgeRagService;
     }
 
+    @Autowired(required = false)
+    public void setPatientProfileRepository(PatientProfileRepository patientProfileRepository) {
+        this.patientProfileRepository = patientProfileRepository;
+    }
+
     public TriageResponse assessSymptoms(TriageRequest request, String userEmail) {
         if (request == null || request.getSymptoms() == null || request.getSymptoms().isBlank()) {
             throw new AppException(HttpStatus.BAD_REQUEST, "INVALID_INPUT", "Mô tả triệu chứng không được để trống");
@@ -95,14 +102,28 @@ public class TriageService {
             patientUser = userRepository.findByEmail(userEmail).orElse(null);
         }
 
+        PatientProfile patientProfile = null;
+        if (patientUser != null && patientProfileRepository != null) {
+            patientProfile = patientProfileRepository.findByUserId(patientUser.getId()).orElse(null);
+        }
+        PatientClinicalContextBuilder.PatientClinicalContext patientContext =
+                PatientClinicalContextBuilder.fromProfile(patientProfile);
+
         // 1. HARD RULE: Check Emergency Red Flags (Zero LLM latency)
         Optional<String> redFlag = redFlagService.evaluateRedFlag(symptoms);
         if (redFlag.isPresent()) {
             return handleEmergency(symptoms, redFlag.get(), patientUser);
         }
 
+        String effectiveLocation = null;
+        if (request.getLocation() != null && !request.getLocation().isBlank()) {
+            effectiveLocation = request.getLocation().trim();
+        } else if (request.getLatitude() == null && request.getLongitude() == null) {
+            effectiveLocation = patientContext.profileLocation();
+        }
+
         boolean hasPatientLocation = (request.getLatitude() != null && request.getLongitude() != null)
-                || (request.getLocation() != null && !request.getLocation().isBlank());
+                || (effectiveLocation != null && !effectiveLocation.isBlank());
 
         // 2a. Strict Vector-RAG Clinical Knowledge Retrieval (pgvector HNSW over WHO ICD-10, LOINC, MOH Guidelines)
         List<ClinicalKnowledgeChunkDto> evidenceSources = (clinicalKnowledgeRagService != null)
@@ -124,15 +145,31 @@ public class TriageService {
             }
         }
         List<DoctorMatchDto> preRagCandidates = hasPatientLocation
-                ? doctorSemanticSearchService.searchDoctors(preRagQuery, 4, request.getLatitude(), request.getLongitude(), request.getLocation())
+                ? doctorSemanticSearchService.searchDoctors(preRagQuery, 4, request.getLatitude(), request.getLongitude(), effectiveLocation)
                 : doctorSemanticSearchService.searchDoctors(preRagQuery, 4);
         log.info("🧠 [PRE-RAG] Found {} doctor candidates from pgvector for specialty-aware search", preRagCandidates != null ? preRagCandidates.size() : 0);
 
         // 3. Strict Vector-RAG Synthesis: LLM paraphrases & formats verified evidence + recommends matched doctor
         List<DoctorMatchDto> safePreRagDoctors = preRagCandidates != null ? preRagCandidates : Collections.emptyList();
-        com.mediassist.ai.ClinicalAiResult ragResult = (evidenceSources != null && !evidenceSources.isEmpty())
-                ? clinicalRagService.performTriageRagAnalysis(symptoms, null, safePreRagDoctors, evidenceSources)
-                : clinicalRagService.performTriageRagAnalysis(symptoms, safePreRagDoctors);
+        List<String> conversationHistory = request.getConversationHistory();
+        boolean hasConversationHistory = conversationHistory != null
+                && conversationHistory.stream().anyMatch(h -> h != null && !h.isBlank());
+        List<ClinicalKnowledgeChunkDto> safeEvidence = evidenceSources != null ? evidenceSources : Collections.emptyList();
+        com.mediassist.ai.ClinicalAiResult ragResult;
+        if (patientContext.hasClinicalContext() || hasConversationHistory) {
+            ragResult = clinicalRagService.performTriageRagAnalysis(
+                    symptoms,
+                    null,
+                    safePreRagDoctors,
+                    safeEvidence,
+                    patientContext.promptBlock(),
+                    conversationHistory
+            );
+        } else if (!safeEvidence.isEmpty()) {
+            ragResult = clinicalRagService.performTriageRagAnalysis(symptoms, null, safePreRagDoctors, safeEvidence);
+        } else {
+            ragResult = clinicalRagService.performTriageRagAnalysis(symptoms, safePreRagDoctors);
+        }
 
         boolean isMedical = ragResult.isMedicalRelated();
 
@@ -150,15 +187,20 @@ public class TriageService {
             if (topEvidence.getUrgencyHint() != null && !topEvidence.getUrgencyHint().isBlank()) {
                 ragResult.setUrgencyLevel(topEvidence.getUrgencyHint());
             }
+            String backgroundDetail = String.format("Đối soát pgvector ghi nhận tài liệu [%s] %s (%s).",
+                    topEvidence.getCodeRef(),
+                    topEvidence.getTitle(),
+                    topEvidence.getSourceAuthority());
+            if (patientContext.hasClinicalContext()) {
+                backgroundDetail = "Hồ sơ nền: " + patientContext.promptBlock() + ". " + backgroundDetail;
+            }
             ragResult.setSbarSummary(String.format("""
                     • Situation (Tình huống): Bệnh nhân mô tả triệu chứng "%s".
-                    • Background (Chứng cứ Vector DB): Đối soát pgvector ghi nhận tài liệu [%s] %s (%s).
+                    • Background (Chứng cứ Vector DB): %s
                     • Assessment (Định hướng chuyên khoa): Chuyên khoa mục tiêu %s (mức độ: %s).
                     • Recommendation (Khuyến nghị): Theo dõi diễn tiến, không tự ý dùng thuốc và đặt lịch khám chuyên khoa bên dưới để bác sĩ chẩn đoán chính xác.""",
                     symptoms,
-                    topEvidence.getCodeRef(),
-                    topEvidence.getTitle(),
-                    topEvidence.getSourceAuthority(),
+                    backgroundDetail,
                     ragResult.getRecommendedSpecialtyName(),
                     ragResult.getUrgencyLevel()
             ));
@@ -227,7 +269,7 @@ public class TriageService {
 
             sbar = (ragResult.getSbarSummary() != null && !ragResult.getSbarSummary().isBlank())
                     ? ragResult.getSbarSummary()
-                    : buildFallbackSbarSummary(symptoms, urgency, specialtyName);
+                    : buildFallbackSbarSummary(symptoms, urgency, specialtyName, patientContext);
 
             aiAdvice = (ragResult.getAiAdvice() != null && !ragResult.getAiAdvice().isBlank())
                     ? ragResult.getAiAdvice()
@@ -250,7 +292,7 @@ public class TriageService {
             // 5. Focused pgvector Doctor Retrieval based on AI-reasoned specialty (clean query, no noise)
             String focusedDoctorQuery = buildFocusedTriageDoctorQuery(specialtySlug, specialtyName, symptoms);
             matchedDoctors = hasPatientLocation
-                    ? doctorSemanticSearchService.searchDoctors(focusedDoctorQuery, 4, request.getLatitude(), request.getLongitude(), request.getLocation())
+                    ? doctorSemanticSearchService.searchDoctors(focusedDoctorQuery, 4, request.getLatitude(), request.getLongitude(), effectiveLocation)
                     : doctorSemanticSearchService.searchDoctors(focusedDoctorQuery, 4);
 
             // Fallback to pre-RAG candidates if focused search yields nothing
@@ -356,6 +398,11 @@ public class TriageService {
         response.setDoctorRecommendationReason(ragResult.getDoctorRecommendationReason());
         response.setPiiProtected(ragResult.isPiiProtected());
         response.setPiiEntitiesCount(ragResult.getPiiEntitiesCount());
+        response.setProfileContextUsed(patientContext.hasClinicalContext());
+        response.setProfileContextItems(patientContext.activeItems());
+        response.setAppliedLocation(effectiveLocation != null
+                ? PatientClinicalContextBuilder.extractCityLabel(effectiveLocation)
+                : (request.getLatitude() != null ? "Vị trí GPS" : null));
         // 7. Record AI FinOps Token Usage
         try {
             int promptTokens = Math.max(80, (symptoms.length() / 4) + 120);
@@ -412,13 +459,17 @@ public class TriageService {
         return TriageUrgencyLevel.ROUTINE;
     }
 
-    private String buildFallbackSbarSummary(String symptoms, TriageUrgencyLevel urgency, String specialtyName) {
+    private String buildFallbackSbarSummary(String symptoms, TriageUrgencyLevel urgency, String specialtyName,
+                                            PatientClinicalContextBuilder.PatientClinicalContext patientContext) {
+        String background = (patientContext != null && patientContext.hasClinicalContext())
+                ? String.format("Hồ sơ nền: %s. Diễn biến triệu chứng ghi nhận ở mức độ [%s].", patientContext.promptBlock(), urgency)
+                : String.format("Diễn biến triệu chứng ghi nhận ở mức độ [%s].", urgency);
         return String.format("""
                 • Situation (Tình huống): Bệnh nhân ghi nhận các triệu chứng lâm sàng: "%s".
-                • Background (Tiền sử): Diễn biến triệu chứng ghi nhận ở mức độ [%s].
+                • Background (Tiền sử): %s
                 • Assessment (Đánh giá): Định hướng tham khảo ban đầu thuộc chuyên khoa [%s].
                 • Recommendation (Khuyến nghị): Theo dõi diễn tiến sinh hiệu, nghỉ ngơi tại chỗ, tránh tự ý dùng thuốc và nên đặt hẹn khám chuyên khoa để được bác sĩ chẩn đoán chính xác.""",
-                symptoms, urgency, specialtyName
+                symptoms, background, specialtyName
         );
     }
 

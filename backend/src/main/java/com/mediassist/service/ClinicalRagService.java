@@ -53,6 +53,15 @@ public class ClinicalRagService {
                                                        List<DoctorMatchDto> candidateDoctors,
                                                        List<AbnormalIndicatorDto> verifiedIndicators,
                                                        List<ClinicalKnowledgeChunkDto> knowledgeChunks) {
+        return performDocumentRagAnalysis(extractedText, fileName, candidateDoctors, verifiedIndicators, knowledgeChunks, null);
+    }
+
+    public ClinicalAiResult performDocumentRagAnalysis(String extractedText,
+                                                       String fileName,
+                                                       List<DoctorMatchDto> candidateDoctors,
+                                                       List<AbnormalIndicatorDto> verifiedIndicators,
+                                                       List<ClinicalKnowledgeChunkDto> knowledgeChunks,
+                                                       String patientClinicalContext) {
         log.info("Assembling Strict Vector-RAG Clinical Prompt for document '{}' with {} candidate doctors, {} verified indicators, {} knowledge chunks",
                 fileName,
                 candidateDoctors != null ? candidateDoctors.size() : 0,
@@ -123,6 +132,7 @@ public class ClinicalRagService {
                    LÝ DO ĐỀ XUẤT BÁC SĨ BẮT BUỘC PHẢI GẮN VỚI CHỈ SỐ BẤT THƯỜNG CỤ THỂ CỦA BỆNH NHÂN (ví dụ: "Đề xuất BS Nguyễn Văn An vì bệnh nhân có LDL-C 4.5 mmol/L và Triglyceride 3.2 mmol/L vượt ngưỡng, cần chuyên khoa Tim mạch theo dõi xơ vữa").
                    Nếu chưa có danh sách ứng viên, hãy nêu định hướng chuyên khoa lâm sàng (ví dụ: "Bệnh nhân cần được thăm khám bởi Bác sĩ chuyên khoa Tim Mạch do Troponin T hs tăng cao"). TUYỆT ĐỐI KHÔNG DÙNG CÂU VĂN BÁO LỖI KỸ THUẬT ("không có ứng viên", "chưa có danh sách").
                 6. Gợi ý 3 câu hỏi sâu sắc (suggestedQuestions) mà người bệnh nên hỏi Bác sĩ trong buổi khám.
+                6b. ĐỐI SOÁT HỒ SƠ SỨC KHỎE NỀN (NẾU CÓ): Nếu dữ liệu đầu vào có mục [HỒ SƠ SỨC KHỎE NỀN CỦA BỆNH NHÂN (ĐÃ KHỬ ĐỊNH DANH PII)], hãy đối chiếu tuổi, giới tính, tiền sử bệnh nền mạn tính và dị ứng khi giải thích chỉ số xét nghiệm (clinicalSummary, plainLanguageExplanation, clinicalSignificance) và gợi ý câu hỏi thăm khám; vẫn TUÂN THỦ NGHIÊM NGẶT Zero-Prescription Policy.
                 7. NGUYÊN TẮC AN TOÀN Y TẾ & PHÒNG CHỐNG BỊA ĐẶT (CRITICAL MEDICAL INTEGRITY):
                    - Nếu tài liệu KHÔNG có kết quả xét nghiệm cụ thể (phiếu chỉ định trắng chưa điền kết quả, ảnh mờ không đọc được số liệu, hoặc không có chỉ số lâm sàng nào):
                      + BẮT BUỘC ĐỂ:
@@ -229,12 +239,15 @@ public class ClinicalRagService {
         }
 
         String knowledgeSection = formatKnowledgeContext(knowledgeChunks);
+        String patientContextSection = (patientClinicalContext != null && !patientClinicalContext.isBlank())
+                ? "\n\n[HỒ SƠ SỨC KHỎE NỀN CỦA BỆNH NHÂN (ĐÃ KHỬ ĐỊNH DANH PII)]:\n" + patientClinicalContext.trim()
+                : "";
         String evidenceSection = evidenceTable.toString();
         String docsSection = docsContext.length() > 0
                 ? String.format("\n\n[BAC SI UNG VIEN PGVECTOR]:%s", docsContext.toString())
                 : "";
-        String userPrompt = String.format("[TAI LIEU]: %s%s%s\n\n[NOI DUNG XET NGHIEM (DA KHU DINH DANH PII)]:\n%s%s\n\nHay phan tich va tra ve JSON.",
-                fileName, evidenceSection, knowledgeSection,
+        String userPrompt = String.format("[TAI LIEU]: %s%s%s%s\n\n[NOI DUNG XET NGHIEM (DA KHU DINH DANH PII)]:\n%s%s\n\nHay phan tich va tra ve JSON.",
+                fileName, evidenceSection, knowledgeSection, patientContextSection,
                 (safeExtractedText != null && !safeExtractedText.isBlank()) ? safeExtractedText : "(Chua co noi dung)", docsSection);
 
         ClinicalAiResult result = aiModelRouter.routeClinicalAnalysis(systemPrompt, userPrompt);
@@ -375,6 +388,15 @@ public class ClinicalRagService {
     public ClinicalAiResult performTriageRagAnalysis(String symptoms, String urgencyHint,
                                                      List<DoctorMatchDto> candidateDoctors,
                                                      List<ClinicalKnowledgeChunkDto> knowledgeChunks) {
+        return performTriageRagAnalysis(symptoms, urgencyHint, candidateDoctors, knowledgeChunks, null, null);
+    }
+
+    public ClinicalAiResult performTriageRagAnalysis(String symptoms,
+                                                     String urgencyHint,
+                                                     List<DoctorMatchDto> candidateDoctors,
+                                                     List<ClinicalKnowledgeChunkDto> knowledgeChunks,
+                                                     String patientClinicalContext,
+                                                     List<String> conversationHistory) {
         String systemPrompt = """
                 Bạn là Trợ Lý Phân Luồng & Triage Lâm Sàng Trực Tuyến MediAssist-AI (Senior Clinical Triage Specialist).
                 Nhiệm vụ của bạn là phân tích mô tả của người dùng theo mô hình Strict Vector-RAG (Truy xuất từ Kho Tri thức Y khoa Chuẩn đã xác thực trong pgvector và biên tập lại ngôn ngữ tự nhiên cho dễ hiểu):
@@ -423,6 +445,11 @@ public class ClinicalRagService {
                 4. Lời khuyên y tế (aiAdvice): Ân cần, an toàn, dễ hiểu, bám sát kho tri thức đã truy xuất.
                 5. 2-3 câu hỏi làm rõ triệu chứng (clarifyingQuestions).
                 6. Đề xuất bác sĩ từ danh sách ứng viên (nếu có) và lý do lâm sàng cụ thể.
+                7. ĐỐI SOÁT HỒ SƠ SỨC KHỎE NỀN (NẾU CÓ):
+                   - Nếu dữ liệu đầu vào có mục [HỒ SƠ SỨC KHỎE NỀN CỦA BỆNH NHÂN], hãy chủ động đối chiếu tuổi, giới tính, tiền sử bệnh nền mạn tính và dị ứng vào:
+                     + Đánh giá mức độ khẩn cấp (urgencyLevel): cân nhắc yếu tố nguy cơ cao theo tuổi và bệnh nền đi kèm.
+                     + SBAR Background (Tiền sử): ghi nhận ngắn gọn các thông tin nền liên quan.
+                     + aiAdvice & clarifyingQuestions: nhắc nhở an toàn phù hợp cơ địa/dị ứng và tránh hỏi lặp lại thông tin đã có trong hồ sơ, vẫn TUÂN THỦ NGHIÊM NGẶT Zero-Prescription Policy.
 
                 LUẬT AN TOÀN LÂM SÀNG BẮT BUỘC (ZERO-PRESCRIPTION POLICY - TUÂN THỦ FDA CDS & WHO AI HEALTH ETHICS):
                 - TUYỆT ĐỐI KHÔNG kê đơn, KHÔNG đề xuất hay gợi ý bất kỳ tên thuốc uống/tiêm/bôi cụ thể nào (kể cả thuốc không kê đơn OTC như Paracetamol, Panadol, Efferalgan, Hapacol, Ibuprofen, Aspirin, kháng sinh, corticoid, thuốc dạ dày, thuốc ho, thuốc chống dị ứng...).
@@ -468,6 +495,25 @@ public class ClinicalRagService {
         userPrompt.append("Triệu chứng bệnh nhân mô tả (đã khử định danh PII): \"").append(safeSymptoms).append("\"");
         if (urgencyHint != null && !urgencyHint.isBlank()) {
             userPrompt.append("\nGợi ý mức độ tham khảo ban đầu: ").append(urgencyHint);
+        }
+        if (patientClinicalContext != null && !patientClinicalContext.isBlank()) {
+            userPrompt.append("\n\n[HỒ SƠ SỨC KHỎE NỀN CỦA BỆNH NHÂN (ĐÃ KHỬ ĐỊNH DANH PII)]:\n")
+                    .append(patientClinicalContext.trim());
+        }
+        if (conversationHistory != null && !conversationHistory.isEmpty()) {
+            List<String> nonBlankHistory = conversationHistory.stream()
+                    .filter(h -> h != null && !h.isBlank())
+                    .map(String::trim)
+                    .toList();
+            if (!nonBlankHistory.isEmpty()) {
+                int startIdx = Math.max(0, nonBlankHistory.size() - 6);
+                String rawHistory = String.join("\n", nonBlankHistory.subList(startIdx, nonBlankHistory.size()));
+                com.mediassist.dto.DeidentificationResult historyPii = medicalPiiService.maskPii(rawHistory);
+                String safeHistory = (historyPii != null && historyPii.getMaskedText() != null)
+                        ? historyPii.getMaskedText()
+                        : rawHistory;
+                userPrompt.append("\n\n[LỊCH SỬ HỘI THOẠI GẦN ĐÂY]:\n").append(safeHistory);
+            }
         }
         if (!knowledgeSection.isBlank()) {
             userPrompt.append(knowledgeSection);

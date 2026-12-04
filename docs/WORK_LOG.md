@@ -7,6 +7,34 @@
 
 ---
 
+## [2026-12-04 10:04:00] - ĐỒNG BỘ HỒ SƠ SỨC KHỎE (PII-FREE) & VỊ TRÍ ĐỊA PHƯƠNG QUY NHƠN VÀO AI TRIAGE, TÓM TẮT BỆNH ÁN & TÌM BÁC SĨ
+- **Thời gian & Tiêu đề:** `2026-12-04 10:04:00` — Tích hợp ngữ cảnh lâm sàng nền từ `PatientProfile` (đã khử hoàn toàn định danh PII) và tọa độ địa phương (mở rộng 17 tỉnh/thành Việt Nam gồm Quy Nhơn/Bình Định `{13.7829, 109.2197}`) xuyên suốt AI Triage, Phân tích tài liệu xét nghiệm, và Tìm kiếm Bác sĩ theo ngữ nghĩa.
+- **Quyết định kỹ thuật & An toàn PII:**
+  1. **Trình dựng ngữ cảnh sạch PII (`PatientClinicalContextBuilder`):** Chỉ trích xuất `Tuổi` (từ `dateOfBirth`), `Giới tính` (`Nam`/`Nữ`/`Khác`), `Nhóm máu`, `Dị ứng`, `Tiền sử bệnh lý` (lọc bỏ toàn bộ giá trị giữ chỗ như `"chưa ghi nhận"`, `"không"`, `"none"`, `"n/a"`). Tuyệt đối không đưa `fullName`, `phone`, `email`, `citizenId`, `healthInsuranceNumber`, `patientCode` hay địa chỉ chi tiết vào `promptBlock` hoặc `activeItems`. Địa chỉ chỉ giữ ở `profileLocation` phục vụ đối soát tọa độ và hiển thị tên thành phố chuẩn (`extractCityLabel`).
+  2. **Mở rộng đối soát tọa độ Việt Nam (`DoctorSemanticSearchService`):** Chuẩn hóa Unicode NFD + `đ/Đ -> d/D` (`normalizeGeoText`), hỗ trợ 17 tỉnh/thành phố (Quy Nhơn/Bình Định, Gia Lai/Pleiku, Nha Trang/Khánh Hòa, Huế, Đà Nẵng, TP.HCM, Hà Nội, Cần Thơ, Hải Phòng, Bình Dương, Đồng Nai, Vũng Tàu, Đà Lạt, Thanh Hóa, Vinh, Hạ Long, Quảng Nam) cùng 7 bệnh viện lớn, giúp bác sĩ tại Quy Nhơn xếp hạng cao hơn bác sĩ ở tỉnh khác khi cùng chuyên khoa.
+  3. **Tương thích ngược & RAG (`ClinicalRagService`, `TriageService`, `MedicalDocumentAnalysisService`):** Giữ nguyên toàn bộ constructor và method overload hiện có; thêm `performTriageRagAnalysis` (6 tham số) và `performDocumentRagAnalysis` (6 tham số) chèn `[HỒ SƠ SỨC KHỎE NỀN CỦA BỆNH NHÂN (ĐÃ KHỬ ĐỊNH DANH PII)]` và giữ nguyên Zero-Prescription Policy; `TriageResponse` bổ sung `profileContextUsed`, `profileContextItems`, `appliedLocation`.
+  4. **Trải nghiệm Frontend (`SymptomTriagePage`, `DoctorSearchPage`, `DocumentSummarizerPage`):** Tải `GET /patient/profile` 1 lần khi đăng nhập; hiển thị thanh ngữ cảnh hồ sơ đang đồng bộ, nút chọn khu vực `"Theo hồ sơ (<city>)"` vs `"Dùng GPS hiện tại"`, tự động chọn bộ lọc thành phố chuẩn hóa dấu tiếng Việt ở `DoctorSearchPage`, và huy hiệu xác nhận trên kết quả Triage & thẻ bác sĩ (`city`, `~X.X km`).
+- **Danh sách tệp tin:**
+  - `[NEW]` `backend/src/main/java/com/mediassist/service/PatientClinicalContextBuilder.java`
+  - `[MOD]` `backend/src/main/java/com/mediassist/service/DoctorSemanticSearchService.java`
+  - `[MOD]` `backend/src/main/java/com/mediassist/service/ClinicalRagService.java`
+  - `[MOD]` `backend/src/main/java/com/mediassist/service/TriageService.java`
+  - `[MOD]` `backend/src/main/java/com/mediassist/service/MedicalDocumentAnalysisService.java`
+  - `[MOD]` `backend/src/main/java/com/mediassist/dto/TriageResponse.java`
+  - `[NEW]` `backend/src/test/java/com/mediassist/service/PatientClinicalContextBuilderTest.java`
+  - `[MOD]` `backend/src/test/java/com/mediassist/DoctorSemanticSearchServiceTest.java`
+  - `[MOD]` `backend/src/test/java/com/mediassist/TriageServiceTest.java`
+  - `[MOD]` `backend/src/test/java/com/mediassist/MedicalDocumentAnalysisServiceTest.java`
+  - `[MOD]` `frontend/src/pages/patient/SymptomTriagePage.tsx`
+  - `[MOD]` `frontend/src/pages/patient/DoctorSearchPage.tsx`
+  - `[MOD]` `frontend/src/pages/patient/DocumentSummarizerPage.tsx`
+- **Tài liệu đã đồng bộ:** `[MOD]` `docs/USE_CASES.md` (`UC-PAT-01`, `UC-PAT-03`, `UC-PAT-05`), `[MOD]` `docs/STORYTELLING.md`, `[MOD]` `docs/WORK_LOG.md`.
+- **Bằng chứng kiểm thử:**
+  - `mvn -f backend/pom.xml test`: **Tests run: 495, Failures: 0, Errors: 0, Skipped: 0** (`BUILD SUCCESS`, `23.104 s`).
+  - `Set-Location frontend; npm run build`: `tsc && vite build` **0 lỗi TypeScript**, **2,359 modules transformed**, built in **9.70s**.
+
+---
+
 ## [2026-12-04 09:46:00] - RÀ SOÁT & CỨNG HÓA TRIỂN KHAI PUBLIC HTTPS (`trollyte.dpdns.org`)
 - **Thời gian & Tiêu đề:** `2026-12-04 09:46:00` — Rà soát toàn diện các khác biệt giữa môi trường `localhost` và public domain `https://trollyte.dpdns.org` (qua Cloudflare Tunnel + Nginx Gateway), khắc phục 6 điểm nghẽn bảo mật, upstream IPv6, cookie HTTPS và cache SPA.
 - **Các lỗi / lỗ hổng khi đưa lên public đã phát hiện & xử lý:**

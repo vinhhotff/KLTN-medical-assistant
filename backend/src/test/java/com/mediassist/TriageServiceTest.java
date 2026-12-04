@@ -478,4 +478,177 @@ class TriageServiceTest {
         assertEquals(TriageUrgencyLevel.URGENT, resp.getUrgencyLevel());
         assertEquals("BS. CKI. Nguyễn Văn An", resp.getMatchedDoctors().get(0).getFullName());
     }
+
+    @Test
+    @DisplayName("Should inject PII-free patient clinical context + Quy Nhon address into RAG and doctor search")
+    void testAssessSymptomsWithPatientProfileAndQuyNhonAddress() {
+        when(redFlagService.evaluateRedFlag(anyString())).thenReturn(Optional.empty());
+
+        UUID userId = UUID.randomUUID();
+        com.mediassist.model.entity.User patient = new com.mediassist.model.entity.User();
+        patient.setId(userId);
+        patient.setEmail("quynhon.patient@mediassist.local");
+        patient.setFullName("Nguyễn Minh Anh");
+        when(userRepository.findByEmail("quynhon.patient@mediassist.local")).thenReturn(Optional.of(patient));
+
+        com.mediassist.model.entity.PatientProfile profile = new com.mediassist.model.entity.PatientProfile();
+        profile.setUser(patient);
+        profile.setDateOfBirth(java.time.LocalDate.of(1975, 5, 10));
+        profile.setGender("MALE");
+        profile.setBloodGroup("O+");
+        profile.setAllergies("Dị ứng Penicillin");
+        profile.setMedicalHistory("Tăng huyết áp 5 năm, Đái tháo đường type 2");
+        profile.setAddress("12 Nguyễn Huệ, TP. Quy Nhơn, Bình Định");
+        profile.setCitizenId("052075001234");
+        profile.setHealthInsuranceNumber("DN4521234567890");
+        profile.setEmergencyContactPhone("0905123456");
+
+        com.mediassist.repository.PatientProfileRepository profileRepo = mock(com.mediassist.repository.PatientProfileRepository.class);
+        when(profileRepo.findByUserId(userId)).thenReturn(Optional.of(profile));
+        triageService.setPatientProfileRepository(profileRepo);
+
+        DoctorMatchDto qnDoctor = new DoctorMatchDto(
+                UUID.randomUUID(), "BS. CKII. Trần Quốc Bảo", "BVĐK Tỉnh Bình Định",
+                "CCHN-QN-01", 14, new BigDecimal("280000"), 0.91,
+                List.of("Cardiology (Tim Mạch)")
+        );
+        qnDoctor.setCity("TP. Quy Nhơn");
+        when(doctorSemanticSearchService.searchDoctors(anyString(), eq(4), isNull(), isNull(), eq("12 Nguyễn Huệ, TP. Quy Nhơn, Bình Định")))
+                .thenReturn(List.of(qnDoctor));
+
+        com.mediassist.ai.ClinicalAiResult ragResult = new com.mediassist.ai.ClinicalAiResult();
+        ragResult.setModelUsed("gemini-3-flash-preview");
+        ragResult.setMedicalRelated(true);
+        ragResult.setRecommendedSpecialtySlug("cardiology");
+        ragResult.setRecommendedSpecialtyName("Cardiology (Tim Mạch)");
+        ragResult.setUrgencyLevel("URGENT");
+        ragResult.setSbarSummary("SBAR đối soát tiền sử tăng huyết áp");
+        ragResult.setAiAdvice("Lưu ý theo dõi huyết áp và dị ứng Penicillin.");
+        ragResult.setRecommendedDoctorId(qnDoctor.getDoctorId());
+        ragResult.setDoctorRecommendationReason("Đề xuất BS. CKII. Trần Quốc Bảo tại TP. Quy Nhơn.");
+
+        org.mockito.ArgumentCaptor<String> contextCaptor = org.mockito.ArgumentCaptor.forClass(String.class);
+        @SuppressWarnings("unchecked")
+        org.mockito.ArgumentCaptor<List<String>> historyCaptor = org.mockito.ArgumentCaptor.forClass(List.class);
+
+        when(clinicalRagService.performTriageRagAnalysis(
+                eq("Tôi bị đau đầu và chóng mặt"),
+                isNull(),
+                anyList(),
+                anyList(),
+                contextCaptor.capture(),
+                historyCaptor.capture()
+        )).thenReturn(ragResult);
+
+        TriageRequest req = new TriageRequest("Tôi bị đau đầu và chóng mặt", List.of("Tôi hay mệt buổi sáng"));
+        TriageResponse resp = triageService.assessSymptoms(req, "quynhon.patient@mediassist.local");
+
+        assertTrue(resp.isProfileContextUsed());
+        assertEquals("Quy Nhơn", resp.getAppliedLocation());
+        assertTrue(resp.getProfileContextItems().contains("Tiền sử bệnh"));
+        assertTrue(resp.getProfileContextItems().contains("Dị ứng"));
+        assertEquals(qnDoctor.getDoctorId(), resp.getMatchedDoctors().get(0).getDoctorId());
+
+        String capturedContext = contextCaptor.getValue();
+        assertTrue(capturedContext.contains("Tăng huyết áp 5 năm, Đái tháo đường type 2"));
+        assertTrue(capturedContext.contains("Dị ứng Penicillin"));
+        assertTrue(capturedContext.contains("Nam"));
+        assertTrue(capturedContext.contains("O+"));
+        assertFalse(capturedContext.contains("052075001234"));
+        assertFalse(capturedContext.contains("DN4521234567890"));
+        assertFalse(capturedContext.contains("0905123456"));
+        assertFalse(capturedContext.contains("Nguyễn Huệ"));
+        assertEquals(List.of("Tôi hay mệt buổi sáng"), historyCaptor.getValue());
+
+        verify(doctorSemanticSearchService, times(2))
+                .searchDoctors(anyString(), eq(4), isNull(), isNull(), eq("12 Nguyễn Huệ, TP. Quy Nhơn, Bình Định"));
+    }
+
+    @Test
+    @DisplayName("GPS coordinates in TriageRequest should override profile address fallback")
+    void testAssessSymptomsGpsOverridesProfileAddress() {
+        when(redFlagService.evaluateRedFlag(anyString())).thenReturn(Optional.empty());
+
+        UUID userId = UUID.randomUUID();
+        com.mediassist.model.entity.User patient = new com.mediassist.model.entity.User();
+        patient.setId(userId);
+        patient.setEmail("gps.override@mediassist.local");
+        when(userRepository.findByEmail("gps.override@mediassist.local")).thenReturn(Optional.of(patient));
+
+        com.mediassist.model.entity.PatientProfile profile = new com.mediassist.model.entity.PatientProfile();
+        profile.setUser(patient);
+        profile.setMedicalHistory("Hen phế quản");
+        profile.setAddress("TP. Quy Nhơn, Bình Định");
+
+        com.mediassist.repository.PatientProfileRepository profileRepo = mock(com.mediassist.repository.PatientProfileRepository.class);
+        when(profileRepo.findByUserId(userId)).thenReturn(Optional.of(profile));
+        triageService.setPatientProfileRepository(profileRepo);
+
+        com.mediassist.ai.ClinicalAiResult ragResult = new com.mediassist.ai.ClinicalAiResult();
+        ragResult.setModelUsed("gemini-3-flash-preview");
+        ragResult.setMedicalRelated(true);
+        ragResult.setRecommendedSpecialtySlug("pulmonology");
+        ragResult.setUrgencyLevel("ROUTINE");
+        when(clinicalRagService.performTriageRagAnalysis(anyString(), isNull(), anyList(), anyList(), anyString(), isNull()))
+                .thenReturn(ragResult);
+        when(doctorSemanticSearchService.searchDoctors(anyString(), eq(4), eq(10.7769), eq(106.7009), isNull()))
+                .thenReturn(Collections.emptyList());
+
+        TriageRequest gpsReq = new TriageRequest("Tôi bị ho khan kéo dài", null);
+        gpsReq.setLatitude(10.7769);
+        gpsReq.setLongitude(106.7009);
+
+        TriageResponse resp = triageService.assessSymptoms(gpsReq, "gps.override@mediassist.local");
+
+        assertTrue(resp.isProfileContextUsed());
+        assertEquals("Vị trí GPS", resp.getAppliedLocation());
+        verify(doctorSemanticSearchService, times(2))
+                .searchDoctors(anyString(), eq(4), eq(10.7769), eq(106.7009), isNull());
+    }
+
+    @Test
+    @DisplayName("Offline fallback should embed patient clinical background into SBAR summary when profile context exists")
+    void testAssessSymptomsOfflineFallbackIncludesPatientBackgroundInSbar() {
+        when(redFlagService.evaluateRedFlag(anyString())).thenReturn(Optional.empty());
+
+        UUID userId = UUID.randomUUID();
+        com.mediassist.model.entity.User patient = new com.mediassist.model.entity.User();
+        patient.setId(userId);
+        patient.setEmail("offline.profile@mediassist.local");
+        when(userRepository.findByEmail("offline.profile@mediassist.local")).thenReturn(Optional.of(patient));
+
+        com.mediassist.model.entity.PatientProfile profile = new com.mediassist.model.entity.PatientProfile();
+        profile.setUser(patient);
+        profile.setMedicalHistory("Tăng huyết áp");
+        profile.setAllergies("Dị ứng hải sản");
+
+        com.mediassist.repository.PatientProfileRepository profileRepo = mock(com.mediassist.repository.PatientProfileRepository.class);
+        when(profileRepo.findByUserId(userId)).thenReturn(Optional.of(profile));
+        triageService.setPatientProfileRepository(profileRepo);
+
+        com.mediassist.service.ClinicalKnowledgeRagService kbService = mock(com.mediassist.service.ClinicalKnowledgeRagService.class);
+        com.mediassist.dto.clinical.ClinicalKnowledgeChunkDto chunk = new com.mediassist.dto.clinical.ClinicalKnowledgeChunkDto(
+                UUID.randomUUID(), "ICD10-I10", "ICD10_DISEASE", "I10",
+                "Tăng huyết áp vô căn", "cardiology", "Cardiology (Tim Mạch)", "URGENT",
+                "Hướng dẫn xử trí ban đầu: Nghỉ ngơi, đo huyết áp theo dõi.",
+                "WHO ICD-10", true, 0.92
+        );
+        when(kbService.retrieveRelevantKnowledge(anyString(), eq(5))).thenReturn(List.of(chunk));
+        triageService.setClinicalKnowledgeRagService(kbService);
+
+        com.mediassist.ai.ClinicalAiResult offlineResult = new com.mediassist.ai.ClinicalAiResult();
+        offlineResult.setModelUsed("local-deterministic-engine (Offline DB Fallback)");
+        offlineResult.setMedicalRelated(true);
+        when(clinicalRagService.performTriageRagAnalysis(anyString(), isNull(), anyList(), eq(List.of(chunk)), anyString(), isNull()))
+                .thenReturn(offlineResult);
+        when(doctorSemanticSearchService.searchDoctors(anyString(), eq(4))).thenReturn(Collections.emptyList());
+
+        TriageResponse resp = triageService.assessSymptoms(
+                new TriageRequest("Tôi bị choáng váng nặng đầu", null), "offline.profile@mediassist.local");
+
+        assertTrue(resp.isProfileContextUsed());
+        assertTrue(resp.getSbarSummary().contains("Hồ sơ nền:"));
+        assertTrue(resp.getSbarSummary().contains("Tăng huyết áp"));
+        assertTrue(resp.getSbarSummary().contains("Dị ứng hải sản"));
+    }
 }

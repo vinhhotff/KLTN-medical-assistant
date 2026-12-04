@@ -10,9 +10,11 @@ import com.mediassist.dto.UserQuotaDto;
 import com.mediassist.dto.clinical.LabIndicatorDto;
 import com.mediassist.model.entity.DocumentAnalysis;
 import com.mediassist.model.entity.MedicalDocument;
+import com.mediassist.model.entity.PatientProfile;
 import com.mediassist.model.entity.User;
 import com.mediassist.repository.DocumentAnalysisRepository;
 import com.mediassist.repository.MedicalDocumentRepository;
+import com.mediassist.repository.PatientProfileRepository;
 import com.mediassist.repository.UserRepository;
 import com.mediassist.util.DoctorDisplayUtils;
 import org.slf4j.Logger;
@@ -48,6 +50,12 @@ public class MedicalDocumentAnalysisService {
     private ClinicalSafetyGuardrailService clinicalSafetyGuardrailService = new ClinicalSafetyGuardrailService();
     private com.mediassist.service.AiUsageAnalyticsService aiUsageAnalyticsService;
     private com.mediassist.service.ClinicalKnowledgeRagService clinicalKnowledgeRagService;
+    private PatientProfileRepository patientProfileRepository;
+
+    @Autowired(required = false)
+    public void setPatientProfileRepository(PatientProfileRepository patientProfileRepository) {
+        this.patientProfileRepository = patientProfileRepository;
+    }
 
     @Autowired(required = false)
     public void setClinicalSafetyGuardrailService(ClinicalSafetyGuardrailService clinicalSafetyGuardrailService) {
@@ -713,6 +721,13 @@ public class MedicalDocumentAnalysisService {
                         "Người dùng không tồn tại trên hệ thống."
                 ));
 
+        PatientProfile patientProfile = (patientProfileRepository != null)
+                ? patientProfileRepository.findByUserId(user.getId()).orElse(null)
+                : null;
+        PatientClinicalContextBuilder.PatientClinicalContext patientContext =
+                PatientClinicalContextBuilder.fromProfile(patientProfile);
+        String profileLocation = patientContext.profileLocation();
+
         List<String> fileNames = new ArrayList<>();
         List<byte[]> filesBytesList = new ArrayList<>();
         List<String> contentTypes = new ArrayList<>();
@@ -1165,11 +1180,13 @@ public class MedicalDocumentAnalysisService {
 
             // 8b. Pre-RAG Semantic Retrieval
             String preRagQuery = buildInitialDoctorQuery(parsedIndicators, clinicalContext);
-            List<DoctorMatchDto> preRagCandidates = doctorSemanticSearchService.searchDoctors(preRagQuery, 4);
+            List<DoctorMatchDto> preRagCandidates = (profileLocation != null)
+                    ? doctorSemanticSearchService.searchDoctors(preRagQuery, 4, null, null, profileLocation)
+                    : doctorSemanticSearchService.searchDoctors(preRagQuery, 4);
 
             // 9. AI-First Clinical Reasoning via Gemini / OpenRouter (Strict Vector-RAG over pgvector KB)
             com.mediassist.ai.ClinicalAiResult ragResult = executeDocumentRagAnalysis(
-                    clinicalContext, fileName, preRagCandidates, parsedIndicators, preRagQuery);
+                    clinicalContext, fileName, preRagCandidates, parsedIndicators, preRagQuery, patientContext.promptBlock());
 
             // 9b. Pipelined Asynchronous Cloud Storage Upload (Lazy - only after AI succeeds)
             if (!isReanalyzingStaleOffline || existingDoc == null || existingDoc.getStoragePath() == null || existingDoc.getStoragePath().isBlank()) {
@@ -1187,7 +1204,7 @@ public class MedicalDocumentAnalysisService {
             }
 
             // 10. Derive specialty and findings strictly from AI reasoning with clinical safety gating
-            PostRagClinicalOutcome outcome = resolvePostRagOutcome(ragResult, parsedIndicators, preRagCandidates, fileName);
+            PostRagClinicalOutcome outcome = resolvePostRagOutcome(ragResult, parsedIndicators, preRagCandidates, fileName, profileLocation);
             List<AbnormalIndicatorDto> indicators = outcome.indicators();
             boolean isCriticalPanic = outcome.criticalPanic();
             String specialtySlug = outcome.specialtySlug();
@@ -2578,6 +2595,15 @@ public class MedicalDocumentAnalysisService {
             List<AbnormalIndicatorDto> parsedIndicators,
             List<DoctorMatchDto> preRagCandidates,
             String fileName) {
+        return resolvePostRagOutcome(ragResult, parsedIndicators, preRagCandidates, fileName, null);
+    }
+
+    private PostRagClinicalOutcome resolvePostRagOutcome(
+            com.mediassist.ai.ClinicalAiResult ragResult,
+            List<AbnormalIndicatorDto> parsedIndicators,
+            List<DoctorMatchDto> preRagCandidates,
+            String fileName,
+            String profileLocation) {
         if (ragResult == null) {
             ragResult = new com.mediassist.ai.ClinicalAiResult();
         }
@@ -2652,7 +2678,9 @@ public class MedicalDocumentAnalysisService {
 
             // Focused pgvector Doctor Retrieval based on AI-reasoned specialty & abnormal indicators
             String focusedDoctorQuery = buildFocusedDoctorQuery(specialtySlug, specialtyName, indicators, fileName);
-            matchedDoctors = doctorSemanticSearchService.searchDoctors(focusedDoctorQuery, 4);
+            matchedDoctors = (profileLocation != null)
+                    ? doctorSemanticSearchService.searchDoctors(focusedDoctorQuery, 4, null, null, profileLocation)
+                    : doctorSemanticSearchService.searchDoctors(focusedDoctorQuery, 4);
             if ((matchedDoctors == null || matchedDoctors.isEmpty()) && preRagCandidates != null && !preRagCandidates.isEmpty()) {
                 matchedDoctors = preRagCandidates;
             }
@@ -2722,6 +2750,16 @@ public class MedicalDocumentAnalysisService {
             List<DoctorMatchDto> preRagCandidates,
             List<AbnormalIndicatorDto> parsedIndicators,
             String preRagQuery) {
+        return executeDocumentRagAnalysis(clinicalContext, fileName, preRagCandidates, parsedIndicators, preRagQuery, null);
+    }
+
+    private com.mediassist.ai.ClinicalAiResult executeDocumentRagAnalysis(
+            String clinicalContext,
+            String fileName,
+            List<DoctorMatchDto> preRagCandidates,
+            List<AbnormalIndicatorDto> parsedIndicators,
+            String preRagQuery,
+            String patientClinicalContext) {
         List<com.mediassist.dto.clinical.ClinicalKnowledgeChunkDto> knowledgeChunks = Collections.emptyList();
         if (clinicalKnowledgeRagService != null) {
             String ragQuery = (preRagQuery != null && !preRagQuery.isBlank()) ? preRagQuery : fileName;
@@ -2734,6 +2772,16 @@ public class MedicalDocumentAnalysisService {
         boolean hasKnowledge = knowledgeChunks != null && !knowledgeChunks.isEmpty();
         List<AbnormalIndicatorDto> safeIndicators = parsedIndicators != null ? parsedIndicators : Collections.emptyList();
         List<com.mediassist.dto.clinical.ClinicalKnowledgeChunkDto> safeKnowledge = hasKnowledge ? knowledgeChunks : Collections.emptyList();
+        if (patientClinicalContext != null && !patientClinicalContext.isBlank()) {
+            return clinicalRagService.performDocumentRagAnalysis(
+                    clinicalContext,
+                    fileName,
+                    preRagCandidates,
+                    safeIndicators,
+                    safeKnowledge,
+                    patientClinicalContext
+            );
+        }
         if (hasKnowledge || clinicalKnowledgeRagService != null) {
             return clinicalRagService.performDocumentRagAnalysis(
                     clinicalContext,

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import {
   UploadCloud,
   FileText,
@@ -35,6 +35,7 @@ import {
   ArrowDown,
   Check,
   Loader2,
+  ShieldCheck,
 } from 'lucide-react';
 import { api, EMAIL_NOT_VERIFIED_MESSAGE, EMAIL_NOT_VERIFIED_TOOLTIP, isEmailNotVerified } from '../../services/api';
 import { useEmailVerification } from '../../hooks/useEmailVerification';
@@ -101,8 +102,67 @@ const PACKAGE_DISPLAY: Record<PackageCode, { tag: string; badge?: string; highli
   },
 };
 import { Link, useSearchParams } from 'react-router-dom';
-import type { PatientDocumentItem } from '../../types/patient';
+import type { PatientDocumentItem, PatientProfileData } from '../../types/patient';
 import { placeOnRange } from '../../utils/labRange';
+
+const DOC_PROFILE_PLACEHOLDERS = new Set([
+  'chưa ghi nhận',
+  'chua ghi nhan',
+  'chưa xác định',
+  'chua xac dinh',
+  'không',
+  'khong',
+  'không có',
+  'khong co',
+  'chưa có',
+  'chua co',
+  'none',
+  'n/a',
+  'na',
+  '-',
+  '—',
+]);
+
+const normalizeProfileText = (value: string) =>
+  value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[đĐ]/g, 'd')
+    .toLowerCase()
+    .trim();
+
+const isMeaningfulProfileField = (value?: string | null): value is string => {
+  if (!value) return false;
+  const trimmed = value.trim();
+  if (!trimmed) return false;
+  return !DOC_PROFILE_PLACEHOLDERS.has(trimmed.toLowerCase()) && !DOC_PROFILE_PLACEHOLDERS.has(normalizeProfileText(trimmed));
+};
+
+const DOC_CITY_RULES: { keywords: string[]; label: string }[] = [
+  { keywords: ['quy nhon', 'binh dinh'], label: 'Quy Nhơn' },
+  { keywords: ['ho chi minh', 'tphcm', 'tp hcm', 'hcm', 'sai gon'], label: 'TP. Hồ Chí Minh' },
+  { keywords: ['ha noi', 'hanoi'], label: 'Hà Nội' },
+  { keywords: ['da nang', 'danang'], label: 'Đà Nẵng' },
+  { keywords: ['can tho'], label: 'Cần Thơ' },
+  { keywords: ['hai phong'], label: 'Hải Phòng' },
+  { keywords: ['nha trang', 'khanh hoa'], label: 'Nha Trang' },
+  { keywords: ['hue', 'thua thien hue'], label: 'Huế' },
+  { keywords: ['da lat', 'lam dong'], label: 'Đà Lạt' },
+  { keywords: ['binh duong', 'thu dau mot'], label: 'Bình Dương' },
+];
+
+const extractProfileCityLabel = (address?: string | null): string | null => {
+  if (!isMeaningfulProfileField(address)) return null;
+  const norm = normalizeProfileText(address);
+  for (const rule of DOC_CITY_RULES) {
+    if (rule.keywords.some((kw) => norm.includes(kw))) return rule.label;
+  }
+  const parts = address
+    .split(',')
+    .map((p) => p.trim())
+    .filter(Boolean);
+  return parts.length > 1 ? parts[parts.length - 1] : address.trim();
+};
 
 interface AbnormalIndicator {
   name: string;
@@ -489,6 +549,46 @@ export const DocumentSummarizerPage: React.FC = () => {
       fetchQuota();
     }
   }, [user]);
+
+  const [patientProfile, setPatientProfile] = useState<PatientProfileData | null>(null);
+  const [profileLoaded, setProfileLoaded] = useState(false);
+
+  useEffect(() => {
+    if (!user) {
+      setPatientProfile(null);
+      setProfileLoaded(false);
+      return;
+    }
+    let cancelled = false;
+    api
+      .get('/patient/profile')
+      .then((res) => {
+        if (cancelled) return;
+        if (res.data?.data) setPatientProfile(res.data.data as PatientProfileData);
+      })
+      .catch(() => undefined)
+      .finally(() => {
+        if (!cancelled) setProfileLoaded(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [user?.id]);
+
+  const syncedProfileFields = useMemo(() => {
+    if (!patientProfile) return [];
+    const fields: string[] = [];
+    if (isMeaningfulProfileField(patientProfile.medicalHistory)) fields.push('Tiền sử bệnh');
+    if (isMeaningfulProfileField(patientProfile.allergies)) fields.push('Dị ứng');
+    if (isMeaningfulProfileField(patientProfile.bloodGroup)) {
+      fields.push(`Nhóm máu (${patientProfile.bloodGroup.trim()})`);
+    }
+    const city = extractProfileCityLabel(patientProfile.address);
+    if (city) fields.push(`Khu vực: ${city}`);
+    return fields;
+  }, [patientProfile]);
+
+  const hasUnfilledProfileFields = profileLoaded && syncedProfileFields.length < 4;
 
   // Booking from analysis results (shared BookingModal, attaches medicalDocumentId)
   const [bookingDoctor, setBookingDoctor] = useState<BookableDoctor | null>(null);
@@ -1394,6 +1494,41 @@ Kết luận: Thiểu năng tuần hoàn não, rối loạn tiền đình trung 
 
           <div className="grid grid-cols-1 lg:grid-cols-[1fr_300px] gap-5 items-start">
             <div className="space-y-5 min-w-0">
+              {user && (
+                <div className="flex flex-wrap items-center justify-between gap-2.5 px-4 py-2.5 rounded-xl bg-teal-50/70 border border-teal-200/80 text-xs">
+                  <div className="flex flex-wrap items-center gap-2 min-w-0">
+                    <span className="inline-flex items-center gap-1.5 font-semibold text-teal-900">
+                      <ShieldCheck className="w-4 h-4 text-teal-700 shrink-0" aria-hidden />
+                      AI tự động đối chiếu hồ sơ khi đọc phiếu &amp; gợi ý bác sĩ:
+                    </span>
+                    {syncedProfileFields.length > 0 ? (
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {syncedProfileFields.map((item) => (
+                          <span
+                            key={item}
+                            className="inline-flex items-center px-2 py-0.5 rounded-full bg-white border border-teal-200 text-slate-700 font-medium"
+                          >
+                            {item}
+                          </span>
+                        ))}
+                      </div>
+                    ) : (
+                      profileLoaded && (
+                        <span className="text-slate-600">Chưa có Tiền sử bệnh, Dị ứng, Nhóm máu hoặc Khu vực.</span>
+                      )
+                    )}
+                  </div>
+                  {hasUnfilledProfileFields && (
+                    <Link
+                      to="/patient/profile"
+                      className="font-semibold text-teal-800 hover:text-teal-950 underline underline-offset-2 shrink-0"
+                    >
+                      Cập nhật hồ sơ
+                    </Link>
+                  )}
+                </div>
+              )}
+
               {/* Drop zone */}
               <div
                 aria-busy={analyzing || undefined}

@@ -563,4 +563,104 @@ class DoctorSemanticSearchServiceTest {
         assertTrue(ranked.get(0).isAiRecommended());
         assertFalse(ranked.get(1).isAiRecommended());
     }
+
+    @Test
+    @DisplayName("inferVietnamCityCoordinates resolves Quy Nhơn variants and expanded Vietnam cities accent-insensitively")
+    void testInferVietnamCityCoordinates_QuyNhonAndExpandedVietnamCities() {
+        double[] qn1 = invokeInferCoords("Quy Nhơn");
+        double[] qn2 = invokeInferCoords("TP. Quy Nhon");
+        double[] qn3 = invokeInferCoords("Quy Nhon, Binh Dinh");
+        double[] qn4 = invokeInferCoords("108 Nguyễn Tất Thành, TP. Quy Nhơn");
+        assertNotNull(qn1);
+        assertArrayEquals(new double[]{13.7829, 109.2197}, qn1, 1e-4);
+        assertArrayEquals(qn1, qn2, 1e-4);
+        assertArrayEquals(qn1, qn3, 1e-4);
+        assertArrayEquals(qn1, qn4, 1e-4);
+
+        assertArrayEquals(new double[]{13.9833, 108.0000}, invokeInferCoords("Pleiku, Gia Lai"), 1e-4);
+        assertArrayEquals(new double[]{12.2388, 109.1967}, invokeInferCoords("Nha Trang, Khanh Hoa"), 1e-4);
+        assertArrayEquals(new double[]{16.4637, 107.5909}, invokeInferCoords("TP. Huế"), 1e-4);
+        assertArrayEquals(new double[]{15.5736, 108.4740}, invokeInferCoords("Hội An, Quảng Nam"), 1e-4);
+        assertArrayEquals(new double[]{16.0544, 108.2022}, invokeInferCoords("Da Nang"), 1e-4);
+        assertArrayEquals(new double[]{10.7769, 106.7009}, invokeInferCoords("Sài Gòn"), 1e-4);
+        assertArrayEquals(new double[]{21.0278, 105.8342}, invokeInferCoords("Ha Noi"), 1e-4);
+        assertArrayEquals(new double[]{10.0452, 105.7469}, invokeInferCoords("Can Tho"), 1e-4);
+        assertArrayEquals(new double[]{20.8449, 106.6881}, invokeInferCoords("Hai Phong"), 1e-4);
+        assertArrayEquals(new double[]{10.9804, 106.6519}, invokeInferCoords("Thủ Dầu Một, Bình Dương"), 1e-4);
+        assertArrayEquals(new double[]{10.9574, 106.8427}, invokeInferCoords("Biên Hòa, Đồng Nai"), 1e-4);
+        assertArrayEquals(new double[]{10.4114, 107.1362}, invokeInferCoords("Vũng Tàu"), 1e-4);
+        assertArrayEquals(new double[]{11.9404, 108.4583}, invokeInferCoords("Đà Lạt, Lâm Đồng"), 1e-4);
+        assertArrayEquals(new double[]{19.8067, 105.7852}, invokeInferCoords("Thanh Hoa"), 1e-4);
+        assertArrayEquals(new double[]{18.6796, 105.6813}, invokeInferCoords("TP. Vinh, Nghệ An"), 1e-4);
+        assertArrayEquals(new double[]{20.9599, 107.0425}, invokeInferCoords("Hạ Long, Quảng Ninh"), 1e-4);
+
+        // Hospital shortcuts still work
+        assertArrayEquals(new double[]{21.0023, 105.8412}, invokeInferCoords("Bệnh viện Bạch Mai"), 1e-4);
+        assertArrayEquals(new double[]{21.0185, 105.8602}, invokeInferCoords("Bệnh viện 108"), 1e-4);
+        assertArrayEquals(new double[]{10.7564, 106.6615}, invokeInferCoords("Bệnh viện Chợ Rẫy"), 1e-4);
+    }
+
+    @Test
+    @DisplayName("rankDoctors prioritizes Quy Nhơn doctor above TP.HCM doctor in same specialty when patient is in Quy Nhơn")
+    void testRankDoctors_QuyNhonRanksAboveHoChiMinhInSameSpecialty() {
+        String query = "đau thắt ngực khó thở tim mạch";
+
+        DoctorMatchDto hcmCardio = new DoctorMatchDto(
+                UUID.randomUUID(), "GS.TS.BS Sài Gòn Tim Mạch", "Chuyên khoa Tim mạch can thiệp",
+                "LIC-HCM-CARDIO", 20, BigDecimal.valueOf(500000), 0.90,
+                List.of("Cardiology (Tim mạch)"), "GS.TS. BS", "Bệnh viện Chợ Rẫy", 4.98, 90
+        );
+        hcmCardio.setCity("TP. Hồ Chí Minh");
+
+        DoctorMatchDto quyNhonCardio = new DoctorMatchDto(
+                UUID.randomUUID(), "BS.CKII Quy Nhơn Tim Mạch", "Chuyên khoa Tim mạch nội khoa",
+                "LIC-QN-CARDIO", 12, BigDecimal.valueOf(300000), 0.80,
+                List.of("Cardiology (Tim mạch)"), "BS. CKII", "Bệnh viện Đa khoa Tỉnh Bình Định", 4.85, 30
+        );
+        quyNhonCardio.setCity("TP. Quy Nhơn");
+
+        List<DoctorMatchDto> ranked = searchService.rankDoctors(
+                List.of(hcmCardio, quyNhonCardio), query, 2, null, null, "Quy Nhon, Binh Dinh"
+        );
+
+        assertEquals(2, ranked.size());
+        assertEquals("BS.CKII Quy Nhơn Tim Mạch", ranked.get(0).getFullName());
+        assertEquals("GS.TS.BS Sài Gòn Tim Mạch", ranked.get(1).getFullName());
+        assertNotNull(ranked.get(0).getDistanceKm());
+        assertEquals(0.0, ranked.get(0).getDistanceKm(), 0.1);
+        assertTrue(ranked.get(1).getDistanceKm() > 400.0);
+        assertTrue(ranked.get(0).isAiRecommended());
+    }
+
+    @Test
+    @DisplayName("searchDoctors normalizes location cache key across 'Quy Nhơn' and 'TP. Quy Nhon'")
+    @SuppressWarnings("unchecked")
+    void testSearchDoctors_LocationCacheKeyNormalizedAcrossQuyNhonVariants() {
+        DoctorMatchDto qnDoctor = new DoctorMatchDto(
+                UUID.randomUUID(), "BS. Quy Nhơn", "Chuyên khoa Tim mạch",
+                "LIC-QN-1", 10, BigDecimal.valueOf(300000), 0.88,
+                List.of("Cardiology (Tim mạch)"), "ThS. BS", "BVĐK Bình Định", 4.9, 20
+        );
+        qnDoctor.setCity("Quy Nhơn");
+
+        when(jdbcTemplate.query(anyString(), any(RowMapper.class), any(), any(), any()))
+                .thenReturn(List.of(qnDoctor));
+
+        List<DoctorMatchDto> first = searchService.searchDoctors("đau tức ngực tim mạch", 4, null, null, "Quy Nhơn");
+        List<DoctorMatchDto> second = searchService.searchDoctors("đau tức ngực tim mạch", 4, null, null, "TP. Quy Nhon");
+
+        assertEquals(1, first.size());
+        assertSame(first, second);
+        verify(jdbcTemplate, times(1)).query(anyString(), any(RowMapper.class), any(), any(), any());
+    }
+
+    private static double[] invokeInferCoords(String text) {
+        try {
+            var method = DoctorSemanticSearchService.class.getDeclaredMethod("inferVietnamCityCoordinates", String.class);
+            method.setAccessible(true);
+            return (double[]) method.invoke(null, text);
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
+    }
 }

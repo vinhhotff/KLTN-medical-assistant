@@ -18,6 +18,7 @@ import { formatRating, formatVnd } from '../../utils/display';
 import { getDoctorAvatar, handleDoctorAvatarError, stripDuplicateAcademicTitle } from '../../utils/doctorDisplay';
 import { getApiErrorMessage } from '../../utils/apiError';
 import { devLog } from '../../utils/logger';
+import type { PatientProfileData } from '../../types/patient';
 
 interface AiModeStatus {
   forcedOfflineSimulation: boolean;
@@ -62,6 +63,48 @@ interface DoctorDetail extends ClinicalDefenseMeta {
 /** Semantic search returns DoctorMatchDto (doctorId) while /doctors returns DoctorDetailDto (id). */
 const normalizeDoctor = (d: DoctorDetail): DoctorDetail => ({ ...d, id: d.id || d.doctorId || '' });
 
+const CITY_OPTIONS: { value: string; keywords: string[] }[] = [
+  { value: 'TP. Quy Nhơn', keywords: ['quy nhon', 'binh dinh'] },
+  { value: 'TP. Hồ Chí Minh', keywords: ['ho chi minh', 'tphcm', 'tp hcm', 'hcm', 'sai gon'] },
+  { value: 'Hà Nội', keywords: ['ha noi', 'hanoi'] },
+  { value: 'Đà Nẵng', keywords: ['da nang', 'danang'] },
+  { value: 'Cần Thơ', keywords: ['can tho'] },
+  { value: 'Hải Phòng', keywords: ['hai phong'] },
+  { value: 'Nha Trang', keywords: ['nha trang', 'khanh hoa'] },
+  { value: 'Huế', keywords: ['hue', 'thua thien hue'] },
+  { value: 'Đà Lạt', keywords: ['da lat', 'lam dong'] },
+  { value: 'Bình Dương', keywords: ['binh duong', 'thu dau mot'] },
+];
+
+const normalizeGeoText = (value?: string | null): string =>
+  (value || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[đĐ]/g, 'd')
+    .toLowerCase()
+    .replace(/^(thanh pho|tp\.?|tinh)\s+/i, '')
+    .trim();
+
+const matchCityOptionFromAddress = (address?: string | null): string | null => {
+  const norm = normalizeGeoText(address);
+  if (!norm) return null;
+  for (const opt of CITY_OPTIONS) {
+    if (opt.keywords.some((kw) => norm.includes(kw))) {
+      return opt.value;
+    }
+  }
+  return null;
+};
+
+const doctorMatchesLocationCity = (d: DoctorDetail, selectedCity: string): boolean => {
+  if (!selectedCity || selectedCity === 'GPS') return true;
+  const normSelected = normalizeGeoText(selectedCity);
+  const matchedOpt = CITY_OPTIONS.find((opt) => opt.value === selectedCity);
+  const needles = matchedOpt ? Array.from(new Set([normSelected, ...matchedOpt.keywords])) : [normSelected];
+  const fields = [d.city, d.clinicAddress, d.hospitalAffiliation].map((f) => normalizeGeoText(f)).filter(Boolean);
+  return fields.some((field) => needles.some((needle) => field.includes(needle)));
+};
+
 export const DoctorSearchPage: React.FC = () => {
   const { user } = useAuthStore();
   const toast = useToast();
@@ -95,6 +138,8 @@ export const DoctorSearchPage: React.FC = () => {
   const [specialtiesList, setSpecialtiesList] = useState<{ id: string; name: string; slug: string }[]>([]);
   const [selectedSpecialty, setSelectedSpecialty] = useState<string>('ALL');
   const [locationCity, setLocationCity] = useState<string>('');
+  const [isProfileAutoLocation, setIsProfileAutoLocation] = useState(false);
+  const userChangedLocationRef = useRef(false);
   const [gpsCoords, setGpsCoords] = useState<{ lat: number; lng: number } | null>(null);
   const [locatingGps, setLocatingGps] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -124,6 +169,8 @@ export const DoctorSearchPage: React.FC = () => {
     setLocatingGps(true);
     navigator.geolocation.getCurrentPosition(
       (pos) => {
+        userChangedLocationRef.current = true;
+        setIsProfileAutoLocation(false);
         setGpsCoords({ lat: pos.coords.latitude, lng: pos.coords.longitude });
         setLocationCity('GPS');
         setLocatingGps(false);
@@ -233,6 +280,27 @@ export const DoctorSearchPage: React.FC = () => {
     if (canToggleAiMode) loadAiModeStatus();
   }, [canToggleAiMode, loadAiModeStatus]);
 
+  // Auto-select patient's city from their profile address if they haven't manually chosen a location yet
+  useEffect(() => {
+    if (user?.role !== 'PATIENT') return;
+    let cancelled = false;
+    api
+      .get('/patient/profile')
+      .then((res) => {
+        if (cancelled || userChangedLocationRef.current) return;
+        const p = res.data?.data as PatientProfileData | undefined;
+        const matchedCity = matchCityOptionFromAddress(p?.address);
+        if (matchedCity) {
+          setLocationCity(matchedCity);
+          setIsProfileAutoLocation(true);
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [user?.id, user?.role]);
+
   // ?specialty=<slug|name> coming from the triage assistant
   useEffect(() => {
     if (!querySpecialty || specialtiesList.length === 0) return;
@@ -277,12 +345,7 @@ export const DoctorSearchPage: React.FC = () => {
       const matchesSpecialty =
         selectedSpecialty === 'ALL' ||
         d.specialties?.some((s) => s.toLowerCase().includes(selectedSpecialty.toLowerCase()));
-      const matchesLocation =
-        !locationCity ||
-        locationCity === 'GPS' ||
-        d.city?.toLowerCase().includes(locationCity.toLowerCase()) ||
-        d.clinicAddress?.toLowerCase().includes(locationCity.replace('TP. ', '').toLowerCase()) ||
-        d.hospitalAffiliation?.toLowerCase().includes(locationCity.replace('TP. ', '').toLowerCase());
+      const matchesLocation = doctorMatchesLocationCity(d, locationCity);
       if (semanticResults !== null) return matchesSpecialty && matchesLocation;
 
       const term = searchTerm.toLowerCase();
@@ -413,6 +476,8 @@ export const DoctorSearchPage: React.FC = () => {
             value={locationCity}
             onChange={(e) => {
               const val = e.target.value;
+              userChangedLocationRef.current = true;
+              setIsProfileAutoLocation(false);
               if (val !== 'GPS') setGpsCoords(null);
               setLocationCity(val);
             }}
@@ -420,10 +485,11 @@ export const DoctorSearchPage: React.FC = () => {
           >
             <option value="">Tất cả khu vực</option>
             {gpsCoords && <option value="GPS">Vị trí GPS hiện tại</option>}
-            <option value="TP. Quy Nhơn">TP. Quy Nhơn</option>
-            <option value="TP. Hồ Chí Minh">TP. Hồ Chí Minh</option>
-            <option value="Hà Nội">Hà Nội</option>
-            <option value="Đà Nẵng">Đà Nẵng</option>
+            {CITY_OPTIONS.map((opt) => (
+              <option key={opt.value} value={opt.value}>
+                {opt.value}
+              </option>
+            ))}
           </select>
         </div>
         <button
@@ -436,6 +502,23 @@ export const DoctorSearchPage: React.FC = () => {
           <Navigation className="w-3.5 h-3.5" />
           <span>{locatingGps ? 'Đang định vị...' : 'Gần tôi (GPS)'}</span>
         </button>
+        {isProfileAutoLocation && locationCity && locationCity !== 'GPS' && (
+          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-2xl bg-teal-50/80 border border-teal-200 text-xs">
+            <span className="font-semibold text-teal-800">Theo địa chỉ hồ sơ</span>
+            <button
+              type="button"
+              onClick={() => {
+                userChangedLocationRef.current = true;
+                setIsProfileAutoLocation(false);
+                setGpsCoords(null);
+                setLocationCity('');
+              }}
+              className="font-semibold text-teal-700 hover:text-teal-900 underline underline-offset-2 cursor-pointer"
+            >
+              Xem tất cả khu vực
+            </button>
+          </div>
+        )}
       </div>
 
       <ClinicalDefenseBar defense={defense} />
