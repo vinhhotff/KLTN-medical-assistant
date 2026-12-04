@@ -4,6 +4,7 @@ import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
 import com.mediassist.dto.ClinicalQueryDefenseResult;
 import com.mediassist.dto.DoctorMatchDto;
+import com.mediassist.dto.clinical.Icd10DiagnosisDto;
 import com.mediassist.model.entity.DoctorProfile;
 import com.mediassist.model.entity.Specialty;
 import com.mediassist.repository.DoctorProfileRepository;
@@ -40,6 +41,16 @@ public class DoctorSemanticSearchService {
     private final EmbeddingService embeddingService;
     private final DoctorProfileRepository doctorProfileRepository;
     private final ClinicalQueryDefenseEngine queryDefenseEngine;
+
+    @Autowired(required = false)
+    private ClinicalOntologyService clinicalOntologyService;
+
+    /**
+     * Allows tests and configuration to wire ClinicalOntologyService for vector text enrichment.
+     */
+    public void setClinicalOntologyService(ClinicalOntologyService clinicalOntologyService) {
+        this.clinicalOntologyService = clinicalOntologyService;
+    }
 
     /**
      * High-speed L1 In-Memory Cache for frequent symptom/specialty doctor semantic queries.
@@ -187,8 +198,9 @@ public class DoctorSemanticSearchService {
                 .filter(d -> !d.isBlank())
                 .collect(Collectors.joining(". "));
 
+        String ontologyEnrichment = buildSpecialtyOntologyEnrichment(dp);
         String fullNameText = dp.getUser() != null ? dp.getUser().getFullName() : "";
-        return String.format(
+        String baseText = String.format(
                 "[HỒ SƠ BÁC SĨ LÂM SÀNG]\n" +
                 "• Họ tên & Học vị: %s\n" +
                 "• Chuyên khoa chính: %s\n" +
@@ -204,6 +216,44 @@ public class DoctorSemanticSearchService {
                 dp.getYearsOfExperience(),
                 dp.getBio() != null ? dp.getBio() : ""
         ).trim();
+
+        if (!ontologyEnrichment.isBlank()) {
+            return baseText + "\n" + ontologyEnrichment;
+        }
+        return baseText;
+    }
+
+    /**
+     * Enriches the vector representation with verified ICD-10 diagnoses and lay symptoms
+     * mapped to the doctor's specialties without mutating DoctorProfile.getBio() shown on UI cards.
+     */
+    private String buildSpecialtyOntologyEnrichment(DoctorProfile dp) {
+        if (clinicalOntologyService == null || dp.getSpecialties() == null || dp.getSpecialties().isEmpty()) {
+            return "";
+        }
+        Set<String> diagLabels = new LinkedHashSet<>();
+        Set<String> symptomTerms = new LinkedHashSet<>();
+        for (Specialty spec : dp.getSpecialties()) {
+            if (spec == null || spec.getSlug() == null || spec.getSlug().isBlank()) {
+                continue;
+            }
+            List<Icd10DiagnosisDto> diags = clinicalOntologyService.searchIcd10(null, spec.getSlug());
+            for (Icd10DiagnosisDto d : diags) {
+                diagLabels.add(d.getCode() + " " + d.getNameVi());
+                if (d.getCommonSymptoms() != null) {
+                    symptomTerms.addAll(d.getCommonSymptoms());
+                }
+            }
+        }
+        if (diagLabels.isEmpty() && symptomTerms.isEmpty()) {
+            return "";
+        }
+        return String.format(
+                "• Danh mục bệnh lý ICD-10 tiếp nhận: %s\n" +
+                "• Triệu chứng lâm sàng thường gặp: %s",
+                diagLabels.stream().limit(12).collect(Collectors.joining(", ")),
+                symptomTerms.stream().limit(35).collect(Collectors.joining(", "))
+        );
     }
 
     /**

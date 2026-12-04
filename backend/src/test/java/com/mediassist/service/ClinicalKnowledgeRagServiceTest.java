@@ -43,10 +43,10 @@ class ClinicalKnowledgeRagServiceTest {
         long loincCount = chunks.stream().filter(c -> "LOINC_LAB".equals(c.getChunkType())).count();
         long guideCount = chunks.stream().filter(c -> "TRIAGE_GUIDELINE".equals(c.getChunkType())).count();
 
-        assertEquals(60, icdCount);
-        assertEquals(30, loincCount);
-        assertEquals(12, guideCount);
-        assertEquals(102, chunks.size());
+        assertEquals(120, icdCount);
+        assertEquals(45, loincCount);
+        assertEquals(24, guideCount);
+        assertEquals(189, chunks.size());
         assertTrue(chunks.stream().anyMatch(c -> "pediatrics".equals(c.getSpecialtySlug()) && "ICD10_DISEASE".equals(c.getChunkType())));
         assertTrue(chunks.stream().anyMatch(c -> "I21.9".equals(c.getCodeRef()) && "EMERGENCY".equals(c.getUrgencyHint())));
         assertTrue(chunks.stream().anyMatch(c -> "B08.4".equals(c.getCodeRef()) && "URGENT".equals(c.getUrgencyHint())
@@ -59,7 +59,7 @@ class ClinicalKnowledgeRagServiceTest {
     void testListKnowledgeChunksFilters() {
         List<ClinicalKnowledgeChunkDto> cardioGuides =
                 knowledgeRagService.listKnowledgeChunks("TRIAGE_GUIDELINE", "cardiology", null);
-        assertEquals(1, cardioGuides.size());
+        assertEquals(3, cardioGuides.size());
         assertEquals("CH-TIM-MACH", cardioGuides.get(0).getCodeRef());
 
         List<ClinicalKnowledgeChunkDto> hba1c =
@@ -85,10 +85,10 @@ class ClinicalKnowledgeRagServiceTest {
         ClinicalOntologySummaryDto summary = knowledgeRagService.getOntologySummary();
         assertNotNull(summary);
         assertEquals(1536, summary.getVectorDimension());
-        assertEquals(12, summary.getTotalTriageGuidelineCount());
-        assertEquals(60, summary.getTotalIcd10Count());
-        assertEquals(30, summary.getTotalLabIndicatorCount());
-        assertEquals(102, summary.getTotalKnowledgeChunks());
+        assertEquals(24, summary.getTotalTriageGuidelineCount());
+        assertEquals(120, summary.getTotalIcd10Count());
+        assertEquals(45, summary.getTotalLabIndicatorCount());
+        assertEquals(189, summary.getTotalKnowledgeChunks());
         assertEquals(3, summary.getAuthorities().size());
     }
 
@@ -103,7 +103,7 @@ class ClinicalKnowledgeRagServiceTest {
     @DisplayName("List filter handles ALL/all case-insensitively and locates ICD-10 B08.4 Hand-Foot-Mouth Disease")
     void testListKnowledgeChunks_AllAndSpecificIcdCodeRef() {
         List<ClinicalKnowledgeChunkDto> all = knowledgeRagService.listKnowledgeChunks("ALL", "all", null);
-        assertEquals(102, all.size());
+        assertEquals(189, all.size());
 
         List<ClinicalKnowledgeChunkDto> b084 = knowledgeRagService.listKnowledgeChunks(null, null, "B08.4");
         assertEquals(1, b084.size());
@@ -158,8 +158,8 @@ class ClinicalKnowledgeRagServiceTest {
     }
 
     @Test
-    @DisplayName("syncAndVectorizeKnowledgeBase upserts all 102 chunks and backfills missing 1536-d vectors")
-    void testSyncAndVectorizeKnowledgeBase_UpsertsAll102ChunksAndBackfills() {
+    @DisplayName("syncAndVectorizeKnowledgeBase upserts all 189 chunks and backfills missing 1536-d vectors")
+    void testSyncAndVectorizeKnowledgeBase_UpsertsAll189ChunksAndBackfills() {
         JdbcTemplate jdbc = mock(JdbcTemplate.class);
         when(jdbc.queryForObject("SELECT COUNT(*) FROM clinical_knowledge_chunks", Integer.class)).thenReturn(0);
         UUID missingRowId = UUID.randomUUID();
@@ -175,8 +175,8 @@ class ClinicalKnowledgeRagServiceTest {
         ClinicalKnowledgeRagService pgRag = new ClinicalKnowledgeRagService(jdbc, embeddingService, ontologyService);
         int synced = pgRag.syncAndVectorizeKnowledgeBase();
 
-        assertEquals(102, synced);
-        verify(jdbc, times(102)).update(contains("INSERT INTO clinical_knowledge_chunks"), any(), any(), any(), any(), any(), any(), any(), any(), any());
+        assertEquals(189, synced);
+        verify(jdbc, times(189)).update(contains("INSERT INTO clinical_knowledge_chunks"), any(), any(), any(), any(), any(), any(), any(), any(), any());
         verify(jdbc).update(contains("SET embedding = CAST(? AS vector)"), startsWith("["), eq(missingRowId));
     }
 
@@ -192,28 +192,28 @@ class ClinicalKnowledgeRagServiceTest {
     }
 
     @Test
-    @DisplayName("getOntologySummary populates live DB telemetry (102/102 chunks, 36 vectorized doctors, HNSW active)")
+    @DisplayName("getOntologySummary populates live DB telemetry (189/189 chunks, 36 vectorized doctors, HNSW active)")
     void testGetOntologySummary_WithLiveDbTelemetry() {
         JdbcTemplate jdbc = mock(JdbcTemplate.class);
-        when(jdbc.queryForObject("SELECT COUNT(*) FROM clinical_knowledge_chunks", Integer.class)).thenReturn(102);
-        when(jdbc.queryForObject("SELECT COUNT(*) FROM clinical_knowledge_chunks WHERE embedding IS NOT NULL", Integer.class)).thenReturn(102);
+        when(jdbc.queryForObject("SELECT COUNT(*) FROM clinical_knowledge_chunks", Integer.class)).thenReturn(189);
+        when(jdbc.queryForObject("SELECT COUNT(*) FROM clinical_knowledge_chunks WHERE embedding IS NOT NULL", Integer.class)).thenReturn(189);
         when(jdbc.queryForObject("SELECT COUNT(*) FROM doctor_profiles WHERE is_verified = true AND bio_embedding IS NOT NULL", Integer.class)).thenReturn(36);
         when(jdbc.queryForObject(contains("idx_clinical_knowledge_hnsw_cosine"), eq(Integer.class))).thenReturn(1);
         when(jdbc.queryForList(contains("GROUP BY chunk_type"))).thenReturn(List.of(
-                Map.of("chunk_type", "ICD10_DISEASE", "cnt", 60),
-                Map.of("chunk_type", "LOINC_LAB", "cnt", 30),
-                Map.of("chunk_type", "TRIAGE_GUIDELINE", "cnt", 12)
+                Map.of("chunk_type", "ICD10_DISEASE", "cnt", 120),
+                Map.of("chunk_type", "LOINC_LAB", "cnt", 45),
+                Map.of("chunk_type", "TRIAGE_GUIDELINE", "cnt", 24)
         ));
 
         ClinicalKnowledgeRagService pgRag = new ClinicalKnowledgeRagService(jdbc, embeddingService, ontologyService);
         ClinicalOntologySummaryDto summary = pgRag.getOntologySummary();
 
-        assertEquals(102, summary.getTotalKnowledgeChunks());
-        assertEquals(102, summary.getVectorizedKnowledgeChunks());
+        assertEquals(189, summary.getTotalKnowledgeChunks());
+        assertEquals(189, summary.getVectorizedKnowledgeChunks());
         assertEquals(36, summary.getVectorizedDoctorProfiles());
         assertTrue(summary.isHnswIndexActive());
-        assertEquals(60, summary.getChunksByType().get("ICD10_DISEASE"));
-        assertEquals(30, summary.getChunksByType().get("LOINC_LAB"));
-        assertEquals(12, summary.getChunksByType().get("TRIAGE_GUIDELINE"));
+        assertEquals(120, summary.getChunksByType().get("ICD10_DISEASE"));
+        assertEquals(45, summary.getChunksByType().get("LOINC_LAB"));
+        assertEquals(24, summary.getChunksByType().get("TRIAGE_GUIDELINE"));
     }
 }

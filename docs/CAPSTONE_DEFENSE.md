@@ -206,8 +206,8 @@ graph LR
    - Kết quả in tức thì **`Rows: 150000`** từ 2 shard [`data/meddies/parquet/0.parquet`](../data/meddies/parquet/0.parquet) và `1.parquet`, kèm phân bố 12 chuyên khoa (`general-internal-medicine: 47,476`, `pediatrics: 22,622`, `gastroenterology: 17,687`, `endocrinology: 12,167`...) và Top-50 mã ICD-10 mạn tính/cấp tính.
 2. **Bước 2 — Chứng Minh Operational DB (`pgvector`) Chỉ Lưu Tri Thức Tinh Hoa Chuẩn Bộ Y Tế:**
    - Truy vấn PostgreSQL (`port 5433`):
-     - `SELECT chunk_type, COUNT(*), COUNT(embedding) FROM clinical_knowledge_chunks GROUP BY chunk_type;` $\rightarrow$ **`102/102`** vector 1536 chiều (`60` ICD-10 VN QĐ 4469/QĐ-BYT gồm `3 EMERGENCY / 17 URGENT / 40 ROUTINE` + `30` LOINC v2.76 / QĐ 3280/QĐ-BYT + `12` Phác đồ Phân luồng BYT).
-     - `SELECT COUNT(*), COUNT(bio_embedding) FROM doctor_profiles WHERE is_verified = true;` $\rightarrow$ **`36/36`** bác sĩ có vector.
+     - `SELECT chunk_type, COUNT(*), COUNT(embedding) FROM clinical_knowledge_chunks GROUP BY chunk_type;` $\rightarrow$ **`189/189`** vector 1536 chiều (`120` ICD-10 VN QĐ 4469/QĐ-BYT + `45` LOINC v2.76 / QĐ 3280/QĐ-BYT + `24` Phác đồ Phân luồng & Cờ đỏ BYT).
+     - `SELECT COUNT(*), COUNT(bio_embedding) FROM doctor_profiles WHERE is_verified = true;` $\rightarrow$ **`37/37`** bác sĩ đã xác thực (`38/38` tổng hồ sơ) có vector làm giàu từ Meddies mà giữ nguyên `bio` sạch.
 3. **Bước 3 — Chia Đôi Màn Hình Show Strict Vector-RAG Thực Tế (Browser + Backend Terminal Log):**
    - **Triage AI:** Nhập *"Bé 5 tuổi sốt cao, loét miệng và nổi mụn nước ở lòng bàn tay bàn chân"* $\rightarrow$ Log Backend in ngay:
      `[STRICT VECTOR-RAG] Retrieved 5 verified clinical knowledge chunks` + `[PRE-RAG] Found 4 doctor candidates` + `GeminiAiProvider (gemini-3-flash-preview, ~3.8s)` $\rightarrow$ UI trả về `URGENT · Pediatrics (Nhi Khoa)` & Bác sĩ chuyên khoa Nhi.
@@ -217,7 +217,7 @@ graph LR
    - `GET /api/v1/clinical/ontology/icd10`:
      - Khách chưa đăng nhập $\rightarrow$ **`401 UNAUTHORIZED`**.
      - Bệnh nhân (`ROLE_PATIENT`) $\rightarrow$ **`403 FORBIDDEN`**.
-     - Bác sĩ (`ROLE_DOCTOR` tại `DoctorDashboard`) $\rightarrow$ **`200 OK`** (đủ `60` mã ICD-10).
+     - Bác sĩ (`ROLE_DOCTOR` tại `DoctorDashboard`) $\rightarrow$ **`200 OK`** (đủ `120` mã ICD-10 & `45` chỉ số LOINC).
    - Các endpoint liệt kê/truy vấn thô `/summary`, `/knowledge-chunks`, `/retrieve` đã bị loại bỏ khỏi Web & API.
 
 ---
@@ -469,19 +469,19 @@ graph LR
 
 ---
 
-### Câu hỏi 18: Tại sao kho dữ liệu gốc Meddies có tới 150.000 ca bệnh nhưng trong `pgvector` chỉ lưu 102 khối tri thức + 36 bác sĩ? Tại sao không nhét hết 150.000 ca vào PostgreSQL và cách kiểm chứng thực nghiệm trước Hội đồng?
+### Câu hỏi 18: Tại sao kho dữ liệu gốc Meddies có tới 150.000 ca bệnh nhưng trong `pgvector` chỉ lưu 189 khối tri thức + 38 bác sĩ? Tại sao không nhét hết 150.000 ca vào PostgreSQL và cách kiểm chứng thực nghiệm trước Hội đồng?
 * **Trả lời của sinh viên:**  
   *"Thưa Thầy Cô, đây là quyết định thiết kế đúng chuẩn **Data Lake vs. Operational Vector DB Architecture** của các hệ thống AI Y tế hiện đại:
-  1. **Tách Tầng Data Lake (`150.000 ca` Parquet) và Operational DB (`102` Chunks + `36` Bác Sĩ `pgvector`):**
+  1. **Tách Tầng Data Lake (`150.000 ca` Parquet) và Operational DB (`189` Chunks + `38` Bác Sĩ `pgvector`):**
      - **Raw Dataset (150.000 ca):** Lưu offline dạng tệp cột **Parquet (`data/meddies/parquet/0.parquet`, `1.parquet`)** và [`persona_full_150k_vietnamese.jsonl`](../data/meddies/persona_full_150k_vietnamese.jsonl), xử lý bằng Python (`pyarrow` / `datasets` streaming) để thống kê phân bố 12 chuyên khoa, phát hiện khoảng trống bệnh học (ví dụ nhóm Nhi khoa `22.622` ca) và chạy benchmark AI.
-     - **Operational DB (PostgreSQL `pgvector`):** Tuyệt đối **không** đổ 150.000 dòng thô trùng lặp vào DB vận hành vì sẽ gây loãng không gian vector (Semantic Dilution) và phình dung lượng chỉ mục không cần thiết. Thay vào đó, nhóm **chưng cất tinh hoa chuẩn hóa** thành bảng `clinical_knowledge_chunks` (**`102/102`** khối: `60` ICD-10 VN gồm `urgencyHint` & `initialGuidance` Zero-Prescription + `30` LOINC/QĐ 3280 + `12` Phác đồ BYT) và **`36/36`** `doctor_profiles` mang chỉ mục HNSW (`vector(1536)`).
-  2. **Kết Quả Thực Nghiệm Neural HNSW Benchmark Trên `2.355` Ca Phân Tầng (`benchmark_hnsw.py`):**
+     - **Operational DB (PostgreSQL `pgvector`):** Tuyệt đối **không** đổ 150.000 dòng thô trùng lặp vào DB vận hành vì sẽ gây loãng không gian vector (Semantic Dilution) và phình dung lượng chỉ mục không cần thiết. Thay vào đó, nhóm **chưng cất tinh hoa chuẩn hóa** thành bảng `clinical_knowledge_chunks` (**`189/189`** khối: `120` ICD-10 VN gồm `urgencyHint` & `initialGuidance` Zero-Prescription + `45` LOINC/QĐ 3280 + `24` Phác đồ & Cờ đỏ BYT) và **`38/38`** `doctor_profiles` mang chỉ mục HNSW (`vector(1536)`) được làm giàu từ vựng triệu chứng Meddies vào `bio_embedding` (giữ `bio` UI ngắn gọn).
+  2. **Kết Quả Thực Nghiệm Baseline Neural HNSW Benchmark Trên `2.355` Ca Phân Tầng (`benchmark_hnsw.py`, mốc `102` chunks / `36` bác sĩ):**
      - Đánh giá trực tiếp trên `pgvector` (`openai/text-embedding-3-small`, `hnsw.ef_search = 100`):
        * Kho tri thức V31 (`clinical_knowledge_chunks`): **Recall@5 = `57.62%`**, **Recall@3 = `46.54%`**, **Top-1 = `28.79%`**.
        * Hồ sơ Bác sĩ (`doctor_profiles`): **Recall@5 = `42.08%`**, **Recall@3 = `32.27%`**, **MRR = `0.278`**.
        * Độ trễ truy vấn HNSW trung bình: **`2.87 ms`** (P95 = **`3.70 ms`**).
   3. **Kiểm Chứng Trực Tiếp Trước Hội Đồng (~1 giây):**
-     - Kiểm tra 150.000 ca gốc tức thì bằng `python -c "import pyarrow.parquet as pq; print(pq.read_table('data/meddies/parquet').num_rows)"` hoặc mở [`data/meddies/persona_150k_stats.json`](../data/meddies/persona_150k_stats.json), rồi đối chiếu thẳng sang `clinical_knowledge_chunks` (`102` dòng chuẩn) trên PostgreSQL."*
+     - Kiểm tra 150.000 ca gốc tức thì bằng `python -c "import pyarrow.parquet as pq; print(pq.read_table('data/meddies/parquet').num_rows)"` hoặc mở [`data/meddies/persona_150k_stats.json`](../data/meddies/persona_150k_stats.json), rồi đối chiếu thẳng sang `clinical_knowledge_chunks` (`189` dòng chuẩn) trên PostgreSQL."*
 
 ---
 
@@ -637,7 +637,7 @@ graph LR
      - Mỗi vector trong `clinical_knowledge_chunks` đều mang mã định danh chuẩn hóa (`ICD10:*`, `LOINC:*`, `GUIDE:*`) và trường `source_authority` gắn thẳng tới 3 hệ quy chiếu chính thống: **`WHO ICD-10 & Danh mục Bệnh Bộ Y Tế Việt Nam (QĐ 4469/QĐ-BYT)`**, **`LOINC v2.76 & Quyết định 3280/QĐ-BYT Bộ Y Tế`**, và **`Hướng dẫn Phân luồng Khám chữa bệnh Bộ Y Tế & WHO Clinical Triage`**.
      - Toàn bộ ngưỡng sinh học (`referenceMin`/`Max`, `criticalLow`/`High`), mức độ khẩn cấp (`urgencyHint`) và khuyến cáo chăm sóc không dùng thuốc (`initialGuidance` — Zero-Prescription) đều khai báo minh bạch trong bản thể luận JSON đã kiểm duyệt, **không** dùng `if/else` hardcode trong mã nguồn Java.
   2. **Kiểm Chứng Mạng Lưới Bao Phủ Vector Hóa `100%` & Tự Động Tái Nhúng (`IS DISTINCT FROM`):**
-     - Khi khởi động, `ClinicalKnowledgeRagService` tự động đồng bộ `60` bệnh ICD-10 (đủ 12 chuyên khoa) + `30` chỉ số LOINC + `12` phác đồ BYT $\rightarrow$ **`102/102` vectors 1536 chiều** trong `clinical_knowledge_chunks`; hễ nội dung chuẩn thay đổi, PostgreSQL tự động gán `embedding = NULL` để vector hóa lại chính xác phiên bản mới nhất.
+     - Khi khởi động, `ClinicalKnowledgeRagService` tự động đồng bộ `120` bệnh ICD-10 (đủ `10` bệnh/chuyên khoa × `12` chuyên khoa) + `45` chỉ số LOINC + `24` phác đồ & cờ đỏ BYT $\rightarrow$ **`189/189` vectors 1536 chiều** trong `clinical_knowledge_chunks`; hễ nội dung chuẩn thay đổi, PostgreSQL tự động gán `embedding = NULL` để vector hóa lại chính xác phiên bản mới nhất.
   3. **Vận Hành Strict Vector-RAG Xuyên Suốt Triage & OCR/Cận Lâm Sàng:**
      - Cả hai luồng **Triage triệu chứng (`TriageService`)** và **Phân tích phiếu xét nghiệm/OCR (`MedicalDocumentAnalysisService`)** đều truy xuất Top-K khối chứng cứ chuẩn từ `pgvector` trước khi gửi cho LLM (`gemini-3-flash-preview` + `thinkingBudget=0` / OpenRouter fallback) diễn đạt tiếng Việt an toàn, kết hợp rào chắn `Zero-Prescription` hậu kiểm (FDA CDS / WHO Ethics) và không phơi bày dữ liệu DB thô ra HTTP (Security Mức 2)."*
 

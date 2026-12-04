@@ -1,9 +1,9 @@
 {
   "standard": "WHO_ICD_10_AND_MOH_VIETNAM",
-  "version": "2026.1",
+  "version": "2026.2",
   "authority": "Bộ Y Tế Việt Nam (Quy chuẩn mã bệnh điện tử) & Tổ Chức Y Tế Thế Giới (WHO ICD-10 2019)",
   "description": "Bản thể luận danh mục chẩn đoán bệnh tật ICD-10 ngoại trú chuẩn hóa phục vụ phân luồng Triage, đối soát bệnh án EMR và gợi ý chuyên khoa bác sĩ",
-  "totalEntities": 60,
+  "totalEntities": 120,
   "specialtiesCount": 12,
   "diagnoses": [
     {
@@ -961,6 +961,979 @@
       ],
       "urgencyHint": "ROUTINE",
       "initialGuidance": "Rửa mũi bằng nước muối sinh lý sau khi ra đường, vệ sinh ga gối rèm cửa định kỳ, đeo khẩu trang tránh bụi mịn và phấn hoa, hạn chế tiếp xúc lông thú cưng nếu dị ứng. Đặt lịch khám Tai Mũi Họng."
+    },
+    {
+      "code": "I49.9",
+      "nameVi": "Rối loạn nhịp tim, ngoại tâm thu không đặc hiệu",
+      "nameEn": "Cardiac arrhythmia, unspecified",
+      "chapter": "Chương IX: Bệnh hệ tuần hoàn",
+      "specialtySlug": "cardiology",
+      "specialtyName": "Cardiology (Tim mạch)",
+      "commonSymptoms": [
+        "tim đập bỏ nhịp",
+        "hồi hộp đánh trống ngực",
+        "cảm giác hẫng nhịp tim",
+        "mệt mỏi nhẹ",
+        "hoa mắt thoáng qua"
+      ],
+      "urgencyHint": "URGENT",
+      "initialGuidance": "Nghỉ ngơi tránh cà phê, trà đặc, rượu bia và thức khuya. Đặt lịch khám Tim mạch để đo điện tâm đồ (ECG) hoặc Holter 24h; đi cấp cứu nếu kèm choáng ngất hoặc đau tức ngực."
+    },
+    {
+      "code": "I83.9",
+      "nameVi": "Suy giãn tĩnh mạch chi dưới mạn tính",
+      "nameEn": "Varicose veins of lower extremities without ulcer or inflammation",
+      "chapter": "Chương IX: Bệnh hệ tuần hoàn",
+      "specialtySlug": "cardiology",
+      "specialtyName": "Cardiology (Tim mạch)",
+      "commonSymptoms": [
+        "nặng mỏi hai chân về chiều",
+        "tê buồn bắp chân",
+        "chuột rút ban đêm",
+        "phù nhẹ cổ chân",
+        "nổi gân xanh mạng nhện"
+      ],
+      "urgencyHint": "ROUTINE",
+      "initialGuidance": "Tránh đứng hoặc ngồi bất động quá lâu, kê cao chân khi nghỉ ngơi và khám Tim mạch - Mạch máu để siêu âm Doppler tĩnh mạch chi dưới."
+    },
+    {
+      "code": "K59.0",
+      "nameVi": "Táo bón mạn tính chức năng",
+      "nameEn": "Constipation",
+      "chapter": "Chương XI: Bệnh hệ tiêu hóa",
+      "specialtySlug": "gastroenterology",
+      "specialtyName": "Gastroenterology (Tiêu hóa)",
+      "commonSymptoms": [
+        "đi tiêu dưới 3 lần một tuần",
+        "phân khô cứng khó rặn",
+        "đầy bụng chướng hơi",
+        "đau âm ỉ bụng dưới",
+        "cảm giác đi tiêu chưa hết"
+      ],
+      "urgencyHint": "ROUTINE",
+      "initialGuidance": "Bổ sung 2-2.5 lít nước/ngày, tăng chất xơ rau xanh và vận động đều. Khám Tiêu hóa nếu táo bón mới khởi phát sau tuổi 50, sụt cân hoặc đi cầu ra máu."
+    },
+    {
+      "code": "I84.9",
+      "nameVi": "Bệnh trĩ nội / trĩ ngoại không biến chứng",
+      "nameEn": "Unspecified hemorrhoids",
+      "chapter": "Chương XI: Bệnh hệ tiêu hóa",
+      "specialtySlug": "gastroenterology",
+      "specialtyName": "Gastroenterology (Tiêu hóa)",
+      "commonSymptoms": [
+        "đi cầu ra máu đỏ tươi",
+        "ngứa rát vùng hậu môn",
+        "sa búi trĩ khi rặn",
+        "đau tức hậu môn khi ngồi lâu"
+      ],
+      "urgencyHint": "ROUTINE",
+      "initialGuidance": "Ngâm nước ấm hậu môn 10-15 phút mỗi ngày, tránh rặn mạnh và ăn thực phẩm nhiều chất xơ. Khám Tiêu hóa - Hậu môn trực tràng để nội soi loại trừ xuất huyết tiêu hóa dưới."
+    },
+    {
+      "code": "E04.9",
+      "nameVi": "Bướu giáp đơn thuần / Nhân tuyến giáp không độc",
+      "nameEn": "Nontoxic goiter, unspecified",
+      "chapter": "Chương IV: Bệnh nội tiết, dinh dưỡng và chuyển hóa",
+      "specialtySlug": "endocrinology",
+      "specialtyName": "Endocrinology (Nội tiết)",
+      "commonSymptoms": [
+        "sưng nhẹ vùng cổ trước",
+        "nuốt vướng vùng cổ",
+        "cảm giác nghẹn cổ khi nằm",
+        "không sụt cân",
+        "mệt mỏi nhẹ"
+      ],
+      "urgencyHint": "ROUTINE",
+      "initialGuidance": "Đặt lịch khám Nội tiết để siêu âm tuyến giáp (TI-RADS) và xét nghiệm TSH, FT4 đánh giá tính chất nhân giáp."
+    },
+    {
+      "code": "E55.9",
+      "nameVi": "Thiếu Vitamin D và rối loạn chuyển hóa Canxi",
+      "nameEn": "Vitamin D deficiency, unspecified",
+      "chapter": "Chương IV: Bệnh nội tiết, dinh dưỡng và chuyển hóa",
+      "specialtySlug": "endocrinology",
+      "specialtyName": "Endocrinology (Nội tiết)",
+      "commonSymptoms": [
+        "đau nhức xương khớp mơ hồ",
+        "mệt mỏi uể oải toàn thân",
+        "chuột rút cơ bắp",
+        "yếu cơ nhẹ",
+        "hay ra mồ hôi trộm"
+      ],
+      "urgencyHint": "ROUTINE",
+      "initialGuidance": "Tắm nắng sớm hợp lý và khám Nội tiết kiểm tra định lượng 25-OH Vitamin D, Canxi huyết thanh trước khi bổ sung liều cao."
+    },
+    {
+      "code": "E87.6",
+      "nameVi": "Hạ Kali máu",
+      "nameEn": "Hypokalemia",
+      "chapter": "Chương IV: Bệnh nội tiết, dinh dưỡng và chuyển hóa",
+      "specialtySlug": "endocrinology",
+      "specialtyName": "Endocrinology (Nội tiết)",
+      "commonSymptoms": [
+        "yếu mỏi hai chân đột ngột",
+        "chuột rút toàn thân",
+        "táo bón",
+        "hồi hộp tim đập không đều",
+        "mệt lả sau nôn ói tiêu chảy"
+      ],
+      "urgencyHint": "URGENT",
+      "initialGuidance": "Cần khám sớm để kiểm tra điện giải đồ và đo điện tâm đồ nếu thấy yếu cơ nhiều hoặc đánh trống ngực; hạ Kali nặng có nguy cơ rối loạn nhịp tim."
+    },
+    {
+      "code": "E79.0",
+      "nameVi": "Tăng Acid Uric máu không triệu chứng",
+      "nameEn": "Hyperuricemia without signs of inflammatory arthritis",
+      "chapter": "Chương IV: Bệnh nội tiết, dinh dưỡng và chuyển hóa",
+      "specialtySlug": "endocrinology",
+      "specialtyName": "Endocrinology (Nội tiết)",
+      "commonSymptoms": [
+        "xét nghiệm acid uric cao",
+        "mệt mỏi toàn thân",
+        "nặng khớp nhẹ buổi sáng",
+        "tiền sử ăn nhiều đạm hải sản rượu bia"
+      ],
+      "urgencyHint": "ROUTINE",
+      "initialGuidance": "Uống đủ nước 2-2.5 lít/ngày, hạn chế nội tạng, hải sản vỏ cứng, thịt đỏ và bia rượu; tái khám Nội tiết theo dõi định kỳ."
+    },
+    {
+      "code": "J06.9",
+      "nameVi": "Nhiễm khuẩn đường hô hấp trên cấp (Cảm cúm thông thường)",
+      "nameEn": "Acute upper respiratory infection, unspecified",
+      "chapter": "Chương X: Bệnh hệ hô hấp",
+      "specialtySlug": "general-internal-medicine",
+      "specialtyName": "General Internal Medicine (Nội Tổng Quát)",
+      "commonSymptoms": [
+        "sốt nhẹ",
+        "đau họng rát họng",
+        "chảy nước mũi",
+        "ho khan",
+        "mệt mỏi đau nhức mình mẩy"
+      ],
+      "urgencyHint": "ROUTINE",
+      "initialGuidance": "Nghỉ ngơi, uống nhiều nước ấm, súc miệng nước muối sinh lý. Khám Nội Tổng Quát nếu sốt cao trên 39 độ C quá 3 ngày hoặc khó thở."
+    },
+    {
+      "code": "R51",
+      "nameVi": "Đau đầu chưa xác định nguyên nhân",
+      "nameEn": "Headache",
+      "chapter": "Chương XVIII: Các triệu chứng và dấu hiệu lâm sàng bất thường",
+      "specialtySlug": "general-internal-medicine",
+      "specialtyName": "General Internal Medicine (Nội Tổng Quát)",
+      "commonSymptoms": [
+        "đau đầu âm ỉ",
+        "đau đầu vùng trán thái dương",
+        "căng thẳng mất ngủ",
+        "mệt mỏi uể oải"
+      ],
+      "urgencyHint": "ROUTINE",
+      "initialGuidance": "Nghỉ ngơi trong phòng yên tĩnh, đo huyết áp để loại trừ tăng huyết áp. Nếu đau đầu đột ngột dữ dội như sét đánh kèm nôn ói hoặc cứng gáy cần cấp cứu ngay."
+    },
+    {
+      "code": "D64.9",
+      "nameVi": "Thiếu máu chưa xác định nguyên nhân",
+      "nameEn": "Anemia, unspecified",
+      "chapter": "Chương III: Bệnh của máu và cơ quan tạo máu",
+      "specialtySlug": "general-internal-medicine",
+      "specialtyName": "General Internal Medicine (Nội Tổng Quát)",
+      "commonSymptoms": [
+        "da xanh xao niêm mạc nhợt",
+        "hoa mắt chóng mặt khi đứng lên",
+        "mệt mỏi rã rời",
+        "tim đập nhanh khi gắng sức",
+        "khó thở nhẹ"
+      ],
+      "urgencyHint": "ROUTINE",
+      "initialGuidance": "Khám Nội Tổng Quát làm công thức máu (CBC), Ferritin, Vitamin B12 để xác định nguyên nhân thiếu máu; không tự ý truyền máu hay dùng thuốc bổ sắt liều cao."
+    },
+    {
+      "code": "R10.4",
+      "nameVi": "Đau bụng không đặc hiệu / Rối loạn tiêu hóa nhẹ",
+      "nameEn": "Other and unspecified abdominal pain",
+      "chapter": "Chương XVIII: Các triệu chứng và dấu hiệu lâm sàng bất thường",
+      "specialtySlug": "general-internal-medicine",
+      "specialtyName": "General Internal Medicine (Nội Tổng Quát)",
+      "commonSymptoms": [
+        "đau bụng lâm râm quanh rốn",
+        "chán ăn",
+        "buồn nôn nhẹ",
+        "đầy hơi chậm tiêu",
+        "đi ngoài phân sệt"
+      ],
+      "urgencyHint": "ROUTINE",
+      "initialGuidance": "Ăn thức ăn mềm dễ tiêu, uống nước ấm. Nếu cơn đau khu trú hố chậu phải, đau dữ dội từng cơn kèm sốt hoặc nôn liên tục hãy đi khám cấp cứu ngay."
+    },
+    {
+      "code": "M19.9",
+      "nameVi": "Thoái hóa đa khớp / Thoái hóa khớp không đặc hiệu",
+      "nameEn": "Osteoarthritis, unspecified",
+      "chapter": "Chương XIII: Bệnh hệ cơ xương khớp và mô liên kết",
+      "specialtySlug": "orthopedics",
+      "specialtyName": "Orthopedics (Cơ Xương Khớp)",
+      "commonSymptoms": [
+        "cứng khớp buổi sáng dưới 30 phút",
+        "đau âm ỉ các khớp khi vận động",
+        "tiếng lạo xạo trong khớp",
+        "khó khăn khi đi lại leo cầu thang"
+      ],
+      "urgencyHint": "ROUTINE",
+      "initialGuidance": "Giảm tải khớp, tránh ngồi xổm và khuân vác nặng; đặt lịch khám Cơ Xương Khớp để chụp X-quang khớp và hướng dẫn vật lý trị liệu."
+    },
+    {
+      "code": "M75.0",
+      "nameVi": "Viêm quanh khớp vai (Đông cứng khớp vai)",
+      "nameEn": "Adhesive capsulitis of shoulder",
+      "chapter": "Chương XIII: Bệnh hệ cơ xương khớp và mô liên kết",
+      "specialtySlug": "orthopedics",
+      "specialtyName": "Orthopedics (Cơ Xương Khớp)",
+      "commonSymptoms": [
+        "đau vùng khớp vai lan xuống cánh tay",
+        "đau tăng về đêm khi nằm nghiêng",
+        "hạn chế giơ tay chải đầu gài áo",
+        "cứng khớp vai"
+      ],
+      "urgencyHint": "ROUTINE",
+      "initialGuidance": "Chườm ấm nhẹ vùng vai, tập vận động khớp vai thụ động nhẹ nhàng và khám Cơ Xương Khớp để siêu âm gân cơ chóp xoay."
+    },
+    {
+      "code": "M77.1",
+      "nameVi": "Viêm lồi cầu ngoài xương cánh tay (Hội chứng Tennis Elbow)",
+      "nameEn": "Lateral epicondylitis",
+      "chapter": "Chương XIII: Bệnh hệ cơ xương khớp và mô liên kết",
+      "specialtySlug": "orthopedics",
+      "specialtyName": "Orthopedics (Cơ Xương Khớp)",
+      "commonSymptoms": [
+        "đau mặt ngoài khuỷu tay",
+        "đau tăng khi cầm nắm vặn cổ tay",
+        "yếu lực nắm bàn tay",
+        "đau lan xuống cẳng tay"
+      ],
+      "urgencyHint": "ROUTINE",
+      "initialGuidance": "Hạn chế động tác xoay vặn cổ tay lặp đi lặp lại, chườm lạnh khi sưng đau và khám Cơ Xương Khớp để vật lý trị liệu."
+    },
+    {
+      "code": "M81.9",
+      "nameVi": "Loãng xương không kèm gãy xương bệnh lý",
+      "nameEn": "Osteoporosis, unspecified",
+      "chapter": "Chương XIII: Bệnh hệ cơ xương khớp và mô liên kết",
+      "specialtySlug": "orthopedics",
+      "specialtyName": "Orthopedics (Cơ Xương Khớp)",
+      "commonSymptoms": [
+        "đau nhức mỏi xương sống thắt lưng",
+        "giảm chiều cao theo tuổi",
+        "gù nhẹ cột sống lưng",
+        "dễ mỏi khi đứng lâu"
+      ],
+      "urgencyHint": "ROUTINE",
+      "initialGuidance": "Khám chuyên khoa Cơ Xương Khớp đo mật độ xương DEXA, kiểm tra Canxi và Vitamin D để xây dựng phác đồ phòng gãy xương."
+    },
+    {
+      "code": "G56.0",
+      "nameVi": "Hội chứng ống cổ tay",
+      "nameEn": "Carpal tunnel syndrome",
+      "chapter": "Chương VI: Bệnh hệ thần kinh & Cơ xương khớp",
+      "specialtySlug": "orthopedics",
+      "specialtyName": "Orthopedics (Cơ Xương Khớp)",
+      "commonSymptoms": [
+        "tê bì ngón cái ngón trỏ ngón giữa",
+        "tê tay nhiều vào ban đêm phải vẩy tay",
+        "giảm cảm giác đầu ngón tay",
+        "đau cổ tay lan bàn tay"
+      ],
+      "urgencyHint": "ROUTINE",
+      "initialGuidance": "Mang nẹp cổ tay trung tính khi ngủ, hạn chế gập cổ tay lâu và khám Cơ Xương Khớp / Thần kinh đo điện cơ (EMG)."
+    },
+    {
+      "code": "J00",
+      "nameVi": "Viêm mũi họng cấp ở trẻ em (Cảm lạnh)",
+      "nameEn": "Acute nasopharyngitis [common cold]",
+      "chapter": "Chương X: Bệnh hệ hô hấp",
+      "specialtySlug": "pediatrics",
+      "specialtyName": "Pediatrics (Nhi Khoa)",
+      "commonSymptoms": [
+        "trẻ sổ mũi hắt hơi",
+        "nghẹt mũi quấy khóc ban đêm",
+        "sốt nhẹ dưới 38.5 độ",
+        "ho húng hắng",
+        "bú kém nhẹ"
+      ],
+      "urgencyHint": "ROUTINE",
+      "initialGuidance": "Nhỏ mũi nước muối sinh lý 0.9%, hút mũi nhẹ nhàng, cho trẻ uống đủ nước/sữa và theo dõi nhịp thở; khám Nhi nếu sốt cao hoặc thở nhanh rút lõm ngực."
+    },
+    {
+      "code": "J45.0",
+      "nameVi": "Hen phế quản dị ứng ở trẻ em",
+      "nameEn": "Predominantly allergic asthma",
+      "chapter": "Chương X: Bệnh hệ hô hấp",
+      "specialtySlug": "pediatrics",
+      "specialtyName": "Pediatrics (Nhi Khoa)",
+      "commonSymptoms": [
+        "trẻ ho nhiều về đêm gần sáng",
+        "thở khò khè tái phát",
+        "khó thở khi chạy nhảy",
+        "tiền sử chàm sữa viêm mũi dị ứng"
+      ],
+      "urgencyHint": "URGENT",
+      "initialGuidance": "Tránh khói thuốc, bụi mịn và lông thú; đưa trẻ khám Nhi Hô hấp đánh giá chức năng hô hấp. Nếu trẻ thở rít mạnh, cánh mũi phập phồng hoặc môi tím hãy cấp cứu ngay."
+    },
+    {
+      "code": "L20.8",
+      "nameVi": "Viêm da cơ địa trẻ em (Chàm sữa)",
+      "nameEn": "Other atopic dermatitis",
+      "chapter": "Chương XII: Bệnh da và mô dưới da",
+      "specialtySlug": "pediatrics",
+      "specialtyName": "Pediatrics (Nhi Khoa)",
+      "commonSymptoms": [
+        "mảng da đỏ khô sần ở hai má trẻ",
+        "mụn nước li ti gây ngứa",
+        "trẻ gãi quấy khóc khó ngủ",
+        "bong vảy da vùng nếp gấp"
+      ],
+      "urgencyHint": "ROUTINE",
+      "initialGuidance": "Tắm nước ấm vừa, thoa kem dưỡng ẩm chuyên biệt ngay sau tắm và mặc quần áo cotton thoáng mát; khám Nhi hoặc Da liễu nếu da chảy dịch mủ."
+    },
+    {
+      "code": "A08.4",
+      "nameVi": "Tiêu chảy cấp do virus ở trẻ nhỏ",
+      "nameEn": "Viral intestinal infection, unspecified",
+      "chapter": "Chương I: Bệnh nhiễm trùng và ký sinh trùng",
+      "specialtySlug": "pediatrics",
+      "specialtyName": "Pediatrics (Nhi Khoa)",
+      "commonSymptoms": [
+        "trẻ đi ngoài phân lỏng toàn nước nhiều lần",
+        "nôn ói sau ăn uống",
+        "sốt nhẹ đến vừa",
+        "đau bụng quanh rốn",
+        "khát nước môi khô"
+      ],
+      "urgencyHint": "URGENT",
+      "initialGuidance": "Bù nước và điện giải đường uống (Oresol pha đúng tỷ lệ từng ngụm nhỏ), không tự cầm tiêu chảy; đi viện ngay nếu trẻ li bì, khóc không ra nước mắt hoặc không tiểu trong 6 giờ."
+    },
+    {
+      "code": "H65.9",
+      "nameVi": "Viêm tai giữa tiết dịch ở trẻ em",
+      "nameEn": "Nonsuppurative otitis media, unspecified",
+      "chapter": "Chương VIII: Bệnh tai và xương chũm",
+      "specialtySlug": "pediatrics",
+      "specialtyName": "Pediatrics (Nhi Khoa)",
+      "commonSymptoms": [
+        "trẻ hay kéo giật vành tai",
+        "nghe kém hỏi không quay lại",
+        "ù tai đầy tai sau đợt sổ mũi",
+        "quấy khóc khi nằm ngửa"
+      ],
+      "urgencyHint": "ROUTINE",
+      "initialGuidance": "Đưa trẻ khám Nhi hoặc Tai Mũi Họng nội soi màng nhĩ kiểm tra dịch tai giữa, tránh ngoáy tai trẻ bằng tăm bông."
+    },
+    {
+      "code": "J15.9",
+      "nameVi": "Viêm phổi do vi khuẩn, không đặc hiệu",
+      "nameEn": "Bacterial pneumonia, unspecified",
+      "chapter": "Chương X: Bệnh hệ hô hấp",
+      "specialtySlug": "pulmonology",
+      "specialtyName": "Pulmonology (Hô hấp)",
+      "commonSymptoms": [
+        "sốt cao rét run",
+        "ho khạc đờm đặc vàng xanh",
+        "đau tức ngực khi hít sâu",
+        "thở nhanh khó thở",
+        "mệt lả"
+      ],
+      "urgencyHint": "URGENT",
+      "initialGuidance": "Cần khám chuyên khoa Hô hấp trong ngày để chụp X-quang phổi, xét nghiệm CRP/Procalcitonin; cấp cứu ngay nếu SpO2 dưới 93% hoặc tím tái."
+    },
+    {
+      "code": "J42",
+      "nameVi": "Viêm phế quản mạn tính",
+      "nameEn": "Unspecified chronic bronchitis",
+      "chapter": "Chương X: Bệnh hệ hô hấp",
+      "specialtySlug": "pulmonology",
+      "specialtyName": "Pulmonology (Hô hấp)",
+      "commonSymptoms": [
+        "ho khạc đờm kéo dài trên 3 tháng mỗi năm",
+        "ho nhiều vào buổi sáng",
+        "khó thở khi gắng sức",
+        "tiền sử hút thuốc lá lâu năm"
+      ],
+      "urgencyHint": "ROUTINE",
+      "initialGuidance": "Ngưng hút thuốc lá và tránh khói bụi; khám Hô hấp đo chức năng hô hấp để tầm soát tiến triển COPD."
+    },
+    {
+      "code": "J47",
+      "nameVi": "Giãn phế quản",
+      "nameEn": "Bronchiectasis",
+      "chapter": "Chương X: Bệnh hệ hô hấp",
+      "specialtySlug": "pulmonology",
+      "specialtyName": "Pulmonology (Hô hấp)",
+      "commonSymptoms": [
+        "ho khạc đờm nhiều lớp buổi sáng",
+        "ho đờm mủ tái diễn nhiều đợt",
+        "thỉnh thoảng ho vướng máu",
+        "mệt mỏi kéo dài"
+      ],
+      "urgencyHint": "ROUTINE",
+      "initialGuidance": "Khám chuyên khoa Hô hấp chụp CT ngực độ phân giải cao và tập vật lý trị liệu dẫn lưu tư thế; khám ngay nếu ho ra máu đỏ tươi."
+    },
+    {
+      "code": "R04.2",
+      "nameVi": "Ho ra máu",
+      "nameEn": "Hemoptysis",
+      "chapter": "Chương XVIII: Triệu chứng hô hấp bất thường",
+      "specialtySlug": "pulmonology",
+      "specialtyName": "Pulmonology (Hô hấp)",
+      "commonSymptoms": [
+        "ho khạc ra máu đỏ tươi hoặc tia máu",
+        "ho kéo dài trên 2 tuần",
+        "sút cân nhẹ sốt về chiều",
+        "tức ngực"
+      ],
+      "urgencyHint": "URGENT",
+      "initialGuidance": "Giữ bình tĩnh nằm nghiêng về bên nghi tổn thương, không nín ho và đến ngay chuyên khoa Hô hấp hoặc Cấp cứu nếu lượng máu nhiều."
+    },
+    {
+      "code": "R06.0",
+      "nameVi": "Khó thở cấp và mạn tính chưa rõ nguyên nhân",
+      "nameEn": "Dyspnea",
+      "chapter": "Chương XVIII: Triệu chứng hô hấp bất thường",
+      "specialtySlug": "pulmonology",
+      "specialtyName": "Pulmonology (Hô hấp)",
+      "commonSymptoms": [
+        "cảm giác hụt hơi khó hít sâu",
+        "khó thở khi leo cầu thang",
+        "thở gấp nhanh",
+        "nặng ngực"
+      ],
+      "urgencyHint": "URGENT",
+      "initialGuidance": "Ngồi thẳng tựa lưng nới lỏng cổ áo và đo SpO2 nếu có. Gọi 115 ngay nếu khó thở đột ngột dữ dội, nói không thành câu hoặc đau ngực."
+    },
+    {
+      "code": "J90",
+      "nameVi": "Tràn dịch màng phổi",
+      "nameEn": "Pleural effusion, not elsewhere classified",
+      "chapter": "Chương X: Bệnh hệ hô hấp",
+      "specialtySlug": "pulmonology",
+      "specialtyName": "Pulmonology (Hô hấp)",
+      "commonSymptoms": [
+        "đau tức ngực một bên khi hít vào",
+        "khó thở tăng khi nằm nghiêng bên lành",
+        "ho khan kéo dài",
+        "sốt nhẹ hoặc sút cân"
+      ],
+      "urgencyHint": "URGENT",
+      "initialGuidance": "Cần thăm khám Hô hấp sớm để chụp X-quang/siêu âm màng phổi xác định nguyên nhân (lao, viêm phổi hay tim mạch)."
+    },
+    {
+      "code": "G40.9",
+      "nameVi": "Động kinh và cơn co giật",
+      "nameEn": "Epilepsy, unspecified",
+      "chapter": "Chương VI: Bệnh hệ thần kinh",
+      "specialtySlug": "neurology",
+      "specialtyName": "Neurology (Thần kinh)",
+      "commonSymptoms": [
+        "cơn co giật tay chân toàn thân",
+        "mất ý thức thoáng qua nhìn trừng trừng",
+        "cắn lưỡi sùi bọt mép sau cơn",
+        "lú lẫn mệt mỏi sau cơn"
+      ],
+      "urgencyHint": "URGENT",
+      "initialGuidance": "Khi có cơn co giật: đặt nằm nghiêng an toàn, KHÔNG nhét vật cứng vào miệng hay đè giữ tay chân; gọi 115 nếu cơn kéo dài quá 5 phút hoặc là cơn đầu tiên."
+    },
+    {
+      "code": "G20",
+      "nameVi": "Bệnh Parkinson",
+      "nameEn": "Parkinson disease",
+      "chapter": "Chương VI: Bệnh hệ thần kinh",
+      "specialtySlug": "neurology",
+      "specialtyName": "Neurology (Thần kinh)",
+      "commonSymptoms": [
+        "run tay khi nghỉ ngơi",
+        "cử động chậm chạp",
+        "cứng cơ tay chân",
+        "dáng đi bước nhỏ dễ mất thăng bằng",
+        "chữ viết nhỏ dần"
+      ],
+      "urgencyHint": "ROUTINE",
+      "initialGuidance": "Đặt lịch khám chuyên khoa Nội Thần Kinh để đánh giá rối loạn vận động và phục hồi chức năng chống té ngã."
+    },
+    {
+      "code": "G51.0",
+      "nameVi": "Liệt dây thần kinh mặt ngoại biên (Liệt Bell - Dây VII)",
+      "nameEn": "Bell palsy",
+      "chapter": "Chương VI: Bệnh hệ thần kinh",
+      "specialtySlug": "neurology",
+      "specialtyName": "Neurology (Thần kinh)",
+      "commonSymptoms": [
+        "méo miệng sang một bên đột ngột",
+        "một bên mắt nhắm không kín",
+        "chảy nước dãi khi uống nước",
+        "mất nếp nhăn trán cùng bên",
+        "đau nhẹ sau tai"
+      ],
+      "urgencyHint": "URGENT",
+      "initialGuidance": "Cần đi khám Thần kinh ngay trong 24-48 giờ đầu để phân biệt liệt mặt ngoại biên với đột quỵ não và điều trị sớm bảo vệ giác mạc."
+    },
+    {
+      "code": "G62.9",
+      "nameVi": "Bệnh đa dây thần kinh ngoại biên",
+      "nameEn": "Polyneuropathy, unspecified",
+      "chapter": "Chương VI: Bệnh hệ thần kinh",
+      "specialtySlug": "neurology",
+      "specialtyName": "Neurology (Thần kinh)",
+      "commonSymptoms": [
+        "tê bì châm chích kiểu mang găng mang tất",
+        "bỏng rát lòng bàn chân về đêm",
+        "giảm cảm giác nóng lạnh ở bàn chân",
+        "yếu nhẹ cơ bàn chân"
+      ],
+      "urgencyHint": "ROUTINE",
+      "initialGuidance": "Khám Thần kinh kết hợp tầm soát đường huyết HbA1c và Vitamin B12; bảo vệ bàn chân tránh bỏng hoặc chấn thương không hay biết."
+    },
+    {
+      "code": "I67.9",
+      "nameVi": "Thiểu năng tuần hoàn não / Bệnh mạch máu não mạn tính",
+      "nameEn": "Cerebrovascular disease, unspecified",
+      "chapter": "Chương VI: Bệnh hệ thần kinh",
+      "specialtySlug": "neurology",
+      "specialtyName": "Neurology (Thần kinh)",
+      "commonSymptoms": [
+        "chóng mặt hoa mắt khi thay đổi tư thế",
+        "đau đầu âm ỉ vùng chẩm gáy",
+        "suy giảm trí nhớ hay quên",
+        "ngủ chập chờn không sâu giấc"
+      ],
+      "urgencyHint": "ROUTINE",
+      "initialGuidance": "Đứng dậy từ từ khi đổi tư thế, kiểm soát huyết áp và mỡ máu, khám Thần kinh siêu âm mạch cảnh và đánh giá mạch máu não."
+    },
+    {
+      "code": "R42",
+      "nameVi": "Chóng mặt và choáng váng nguồn gốc tiền đình/thần kinh",
+      "nameEn": "Dizziness and giddiness",
+      "chapter": "Chương XVIII: Triệu chứng thần kinh bất thường",
+      "specialtySlug": "neurology",
+      "specialtyName": "Neurology (Thần kinh)",
+      "commonSymptoms": [
+        "choáng váng mất thăng bằng",
+        "cảm giác nhà cửa xoay tròn",
+        "buồn nôn khi quay đầu",
+        "ù tai nhẹ"
+      ],
+      "urgencyHint": "ROUTINE",
+      "initialGuidance": "Ngồi hoặc nằm yên cố định ánh nhìn khi chóng mặt. Nếu kèm nói ngọng, nhìn đôi hoặc yếu liệt tay chân phải gọi cấp cứu 115 ngay."
+    },
+    {
+      "code": "J01.9",
+      "nameVi": "Viêm xoang cấp tính",
+      "nameEn": "Acute sinusitis, unspecified",
+      "chapter": "Chương X: Bệnh hệ hô hấp",
+      "specialtySlug": "ent",
+      "specialtyName": "ENT (Tai Mũi Họng)",
+      "commonSymptoms": [
+        "đau nhức vùng trán gò má hốc mắt",
+        "nghẹt mũi chảy mũi đặc vàng xanh",
+        "giảm khứu giác",
+        "đau tăng khi cúi đầu",
+        "sốt nhẹ"
+      ],
+      "urgencyHint": "ROUTINE",
+      "initialGuidance": "Rửa mũi bằng nước muối sinh lý ấm, giữ ấm vùng mũi họng và khám Tai Mũi Họng; cấp cứu nếu sưng đỏ quanh hốc mắt hoặc nhìn mờ."
+    },
+    {
+      "code": "J04.0",
+      "nameVi": "Viêm thanh quản cấp tính (Khàn tiếng)",
+      "nameEn": "Acute laryngitis",
+      "chapter": "Chương X: Bệnh hệ hô hấp",
+      "specialtySlug": "ent",
+      "specialtyName": "ENT (Tai Mũi Họng)",
+      "commonSymptoms": [
+        "khàn tiếng mất tiếng đột ngột",
+        "đau rát cổ họng khi nói",
+        "ho khan ông ổng",
+        "vướng đờm cổ họng"
+      ],
+      "urgencyHint": "ROUTINE",
+      "initialGuidance": "Hạn chế nói to/nói thì thầm để nghỉ dây thanh, uống nước ấm; khám Tai Mũi Họng nội soi thanh quản nếu khàn tiếng kéo dài trên 2 tuần hoặc khó thở rít thanh quản."
+    },
+    {
+      "code": "J35.0",
+      "nameVi": "Viêm amidan mạn tính / Quá phát amidan",
+      "nameEn": "Chronic tonsillitis",
+      "chapter": "Chương X: Bệnh hệ hô hấp",
+      "specialtySlug": "ent",
+      "specialtyName": "ENT (Tai Mũi Họng)",
+      "commonSymptoms": [
+        "nuốt vướng kéo dài",
+        "hơi thở có mùi hôi do bã đậu amidan",
+        "đau rát họng tái phát nhiều đợt",
+        "ngủ ngáy vào ban đêm"
+      ],
+      "urgencyHint": "ROUTINE",
+      "initialGuidance": "Súc họng nước muối ấm hằng ngày và khám Tai Mũi Họng đánh giá mức độ quá phát amidan."
+    },
+    {
+      "code": "H93.1",
+      "nameVi": "Ù tai kéo dài",
+      "nameEn": "Tinnitus",
+      "chapter": "Chương VIII: Bệnh tai và xương chũm",
+      "specialtySlug": "ent",
+      "specialtyName": "ENT (Tai Mũi Họng)",
+      "commonSymptoms": [
+        "nghe tiếng ve kêu hoặc tiếng ù trong tai",
+        "ù tai tăng vào ban đêm yên tĩnh",
+        "nghe kém nhẹ một bên",
+        "khó ngủ do tiếng ù"
+      ],
+      "urgencyHint": "ROUTINE",
+      "initialGuidance": "Tránh tiếp xúc tiếng ồn lớn và tai nghe âm lượng cao; đặt lịch khám Tai Mũi Họng đo thính lực đồ và kiểm tra mạch máu."
+    },
+    {
+      "code": "R04.0",
+      "nameVi": "Chảy máu cam (Chảy máu mũi)",
+      "nameEn": "Epistaxis",
+      "chapter": "Chương XVIII: Triệu chứng bất thường",
+      "specialtySlug": "ent",
+      "specialtyName": "ENT (Tai Mũi Họng)",
+      "commonSymptoms": [
+        "chảy máu đỏ tươi từ một hoặc hai bên mũi",
+        "khô niêm mạc mũi",
+        "nuốt máu xuống họng"
+      ],
+      "urgencyHint": "URGENT",
+      "initialGuidance": "Ngồi thẳng hơi cúi đầu về trước (KHÔNG ngửa cổ ra sau), bóp chặt hai cánh mũi liên tục 10 phút; đến cấp cứu nếu máu không cầm sau 20 phút hoặc huyết áp tăng cao."
+    },
+    {
+      "code": "J31.0",
+      "nameVi": "Viêm mũi mạn tính / Quá phát cuốn mũi",
+      "nameEn": "Chronic rhinitis",
+      "chapter": "Chương X: Bệnh hệ hô hấp",
+      "specialtySlug": "ent",
+      "specialtyName": "ENT (Tai Mũi Họng)",
+      "commonSymptoms": [
+        "nghẹt mũi luân phiên hai bên kéo dài",
+        "chảy dịch mũi xuống thành sau họng",
+        "ngứa họng húng hắng ho",
+        "ngủ phải thở bằng miệng"
+      ],
+      "urgencyHint": "ROUTINE",
+      "initialGuidance": "Không lạm dụng thuốc nhỏ co mạch mũi quá 5-7 ngày liên tục; khám Tai Mũi Họng nội soi đánh giá cuốn mũi."
+    },
+    {
+      "code": "N73.9",
+      "nameVi": "Viêm vùng chậu (PID) ở nữ giới",
+      "nameEn": "Female pelvic inflammatory disease, unspecified",
+      "chapter": "Chương XIV: Bệnh hệ sinh dục - tiết niệu",
+      "specialtySlug": "obstetrics-gynecology",
+      "specialtyName": "Obstetrics & Gynecology (Sản Phụ Khoa)",
+      "commonSymptoms": [
+        "đau âm ỉ vùng bụng dưới hạ vị",
+        "khí hư ra nhiều có mùi hôi bất thường",
+        "đau khi quan hệ",
+        "sốt nhẹ hoặc ớn lạnh",
+        "tiểu buốt kèm theo"
+      ],
+      "urgencyHint": "URGENT",
+      "initialGuidance": "Cần khám Sản Phụ Khoa sớm để siêu âm, xét nghiệm loại trừ thai ngoài tử cung và điều trị kháng sinh đúng phác đồ phòng dính vòi trứng."
+    },
+    {
+      "code": "D25.9",
+      "nameVi": "U xơ tử cung (Nhân xơ tử cung)",
+      "nameEn": "Leiomyoma of uterus, unspecified",
+      "chapter": "Chương II: Khối u lành tính",
+      "specialtySlug": "obstetrics-gynecology",
+      "specialtyName": "Obstetrics & Gynecology (Sản Phụ Khoa)",
+      "commonSymptoms": [
+        "rong kinh kéo dài nhiều ngày",
+        "kinh nguyệt ra máu cục nhiều",
+        "đau tức nặng vùng bụng dưới",
+        "tiểu nhiều lần do chèn ép",
+        "mệt mỏi thiếu máu"
+      ],
+      "urgencyHint": "ROUTINE",
+      "initialGuidance": "Khám Sản Phụ Khoa siêu âm tử cung - phần phụ và xét nghiệm công thức máu đánh giá thiếu máu."
+    },
+    {
+      "code": "N83.2",
+      "nameVi": "Nang buồng trứng cơ năng hoặc thực thể",
+      "nameEn": "Other and unspecified ovarian cysts",
+      "chapter": "Chương XIV: Bệnh hệ sinh dục - tiết niệu",
+      "specialtySlug": "obstetrics-gynecology",
+      "specialtyName": "Obstetrics & Gynecology (Sản Phụ Khoa)",
+      "commonSymptoms": [
+        "đau âm ỉ bụng dưới một bên hố chậu",
+        "rối loạn chu kỳ kinh nguyệt",
+        "đầy bụng khó chịu vùng chậu"
+      ],
+      "urgencyHint": "ROUTINE",
+      "initialGuidance": "Khám Sản Phụ Khoa siêu âm theo dõi kích thước nang; nếu đau bụng dưới đột ngột dữ dội kèm buồn nôn hãy đi cấp cứu ngay vì nguy cơ xoắn hoặc vỡ nang buồng trứng."
+    },
+    {
+      "code": "O21.0",
+      "nameVi": "Nôn nghén nặng trong thai kỳ",
+      "nameEn": "Mild hyperemesis gravidarum",
+      "chapter": "Chương XV: Thai nghén, sinh đẻ và hậu sản",
+      "specialtySlug": "obstetrics-gynecology",
+      "specialtyName": "Obstetrics & Gynecology (Sản Phụ Khoa)",
+      "commonSymptoms": [
+        "buồn nôn và nôn ói nhiều lần ở thai phụ",
+        "chán ăn sợ mùi thức ăn",
+        "mệt mỏi choáng váng",
+        "sụt cân nhẹ đầu thai kỳ"
+      ],
+      "urgencyHint": "URGENT",
+      "initialGuidance": "Chia nhỏ bữa ăn thành 5-6 bữa nhẹ, uống nước từng ngụm; khám Sản Khoa ngay nếu nôn không giữ được nước uống, tiểu ít hoặc chóng mặt nhiều."
+    },
+    {
+      "code": "N95.1",
+      "nameVi": "Rối loạn tiền mãn kinh và mãn kinh",
+      "nameEn": "Menopausal and female climacteric states",
+      "chapter": "Chương XIV: Bệnh hệ sinh dục - tiết niệu",
+      "specialtySlug": "obstetrics-gynecology",
+      "specialtyName": "Obstetrics & Gynecology (Sản Phụ Khoa)",
+      "commonSymptoms": [
+        "cơn bốc hỏa nóng bừng mặt vã mồ hôi đêm",
+        "kinh nguyệt thưa dần không đều",
+        "rối loạn giấc ngủ khó ngủ",
+        "dễ cáu gắt lo âu",
+        "khô rát âm đạo"
+      ],
+      "urgencyHint": "ROUTINE",
+      "initialGuidance": "Duy trì vận động nhẹ nhàng, bổ sung Canxi - Vitamin D và khám Sản Phụ Khoa để được tư vấn nội tiết an toàn."
+    },
+    {
+      "code": "N76.4",
+      "nameVi": "Viêm âm hộ - âm đạo do nấm Candida",
+      "nameEn": "Candidal vulvovaginitis",
+      "chapter": "Chương XIV: Bệnh hệ sinh dục - tiết niệu",
+      "specialtySlug": "obstetrics-gynecology",
+      "specialtyName": "Obstetrics & Gynecology (Sản Phụ Khoa)",
+      "commonSymptoms": [
+        "ngứa rát dữ dội vùng kín",
+        "khí hư trắng đục vón cục như bã đậu",
+        "sưng đỏ niêm mạc âm hộ",
+        "đau rát khi tiểu tiện"
+      ],
+      "urgencyHint": "ROUTINE",
+      "initialGuidance": "Giữ vùng kín khô thoáng, mặc đồ lót cotton, không thụt rửa sâu âm đạo và khám Sản Phụ Khoa soi tươi khí hư điều trị dứt điểm."
+    },
+    {
+      "code": "N17.9",
+      "nameVi": "Tổn thương thận cấp (Suy thận cấp)",
+      "nameEn": "Acute kidney failure, unspecified",
+      "chapter": "Chương XIV: Bệnh hệ tiết niệu - sinh dục",
+      "specialtySlug": "nephrology",
+      "specialtyName": "Nephrology (Thận - Tiết niệu)",
+      "commonSymptoms": [
+        "tiểu ít hẳn hoặc vô niệu đột ngột",
+        "phù nhanh mặt và hai chân",
+        "buồn nôn chán ăn",
+        "mệt lả khó thở"
+      ],
+      "urgencyHint": "EMERGENCY",
+      "initialGuidance": "Cần đến ngay khoa Cấp cứu hoặc Thận - Tiết niệu xét nghiệm Creatinine, Ure, Kali máu khẩn cấp để bảo tồn chức năng thận."
+    },
+    {
+      "code": "N04.9",
+      "nameVi": "Hội chứng thận hư",
+      "nameEn": "Nephrotic syndrome, unspecified",
+      "chapter": "Chương XIV: Bệnh hệ tiết niệu - sinh dục",
+      "specialtySlug": "nephrology",
+      "specialtyName": "Nephrology (Thận - Tiết niệu)",
+      "commonSymptoms": [
+        "phù to hai chân phù mi mắt buổi sáng",
+        "nước tiểu nhiều bọt lâu tan",
+        "tăng cân nhanh do giữ nước",
+        "mệt mỏi chán ăn"
+      ],
+      "urgencyHint": "URGENT",
+      "initialGuidance": "Ăn nhạt giảm muối, theo dõi lượng nước tiểu 24 giờ và khám chuyên khoa Thận để xét nghiệm đạm niệu, Albumin máu."
+    },
+    {
+      "code": "N10",
+      "nameVi": "Viêm thận bể thận cấp",
+      "nameEn": "Acute pyelonephritis",
+      "chapter": "Chương XIV: Bệnh hệ tiết niệu - sinh dục",
+      "specialtySlug": "nephrology",
+      "specialtyName": "Nephrology (Thận - Tiết niệu)",
+      "commonSymptoms": [
+        "sốt cao rét run đột ngột",
+        "đau tức vùng hông lưng một bên",
+        "tiểu buốt tiểu rắt tiểu đục",
+        "buồn nôn nôn ói"
+      ],
+      "urgencyHint": "URGENT",
+      "initialGuidance": "Không tự uống kháng sinh cắt liều mà cần khám Thận - Tiết niệu hoặc cấp cứu trong ngày để cấy nước tiểu, siêu âm thận và điều trị nhiễm trùng đường tiểu trên."
+    },
+    {
+      "code": "N30.0",
+      "nameVi": "Viêm bàng quang cấp tính",
+      "nameEn": "Acute cystitis",
+      "chapter": "Chương XIV: Bệnh hệ tiết niệu - sinh dục",
+      "specialtySlug": "nephrology",
+      "specialtyName": "Nephrology (Thận - Tiết niệu)",
+      "commonSymptoms": [
+        "tiểu buốt tiểu gắt cuối bãi",
+        "tiểu lắt nhắt nhiều lần lượng ít",
+        "nước tiểu đục hoặc hồng nhẹ",
+        "đau tức nhẹ vùng hạ vị trên xương mu"
+      ],
+      "urgencyHint": "ROUTINE",
+      "initialGuidance": "Uống nhiều nước lọc, không nhịn tiểu và khám Thận - Tiết niệu làm tổng phân tích nước tiểu."
+    },
+    {
+      "code": "N40.0",
+      "nameVi": "Tăng sản lành tính tuyến tiền liệt (Phì đại tiền liệt tuyến)",
+      "nameEn": "Benign prostatic hyperplasia without lower urinary tract symptoms",
+      "chapter": "Chương XIV: Bệnh hệ tiết niệu - sinh dục",
+      "specialtySlug": "nephrology",
+      "specialtyName": "Nephrology (Thận - Tiết niệu)",
+      "commonSymptoms": [
+        "tiểu đêm nhiều lần ở nam giới trung niên",
+        "tiểu khó dòng tiểu yếu ngập ngừng",
+        "cảm giác tiểu không hết bãi",
+        "tiểu nhỏ giọt sau bãi"
+      ],
+      "urgencyHint": "ROUTINE",
+      "initialGuidance": "Hạn chế uống nhiều nước sát giờ đi ngủ, tránh rượu bia và khám Tiết niệu siêu âm tuyến tiền liệt, kiểm tra PSA."
+    },
+    {
+      "code": "R31",
+      "nameVi": "Tiểu ra máu chưa rõ nguyên nhân",
+      "nameEn": "Hematuria",
+      "chapter": "Chương XVIII: Triệu chứng tiết niệu bất thường",
+      "specialtySlug": "nephrology",
+      "specialtyName": "Nephrology (Thận - Tiết niệu)",
+      "commonSymptoms": [
+        "nước tiểu màu hồng hoặc đỏ như nước rửa thịt",
+        "xét nghiệm phát hiện hồng cầu niệu",
+        "đau âm ỉ hông lưng hoặc không đau"
+      ],
+      "urgencyHint": "URGENT",
+      "initialGuidance": "Cần khám chuyên khoa Thận - Tiết niệu sớm để xét nghiệm nước tiểu, siêu âm hệ niệu tầm soát sỏi, viêm cầu thận hoặc khối u."
+    },
+    {
+      "code": "N18.9",
+      "nameVi": "Bệnh thận mạn tính chưa phân độ",
+      "nameEn": "Chronic kidney disease, unspecified",
+      "chapter": "Chương XIV: Bệnh hệ tiết niệu - sinh dục",
+      "specialtySlug": "nephrology",
+      "specialtyName": "Nephrology (Thận - Tiết niệu)",
+      "commonSymptoms": [
+        "mệt mỏi kéo dài",
+        "da xanh xao chán ăn buồn nôn",
+        "phù nhẹ mắt cá chân",
+        "tiểu đêm nhiều",
+        "tăng huyết áp khó kiểm soát"
+      ],
+      "urgencyHint": "ROUTINE",
+      "initialGuidance": "Tuyệt đối tránh thuốc giảm đau NSAID hoặc thuốc nam không rõ nguồn gốc; khám Thận định kỳ theo dõi eGFR, Creatinine và kiểm soát huyết áp."
+    },
+    {
+      "code": "L50.9",
+      "nameVi": "Mày đay cấp và mạn tính (Nổi mề đay)",
+      "nameEn": "Urticaria, unspecified",
+      "chapter": "Chương XII: Bệnh da và mô dưới da",
+      "specialtySlug": "dermatology",
+      "specialtyName": "Dermatology (Da liễu)",
+      "commonSymptoms": [
+        "nổi sẩn phù màu hồng hoặc trắng gồ trên mặt da",
+        "ngứa dữ dội từng cơn",
+        "các nốt mề đay xuất hiện rồi lặn di chuyển nhanh",
+        "kích hoạt sau ăn hải sản hoặc đổi thời tiết"
+      ],
+      "urgencyHint": "ROUTINE",
+      "initialGuidance": "Tránh gãi mạnh làm trầy da và ngưng ngay tác nhân nghi gây dị ứng. Nếu kèm sưng môi mí mắt, khàn tiếng hoặc khó thở phải gọi 115 cấp cứu phản vệ ngay."
+    },
+    {
+      "code": "B35.3",
+      "nameVi": "Nấm da và nấm bàn chân (Hắc lào, nấm kẽ)",
+      "nameEn": "Tinea pedis",
+      "chapter": "Chương I: Bệnh nhiễm trùng và ký sinh trùng",
+      "specialtySlug": "dermatology",
+      "specialtyName": "Dermatology (Da liễu)",
+      "commonSymptoms": [
+        "mảng da đỏ hình đồng xu có viền mụn nước",
+        "ngứa tăng khi ra mồ hôi",
+        "tróc vảy nứt kẽ ngón chân",
+        "da ẩm trắng bở"
+      ],
+      "urgencyHint": "ROUTINE",
+      "initialGuidance": "Giữ da khô thoáng, không bôi thuốc chứa Corticoid làm nấm lan rộng và khám Da liễu để soi nấm kê thuốc kháng nấm chuẩn."
+    },
+    {
+      "code": "B02.9",
+      "nameVi": "Zona thần kinh (Giời leo)",
+      "nameEn": "Zoster without complications",
+      "chapter": "Chương I: Bệnh nhiễm trùng và ký sinh trùng",
+      "specialtySlug": "dermatology",
+      "specialtyName": "Dermatology (Da liễu)",
+      "commonSymptoms": [
+        "đau rát châm chích dữ dội một bên thân người hoặc mặt",
+        "mụn nước mọc thành chùm theo dải dây thần kinh",
+        "không vượt qua đường giữa cơ thể",
+        "mệt mỏi sốt nhẹ"
+      ],
+      "urgencyHint": "URGENT",
+      "initialGuidance": "Cần khám Da liễu sớm trong 72 giờ đầu để dùng thuốc kháng virus kịp thời giảm đau thần kinh sau Zona; đi khám ngay nếu mụn nước mọc gần mắt hoặc mũi."
+    },
+    {
+      "code": "L23.9",
+      "nameVi": "Viêm da tiếp xúc dị ứng",
+      "nameEn": "Allergic contact dermatitis, unspecified cause",
+      "chapter": "Chương XII: Bệnh da và mô dưới da",
+      "specialtySlug": "dermatology",
+      "specialtyName": "Dermatology (Da liễu)",
+      "commonSymptoms": [
+        "đỏ da sưng nề ranh giới rõ tại vùng tiếp xúc mỹ phẩm hoặc hóa chất",
+        "ngứa rát bỏng",
+        "nổi mụn nước nhỏ hoặc bong tróc da"
+      ],
+      "urgencyHint": "ROUTINE",
+      "initialGuidance": "Rửa sạch vùng da với nước mát, ngưng hoàn toàn mỹ phẩm/hóa chất nghi ngờ và khám Da liễu."
+    },
+    {
+      "code": "L65.9",
+      "nameVi": "Rụng tóc lan tỏa không sẹo",
+      "nameEn": "Nonscarring hair loss, unspecified",
+      "chapter": "Chương XII: Bệnh da và mô dưới da",
+      "specialtySlug": "dermatology",
+      "specialtyName": "Dermatology (Da liễu)",
+      "commonSymptoms": [
+        "rụng tóc nhiều trên 100 sợi mỗi ngày khi gội chải",
+        "tóc thưa mỏng lan tỏa đỉnh đầu",
+        "stress mất ngủ hoặc sau ốm nặng",
+        "sợi tóc yếu dễ gãy"
+      ],
+      "urgencyHint": "ROUTINE",
+      "initialGuidance": "Khám Da liễu kiểm tra da đầu kết hợp xét nghiệm Ferritin, TSH, Kẽm/Vitamin D để tìm nguyên nhân rụng tóc."
+    },
+    {
+      "code": "L81.0",
+      "nameVi": "Rối loạn sắc tố da / Nám má và tăng sắc tố sau viêm",
+      "nameEn": "Postinflammatory hyperpigmentation",
+      "chapter": "Chương XII: Bệnh da và mô dưới da",
+      "specialtySlug": "dermatology",
+      "specialtyName": "Dermatology (Da liễu)",
+      "commonSymptoms": [
+        "mảng sạm nâu đối xứng hai bên gò má",
+        "vết thâm sậm màu sau mụn hoặc viêm da",
+        "sậm màu hơn khi ra nắng"
+      ],
+      "urgencyHint": "ROUTINE",
+      "initialGuidance": "Chống nắng kỹ bằng kem chống nắng phổ rộng SPF 50+ và khám Da liễu, tuyệt đối tránh kem trộn lột tẩy không rõ nguồn gốc."
+    },
+    {
+      "code": "B86",
+      "nameVi": "Bệnh ghẻ (Scabies)",
+      "nameEn": "Scabies",
+      "chapter": "Chương I: Bệnh nhiễm trùng và ký sinh trùng",
+      "specialtySlug": "dermatology",
+      "specialtyName": "Dermatology (Da liễu)",
+      "commonSymptoms": [
+        "ngứa dữ dội tăng mạnh vào ban đêm khi đắp chăn",
+        "mụn nước rải rác ở kẽ ngón tay cổ tay nếp lằn mông",
+        "lây lan nhiều người sống chung nhà"
+      ],
+      "urgencyHint": "ROUTINE",
+      "initialGuidance": "Khám Da liễu để điều trị đồng bộ cả người bệnh và người tiếp xúc gần, đồng thời giặt phơi nóng quần áo chăn màn."
     }
   ]
 }

@@ -32,7 +32,7 @@ class ClinicalOntologyServiceTest {
         List<Icd10DiagnosisDto> icdList = ontologyService.searchIcd10(null, null);
         assertNotNull(icdList);
         assertFalse(icdList.isEmpty(), "ICD-10 ontology should contain standard diagnoses");
-        assertEquals(60, icdList.size(), "Should contain exactly 60 standard outpatient ICD-10 diagnoses across 12 specialties");
+        assertEquals(120, icdList.size(), "Should contain exactly 120 standard outpatient ICD-10 diagnoses across 12 specialties");
         assertFalse(ontologyService.searchIcd10(null, "pediatrics").isEmpty(), "Pediatrics specialty must be populated in ICD-10 ontology");
         assertTrue(icdList.stream().allMatch(d -> d.getUrgencyHint() != null && !d.getUrgencyHint().isBlank()
                 && d.getInitialGuidance() != null && !d.getInitialGuidance().isBlank()),
@@ -44,7 +44,7 @@ class ClinicalOntologyServiceTest {
         List<LabIndicatorDto> labList = ontologyService.searchLabIndicators(null, null);
         assertNotNull(labList);
         assertFalse(labList.isEmpty(), "LOINC lab indicator ontology should contain standard tests");
-        assertEquals(30, labList.size(), "Should contain 30 standard LOINC lab indicators");
+        assertEquals(45, labList.size(), "Should contain 45 standard LOINC lab indicators");
     }
 
     @Test
@@ -177,7 +177,7 @@ class ClinicalOntologyServiceTest {
 
         List<LabIndicatorDto> all = ontologyService.getAllLabIndicators();
         assertNotNull(all);
-        assertEquals(30, all.size(), "Should contain 30 standard LOINC lab indicators including SODIUM and extended thyroid/hepatitis/pediatric panels");
+        assertEquals(45, all.size(), "Should contain 45 standard LOINC lab indicators including SODIUM and extended thyroid/hepatitis/cardiac panels");
     }
 
     @Test

@@ -24,12 +24,12 @@ class ClinicalOntologyControllerTest {
     }
 
     @Test
-    @DisplayName("GET /api/v1/clinical/ontology/icd10 returns full 60 WHO ICD-10 catalog when unfiltered")
+    @DisplayName("GET /api/v1/clinical/ontology/icd10 returns full 120 WHO ICD-10 catalog when unfiltered")
     void searchIcd10_ReturnsAllCanonicalRecords() throws Exception {
         mockMvc.perform(get("/api/v1/clinical/ontology/icd10"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
-                .andExpect(jsonPath("$.data", hasSize(60)));
+                .andExpect(jsonPath("$.data", hasSize(120)));
     }
 
     @Test
@@ -64,12 +64,12 @@ class ClinicalOntologyControllerTest {
     }
 
     @Test
-    @DisplayName("GET /api/v1/clinical/ontology/lab-indicators returns 30 LOINC indicators and supports search")
+    @DisplayName("GET /api/v1/clinical/ontology/lab-indicators returns 45 LOINC indicators and supports search")
     void searchLabIndicators_ReturnsFilteredLoincCatalog() throws Exception {
         mockMvc.perform(get("/api/v1/clinical/ontology/lab-indicators"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
-                .andExpect(jsonPath("$.data", hasSize(30)));
+                .andExpect(jsonPath("$.data", hasSize(45)));
 
         mockMvc.perform(get("/api/v1/clinical/ontology/lab-indicators")
                         .param("query", "HbA1c"))

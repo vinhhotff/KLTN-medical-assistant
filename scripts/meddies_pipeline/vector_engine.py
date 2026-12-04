@@ -59,11 +59,7 @@ class VectorEmbeddingEngine:
 
     @staticmethod
     def _load_api_key_from_env() -> Optional[str]:
-        for key_name in ("OPENROUTER_API_KEY", "OPENAI_API_KEY"):
-            val = os.environ.get(key_name)
-            if val and val.strip():
-                return val.strip()
-        for env_path in (".env", "backend/.env"):
+        for env_path in ("backend/.env", ".env"):
             if os.path.exists(env_path):
                 with open(env_path, "r", encoding="utf-8") as f:
                     for line in f:
@@ -75,6 +71,10 @@ class VectorEmbeddingEngine:
                         v = v.strip().strip('"').strip("'")
                         if k in ("OPENROUTER_API_KEY", "OPENAI_API_KEY") and v:
                             return v
+        for key_name in ("OPENROUTER_API_KEY", "OPENAI_API_KEY"):
+            val = os.environ.get(key_name)
+            if val and val.strip():
+                return val.strip()
         return None
 
     def generate_hashing_embedding(self, text: Optional[str]) -> np.ndarray:

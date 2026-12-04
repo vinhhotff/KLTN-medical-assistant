@@ -1,10 +1,12 @@
 package com.mediassist;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.mediassist.dto.DoctorMatchDto;
 import com.mediassist.model.entity.DoctorProfile;
 import com.mediassist.model.entity.Specialty;
 import com.mediassist.model.entity.User;
 import com.mediassist.repository.DoctorProfileRepository;
+import com.mediassist.service.ClinicalOntologyService;
 import com.mediassist.service.DoctorSemanticSearchService;
 import com.mediassist.service.EmbeddingService;
 import org.junit.jupiter.api.BeforeEach;
@@ -99,6 +101,30 @@ class DoctorSemanticSearchServiceTest {
         assertTrue(text.contains("Tim Mạch"));
         assertTrue(text.contains("Chuyên khoa Tim mạch chẩn đoán và điều trị bệnh mạch vành"));
         assertTrue(text.contains("Bệnh viện Chợ Rẫy"));
+    }
+
+    @Test
+    @DisplayName("buildDoctorEmbeddingText enriches vector text with specialty ICD-10 symptoms without mutating UI bio")
+    void testBuildDoctorEmbeddingText_EnrichesWithOntologyWithoutMutatingBio() {
+        ClinicalOntologyService ontologyService = new ClinicalOntologyService(new ObjectMapper());
+        ontologyService.initOntologies();
+        searchService.setClinicalOntologyService(ontologyService);
+
+        User user = new User();
+        user.setFullName("BS. Trần Minh");
+        Specialty cardio = new Specialty();
+        cardio.setName("Tim Mạch");
+        cardio.setSlug("cardiology");
+
+        DoctorProfile profile = new DoctorProfile();
+        profile.setUser(user);
+        profile.setBio("Hơn 12 năm kinh nghiệm nội tim mạch.");
+        profile.setSpecialties(Set.of(cardio));
+
+        String enrichedText = searchService.buildDoctorEmbeddingText(profile);
+        assertTrue(enrichedText.contains("Danh mục bệnh lý ICD-10 tiếp nhận:"));
+        assertTrue(enrichedText.contains("hồi hộp đánh trống ngực"));
+        assertEquals("Hơn 12 năm kinh nghiệm nội tim mạch.", profile.getBio());
     }
 
     @Test

@@ -35,7 +35,7 @@ def extract_symptom_clusters_from_meddies(
 
     for case in iter_persona_cases(benchmark_file):
         slug = case.get("ground_truth_specialty_slug")
-        if not slug or slug == "general-internal-medicine":
+        if not slug:
             continue
 
         complaint = case.get("chief_complaint")
@@ -77,59 +77,75 @@ def augment_doctor_profiles_in_db(
     )
     cur = conn.cursor()
 
-    # Query all active doctors with their specialties
+    # Query all active doctors and aggregate their specialties cleanly
     cur.execute("""
         SELECT dp.id, u.full_name, dp.academic_title, dp.hospital_affiliation, dp.department,
-               dp.years_of_experience, dp.bio, s.slug, s.name, s.description
+               dp.years_of_experience, dp.bio,
+               array_agg(s.slug ORDER BY s.slug) AS slugs,
+               array_agg(s.name ORDER BY s.slug) AS spec_names,
+               array_agg(COALESCE(s.description, '') ORDER BY s.slug) AS spec_descs
         FROM doctor_profiles dp
         JOIN users u ON dp.user_id = u.id
         JOIN doctor_specialties ds ON dp.id = ds.doctor_profile_id
-        JOIN specialties s ON ds.specialty_id = s.id;
+        JOIN specialties s ON ds.specialty_id = s.id
+        GROUP BY dp.id, u.full_name, dp.academic_title, dp.hospital_affiliation,
+                 dp.department, dp.years_of_experience, dp.bio;
     """)
     doctors = cur.fetchall()
 
-    print(f"🏥 Training and enriching {len(doctors)} doctor clinical vector profiles...")
+    print(f"🏥 Training and enriching {len(doctors)} doctor clinical vector profiles (keeping UI bio clean)...")
     updated_count = 0
 
     for doc in doctors:
-        (dp_id, full_name, title, hospital, dept, years, old_bio, s_slug, s_name, s_desc) = doc
+        (dp_id, full_name, title, hospital, dept, years, ui_bio, s_slugs, s_names, s_descs) = doc
 
-        # Get top symptoms from Meddies cluster for this specialty
-        cluster = clusters.get(s_slug, {})
-        top_symptoms = [s for s, _ in cluster.get("symptoms", collections.Counter()).most_common(20)]
-        sample_complaints = cluster.get("complaints", [])[:6]
-        top_conditions = [c for c, _ in cluster.get("conditions", collections.Counter()).most_common(10)]
+        merged_symptoms: collections.Counter = collections.Counter()
+        merged_complaints: List[str] = []
+        merged_conditions: collections.Counter = collections.Counter()
+        for slug in (s_slugs or []):
+            cluster = clusters.get(slug, {})
+            merged_symptoms.update(cluster.get("symptoms", {}))
+            merged_conditions.update(cluster.get("conditions", {}))
+            for comp in cluster.get("complaints", []):
+                if comp and comp not in merged_complaints and len(merged_complaints) < 6:
+                    merged_complaints.append(comp)
 
+        top_symptoms = [s for s, _ in merged_symptoms.most_common(20)]
+        sample_complaints = merged_complaints[:6]
+        top_conditions = [c for c, _ in merged_conditions.most_common(10)]
+
+        s_name = ", ".join([n for n in (s_names or []) if n])
+        s_slug = ", ".join([s for s in (s_slugs or []) if s])
+        s_desc = ". ".join([d.strip() for d in (s_descs or []) if d and d.strip()])
         symptom_section = ", ".join(top_symptoms) if top_symptoms else "Các bệnh lý chuyên khoa tổng quát"
         complaint_section = "; ".join(sample_complaints) if sample_complaints else ""
         condition_section = ", ".join(top_conditions) if top_conditions else ""
 
-        # Construct comprehensive structured clinical embedding text (HL7/FHIR style)
+        # Construct rich Meddies clinical embedding document WITHOUT overwriting doctor_profiles.bio
         rich_clinical_document = f"""[HỒ SƠ BÁC SĨ CHUYÊN KHOA LÂM SÀNG]
 • Bác sĩ: {title or 'BS.'} {full_name}
 • Chuyên khoa: {s_name} ({s_slug})
 • Nơi công tác: {hospital or 'Bệnh viện Đa Khoa MediAssist'} - {dept or 'Khoa Khám Bệnh'}
 • Kinh nghiệm lâm sàng: {years or 10} năm kinh nghiệm điều trị.
-• Phạm vi bệnh học & Chuyên môn: {s_desc or ''}
+• Phạm vi bệnh học & Chuyên môn: {s_desc}
 • Mã chẩn đoán ICD-10 thường gặp: {condition_section}
 • Triệu chứng lâm sàng tiếp nhận & xử trí: {symptom_section}
 • Các tình trạng bệnh nhân than phiền thực tế: {complaint_section}
-• Tóm tắt tiểu sử chuyên môn: {old_bio or ''}"""
+• Tóm tắt tiểu sử chuyên môn: {ui_bio or ''}"""
 
         # Generate 1536-dimensional L2-normalized vector embedding
         new_vector = vector_engine.generate_embedding(rich_clinical_document)
         vector_sql = vector_engine.to_pgvector_sql(new_vector)
 
-        # Update PostgreSQL doctor_profiles
+        # Update ONLY bio_embedding so frontend doctor card UI bio stays clean & readable
         cur.execute("""
             UPDATE doctor_profiles
-            SET bio = %s,
-                bio_embedding = CAST(%s AS vector)
+            SET bio_embedding = CAST(%s AS vector)
             WHERE id = %s;
-        """, (rich_clinical_document.strip(), vector_sql, dp_id))
+        """, (vector_sql, dp_id))
 
         updated_count += 1
-        print(f"   ✅ Trained vector profile for: {title or 'BS.'} {full_name} -> {s_name} ({len(top_symptoms)} symptoms indexed)")
+        print(f"   ✅ Trained vector profile for: {title or 'BS.'} {full_name} -> {s_name} ({len(top_symptoms)} Meddies symptoms indexed)")
 
     conn.commit()
     conn.close()

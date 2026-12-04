@@ -7,6 +7,31 @@
 
 ---
 
+## [2026-12-05 00:08:00] - MỞ RỘNG KHO TRI THỨC V31 (189 CHUNKS) & LÀM GIÀU VECTOR `bio_embedding` BÁC SĨ KHÔNG LÀM NHIỄU UI `bio`
+- **Thời gian & Tiêu đề:** `2026-12-05 00:08:00` — Mở rộng bản thể luận lâm sàng & phác đồ phân luồng V31 từ `102` lên **`189` vector chunks** (`120` ICD-10 VN phủ đều `10` bệnh/chuyên khoa × `12` chuyên khoa + `45` chỉ số LOINC/QĐ 3280 + `24` phác đồ phân luồng & cờ đỏ BYT), đồng thời tái cấu trúc luồng làm giàu `doctor_profiles.bio_embedding` từ Meddies và ICD-10 Ontology mà **không** ghi đè văn bản hiển thị `doctor_profiles.bio` trên thẻ bác sĩ.
+- **Vấn đề đã giải quyết:**
+  1. `clinical_knowledge_chunks` trước đó mới dừng ở `102` dòng tinh gọn (`60` ICD-10 + `30` LOINC + `12` Guidelines), chưa phủ hết các bệnh cảnh ngoại trú & cờ đỏ cấp cứu phổ biến.
+  2. `train_augment_doctors.py` trước đó vừa sinh `bio_embedding` vừa ghi đè cột `doctor_profiles.bio` bằng khối text dài `[HỒ SƠ BÁC SĨ CHUYÊN KHOA LÂM SÀNG]...` gây rối giao diện thẻ bác sĩ, nên khi `V34`/reset-and-seed trả lại `bio` 1–2 câu gọn đẹp thì `bio_embedding` mất lớp làm giàu triệu chứng Meddies.
+  3. Ngoài ra phát hiện `VectorEmbeddingEngine._load_api_key_from_env()` ưu tiên biến môi trường OS cũ (`401`) trước `backend/.env` nên đã chỉnh ưu tiên đọc `backend/.env` -> `.env` -> OS env để Python & Java dùng chung một không gian vector `openai/text-embedding-3-small`.
+- **Danh sách tệp tin:**
+  - `[MOD]` `data/clinical_ontology/icd10_vietnam_standard.json` & `backend/src/main/resources/clinical_ontology/icd10_vietnam_standard.json` (Mở rộng `60` $\rightarrow$ **`120`** mã bệnh WHO ICD-10, phiên bản `2026.2`, đủ `10` bệnh/chuyên khoa × `12` chuyên khoa)
+  - `[MOD]` `data/clinical_ontology/lab_indicators_loinc_byt.json` & `backend/src/main/resources/clinical_ontology/lab_indicators_loinc_byt.json` (Mở rộng `30` $\rightarrow$ **`45`** chỉ số LOINC/QĐ 3280, thêm `NT_PROBNP`, `D_DIMER`, `CK_MB`, `CALCIUM_TOTAL`, `FT3`, `ANTI_TPO`, `VITAMIN_D_25OH`, `RF_FACTOR`, `AMYLASE`, `LIPASE`, `ANTI_HCV`, `URINE_ACR`, `PSA_TOTAL`, `VITAMIN_B12`, `IGE_TOTAL`)
+  - `[MOD]` `backend/src/main/java/com/mediassist/service/ClinicalKnowledgeRagService.java` (Bổ sung `12` phác đồ hội chứng cấp cứu & cờ đỏ `PROTO-*` nâng `TRIAGE_GUIDELINE` từ `12` $\rightarrow$ **`24` chunks**)
+  - `[MOD]` `backend/src/main/java/com/mediassist/service/DoctorSemanticSearchService.java` (Bổ sung `@Autowired(required = false) ClinicalOntologyService` làm giàu `buildDoctorEmbeddingText()` với ICD-10 & triệu chứng chuyên khoa mà giữ nguyên `dp.getBio()`)
+  - `[MOD]` `scripts/meddies_pipeline/train_augment_doctors.py` (Chỉ cập nhật `bio_embedding` từ tập Meddies cho đủ cả 12 chuyên khoa gồm `general-internal-medicine`, tuyệt đối giữ sạch `doctor_profiles.bio`; gộp nhóm đa chuyên khoa theo `GROUP BY dp.id`)
+  - `[MOD]` `scripts/meddies_pipeline/vector_engine.py` (Ưu tiên `backend/.env` / `.env` trước OS env tránh lỗi `401` khi khóa OS cũ tồn đọng)
+  - `[MOD]` `backend/src/test/java/com/mediassist/controller/ClinicalOntologyControllerTest.java`, `backend/src/test/java/com/mediassist/service/ClinicalOntologyServiceTest.java`, `backend/src/test/java/com/mediassist/service/ClinicalKnowledgeRagServiceTest.java`, `backend/src/test/java/com/mediassist/DoctorSemanticSearchServiceTest.java` (Cập nhật assertion `120`/`45`/`24`/`189` và thêm test xác nhận `bio` không bị biến đổi)
+- **Tài liệu đã đồng bộ:** `[MOD]` `docs/WORK_LOG.md`, `[MOD]` `docs/DATABASE_DESIGN.md`, `[MOD]` `docs/USE_CASES.md`, `[MOD]` `docs/CAPSTONE_DEFENSE.md`.
+- **Bằng chứng kiểm thử & Kiểm chứng Live DB/API:**
+  - `mvn -f backend/pom.xml test`: **Tests run: 496, Failures: 0, Errors: 0, Skipped: 0** (`BUILD SUCCESS`).
+  - Thực thi `train_augment_doctors.py` (`openai/text-embedding-3-small`, 0 fallback warnings): vector hóa **`38/38` `doctor_profiles.bio_embedding`**, kiểm tra DB `polluted_bios = 0` (`bio` UI vẫn ngắn gọn 1–2 câu).
+  - Xóa cache Redis (`FLUSHDB`) & khởi động Spring Boot (`mvn -f backend/pom.xml spring-boot:run`): log xác nhận `Synced 189 verified medical knowledge chunks (87 newly vectorized into 1536-d pgvector)`, `/actuator/health` trả `UP`.
+  - PostgreSQL (`:5433/mediassist_db`): `ICD10_DISEASE = 120/120`, `LOINC_LAB = 45/45`, `TRIAGE_GUIDELINE = 24/24` $\rightarrow$ **`189/189` vectorized**.
+- **Điểm nóng Tech Lead cần Review:**
+  - Dữ liệu vector nền `pgvector` giờ giàu hơn gần gấp đôi (`102` $\rightarrow$ `189` chunks) và vector `bio_embedding` của `38` bác sĩ được nhúng đầy đủ từ vựng triệu chứng Meddies + ICD-10 trong khi giao diện thẻ bác sĩ giữ nguyên `bio` sạch đẹp và điểm đánh giá `V34`.
+
+---
+
 ## [2026-12-04 22:58:00] - NÂNG CẤP FLYWAY V34 TỰ THÍCH ỨNG LIVE DB & ÁP DỤNG THỰC TẾ LÊN POSTGRESQL / REDIS
 - **Thời gian & Tiêu đề:** `2026-12-04 22:58:00` — Chẩn đoán nguyên nhân dữ liệu `rating` / `review_count` chưa hiển thị trên môi trường chạy thật, nâng cấp `V34__seed_diverse_rich_clinical_data.sql` sang cơ chế phổ quát tự thích ứng schema, khởi động lại backend để Flyway thực thi `V34` và xóa cache Redis.
 - **Nguyên nhân gốc rễ đã phát hiện:**
