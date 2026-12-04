@@ -7,6 +7,31 @@
 
 ---
 
+## [2026-12-04 21:05:00] - MỞ RỘNG DỮ LIỆU FLYWAY ĐA DẠNG & ĐỒNG BỘ ĐÁNH GIÁ BÁC SĨ (V34)
+- **Thời gian & Tiêu đề:** `2026-12-04 21:05:00` — Bổ sung bản di trú Flyway `V34__seed_diverse_rich_clinical_data.sql` nhằm làm giàu và đa dạng hóa dữ liệu cho toàn bộ các bảng còn thiếu hoặc thưa dữ liệu (đặc biệt là `doctor_reviews`, `rating`, `review_count`, phân bố bác sĩ/bệnh nhân đa vùng miền gồm TP. Quy Nhơn/Bình Định, Đà Nẵng, Cần Thơ, Hà Nội, TP.HCM, ngoại lệ lịch khám, phiên AI Triage, tài liệu xét nghiệm OCR, hội thoại Telehealth, giao dịch thanh toán, thông báo, `ai_token_usage` FinOps và `audit_logs`).
+- **Quyết định kỹ thuật & Độ bao phủ dữ liệu:**
+  1. **Đa dạng hóa đội ngũ Bác sĩ & Đánh giá (`doctor_profiles`, `doctor_reviews`, `doctor_schedule_exceptions`):**
+     - Bổ sung tọa độ GPS, `clinic_address`, `license_issued_date`, `scope_of_practice`, `slot_duration_minutes` (20/30/45 phút), `buffer_time_minutes` cho 14 bác sĩ hiện hữu; thêm **12 bác sĩ mới** (10 đã xác thực trải dài TP. Quy Nhơn, Đà Nẵng, Cần Thơ, Hà Nội, TP.HCM; 1 `PENDING_VERIFICATION`; 1 `REJECTED` kèm `rejection_reason` thực tế) cùng ca sáng Thứ 7 và 6 bản ghi `doctor_schedule_exceptions`.
+     - Tạo **71 đánh giá `doctor_reviews` mới** (tổng **74 đánh giá** thực tế từ 2★ đến 5★, kèm tags & nhận xét tiếng Việt) phủ đủ **100% 22 bác sĩ đã xác thực** (3–5 đánh giá/bác sĩ), đồng bộ tính toán lại chính xác `doctor_profiles.rating` (`AVG(rating)`) và `doctor_profiles.review_count` (`COUNT(*)`), khắc phục tình trạng trước đây `review_count` bị gán cứng nhưng không có bản ghi thực tế trong `doctor_reviews`.
+  2. **Đa dạng hóa Bệnh nhân, Ca khám & Telehealth (`patient_profiles`, `appointments`, `consultation_messages`):**
+     - Thêm **10 bệnh nhân mới** (tổng 15 bệnh nhân đa vùng miền, nhiều nhóm tuổi, nhóm máu, tiền sử dị ứng/bệnh nền, gồm `FREE`, `VIP_MONTHLY`, `VIP_ENTERPRISE`, và 1 tài khoản `SUSPENDED`).
+     - Thêm **86 ca khám** bao phủ đầy đủ các trạng thái (`COMPLETED` có sinh hiệu/ICD-10/đơn thuốc, `IN_PROGRESS` & `CHECKED_IN` hôm nay, `SCHEDULED`, `CANCELLED` với chính sách hoàn tiền 100%/50%/0%, `NO_SHOW`) và cả hai hình thức `IN_PERSON` / `ONLINE` kèm 10 tin nhắn mẫu trong `consultation_messages`.
+  3. **Dữ liệu AI Triage, OCR, Thanh toán, Thông báo, FinOps & Audit (`triage_sessions`, `medical_documents`, `document_analyses`, `payment_transactions`, `notifications`, `ai_token_usage`, `audit_logs`):**
+     - Nạp 16 phiên `triage_sessions` (`ROUTINE`/`URGENT`/`EMERGENCY`), 12 tài liệu xét nghiệm & phân tích LOINC/QĐ 3280 (gồm ca Critical Panic Troponin I), 26 giao dịch `payment_transactions` (`APPOINTMENT_FEE` & `QUOTA_PURCHASE` qua `VIETQR`/`VNPAY`/`MOMO`/`STRIPE`), 16 thông báo đọc/chưa đọc, 24 bản ghi `ai_token_usage` trải 27 ngày, và 10 nhật ký `audit_logs`.
+     - Thiết kế hoàn toàn **idempotent** (`ON CONFLICT DO NOTHING` / `WHERE NOT EXISTS`) và dùng `date_trunc('day', CURRENT_TIMESTAMP) + ...` để không xung đột chỉ mục `idx_appointment_unique_active_slot`.
+- **Danh sách tệp tin:**
+  - `[NEW]` `backend/src/main/resources/db/migration/V34__seed_diverse_rich_clinical_data.sql`
+- **Tài liệu đã đồng bộ:** `[MOD]` `docs/DATABASE_DESIGN.md` (Mục 6.2 & 6.3), `[MOD]` `docs/WORK_LOG.md`.
+- **Bằng chứng kiểm thử:**
+  - Kiểm tra tĩnh SQL qua Python (`json.loads`, uniqueness & FK/slot check): **230/230 JSON literals hợp lệ**, **12/12 avatar SVG tồn tại**, **0 xung đột slot/PK/unique**, **22/22 bác sĩ đã xác thực đều có 3–4 đánh giá mới**.
+  - `mvn -f backend/pom.xml test`: **Tests run: 495, Failures: 0, Errors: 0, Skipped: 0** (`BUILD SUCCESS`, `22.082 s`).
+  - `Set-Location frontend; npm run build`: `tsc && vite build` **0 lỗi TypeScript**, **2,360 modules transformed**, built in **8.01s**.
+  - *Lưu ý môi trường:* Docker Desktop không chạy trong phiên làm việc nên chưa chạy Flyway trực tiếp lên PostgreSQL container (`:5433`).
+- **Điểm nóng Tech Lead cần Review:**
+  - Khi khởi động lại Docker PostgreSQL + Spring Boot, Flyway sẽ tự chạy `V34`, và `DataInitializer` sẽ tự sinh vector `bio_embedding` 1536 chiều cho 10 bác sĩ mới đã xác thực.
+
+---
+
 ## [2026-12-04 13:24:00] - NÂNG CẤP TRẠM KHÁM BÁC SĨ TOÀN MÀN HÌNH & BẢNG NGƯỠNG DẪN CHỨNG Y KHOA CHÍNH THỐNG
 - **Thời gian & Tiêu đề:** `2026-12-04 13:24:00` — Chuyển Trạm Khám Lâm Sàng Bác Sĩ (`DoctorDashboard.tsx`) sang chế độ toàn màn hình mặc định (`100vw × 100vh`) có nút thu gọn/ẩn cột tài liệu, đồng thời bổ sung quy tắc ngưỡng khớp trực tiếp (`matchedRule`, `subScoreReasons`) và Modal Bảng Ngưỡng & Dẫn Chứng Y Khoa Chính Thống (`ClinicalReferenceModal.tsx`).
 - **Quyết định kỹ thuật & Chuyên môn Y khoa:**
