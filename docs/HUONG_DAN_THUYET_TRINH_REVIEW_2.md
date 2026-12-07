@@ -60,7 +60,7 @@
 * **Từ khóa:** Phân vai chuyên trách, Fullstack, AI, Backend Security, UI/UX.
 * **Kịch bản nói:**
 > "Nhóm chúng em gồm có 4 thành viên dưới sự định hướng chuyên môn của [Thầy/Cô ...]:
-> - Em là **VinhHT**, đảm nhiệm vai trò Lead & Fullstack, phụ trách kiến trúc tổng thể, kết nối hệ thống và quy trình CI/CD.
+> - Em là **VinhTDQ**, đảm nhiệm vai trò Lead & Backend, phụ trách kiến trúc tổng thể, kết nối hệ thống và quy trình CI/CD.
 > - Bạn [...] phụ trách Backend, thiết kế CSDL và bảo mật hạ tầng.
 > - Bạn [...] phụ trách mảng AI, Pipeline bóc tách ngôn ngữ y khoa và tối ưu hóa truy vấn pgvector.
 > - Bạn [...] phụ trách Frontend SPA và tối ưu trải nghiệm người dùng y tế UI/UX."
