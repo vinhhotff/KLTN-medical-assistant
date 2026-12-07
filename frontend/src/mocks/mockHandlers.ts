@@ -370,7 +370,7 @@ export async function handleMockRequest(
         id: 'rev-2',
         patientName: 'Nguyễn Hoàng Nam',
         rating: 5,
-        comment: 'Kê đơn hiệu quả, tôi đỡ tức ngực hẳn sau 3 ngày điều trị.',
+        comment: 'Tư vấn hiệu quả, hướng dẫn chăm sóc rất rõ ràng, tôi đỡ tức ngực hẳn sau 3 ngày.',
         createdAt: atToday(14, 0, -12),
       },
     ]);
@@ -408,10 +408,8 @@ export async function handleMockRequest(
       clinicAddress: doctor.hospitalAffiliation || 'Bệnh viện Đại Học Y Dược TP.HCM',
       qrCodeData: `MEDIPASS:APT-NEW:${doctor.id}:${Date.now()}`,
       chiefComplaint: body?.chiefComplaint || 'Khám theo dõi định kỳ',
-      vitalSignsJson: null,
       icd10Code: null,
       icd10Name: null,
-      prescriptionJson: null,
       treatmentPlan: null,
       followUpDate: null,
       medicalDocumentId: null,
@@ -475,10 +473,12 @@ export async function handleMockRequest(
         apt.icdCode = resolvedCode;
       }
       apt.icdVersion = body?.icdVersion || 'ICD-10';
+      if (body?.chiefComplaint) apt.chiefComplaint = body.chiefComplaint;
       if (body?.icd10Name) apt.icd10Name = body.icd10Name;
-      if (body?.prescriptionJson) apt.prescriptionJson = body.prescriptionJson;
       if (body?.treatmentPlan) apt.treatmentPlan = body.treatmentPlan;
-      if (body?.vitalSignsJson) apt.vitalSignsJson = body.vitalSignsJson;
+      if (body?.consultationNotes) apt.consultationNotes = body.consultationNotes;
+      if (body?.followUpDate) apt.followUpDate = body.followUpDate;
+      if (body?.clinicRoom) apt.clinicRoom = body.clinicRoom;
     }
     return ok(apt, 'Ký duyệt bệnh án và hoàn tất ca khám thành công');
   }
@@ -697,15 +697,6 @@ export async function handleMockRequest(
         userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)',
         status: 'SUCCESS',
         timestamp: atToday(8, 30, 0),
-      },
-      {
-        id: 'aud-2',
-        action: 'PRESCRIPTION_SIGNED',
-        actorEmail: 'doctor@mediassist.local',
-        ipAddress: '127.0.0.1',
-        userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)',
-        status: 'SUCCESS',
-        timestamp: atToday(8, 15, -7),
       },
       {
         id: 'aud-3',

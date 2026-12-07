@@ -18,6 +18,7 @@ import {
   Lock,
   User,
   CalendarDays,
+  Clock,
   MapPin,
   Navigation,
   Loader2,
@@ -30,28 +31,12 @@ import { formatRating, formatVnd } from '../../utils/display';
 import { formatDoctorDisplayName } from '../../utils/doctorDisplay';
 import { cn, useToast } from '../../components/ui';
 import { initialsOf, type PatientProfileData } from '../../types/patient';
+import { getDoctorAvailabilityDisplay, type DoctorMatchDto } from '../../types/doctor';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const LOCKOUT_KEY = 'EMERGENCY_LOCKOUT';
 
-interface DoctorMatch {
-  doctorId: string;
-  fullName: string;
-  bio: string;
-  licenseNumber: string;
-  yearsOfExperience: number;
-  consultationFee: number | null;
-  similarityScore: number;
-  specialties: string[];
-  academicTitle?: string;
-  hospitalAffiliation?: string;
-  rating?: number;
-  reviewCount?: number;
-  aiRecommended?: boolean;
-  aiRecommendationReason?: string;
-  city?: string;
-  distanceKm?: number | null;
-}
+type DoctorMatch = DoctorMatchDto;
 
 type Urgency = 'ROUTINE' | 'URGENT' | 'EMERGENCY';
 
@@ -989,6 +974,7 @@ const ResultCard: React.FC<ResultCardProps> = ({ msg, expanded, onToggleSbar, on
             <ul className="mt-2 space-y-2">
               {doctors.map((doc) => {
                 const rating = formatRating(doc.rating, doc.reviewCount);
+                const availability = getDoctorAvailabilityDisplay(doc);
                 const meta = [
                   doc.specialties?.length ? doc.specialties.join(' – ') : null,
                   doc.yearsOfExperience ? `${doc.yearsOfExperience} năm kinh nghiệm` : null,
@@ -1028,6 +1014,47 @@ const ResultCard: React.FC<ResultCardProps> = ({ msg, expanded, onToggleSbar, on
                           <span className="text-slate-400">Chưa có đánh giá</span>
                         )}
                       </p>
+                      {availability && (
+                        <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs">
+                          {availability.warningBadgeText && (
+                            <span
+                              title={availability.detailWarning ?? undefined}
+                              className={cn(
+                                'inline-flex items-center gap-1 px-2 py-0.5 rounded-md border font-semibold',
+                                availability.warningTone === 'rose'
+                                  ? 'bg-rose-50 text-rose-800 border-rose-200'
+                                  : 'bg-amber-50 text-amber-800 border-amber-200',
+                              )}
+                            >
+                              <TriangleAlert className="w-3 h-3 shrink-0" aria-hidden />
+                              {availability.warningBadgeText}
+                            </span>
+                          )}
+                          {availability.nextSlotText && (
+                            <span
+                              className={cn(
+                                'inline-flex items-center gap-1 px-2 py-0.5 rounded-md border font-semibold',
+                                availability.slotTone === 'emerald'
+                                  ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                                  : 'bg-sky-50 text-sky-800 border-sky-200',
+                              )}
+                            >
+                              <Clock className="w-3 h-3 shrink-0" aria-hidden />
+                              Slot trống kế tiếp: {availability.nextSlotText}
+                            </span>
+                          )}
+                          {availability.slotsTodayText && (
+                            <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-teal-50 text-teal-800 border border-teal-200 font-medium">
+                              {availability.slotsTodayText}
+                            </span>
+                          )}
+                          {!availability.nextSlotText &&
+                            availability.detailWarning &&
+                            availability.detailWarning !== availability.warningBadgeText && (
+                              <span className="text-[11px] text-slate-600">{availability.detailWarning}</span>
+                            )}
+                        </div>
+                      )}
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
                       <Link

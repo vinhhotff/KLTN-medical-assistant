@@ -89,7 +89,7 @@ public class AppointmentController {
 
     @PostMapping("/{id}/complete-clinical")
     @PreAuthorize("hasRole('DOCTOR')")
-    @Operation(summary = "Bác sĩ hoàn tất ca khám lâm sàng với Sinh hiệu, Chẩn đoán ICD-10 và Đơn thuốc điện tử")
+    @Operation(summary = "Bác sĩ hoàn tất ca khám lâm sàng với Chẩn đoán ICD-10, Phác đồ điều trị và Ghi chú thăm khám")
     public ResponseEntity<ApiResponse<AppointmentDto>> completeClinical(
             @PathVariable("id") UUID id,
             @AuthenticationPrincipal UserPrincipal principal,

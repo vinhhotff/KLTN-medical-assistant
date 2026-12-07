@@ -70,9 +70,6 @@ public class Appointment {
     @Column(columnDefinition = "TEXT")
     private String chiefComplaint; // Lý do vào viện / Triệu chứng chính
 
-    @Column(columnDefinition = "TEXT")
-    private String vitalSignsJson; // Huyết áp, Mạch, Nhiệt độ, Nhịp thở, Chiều cao, Cân nặng, BMI, SpO2
-
     @Column(name = "icd_code", length = 20)
     private String icd10Code; // Mã chẩn đoán ICD chính (VD: I10, I20.9, K21.0) - Đổi tên cột sang icd_code (V23)
 
@@ -81,9 +78,6 @@ public class Appointment {
 
     @Column(length = 255)
     private String icd10Name; // Tên chẩn đoán quốc tế
-
-    @Column(columnDefinition = "TEXT")
-    private String prescriptionJson; // Đơn thuốc ngoại trú dạng JSON
 
     @Column(columnDefinition = "TEXT")
     private String treatmentPlan; // Hướng xử trí / Lời dặn theo dõi
@@ -194,9 +188,6 @@ public class Appointment {
     public String getChiefComplaint() { return chiefComplaint; }
     public void setChiefComplaint(String chiefComplaint) { this.chiefComplaint = chiefComplaint; }
 
-    public String getVitalSignsJson() { return vitalSignsJson; }
-    public void setVitalSignsJson(String vitalSignsJson) { this.vitalSignsJson = vitalSignsJson; }
-
     public String getIcd10Code() { return icd10Code; }
     public void setIcd10Code(String icd10Code) { this.icd10Code = icd10Code; }
 
@@ -210,9 +201,6 @@ public class Appointment {
 
     public String getIcd10Name() { return icd10Name; }
     public void setIcd10Name(String icd10Name) { this.icd10Name = icd10Name; }
-
-    public String getPrescriptionJson() { return prescriptionJson; }
-    public void setPrescriptionJson(String prescriptionJson) { this.prescriptionJson = prescriptionJson; }
 
     public String getTreatmentPlan() { return treatmentPlan; }
     public void setTreatmentPlan(String treatmentPlan) { this.treatmentPlan = treatmentPlan; }

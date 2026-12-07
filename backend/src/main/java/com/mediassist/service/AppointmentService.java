@@ -85,12 +85,23 @@ public class AppointmentService {
         this.eventPublisher = eventPublisher;
     }
 
+    /**
+     * Đặt lịch hẹn khám mới cho bệnh nhân với cơ chế bảo mật BOLA/IDOR và chống trùng lịch 2 lớp:
+     * <ul>
+     *   <li><b>Bảo mật (Anti-Tampering / BOLA):</b> Tuyệt đối không tin cậy {@code doctorId} từ Frontend;
+     *       Backend bắt buộc xác minh Role=DOCTOR, Status=ACTIVE và isVerified=true trước khi tạo lịch.</li>
+     *   <li><b>Chống trùng lịch Lớp 1:</b> {@code Isolation.REPEATABLE_READ} kết hợp kiểm tra slot trống &amp; {@code existsConflict()}.</li>
+     *   <li><b>Chống trùng lịch Lớp 2 (Race Condition Guard):</b> Partial Unique Index {@code idx_appointment_unique_active_slot}
+     *       trên PostgreSQL chặn INSERT đồng thời và ném {@code DataIntegrityViolationException} -&gt; HTTP 409 {@code SLOT_CONFLICT}.</li>
+     * </ul>
+     */
     @Transactional(isolation = Isolation.REPEATABLE_READ)
     public AppointmentDto bookAppointment(UUID patientId, CreateAppointmentRequest request) {
         User patient = userRepository.findById(patientId)
                 .orElseThrow(() -> new AppException(HttpStatus.NOT_FOUND, "NOT_FOUND", "Bệnh nhân không tồn tại"));
         EmailVerificationGuard.requireVerifiedPatient(patient);
 
+        // BOLA / Payload-Tampering Guard: luôn xác minh lại danh tính, vai trò & CCHN của bác sĩ tại Backend
         User doctor = userRepository.findById(request.getDoctorId())
                 .or(() -> doctorProfileRepository.findById(request.getDoctorId()).map(DoctorProfile::getUser))
                 .orElseThrow(() -> new AppException(HttpStatus.NOT_FOUND, "NOT_FOUND", "Bác sĩ không tồn tại"));
@@ -277,7 +288,7 @@ public class AppointmentService {
         } else {
             list = appointmentRepository.findByPatientIdWithUsersOrderByScheduledStartDesc(userId);
         }
-        return list.stream().map(this::toDto).collect(Collectors.toList());
+        return toDtos(list);
     }
 
     @Transactional
@@ -415,7 +426,7 @@ public class AppointmentService {
                         updated.getPatient().getId(),
                         "APPOINTMENT_COMPLETED",
                         "Hoàn Tất Thăm Khám: " + updated.getAppointmentCode(),
-                        "Buổi khám với BS. " + updated.getDoctor().getFullName() + " đã hoàn tất. Bạn có thể xem kết luận và đơn thuốc điện tử trong hồ sơ.",
+                        "Buổi khám với BS. " + updated.getDoctor().getFullName() + " đã hoàn tất. Bạn có thể xem kết luận khám và phác đồ điều trị trong hồ sơ.",
                         meta
                 );
             }
@@ -485,9 +496,6 @@ public class AppointmentService {
         if (req.getChiefComplaint() != null && !req.getChiefComplaint().isBlank()) {
             appointment.setChiefComplaint(req.getChiefComplaint().trim());
         }
-        if (req.getVitalSignsJson() != null && !req.getVitalSignsJson().isBlank()) {
-            appointment.setVitalSignsJson(req.getVitalSignsJson().trim());
-        }
         String resolvedIcdCode = (req.getIcdCode() != null && !req.getIcdCode().isBlank())
                 ? req.getIcdCode().trim()
                 : (req.getIcd10Code() != null && !req.getIcd10Code().isBlank() ? req.getIcd10Code().trim() : null);
@@ -501,9 +509,6 @@ public class AppointmentService {
         }
         if (req.getIcd10Name() != null && !req.getIcd10Name().isBlank()) {
             appointment.setIcd10Name(req.getIcd10Name().trim());
-        }
-        if (req.getPrescriptionJson() != null && !req.getPrescriptionJson().isBlank()) {
-            appointment.setPrescriptionJson(req.getPrescriptionJson().trim());
         }
         if (req.getTreatmentPlan() != null && !req.getTreatmentPlan().isBlank()) {
             appointment.setTreatmentPlan(req.getTreatmentPlan().trim());
@@ -541,7 +546,7 @@ public class AppointmentService {
         if (list == null || list.isEmpty()) {
             return java.util.Collections.emptyList();
         }
-        return list.stream().map(this::toDto).collect(Collectors.toList());
+        return toDtos(list);
     }
 
     /**
@@ -737,6 +742,15 @@ public class AppointmentService {
         }
 
         return toDto(appointment);
+    }
+
+    private List<AppointmentDto> toDtos(List<Appointment> appointments) {
+        if (appointments == null || appointments.isEmpty()) {
+            return java.util.Collections.emptyList();
+        }
+        return appointments.stream()
+                .map(this::toDto)
+                .collect(Collectors.toList());
     }
 
     private AppointmentDto toDto(Appointment a) {

@@ -38,6 +38,8 @@ public class DoctorService {
     private static final long SCHEDULE_META_TTL_SECONDS = 300;
     private static final Set<Integer> ALLOWED_SLOT_DURATIONS = Set.of(15, 20, 30, 45, 60);
     private static final Set<Integer> ALLOWED_BUFFER_MINUTES = Set.of(0, 5, 10, 15, 20, 30);
+    private static final int AVAILABILITY_LOOKAHEAD_DAYS = 7;
+    private static final DateTimeFormatter ISO_SLOT_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm");
     private static final List<AppointmentStatus> ACTIVE_BOOKING_STATUSES = List.of(
             AppointmentStatus.SCHEDULED, AppointmentStatus.CHECKED_IN, AppointmentStatus.IN_PROGRESS
     );
@@ -135,12 +137,19 @@ public class DoctorService {
     }
 
     public DoctorDetailDto getDoctorById(UUID doctorIdentifier) {
-        DoctorProfile profile = doctorProfileRepository.findByUserIdWithDetails(doctorIdentifier)
-                .or(() -> doctorProfileRepository.findByIdWithDetails(doctorIdentifier))
-                .or(() -> doctorProfileRepository.findByUserId(doctorIdentifier))
-                .or(() -> doctorProfileRepository.findById(doctorIdentifier))
+        DoctorProfile profile = findDoctorProfileOptional(doctorIdentifier)
                 .orElseThrow(() -> new AppException(HttpStatus.NOT_FOUND, "NOT_FOUND", "Không tìm thấy thông tin bác sĩ"));
         return DoctorDetailDto.fromEntity(profile);
+    }
+
+    private Optional<DoctorProfile> findDoctorProfileOptional(UUID doctorIdentifier) {
+        if (doctorIdentifier == null) {
+            return Optional.empty();
+        }
+        return doctorProfileRepository.findByUserIdWithDetails(doctorIdentifier)
+                .or(() -> doctorProfileRepository.findByIdWithDetails(doctorIdentifier))
+                .or(() -> doctorProfileRepository.findByUserId(doctorIdentifier))
+                .or(() -> doctorProfileRepository.findById(doctorIdentifier));
     }
 
     public List<DoctorSlotDto> getAvailableSlots(UUID doctorIdentifier, LocalDate date) {
@@ -148,10 +157,7 @@ public class DoctorService {
             return Collections.emptyList();
         }
 
-        DoctorProfile profile = doctorProfileRepository.findByUserIdWithDetails(doctorIdentifier)
-                .or(() -> doctorProfileRepository.findByIdWithDetails(doctorIdentifier))
-                .or(() -> doctorProfileRepository.findByUserId(doctorIdentifier))
-                .or(() -> doctorProfileRepository.findById(doctorIdentifier))
+        DoctorProfile profile = findDoctorProfileOptional(doctorIdentifier)
                 .orElseThrow(() -> new AppException(HttpStatus.NOT_FOUND, "NOT_FOUND", "Bác sĩ không tồn tại"));
 
         UUID doctorUserId = profile.getUser() != null ? profile.getUser().getId() : doctorIdentifier;
@@ -167,33 +173,13 @@ public class DoctorService {
 
         if (doctorScheduleExceptionRepository != null) {
             CachedScheduleMeta meta = getOrLoadScheduleMeta(profile);
-            final int effectiveDuration = meta.getSlotDurationMinutes() > 0 ? meta.getSlotDurationMinutes() : duration;
-            duration = effectiveDuration;
+            int effectiveDuration = meta.getSlotDurationMinutes() > 0 ? meta.getSlotDurationMinutes() : duration;
             buffer = Math.max(0, meta.getBufferTimeMinutes());
-
-            String dateStr = date.toString();
-            CachedException matchedException = meta.getExceptions().stream()
-                    .filter(ex -> dateStr.equals(ex.getExceptionDate()))
-                    .findFirst()
-                    .orElse(null);
-
-            if (matchedException != null) {
-                if (matchedException.isDayOff()) {
-                    return Collections.emptyList();
-                }
-                dayShifts = matchedException.getShifts().stream()
-                        .map(s -> new ShiftWindow(LocalTime.parse(s.getStartTime()), LocalTime.parse(s.getEndTime()), effectiveDuration))
-                        .collect(Collectors.toList());
-            } else {
-                DayOfWeek targetDow = date.getDayOfWeek();
-                dayShifts = meta.getWeeklySlots().stream()
-                        .filter(w -> targetDow.name().equals(w.getDayOfWeek()))
-                        .map(w -> new ShiftWindow(
-                                LocalTime.parse(w.getStartTime()),
-                                LocalTime.parse(w.getEndTime()),
-                                w.getSlotDurationMinutes() > 0 ? w.getSlotDurationMinutes() : effectiveDuration))
-                        .collect(Collectors.toList());
+            DayShiftsResolution resolution = resolveDayShiftsFromMeta(meta, date, effectiveDuration);
+            if (resolution.dayOff()) {
+                return Collections.emptyList();
             }
+            dayShifts = resolution.shifts();
         } else {
             DayOfWeek targetDow = date.getDayOfWeek();
             List<DoctorScheduleSlot> slotConfigs = doctorScheduleSlotRepository
@@ -214,10 +200,216 @@ public class DoctorService {
             return Collections.emptyList();
         }
 
-        Map<LocalTime, DoctorSlotDto> uniqueSlotsMap = new TreeMap<>();
-        LocalTime nowTime = LocalTime.now();
-        boolean isToday = date.isEqual(LocalDate.now());
+        return generateUniqueSlotsForDay(date, dayShifts, buffer, bookedAppointments, date.isEqual(LocalDate.now()), LocalTime.now());
+    }
 
+    /**
+     * Computes live availability summary for a doctor across today and the next 7 days.
+     * Uses cached schedule metadata when available while querying active bookings fresh.
+     */
+    public DoctorAvailabilitySummary getDoctorAvailabilitySummary(UUID doctorIdentifier) {
+        return getDoctorAvailabilitySummary(doctorIdentifier, LocalDateTime.now());
+    }
+
+    public DoctorAvailabilitySummary getDoctorAvailabilitySummary(UUID doctorIdentifier, LocalDateTime referenceNow) {
+        DoctorProfile profile = findDoctorProfileOptional(doctorIdentifier).orElse(null);
+        if (profile == null) {
+            return new DoctorAvailabilitySummary(
+                    null,
+                    null,
+                    "NO_SCHEDULE",
+                    0,
+                    false,
+                    "Bác sĩ chưa mở lịch khám trong 7 ngày tới. Vui lòng chọn bác sĩ khác."
+            );
+        }
+
+        LocalDateTime effectiveNow = referenceNow != null ? referenceNow : LocalDateTime.now();
+        LocalDate today = effectiveNow.toLocalDate();
+        LocalTime nowTime = effectiveNow.toLocalTime();
+        LocalDate horizonDate = today.plusDays(AVAILABILITY_LOOKAHEAD_DAYS);
+
+        UUID doctorUserId = profile.getUser() != null ? profile.getUser().getId() : doctorIdentifier;
+        List<Appointment> windowAppointments = appointmentRepository.findActiveAppointmentsByDoctorAndRange(
+                doctorUserId, today.atStartOfDay(), horizonDate.atTime(23, 59, 59)
+        );
+        if (windowAppointments == null) {
+            windowAppointments = Collections.emptyList();
+        }
+
+        CachedScheduleMeta meta = null;
+        List<DoctorScheduleSlot> legacyWeeklySlots = Collections.emptyList();
+        int defaultDuration = profile.getSlotDurationMinutes() > 0 ? profile.getSlotDurationMinutes() : 30;
+        int buffer = Math.max(0, profile.getBufferTimeMinutes());
+        boolean hasAnyWeeklySchedule;
+
+        if (doctorScheduleExceptionRepository != null) {
+            meta = getOrLoadScheduleMeta(profile);
+            if (meta.getSlotDurationMinutes() > 0) {
+                defaultDuration = meta.getSlotDurationMinutes();
+            }
+            buffer = Math.max(0, meta.getBufferTimeMinutes());
+            hasAnyWeeklySchedule = !meta.getWeeklySlots().isEmpty();
+        } else {
+            legacyWeeklySlots = doctorScheduleSlotRepository.findByDoctorProfileIdAndIsActiveTrue(profile.getId());
+            if ((legacyWeeklySlots == null || legacyWeeklySlots.isEmpty())
+                    && !doctorScheduleSlotRepository.existsByDoctorProfileId(profile.getId())) {
+                legacyWeeklySlots = initializeDefaultDoctorSchedules(profile);
+            }
+            if (legacyWeeklySlots == null) {
+                legacyWeeklySlots = Collections.emptyList();
+            }
+            hasAnyWeeklySchedule = !legacyWeeklySlots.isEmpty();
+        }
+
+        boolean todayIsDayOff = false;
+        int todayTotalSlots = 0;
+        int todayFutureSlots = 0;
+        int availableSlotsToday = 0;
+        boolean anyScheduleInWindow = false;
+        DoctorSlotDto earliestAvailable = null;
+
+        for (int offset = 0; offset <= AVAILABILITY_LOOKAHEAD_DAYS; offset++) {
+            LocalDate date = today.plusDays(offset);
+            boolean isDayOff = false;
+            List<ShiftWindow> dayShifts;
+
+            if (meta != null) {
+                DayShiftsResolution resolution = resolveDayShiftsFromMeta(meta, date, defaultDuration);
+                isDayOff = resolution.dayOff();
+                dayShifts = resolution.shifts();
+            } else {
+                DayOfWeek dow = date.getDayOfWeek();
+                final int effectiveDefaultDuration = defaultDuration;
+                dayShifts = legacyWeeklySlots.stream()
+                        .filter(s -> s.getDayOfWeek() == dow && s.isActive())
+                        .map(s -> new ShiftWindow(s.getStartTime(), s.getEndTime(),
+                                s.getSlotDurationMinutes() > 0 ? s.getSlotDurationMinutes() : effectiveDefaultDuration))
+                        .collect(Collectors.toList());
+            }
+
+            if (!dayShifts.isEmpty()) {
+                anyScheduleInWindow = true;
+            }
+
+            List<DoctorSlotDto> daySlots = dayShifts.isEmpty()
+                    ? Collections.emptyList()
+                    : generateUniqueSlotsForDay(date, dayShifts, buffer, windowAppointments, offset == 0, nowTime);
+
+            if (offset == 0) {
+                todayIsDayOff = isDayOff;
+                todayTotalSlots = daySlots.size();
+                todayFutureSlots = (int) daySlots.stream()
+                        .filter(s -> !s.getStartTime().isBefore(nowTime))
+                        .count();
+                availableSlotsToday = (int) daySlots.stream()
+                        .filter(DoctorSlotDto::isAvailable)
+                        .count();
+            }
+
+            if (earliestAvailable == null && !daySlots.isEmpty()) {
+                earliestAvailable = daySlots.stream()
+                        .filter(DoctorSlotDto::isAvailable)
+                        .findFirst()
+                        .orElse(null);
+            }
+
+            if (earliestAvailable != null && offset >= 0) {
+                break;
+            }
+        }
+
+        if (availableSlotsToday > 0 && earliestAvailable != null) {
+            String nextIso = earliestAvailable.getStartDateTime().format(ISO_SLOT_FORMATTER);
+            String nextLabel = formatNextSlotLabel(earliestAvailable.getStartDateTime(), today);
+            return new DoctorAvailabilitySummary(
+                    nextIso,
+                    nextLabel,
+                    "AVAILABLE_TODAY",
+                    availableSlotsToday,
+                    false,
+                    null
+            );
+        }
+
+        if (earliestAvailable != null) {
+            String nextIso = earliestAvailable.getStartDateTime().format(ISO_SLOT_FORMATTER);
+            String nextLabel = formatNextSlotLabel(earliestAvailable.getStartDateTime(), today);
+            String warning;
+            if (todayIsDayOff) {
+                warning = "Bác sĩ nghỉ khám hôm nay. Lịch trống sớm nhất: " + nextLabel + ".";
+            } else if (todayFutureSlots > 0) {
+                warning = "Bác sĩ đã kín lịch hôm nay. Lịch trống sớm nhất: " + nextLabel + ".";
+            } else if (todayTotalSlots > 0) {
+                warning = "Bác sĩ đã hết giờ khám hôm nay. Lịch trống sớm nhất: " + nextLabel + ".";
+            } else {
+                warning = "Bác sĩ không có lịch khám hôm nay. Lịch trống sớm nhất: " + nextLabel + ".";
+            }
+            return new DoctorAvailabilitySummary(
+                    nextIso,
+                    nextLabel,
+                    "NEXT_DAY_AVAILABLE",
+                    0,
+                    true,
+                    warning
+            );
+        }
+
+        if (!anyScheduleInWindow && !hasAnyWeeklySchedule && !todayIsDayOff) {
+            return new DoctorAvailabilitySummary(
+                    null,
+                    null,
+                    "NO_SCHEDULE",
+                    0,
+                    false,
+                    "Bác sĩ chưa mở lịch khám trong 7 ngày tới. Vui lòng chọn bác sĩ khác."
+            );
+        }
+
+        String fullWarning = todayIsDayOff
+                ? "Bác sĩ đang nghỉ và hiện chưa có lịch trống trong 7 ngày tới. Vui lòng chọn bác sĩ khác."
+                : "Bác sĩ đã kín lịch hôm nay và 7 ngày tới. Vui lòng chọn bác sĩ khác.";
+        return new DoctorAvailabilitySummary(
+                null,
+                null,
+                "FULLY_BOOKED_TODAY",
+                0,
+                true,
+                fullWarning
+        );
+    }
+
+    private DayShiftsResolution resolveDayShiftsFromMeta(CachedScheduleMeta meta, LocalDate date, int defaultDuration) {
+        String dateStr = date.toString();
+        CachedException matchedException = meta.getExceptions().stream()
+                .filter(ex -> dateStr.equals(ex.getExceptionDate()))
+                .findFirst()
+                .orElse(null);
+
+        if (matchedException != null) {
+            if (matchedException.isDayOff()) {
+                return new DayShiftsResolution(true, Collections.emptyList());
+            }
+            List<ShiftWindow> shifts = matchedException.getShifts().stream()
+                    .map(s -> new ShiftWindow(LocalTime.parse(s.getStartTime()), LocalTime.parse(s.getEndTime()), defaultDuration))
+                    .collect(Collectors.toList());
+            return new DayShiftsResolution(false, shifts);
+        }
+
+        DayOfWeek targetDow = date.getDayOfWeek();
+        List<ShiftWindow> shifts = meta.getWeeklySlots().stream()
+                .filter(w -> targetDow.name().equals(w.getDayOfWeek()))
+                .map(w -> new ShiftWindow(
+                        LocalTime.parse(w.getStartTime()),
+                        LocalTime.parse(w.getEndTime()),
+                        w.getSlotDurationMinutes() > 0 ? w.getSlotDurationMinutes() : defaultDuration))
+                .collect(Collectors.toList());
+        return new DayShiftsResolution(false, shifts);
+    }
+
+    private List<DoctorSlotDto> generateUniqueSlotsForDay(LocalDate date, List<ShiftWindow> dayShifts, int buffer,
+                                                          List<Appointment> bookedAppointments, boolean isToday, LocalTime nowTime) {
+        Map<LocalTime, DoctorSlotDto> uniqueSlotsMap = new TreeMap<>();
         for (ShiftWindow shift : dayShifts) {
             int shiftDuration = shift.slotDurationMinutes > 0 ? shift.slotDurationMinutes : 30;
             List<DoctorSlotDto> generated = new ArrayList<>();
@@ -235,8 +427,53 @@ public class DoctorService {
                 });
             }
         }
-
         return new ArrayList<>(uniqueSlotsMap.values());
+    }
+
+    private String formatNextSlotLabel(LocalDateTime slotDateTime, LocalDate today) {
+        LocalDate slotDate = slotDateTime.toLocalDate();
+        String hm = formatHm(slotDateTime.toLocalTime());
+        if (slotDate.equals(today)) {
+            return "Hôm nay, " + hm;
+        }
+        if (slotDate.equals(today.plusDays(1))) {
+            return "Ngày mai, " + hm;
+        }
+        return formatShortDayLabel(slotDate.getDayOfWeek()) + " " + slotDate.format(DateTimeFormatter.ofPattern("dd/MM")) + ", " + hm;
+    }
+
+    private static String formatShortDayLabel(DayOfWeek day) {
+        if (day == null) return "";
+        return switch (day) {
+            case MONDAY -> "T2";
+            case TUESDAY -> "T3";
+            case WEDNESDAY -> "T4";
+            case THURSDAY -> "T5";
+            case FRIDAY -> "T6";
+            case SATURDAY -> "T7";
+            case SUNDAY -> "CN";
+        };
+    }
+
+    private record DayShiftsResolution(boolean dayOff, List<ShiftWindow> shifts) {}
+
+    public record DoctorAvailabilitySummary(
+            String nextAvailableSlot,
+            String nextAvailableSlotLabel,
+            String availabilityStatus,
+            Integer availableSlotsToday,
+            boolean fullyBookedToday,
+            String availabilityWarning
+    ) {
+        public void applyTo(DoctorMatchDto dto) {
+            if (dto == null) return;
+            dto.setNextAvailableSlot(nextAvailableSlot);
+            dto.setNextAvailableSlotLabel(nextAvailableSlotLabel);
+            dto.setAvailabilityStatus(availabilityStatus);
+            dto.setAvailableSlotsToday(availableSlotsToday);
+            dto.setFullyBookedToday(fullyBookedToday);
+            dto.setAvailabilityWarning(availabilityWarning);
+        }
     }
 
     public boolean isSlotWithinWorkingHours(UUID doctorIdentifier, LocalDateTime scheduledStart, int fallbackDurationMinutes) {

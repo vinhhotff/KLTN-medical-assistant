@@ -314,7 +314,7 @@ export const ConsultationChatPanel: React.FC<ConsultationChatPanelProps> = ({
           >
             <p className={`font-semibold ${isDark ? 'text-slate-200' : 'text-slate-700'}`}>Chưa có tin nhắn nào</p>
             <p className="max-w-xs text-[11px] leading-relaxed">
-              Hãy gửi lời chào, mô tả triệu chứng hoặc đính kèm ảnh kết quả xét nghiệm / đơn thuốc.
+              Hãy gửi lời chào, mô tả triệu chứng hoặc đính kèm ảnh kết quả xét nghiệm / tài liệu y tế.
             </p>
           </div>
         ) : (
@@ -353,7 +353,7 @@ export const ConsultationChatPanel: React.FC<ConsultationChatPanelProps> = ({
                         isDark ? 'text-emerald-300' : 'text-emerald-700'
                       }`}
                     >
-                      Ghi chú chuyên môn / Đơn thuốc
+                      Ghi chú chuyên môn
                     </div>
                   )}
 

@@ -2,6 +2,7 @@ package com.mediassist.service;
 import com.mediassist.ai.AiModelRouter;
 import com.mediassist.ai.ClinicalAiResult;
 import com.mediassist.dto.AbnormalIndicatorDto;
+import com.mediassist.dto.ClinicalQueryDefenseResult;
 import com.mediassist.dto.DoctorMatchDto;
 import com.mediassist.dto.clinical.ClinicalKnowledgeChunkDto;
 import com.mediassist.util.DoctorDisplayUtils;
@@ -21,15 +22,30 @@ public class ClinicalRagService {
     private static final Logger log = LoggerFactory.getLogger(ClinicalRagService.class);
     private final AiModelRouter aiModelRouter;
     private final MedicalPiiService medicalPiiService;
+    private final ClinicalSafetyGuardrailService clinicalSafetyGuardrailService;
+    private final ClinicalQueryDefenseEngine clinicalQueryDefenseEngine;
 
     @Autowired
-    public ClinicalRagService(AiModelRouter aiModelRouter, MedicalPiiService medicalPiiService) {
+    public ClinicalRagService(AiModelRouter aiModelRouter,
+                              MedicalPiiService medicalPiiService,
+                              ClinicalSafetyGuardrailService clinicalSafetyGuardrailService,
+                              ClinicalQueryDefenseEngine clinicalQueryDefenseEngine) {
         this.aiModelRouter = aiModelRouter;
-        this.medicalPiiService = medicalPiiService;
+        this.medicalPiiService = medicalPiiService != null ? medicalPiiService : new MedicalPiiService();
+        this.clinicalSafetyGuardrailService = clinicalSafetyGuardrailService != null
+                ? clinicalSafetyGuardrailService
+                : new ClinicalSafetyGuardrailService();
+        this.clinicalQueryDefenseEngine = clinicalQueryDefenseEngine != null
+                ? clinicalQueryDefenseEngine
+                : new ClinicalQueryDefenseEngine();
+    }
+
+    public ClinicalRagService(AiModelRouter aiModelRouter, MedicalPiiService medicalPiiService) {
+        this(aiModelRouter, medicalPiiService, new ClinicalSafetyGuardrailService(), new ClinicalQueryDefenseEngine());
     }
 
     public ClinicalRagService(AiModelRouter aiModelRouter) {
-        this(aiModelRouter, new MedicalPiiService());
+        this(aiModelRouter, new MedicalPiiService(), new ClinicalSafetyGuardrailService(), new ClinicalQueryDefenseEngine());
     }
 
     public boolean canProcessVision() {
@@ -300,6 +316,9 @@ public class ClinicalRagService {
             result.setPlainLanguageExplanation(piiResult.reidentify(result.getPlainLanguageExplanation()));
         }
 
+        // Layer 2 Zero-Prescription Guardrail on all document narrative & indicator explanations
+        applyZeroPrescriptionGuardrailForDocument(result);
+
         // Off-Topic / Non-Medical Document Safety Gate: suppress all doctors, specialties, and lab indicators
         if (!result.isMedicalRelated()) {
             result.setIndicators(new java.util.ArrayList<>());
@@ -421,9 +440,11 @@ public class ClinicalRagService {
                   ]
 
                 BƯỚC 3: NẾU THUỘC PHẠM VI Y TẾ ("isMedicalRelated": true):
-                0. NGUYÊN TẮC STRICT VECTOR-RAG (CHỐNG ẢO GIÁC):
+                0. NGUYÊN TẮC STRICT VECTOR-RAG & XỬ LÝ NHIỄU ĐẦU VÀO (CHỐNG ẢO GIÁC):
                    - Sử dụng tối đa dữ liệu y khoa chuẩn (ICD-10, LOINC / QĐ 3280/QĐ-BYT, Hướng dẫn phân luồng Bộ Y Tế) được truy xuất từ Vector DB đính kèm trong prompt làm cơ sở chứng cứ gốc.
                    - Vai trò của bạn là CHUẨN HÓA, DIỄN ĐẠT LẠI một cách tự nhiên, ân cần, dễ hiểu bằng tiếng Việt (không copy thô cứng), có thể nhắc tới mã/nguồn tham khảo phù hợp mà không bịa thêm bệnh lý ngoài bằng chứng.
+                   - XỬ LÝ PHỦ ĐỊNH (NegEx): TUYỆT ĐỐI bỏ qua các triệu chứng bị phủ định (ví dụ "không sốt, không ho chỉ đau bụng" -> KHÔNG chọn chuyên khoa Hô Hấp vì "sốt/ho", chỉ phân luồng theo "đau bụng" về Tiêu Hóa).
+                   - XỬ LÝ NGỮ CẢNH ĐỜI THƯỜNG HỖN HỢP: Nếu người bệnh mô tả triệu chứng kèm thói quen sinh hoạt (ví dụ "vừa đau đầu vừa uống bia"), vẫn đánh giá là y tế ("isMedicalRelated": true), định hướng đúng chuyên khoa (Thần Kinh / Nội Tổng Quát) và KHÔNG báo động cấp cứu 115 giả nếu không có dấu hiệu cờ đỏ nguy kịch.
                 1. Đánh giá mức độ khẩn cấp (urgencyLevel):
                    - EMERGENCY: Dấu hiệu nguy kịch tức thời đe dọa tính mạng (đau ngực dữ dội, khó thở cấp, liệt mặt/chi đột ngột, sốc phản vệ, hôn mê, xuất huyết ồ ạt).
                    - URGENT: Triệu chứng cấp tính hoặc nặng cần bác sĩ thăm khám trong ngày (sốt cao liên tục, đau bụng cấp dữ dội, đau quặn dữ dội, co giật, hoa mắt chóng mặt nhiều).
@@ -493,8 +514,55 @@ public class ClinicalRagService {
                     piiResult.getPiiEntitiesCount(), piiResult.getMaskedTypes());
         }
 
+        // Pre-processing Defense Engine (NegEx, Red-Flag, Slang Normalization, Non-Medical OOD Gate)
+        ClinicalQueryDefenseResult defense = (safeSymptoms != null && !safeSymptoms.isBlank())
+                ? clinicalQueryDefenseEngine.analyzeAndDefend(safeSymptoms)
+                : new ClinicalQueryDefenseResult("");
+
+        if (defense.isOutOfDomain()) {
+            log.info("🛡️ [TRIAGE OOD GATE] Intercepted non-medical/spam triage input prior to LLM routing: '{}'",
+                    truncatePreview(safeSymptoms, 120));
+            ClinicalAiResult oodResult = new ClinicalAiResult();
+            oodResult.setMedicalRelated(false);
+            oodResult.setRecommendedSpecialtySlug(null);
+            oodResult.setRecommendedSpecialtyName("Không thuộc phạm vi y tế");
+            oodResult.setUrgencyLevel("ROUTINE");
+            oodResult.setRecommendedDoctorId(null);
+            oodResult.setDoctorRecommendationReason(null);
+            oodResult.setModelUsed("clinical-query-defense-ood-gate");
+            oodResult.setProvider("ClinicalQueryDefenseEngine");
+            oodResult.setTokenSource("LOCAL_ZERO");
+            oodResult.setPromptTokens(0);
+            oodResult.setCompletionTokens(0);
+            oodResult.setPromptPreview(truncatePreview(safeSymptoms, 240));
+            oodResult.setSbarSummary("• Situation: Yêu cầu không thuộc phạm vi triệu chứng y khoa lâm sàng.\n"
+                    + "• Assessment: Chưa ghi nhận triệu chứng bệnh lý lâm sàng.\n"
+                    + "• Recommendation: Vui lòng mô tả chi tiết các biểu hiện sức khỏe bất thường (nếu có) để hệ thống hỗ trợ phân luồng.");
+            oodResult.setAiAdvice(defense.getOodGuidance() != null && !defense.getOodGuidance().isBlank()
+                    ? defense.getOodGuidance()
+                    : "Nội dung bạn nhập không liên quan đến triệu chứng sức khỏe hay vấn đề y tế. Vui lòng mô tả triệu chứng cụ thể để được hỗ trợ.");
+            oodResult.setClarifyingQuestions(List.of(
+                    "Bạn có đang gặp bất kỳ biểu hiện khó chịu hoặc triệu chứng sức khỏe nào không?",
+                    "Bạn cần được tư vấn về vấn đề y tế hoặc chuyên khoa cụ thể nào?"
+            ));
+            oodResult.setPiiProtected(piiResult.isPiiProtected());
+            oodResult.setPiiEntitiesCount(piiResult.getPiiEntitiesCount());
+            oodResult.setPiiMaskedTypes(piiResult.getMaskedTypes());
+            return oodResult;
+        }
+
         StringBuilder userPrompt = new StringBuilder();
         userPrompt.append("Triệu chứng bệnh nhân mô tả (đã khử định danh PII): \"").append(safeSymptoms).append("\"");
+        if (defense.getNegatedSymptoms() != null && !defense.getNegatedSymptoms().isEmpty()) {
+            userPrompt.append("\n[LỌC PHỦ ĐỊNH NEGEX (BẮT BUỘC TUÂN THỦ)]: Triệu chứng khẳng định trọng tâm: \"")
+                    .append(defense.getOptimizedClinicalQuery())
+                    .append("\" | Triệu chứng ĐÃ PHỦ ĐỊNH (KHÔNG dùng để định hướng chuyên khoa): \"")
+                    .append(String.join("; ", defense.getNegatedSymptoms()))
+                    .append("\"");
+        }
+        if (defense.isEmergencyRedFlag()) {
+            userPrompt.append("\n[CẢNH BÁO CỜ ĐỎ 115]: Phát hiện dấu hiệu cấp cứu khẩn cấp -> Bắt buộc đặt urgencyLevel=\"EMERGENCY\".");
+        }
         if (urgencyHint != null && !urgencyHint.isBlank()) {
             userPrompt.append("\nGợi ý mức độ tham khảo ban đầu: ").append(urgencyHint);
         }
@@ -542,7 +610,92 @@ public class ClinicalRagService {
             result.setAiAdvice(piiResult.reidentify(result.getAiAdvice()));
         }
 
+        // Enforce deterministic 115 Red-Flag floor if input defense detected affirmed emergency signs
+        if (defense.isEmergencyRedFlag()) {
+            result.setMedicalRelated(true);
+            result.setUrgencyLevel("EMERGENCY");
+            String currentAdvice = result.getAiAdvice();
+            if (currentAdvice == null || currentAdvice.isBlank()) {
+                result.setAiAdvice(defense.getEmergencyWarning());
+            } else if (!currentAdvice.contains("115")) {
+                result.setAiAdvice(defense.getEmergencyWarning() + "\n\n" + currentAdvice);
+            }
+        }
+
+        // Layer 2 Zero-Prescription Guardrail on all triage outputs
+        applyZeroPrescriptionGuardrailForTriage(result);
+
         return result;
+    }
+
+    private void applyZeroPrescriptionGuardrailForTriage(ClinicalAiResult result) {
+        if (result == null) {
+            return;
+        }
+        if (result.getSbarSummary() != null && !result.getSbarSummary().isBlank()) {
+            result.setSbarSummary(clinicalSafetyGuardrailService.sanitizePatientAdvice(result.getSbarSummary()).sanitizedText());
+        }
+        if (result.getAiAdvice() != null && !result.getAiAdvice().isBlank()) {
+            result.setAiAdvice(clinicalSafetyGuardrailService.sanitizePatientAdvice(result.getAiAdvice()).sanitizedText());
+        }
+        if (result.getClarifyingQuestions() != null && !result.getClarifyingQuestions().isEmpty()) {
+            result.setClarifyingQuestions(clinicalSafetyGuardrailService.sanitizeClarifyingQuestions(result.getClarifyingQuestions()));
+        }
+        if (result.getSuggestedQuestions() != null && !result.getSuggestedQuestions().isEmpty()) {
+            result.setSuggestedQuestions(clinicalSafetyGuardrailService.sanitizeClarifyingQuestions(result.getSuggestedQuestions()));
+        }
+        if (result.getDoctorRecommendationReason() != null && !result.getDoctorRecommendationReason().isBlank()) {
+            ClinicalSafetyGuardrailService.SanitizationResult reasonRes =
+                    clinicalSafetyGuardrailService.sanitizePatientAdvice(result.getDoctorRecommendationReason());
+            if (reasonRes.intercepted()) {
+                result.setDoctorRecommendationReason(
+                        ClinicalSafetyGuardrailService.SAFE_FALLBACK_ADVICE.equals(reasonRes.sanitizedText())
+                                ? null
+                                : reasonRes.sanitizedText()
+                );
+            }
+        }
+    }
+
+    private void applyZeroPrescriptionGuardrailForDocument(ClinicalAiResult result) {
+        if (result == null) {
+            return;
+        }
+        if (result.getClinicalSummary() != null && !result.getClinicalSummary().isBlank()) {
+            result.setClinicalSummary(clinicalSafetyGuardrailService.sanitizeDocumentAdvice(result.getClinicalSummary()).sanitizedText());
+        }
+        if (result.getPlainLanguageExplanation() != null && !result.getPlainLanguageExplanation().isBlank()) {
+            result.setPlainLanguageExplanation(clinicalSafetyGuardrailService.sanitizeDocumentAdvice(result.getPlainLanguageExplanation()).sanitizedText());
+        }
+        if (result.getSuggestedQuestions() != null && !result.getSuggestedQuestions().isEmpty()) {
+            result.setSuggestedQuestions(clinicalSafetyGuardrailService.sanitizeClarifyingQuestions(result.getSuggestedQuestions()));
+        }
+        if (result.getDoctorRecommendationReason() != null && !result.getDoctorRecommendationReason().isBlank()) {
+            ClinicalSafetyGuardrailService.SanitizationResult reasonRes =
+                    clinicalSafetyGuardrailService.sanitizeDocumentAdvice(result.getDoctorRecommendationReason());
+            if (reasonRes.intercepted()) {
+                result.setDoctorRecommendationReason(
+                        ClinicalSafetyGuardrailService.SAFE_DOCUMENT_FALLBACK_ADVICE.equals(reasonRes.sanitizedText())
+                                ? null
+                                : reasonRes.sanitizedText()
+                );
+            }
+        }
+        if (result.getIndicators() != null && !result.getIndicators().isEmpty()) {
+            for (AbnormalIndicatorDto ind : result.getIndicators()) {
+                if (ind != null && ind.getClinicalSignificance() != null && !ind.getClinicalSignificance().isBlank()) {
+                    ClinicalSafetyGuardrailService.SanitizationResult sigRes =
+                            clinicalSafetyGuardrailService.sanitizeDocumentAdvice(ind.getClinicalSignificance());
+                    if (sigRes.intercepted()) {
+                        ind.setClinicalSignificance(
+                                ClinicalSafetyGuardrailService.SAFE_DOCUMENT_FALLBACK_ADVICE.equals(sigRes.sanitizedText())
+                                        ? "Chỉ số cận lâm sàng cần được Bác sĩ chuyên khoa đánh giá trực tiếp trong bối cảnh bệnh sử cụ thể."
+                                        : sigRes.sanitizedText()
+                        );
+                    }
+                }
+            }
+        }
     }
 
     private String truncatePreview(String raw, int maxLen) {

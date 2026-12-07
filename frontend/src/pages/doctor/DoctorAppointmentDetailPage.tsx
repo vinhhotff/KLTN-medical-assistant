@@ -365,7 +365,7 @@ export const DoctorAppointmentDetailPage: React.FC = () => {
 
           {open && (
             <p className="p-5 rounded-2xl border border-dashed border-slate-300 bg-white text-sm text-slate-600">
-              Ghi chú khám, sinh hiệu, chẩn đoán ICD-10 và đơn thuốc được nhập trong bàn khám — bấm <strong>{apt.status === 'IN_PROGRESS' ? 'Tiếp tục khám' : 'Bắt đầu khám'}</strong> ở trên.
+              Ghi chú khám, chẩn đoán ICD-10 và kế hoạch điều trị được nhập trong bàn khám — bấm <strong>{apt.status === 'IN_PROGRESS' ? 'Tiếp tục khám' : 'Bắt đầu khám'}</strong> ở trên.
             </p>
           )}
         </div>

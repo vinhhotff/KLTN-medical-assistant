@@ -651,4 +651,166 @@ class TriageServiceTest {
         assertTrue(resp.getSbarSummary().contains("Tăng huyết áp"));
         assertTrue(resp.getSbarSummary().contains("Dị ứng hải sản"));
     }
+
+    @Test
+    @DisplayName("Should rank available-today doctor ahead of fully-booked doctor and block AI override to full doctor")
+    void testAssessSymptomsPrioritizesAvailableDoctorOverFullyBookedAiPick() {
+        when(redFlagService.evaluateRedFlag(anyString())).thenReturn(Optional.empty());
+
+        UUID fullDocId = UUID.randomUUID();
+        DoctorMatchDto fullDoc = new DoctorMatchDto(
+                fullDocId, "GS.TS.BS Lê Văn Kín", "Chuyên khoa Tim mạch", "CCHN-FULL",
+                20, new BigDecimal("500000"), 0.95, List.of("Cardiology (Tim Mạch)")
+        );
+        fullDoc.setAvailabilityStatus("FULLY_BOOKED_TODAY");
+        fullDoc.setFullyBookedToday(true);
+        fullDoc.setAvailableSlotsToday(0);
+        fullDoc.setAvailabilityWarning("Bác sĩ đã kín lịch hôm nay và 7 ngày tới.");
+
+        UUID openDocId = UUID.randomUUID();
+        DoctorMatchDto openDoc = new DoctorMatchDto(
+                openDocId, "ThS.BS Nguyễn Thị Rảnh", "Chuyên khoa Tim mạch", "CCHN-OPEN",
+                12, new BigDecimal("350000"), 0.88, List.of("Cardiology (Tim Mạch)")
+        );
+        openDoc.setAvailabilityStatus("AVAILABLE_TODAY");
+        openDoc.setFullyBookedToday(false);
+        openDoc.setAvailableSlotsToday(4);
+        openDoc.setNextAvailableSlot(java.time.LocalDate.now().atTime(15, 0)
+                .format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm")));
+        openDoc.setNextAvailableSlotLabel("Hôm nay, 15:00");
+
+        com.mediassist.ai.ClinicalAiResult aiResult = new com.mediassist.ai.ClinicalAiResult();
+        aiResult.setRecommendedSpecialtySlug("cardiology");
+        aiResult.setRecommendedSpecialtyName("Cardiology (Tim Mạch)");
+        aiResult.setUrgencyLevel("ROUTINE");
+        aiResult.setSbarSummary("SBAR tim mạch");
+        aiResult.setAiAdvice("Nên khám Tim mạch.");
+        aiResult.setRecommendedDoctorId(fullDocId);
+        aiResult.setDoctorRecommendationReason("GS.TS.BS Lê Văn Kín có kinh nghiệm 20 năm.");
+
+        when(clinicalRagService.performTriageRagAnalysis(anyString(), anyList())).thenReturn(aiResult);
+        when(doctorSemanticSearchService.searchDoctors(anyString(), eq(4)))
+                .thenReturn(new java.util.ArrayList<>(List.of(fullDoc, openDoc)));
+
+        TriageResponse resp = triageService.assessSymptoms(new TriageRequest("Tôi bị hồi hộp đánh trống ngực", null), null);
+
+        assertEquals(2, resp.getMatchedDoctors().size());
+        assertEquals(openDocId, resp.getMatchedDoctors().get(0).getDoctorId());
+        assertFalse(resp.getMatchedDoctors().get(0).isFullyBookedToday());
+        assertNotNull(resp.getMatchedDoctors().get(0).getNextAvailableSlot());
+        assertTrue(resp.getMatchedDoctors().get(0).isAiRecommended());
+        assertEquals(fullDocId, resp.getMatchedDoctors().get(1).getDoctorId());
+        assertTrue(resp.getMatchedDoctors().get(1).isFullyBookedToday());
+        assertFalse(resp.getMatchedDoctors().get(1).isAiRecommended());
+    }
+
+    @Test
+    @DisplayName("Should always attach clear Vietnamese availability warning when top matched doctor is fully booked")
+    void testAssessSymptomsAttachesWarningWhenOnlyFullDoctorAvailable() {
+        when(redFlagService.evaluateRedFlag(anyString())).thenReturn(Optional.empty());
+
+        UUID fullDocId = UUID.randomUUID();
+        DoctorMatchDto fullDoc = new DoctorMatchDto(
+                fullDocId, "BS. CKII Trần Văn Bận", "Chuyên khoa Tim mạch", "CCHN-BUSY",
+                15, new BigDecimal("350000"), 0.92, List.of("Cardiology (Tim Mạch)")
+        );
+        fullDoc.setAvailabilityStatus("NEXT_DAY_AVAILABLE");
+        fullDoc.setFullyBookedToday(true);
+        fullDoc.setAvailableSlotsToday(0);
+        fullDoc.setNextAvailableSlot(java.time.LocalDate.now().plusDays(1).atTime(8, 30)
+                .format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm")));
+        fullDoc.setNextAvailableSlotLabel("Ngày mai, 08:30");
+
+        com.mediassist.ai.ClinicalAiResult aiResult = new com.mediassist.ai.ClinicalAiResult();
+        aiResult.setRecommendedSpecialtySlug("cardiology");
+        aiResult.setRecommendedSpecialtyName("Cardiology (Tim Mạch)");
+        aiResult.setUrgencyLevel("ROUTINE");
+        aiResult.setSbarSummary("SBAR tim mạch");
+        aiResult.setAiAdvice("Nên đặt lịch khám Tim mạch.");
+        aiResult.setRecommendedDoctorId(fullDocId);
+        aiResult.setDoctorRecommendationReason("Đề xuất BS. CKII Trần Văn Bận chuyên khoa Tim mạch.");
+
+        when(clinicalRagService.performTriageRagAnalysis(anyString(), anyList())).thenReturn(aiResult);
+        when(doctorSemanticSearchService.searchDoctors(anyString(), eq(4)))
+                .thenReturn(new java.util.ArrayList<>(List.of(fullDoc)));
+
+        TriageResponse resp = triageService.assessSymptoms(new TriageRequest("Tôi bị tức nhẹ vùng ngực", null), null);
+
+        assertEquals(1, resp.getMatchedDoctors().size());
+        DoctorMatchDto top = resp.getMatchedDoctors().get(0);
+        assertTrue(top.isFullyBookedToday());
+        assertNotNull(top.getAvailabilityWarning());
+        assertTrue(top.getAvailabilityWarning().contains("Ngày mai, 08:30"));
+        assertTrue(top.getAiRecommendationReason().contains("Lưu ý lịch khám"));
+        assertTrue(resp.getDoctorRecommendationReason().contains("Ngày mai, 08:30"));
+    }
+
+    @Test
+    @DisplayName("Should hydrate availability via DoctorService in TriageService when DoctorMatchDto lacks availability fields")
+    void testAssessSymptomsHydratesAvailabilityWhenDoctorServiceProvided() {
+        when(redFlagService.evaluateRedFlag(anyString())).thenReturn(Optional.empty());
+        com.mediassist.service.DoctorService mockDoctorService = mock(com.mediassist.service.DoctorService.class);
+        triageService.setDoctorService(mockDoctorService);
+
+        UUID fullId = UUID.randomUUID();
+        UUID openId = UUID.randomUUID();
+        DoctorMatchDto docFull = new DoctorMatchDto(fullId, "BS. Kín", "Tim mạch", "C1", 15, new BigDecimal("350000"), 0.93, List.of("Cardiology"));
+        DoctorMatchDto docOpen = new DoctorMatchDto(openId, "BS. Mở", "Tim mạch", "C2", 10, new BigDecimal("300000"), 0.87, List.of("Cardiology"));
+
+        when(mockDoctorService.getDoctorAvailabilitySummary(fullId))
+                .thenReturn(new com.mediassist.service.DoctorService.DoctorAvailabilitySummary(
+                        null, null, "FULLY_BOOKED_TODAY", 0, true, "Bác sĩ đã kín lịch hôm nay và 7 ngày tới."));
+        when(mockDoctorService.getDoctorAvailabilitySummary(openId))
+                .thenReturn(new com.mediassist.service.DoctorService.DoctorAvailabilitySummary(
+                        "2026-12-06T16:00", "Hôm nay, 16:00", "AVAILABLE_TODAY", 2, false, null));
+
+        when(doctorSemanticSearchService.searchDoctors(anyString(), eq(4)))
+                .thenReturn(new java.util.ArrayList<>(List.of(docFull, docOpen)));
+
+        TriageResponse resp = triageService.assessSymptoms(new TriageRequest("Tôi hay bị hồi hộp", null), null);
+
+        assertEquals(2, resp.getMatchedDoctors().size());
+        assertEquals(openId, resp.getMatchedDoctors().get(0).getDoctorId());
+        assertEquals("AVAILABLE_TODAY", resp.getMatchedDoctors().get(0).getAvailabilityStatus());
+        assertEquals("2026-12-06T16:00", resp.getMatchedDoctors().get(0).getNextAvailableSlot());
+        assertFalse(resp.getMatchedDoctors().get(0).isFullyBookedToday());
+        assertEquals(fullId, resp.getMatchedDoctors().get(1).getDoctorId());
+        assertTrue(resp.getMatchedDoctors().get(1).isFullyBookedToday());
+    }
+
+    @Test
+    @DisplayName("Should pass NegEx-sanitized affirmed symptoms to pgvector KB & doctor retrieval without negated red-flags")
+    void testAssessSymptomsPassesNegExSanitizedQueryToVectorRetrieval() {
+        when(redFlagService.evaluateRedFlag(anyString())).thenReturn(Optional.empty());
+
+        com.mediassist.service.ClinicalKnowledgeRagService kbService = mock(com.mediassist.service.ClinicalKnowledgeRagService.class);
+        com.mediassist.dto.clinical.ClinicalKnowledgeChunkDto dermChunk = new com.mediassist.dto.clinical.ClinicalKnowledgeChunkDto(
+                UUID.randomUUID(), "GUIDE-DERM", "TRIAGE_GUIDELINE", "CH-DA-LIEU",
+                "Hướng dẫn Phân luồng Da Liễu", "dermatology", "Dermatology (Da Liễu)", "ROUTINE",
+                "Biểu hiện nổi mẩn đỏ ngứa ngoài da.", "WHO & Bộ Y Tế VN", true, 0.91
+        );
+        when(kbService.retrieveRelevantKnowledge(anyString(), eq(5))).thenReturn(List.of(dermChunk));
+        triageService.setClinicalKnowledgeRagService(kbService);
+
+        com.mediassist.ai.ClinicalAiResult offlineResult = new com.mediassist.ai.ClinicalAiResult();
+        offlineResult.setModelUsed("local-deterministic-engine (Safe Offline Fallback)");
+        offlineResult.setMedicalRelated(true);
+        when(clinicalRagService.performTriageRagAnalysis(anyString(), isNull(), anyList(), eq(List.of(dermChunk))))
+                .thenReturn(offlineResult);
+        when(doctorSemanticSearchService.searchDoctors(anyString(), eq(4))).thenReturn(Collections.emptyList());
+
+        TriageResponse resp = triageService.assessSymptoms(
+                new TriageRequest("không đau thắt ngực, không khó thở, chỉ bị nổi mẩn đỏ ngứa ngoài da hai cánh tay", null),
+                null
+        );
+
+        assertFalse(resp.isEmergency());
+        assertEquals("dermatology", resp.getPrimarySpecialtySlug());
+        org.mockito.ArgumentCaptor<String> kbQueryCaptor = org.mockito.ArgumentCaptor.forClass(String.class);
+        verify(kbService).retrieveRelevantKnowledge(kbQueryCaptor.capture(), eq(5));
+        assertFalse(kbQueryCaptor.getValue().contains("đau thắt ngực"),
+                "Negated chest pain must not pollute pgvector retrieval: " + kbQueryCaptor.getValue());
+        assertFalse(kbQueryCaptor.getValue().contains("khó thở"));
+        assertTrue(kbQueryCaptor.getValue().contains("nổi mẩn đỏ"));
+    }
 }

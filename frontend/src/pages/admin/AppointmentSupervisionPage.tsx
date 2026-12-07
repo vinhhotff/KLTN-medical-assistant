@@ -12,7 +12,6 @@ import {
   Clock, 
   CheckCircle2, 
   XCircle,
-  Pill,
   Activity,
   RefreshCw
 } from 'lucide-react';
@@ -46,10 +45,8 @@ interface AppointmentItem {
   queueNumber?: string;
   clinicRoom?: string;
   chiefComplaint?: string;
-  vitalSignsJson?: string;
   icd10Code?: string;
   icd10Name?: string;
-  prescriptionJson?: string;
   treatmentPlan?: string;
   followUpDate?: string;
 }
@@ -404,17 +401,6 @@ export const AppointmentSupervisionPage: React.FC = () => {
                       <strong>Phác đồ điều trị:</strong> {selectedAppointment.treatmentPlan}
                     </p>
                   )}
-                </div>
-              )}
-
-              {selectedAppointment.prescriptionJson && (
-                <div>
-                  <h4 className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-1 flex items-center gap-1.5">
-                    <Pill className="w-3.5 h-3.5 text-emerald-600" /> Đơn Thuốc Điện Tử
-                  </h4>
-                  <pre className="p-3 bg-slate-900 text-slate-100 rounded-xl text-xs overflow-x-auto font-mono">
-                    {selectedAppointment.prescriptionJson}
-                  </pre>
                 </div>
               )}
 

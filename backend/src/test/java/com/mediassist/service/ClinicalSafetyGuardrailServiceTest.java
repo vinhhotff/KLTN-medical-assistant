@@ -87,4 +87,51 @@ class ClinicalSafetyGuardrailServiceTest {
         assertTrue(result.sanitizedText().contains("chỉ số cận lâm sàng"));
         assertTrue(result.sanitizedText().contains("tuyệt đối không đề xuất tên thuốc"));
     }
+
+    @Test
+    void shouldInterceptAllRequiredDrugClassesAndDosageRegimensWhileKeepingGuidanceIntact() {
+        String unsafe = "Bạn nên nghỉ ngơi, uống đủ nước ấm. "
+                + "Có thể uống Amoxicillin 500mg hoặc Augmentin 1g ngày 2 lần. "
+                + "Nếu sốt cao hãy dùng Efferalgan hoặc Paracetamol 500mg mỗi 6 giờ. "
+                + "Trường hợp viêm nặng có thể uống Medrol 16mg và thêm Omeprazole 20mg trước ăn sáng. "
+                + "Hãy đặt lịch khám Bác sĩ chuyên khoa để được thăm khám trực tiếp.";
+
+        ClinicalSafetyGuardrailService.SanitizationResult result = guardrail.sanitizePatientAdvice(unsafe);
+
+        assertTrue(result.intercepted());
+        String lower = result.sanitizedText().toLowerCase();
+        assertFalse(lower.contains("amoxicillin"));
+        assertFalse(lower.contains("augmentin"));
+        assertFalse(lower.contains("efferalgan"));
+        assertFalse(lower.contains("paracetamol"));
+        assertFalse(lower.contains("medrol"));
+        assertFalse(lower.contains("omeprazole"));
+        assertFalse(lower.contains("500mg"));
+        assertFalse(lower.contains("16mg"));
+        assertTrue(result.sanitizedText().contains("Bạn nên nghỉ ngơi, uống đủ nước ấm."));
+        assertTrue(result.sanitizedText().contains("Hãy đặt lịch khám Bác sĩ chuyên khoa để được thăm khám trực tiếp."));
+        assertTrue(result.sanitizedText().contains("tuyệt đối không đề xuất tên thuốc"));
+    }
+
+    @Test
+    void shouldInterceptLiquidGramDosagesAndPharmacyDirectives() {
+        String unsafeRegimen = "Bạn hãy uống 10ml siro ho mỗi 8 giờ trong 5-7 ngày hoặc ra nhà thuốc mua thuốc giảm đau. Bạn nên theo dõi thêm tại nhà và tái khám nếu mệt.";
+        ClinicalSafetyGuardrailService.SanitizationResult result = guardrail.sanitizePatientAdvice(unsafeRegimen);
+
+        assertTrue(result.intercepted());
+        assertFalse(result.sanitizedText().contains("10ml"));
+        assertFalse(result.sanitizedText().contains("ra nhà thuốc mua"));
+        assertTrue(result.sanitizedText().contains("Bạn nên theo dõi thêm tại nhà và tái khám nếu mệt."));
+    }
+
+    @Test
+    void shouldPreserveSafeDoctorPrescribingStatementOresolAnd24hLabUnits() {
+        String safe = "Bạn nên bù nước điện giải Oresol và theo dõi chỉ số Protein niệu 150 mg/24h, eGFR 88 mL/min. "
+                + "Vui lòng đến cơ sở y tế để Bác sĩ trực tiếp thăm khám và kê đơn phù hợp.";
+
+        ClinicalSafetyGuardrailService.SanitizationResult result = guardrail.sanitizePatientAdvice(safe);
+
+        assertFalse(result.intercepted(), "Safe Oresol hydration, 24h lab units, and doctor-visit advice must pass untouched");
+        assertEquals(safe, result.sanitizedText());
+    }
 }

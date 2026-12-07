@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { Search, Calendar, BadgeCheck, CheckCircle2, Building2, MapPin, Navigation, Star, Filter, Sparkles, Loader2, Zap, PowerOff, Wrench, User } from 'lucide-react';
+import { Search, Calendar, Clock, TriangleAlert, BadgeCheck, CheckCircle2, Building2, MapPin, Navigation, Star, Filter, Sparkles, Loader2, Zap, PowerOff, Wrench, User } from 'lucide-react';
 import gsap from 'gsap';
 import { useGSAP } from '@gsap/react';
 import { api } from '../../services/api';
@@ -19,6 +19,7 @@ import { getDoctorAvatar, handleDoctorAvatarError, stripDuplicateAcademicTitle }
 import { getApiErrorMessage } from '../../utils/apiError';
 import { devLog } from '../../utils/logger';
 import type { PatientProfileData } from '../../types/patient';
+import { getDoctorAvailabilityDisplay, type DoctorAvailabilityFields } from '../../types/doctor';
 
 interface AiModeStatus {
   forcedOfflineSimulation: boolean;
@@ -30,7 +31,7 @@ interface AiModeStatus {
   message?: string;
 }
 
-interface DoctorDetail extends ClinicalDefenseMeta {
+interface DoctorDetail extends ClinicalDefenseMeta, DoctorAvailabilityFields {
   id: string;
   doctorId?: string;
   profileId?: string;
@@ -538,6 +539,7 @@ export const DoctorSearchPage: React.FC = () => {
             const fee = formatVnd(doc.consultationFee);
             const rating = formatRating(doc.rating, doc.reviewCount);
             const displayName = stripDuplicateAcademicTitle(doc.fullName, doc.academicTitle);
+            const availability = getDoctorAvailabilityDisplay(doc);
             return (
               <div
                 key={doc.id}
@@ -585,6 +587,46 @@ export const DoctorSearchPage: React.FC = () => {
                         <CheckCircle2 className="w-3 h-3" /> Đã thẩm định chứng chỉ hành nghề
                       </span>
                     </div>
+
+                    {availability && (
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {availability.warningBadgeText && (
+                          <span
+                            title={availability.detailWarning ?? undefined}
+                            className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold border ${
+                              availability.warningTone === 'rose'
+                                ? 'bg-rose-50 text-rose-800 border-rose-200'
+                                : 'bg-amber-50 text-amber-800 border-amber-200'
+                            }`}
+                          >
+                            <TriangleAlert className="w-3 h-3 shrink-0" aria-hidden />
+                            {availability.warningBadgeText}
+                          </span>
+                        )}
+                        {availability.nextSlotText && (
+                          <span
+                            className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold border ${
+                              availability.slotTone === 'emerald'
+                                ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                                : 'bg-sky-50 text-sky-800 border-sky-200'
+                            }`}
+                          >
+                            <Clock className="w-3 h-3 shrink-0" aria-hidden />
+                            Slot trống kế tiếp: {availability.nextSlotText}
+                          </span>
+                        )}
+                        {availability.slotsTodayText && (
+                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-teal-50 text-teal-800 border border-teal-200">
+                            {availability.slotsTodayText}
+                          </span>
+                        )}
+                        {!availability.nextSlotText &&
+                          availability.detailWarning &&
+                          availability.detailWarning !== availability.warningBadgeText && (
+                            <span className="text-xs text-slate-600">{availability.detailWarning}</span>
+                          )}
+                      </div>
+                    )}
 
                     {(doc.hospitalAffiliation || doc.clinicAddress) && (
                       <div className="space-y-1 text-xs text-slate-700 font-medium">

@@ -44,8 +44,10 @@ public class ClinicalSafetyGuardrailService {
      * Sentences matching these (without explicit drug dosage prescriptions) are safe and must not be stripped.
      */
     private static final Pattern SAFE_CAUTION_OR_HISTORY_PATTERN = Pattern.compile(
-            "(tranh tu y dung thuoc|khong tu y dung thuoc|khong tu y mua thuoc|khong duoc tu y uong thuoc|"
-                    + "khong nen tu y dung thuoc|khong ke don|khong de xuat ten thuoc|chua co chi dinh cua bac si|"
+            "(tranh tu y dung thuoc|tranh tu y uong thuoc|khong tu y dung thuoc|khong tu y uong thuoc|khong tu y su dung thuoc|"
+                    + "khong tu y mua thuoc|khong duoc tu y uong thuoc|khong nen tu y dung thuoc|tuyet doi khong tu y dung thuoc|"
+                    + "khong ke don|khong de xuat ten thuoc|khong duoc phep chi dinh|chua co chi dinh cua bac si|"
+                    + "bac si.{0,25}ke don|de duoc ke don|tham kham va ke don|"
                     + "da dung thuoc gi|da uong thuoc gi|co dang dung thuoc|tien su di ung thuoc|mang theo don thuoc)",
             Pattern.CASE_INSENSITIVE
     );
@@ -55,17 +57,21 @@ public class ClinicalSafetyGuardrailService {
      */
     private static final Pattern DRUG_NAME_PATTERN = Pattern.compile(
             "\\b("
-                    + "paracetamol|acetaminophen|ibuprofen|aspirin|naproxen|diclofenac|meloxicam|celecoxib|ketoprofen|indomethacin|"
-                    + "amoxicillin|ampicillin|azithromycin|erythromycin|clarithromycin|cephalexin|cefalexin|cefixime|cefuroxime|ceftriaxone|"
+                    + "paracetamol|paracetamon|acetaminophen|ibuprofen|aspirin|naproxen|diclofenac|meloxicam|celecoxib|celebrex|etoricoxib|ketoprofen|indomethacin|"
+                    + "amoxicillin|amoxicilin|ampicillin|azithromycin|erythromycin|clarithromycin|cephalexin|cefalexin|cefixime|cefuroxime|ceftriaxone|cefaclor|cefpodoxime|cefadroxil|clindamycin|"
                     + "ciprofloxacin|levofloxacin|ofloxacin|moxifloxacin|metronidazole|doxycycline|tetracycline|augmentin|klamentin|zinnat|"
                     + "prednisolone|prednisone|dexamethasone|methylprednisolone|medrol|betamethasone|hydrocortisone|"
-                    + "omeprazole|esomeprazole|pantoprazole|lansoprazole|rabeprazole|ranitidine|famotidine|cimetidine|"
-                    + "loratadine|cetirizine|desloratadine|fexofenadine|chlorpheniramine|diphenhydramine|promethazine|"
-                    + "berberin|berberine|loperamide|smecta|diosmectite|phosphalugel|gaviscon|maalox|yumangel|"
+                    + "omeprazole|omeprazol|esomeprazole|esomeprazol|nexium|pantoprazole|pantoprazol|lansoprazole|lansoprazol|rabeprazole|ranitidine|famotidine|cimetidine|"
+                    + "loratadine|cetirizine|zyrtec|clarityne|desloratadine|aerius|fexofenadine|telfast|chlorpheniramine|diphenhydramine|promethazine|montelukast|singulair|"
+                    + "berberin|berberine|loperamide|smecta|diosmectite|phosphalugel|gaviscon|maalox|yumangel|gastropulgite|enterogermina|kremil|"
                     + "efferalgan|hapacol|panadol|tylenol|decolgen|tiffy|alaxan|mobic|voltaren|arcoxia|"
-                    + "alphachymotrypsin|alpha choay|salbutamol|ventolin|ambroxol|acetylcysteine|bromhexine|terpin|"
+                    + "alphachymotrypsin|alpha choay|salbutamol|ventolin|budesonide|symbicort|seretide|ambroxol|acetylcysteine|bromhexine|terpin|"
                     + "codeine|dextromethorphan|domperidone|motilium|metoclopramide|buscopan|nospa|no-spa|"
-                    + "metformin|insulin|amlodipine|losartan|valsartan|bisoprolol|atorvastatin|rosuvastatin|warfarin|clopidogrel"
+                    + "metformin|glucophage|insulin|gliclazide|diamicron|sitagliptin|januvia|empagliflozin|jardiance|dapagliflozin|forxiga|"
+                    + "amlodipine|losartan|valsartan|bisoprolol|concor|perindopril|coversyl|captopril|enalapril|nifedipine|furosemide|lasix|spironolactone|"
+                    + "atorvastatin|lipitor|rosuvastatin|crestor|warfarin|clopidogrel|"
+                    + "levothyroxine|thyrozol|allopurinol|colchicine|febuxostat|tramadol|gabapentin|pregabalin|piracetam|cinnarizine|stugeron|tanganil|betahistine|betaserc|"
+                    + "fluconazole|itraconazole|acyclovir|oseltamivir|tamiflu"
                     + ")\\b",
             Pattern.CASE_INSENSITIVE
     );
@@ -82,15 +88,19 @@ public class ClinicalSafetyGuardrailService {
     );
 
     /**
-     * Explicit medication dosage patterns (excludes lab unit denominators like mg/dL, ng/mL, U/L, mmol/L).
+     * Explicit medication dosage patterns (excludes lab unit denominators like mg/dL, ng/mL, U/L, mmol/L, mg/24h).
      */
     private static final Pattern DOSAGE_INSTRUCTION_PATTERN = Pattern.compile(
-            "\\b\\d+(?:[.,]\\d+)?\\s*(?:mg|mcg|ug|vien|ong|goi|giot)\\b(?!\\s*/\\s*(?:dl|l|ml|ul|phut|min))",
+            "(?:\\b\\d+(?:[.,-]\\d+)?\\s*(?:mg|mcg|ug|vien|ong|goi|giot)\\b(?!\\s*/\\s*(?:dl|l|ml|ul|phut|min|24h))|"
+                    + "\\b(?:uong|dung|nho|xit|boi|tiem|moi\\s+lan|ngay\\s+\\d+\\s+lan)\\s+\\d+(?:[.,-]\\d+)?\\s*(?:g|ml)\\b|"
+                    + "\\b\\d+(?:[.,-]\\d+)?\\s*(?:g|ml)\\s*/\\s*(?:lan|ngay|gio)\\b)",
             Pattern.CASE_INSENSITIVE
     );
 
     private static final Pattern EXPLICIT_PRESCRIBE_VERB_PATTERN = Pattern.compile(
-            "\\b(lieu dung|lieu luong|ke don|chi dinh thuoc|uong ngay \\d+ lan|ngay uong \\d+ lan|moi lan \\d+ vien)\\b",
+            "\\b(lieu dung|lieu luong|ke don|chi dinh thuoc|uong ngay \\d+ lan|ngay uong \\d+ lan|"
+                    + "uong \\d+(?:-\\d+)? lan\\s*/\\s*ngay|moi lan \\d+(?:-\\d+)? (?:vien|goi|ong|giot)|"
+                    + "moi (?:4|6|8|12) (?:gio|tieng) (?:uong|dung)|uong (?:lien tuc |trong )?\\d+(?:-\\d+)? ngay|ra (?:hieu|nha) thuoc mua)\\b",
             Pattern.CASE_INSENSITIVE
     );
 
@@ -115,8 +125,8 @@ public class ClinicalSafetyGuardrailService {
                 continue;
             }
 
-            // Split line into sentences while preserving punctuation
-            String[] sentences = line.split("(?<=[.!?])\\s+");
+            // Split line into sentences while preserving punctuation (avoid splitting numbered list markers like "1. ")
+            String[] sentences = line.split("(?<![0-9])(?<=[.!?])\\s+");
             StringBuilder safeLine = new StringBuilder();
 
             for (String sentence : sentences) {

@@ -37,7 +37,52 @@ public class DoctorMatchDto {
     private List<String> affirmedSymptoms;
     private List<String> negatedSymptoms;
 
+    // Live Scheduling Availability metadata (T17)
+    private String nextAvailableSlot;
+    private String nextAvailableSlotLabel;
+    private String availabilityStatus;
+    private Integer availableSlotsToday;
+    private boolean fullyBookedToday;
+    private String availabilityWarning;
+
     public DoctorMatchDto() {}
+
+    public DoctorMatchDto(DoctorMatchDto other) {
+        if (other == null) return;
+        this.doctorId = other.doctorId;
+        this.fullName = other.fullName;
+        this.bio = other.bio;
+        this.licenseNumber = other.licenseNumber;
+        this.yearsOfExperience = other.yearsOfExperience;
+        this.consultationFee = other.consultationFee;
+        this.similarityScore = other.similarityScore;
+        this.specialties = other.specialties != null ? new java.util.ArrayList<>(other.specialties) : null;
+        this.academicTitle = other.academicTitle;
+        this.hospitalAffiliation = other.hospitalAffiliation;
+        this.city = other.city;
+        this.district = other.district;
+        this.clinicAddress = other.clinicAddress;
+        this.latitude = other.latitude;
+        this.longitude = other.longitude;
+        this.distanceKm = other.distanceKm;
+        this.rating = other.rating;
+        this.reviewCount = other.reviewCount;
+        this.aiRecommended = other.aiRecommended;
+        this.aiRecommendationReason = other.aiRecommendationReason;
+        this.emergencyRedFlag = other.emergencyRedFlag;
+        this.emergencyWarning = other.emergencyWarning;
+        this.outOfDomain = other.outOfDomain;
+        this.outOfDomainGuidance = other.outOfDomainGuidance;
+        this.normalizedClinicalQuery = other.normalizedClinicalQuery;
+        this.affirmedSymptoms = other.affirmedSymptoms != null ? new java.util.ArrayList<>(other.affirmedSymptoms) : null;
+        this.negatedSymptoms = other.negatedSymptoms != null ? new java.util.ArrayList<>(other.negatedSymptoms) : null;
+        this.nextAvailableSlot = other.nextAvailableSlot;
+        this.nextAvailableSlotLabel = other.nextAvailableSlotLabel;
+        this.availabilityStatus = other.availabilityStatus;
+        this.availableSlotsToday = other.availableSlotsToday;
+        this.fullyBookedToday = other.fullyBookedToday;
+        this.availabilityWarning = other.availabilityWarning;
+    }
 
     public DoctorMatchDto(UUID doctorId, String fullName, String bio, String licenseNumber,
                           int yearsOfExperience, BigDecimal consultationFee, double similarityScore,
@@ -155,4 +200,22 @@ public class DoctorMatchDto {
 
     public List<String> getNegatedSymptoms() { return negatedSymptoms; }
     public void setNegatedSymptoms(List<String> negatedSymptoms) { this.negatedSymptoms = negatedSymptoms; }
+
+    public String getNextAvailableSlot() { return nextAvailableSlot; }
+    public void setNextAvailableSlot(String nextAvailableSlot) { this.nextAvailableSlot = nextAvailableSlot; }
+
+    public String getNextAvailableSlotLabel() { return nextAvailableSlotLabel; }
+    public void setNextAvailableSlotLabel(String nextAvailableSlotLabel) { this.nextAvailableSlotLabel = nextAvailableSlotLabel; }
+
+    public String getAvailabilityStatus() { return availabilityStatus; }
+    public void setAvailabilityStatus(String availabilityStatus) { this.availabilityStatus = availabilityStatus; }
+
+    public Integer getAvailableSlotsToday() { return availableSlotsToday; }
+    public void setAvailableSlotsToday(Integer availableSlotsToday) { this.availableSlotsToday = availableSlotsToday; }
+
+    public boolean isFullyBookedToday() { return fullyBookedToday; }
+    public void setFullyBookedToday(boolean fullyBookedToday) { this.fullyBookedToday = fullyBookedToday; }
+
+    public String getAvailabilityWarning() { return availabilityWarning; }
+    public void setAvailabilityWarning(String availabilityWarning) { this.availabilityWarning = availabilityWarning; }
 }

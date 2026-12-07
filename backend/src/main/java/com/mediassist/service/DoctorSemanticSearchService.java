@@ -18,6 +18,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.text.Normalizer;
+import java.time.Duration;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.concurrent.TimeUnit;
 import java.util.regex.Pattern;
@@ -45,11 +48,22 @@ public class DoctorSemanticSearchService {
     @Autowired(required = false)
     private ClinicalOntologyService clinicalOntologyService;
 
+    @Autowired(required = false)
+    @org.springframework.context.annotation.Lazy
+    private DoctorService doctorService;
+
     /**
      * Allows tests and configuration to wire ClinicalOntologyService for vector text enrichment.
      */
     public void setClinicalOntologyService(ClinicalOntologyService clinicalOntologyService) {
         this.clinicalOntologyService = clinicalOntologyService;
+    }
+
+    /**
+     * Allows tests and configuration to wire DoctorService for live scheduling availability hydration.
+     */
+    public void setDoctorService(DoctorService doctorService) {
+        this.doctorService = doctorService;
     }
 
     /**
@@ -60,6 +74,23 @@ public class DoctorSemanticSearchService {
             .expireAfterWrite(15, TimeUnit.MINUTES)
             .maximumSize(2_000)
             .build();
+
+    /**
+     * Caches raw (pre-scored, pre-availability) pgvector candidates when live availability hydration is active,
+     * ensuring booked slots and schedule changes are reflected immediately on every search without re-running HNSW.
+     */
+    private final Cache<String, CachedSearchCandidates> liveCandidateCache = Caffeine.newBuilder()
+            .expireAfterWrite(15, TimeUnit.MINUTES)
+            .maximumSize(2_000)
+            .build();
+
+    private record CachedSearchCandidates(
+            List<DoctorMatchDto> rawCandidates,
+            String scoringQuery,
+            ClinicalQueryDefenseResult defense
+    ) {}
+
+    private static final DateTimeFormatter ISO_SLOT_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm");
 
     private static final Pattern DIACRITICS_PATTERN = Pattern.compile("\\p{InCombiningDiacriticalMarks}+");
 
@@ -88,6 +119,7 @@ public class DoctorSemanticSearchService {
 
     public void invalidateCache() {
         doctorSearchCache.invalidateAll();
+        liveCandidateCache.invalidateAll();
         log.info("🧹 In-memory doctor semantic search cache invalidated.");
     }
 
@@ -279,10 +311,27 @@ public class DoctorSemanticSearchService {
                 ? String.format(Locale.ROOT, "%.4f,%.4f", resolvedPatientCoords[0], resolvedPatientCoords[1])
                 : normalizeGeoText(patientLocation);
         String cacheKey = queryText.trim().toLowerCase(Locale.ROOT) + "::limit=" + effectiveLimit + "::loc=" + locKey;
-        List<DoctorMatchDto> cached = doctorSearchCache.getIfPresent(cacheKey);
-        if (cached != null) {
-            log.debug("⚡ [L1 CACHE HIT] Doctor semantic search for query: '{}'", queryText);
-            return cached;
+        if (doctorService == null) {
+            List<DoctorMatchDto> cached = doctorSearchCache.getIfPresent(cacheKey);
+            if (cached != null) {
+                log.debug("⚡ [L1 CACHE HIT] Doctor semantic search for query: '{}'", queryText);
+                return cached;
+            }
+        } else {
+            CachedSearchCandidates cachedPayload = liveCandidateCache.getIfPresent(cacheKey);
+            if (cachedPayload != null) {
+                log.debug("⚡ [L1 CANDIDATE CACHE HIT + LIVE AVAILABILITY] Doctor semantic search for query: '{}'", queryText);
+                List<DoctorMatchDto> freshCopy = deepCopyDoctors(cachedPayload.rawCandidates());
+                return finalizeSearchResults(
+                        freshCopy,
+                        cachedPayload.scoringQuery(),
+                        effectiveLimit,
+                        patientLat,
+                        patientLng,
+                        patientLocation,
+                        cachedPayload.defense()
+                );
+            }
         }
 
         // 1. Analyze input query through the 5-Stage Clinical Query Defense Engine (Bao Đầu Vào)
@@ -366,45 +415,15 @@ public class DoctorSemanticSearchService {
             );
 
             String scoringQuery = (queryText + " " + cleansedSymptom).trim();
-            List<DoctorMatchDto> results = rankDoctors(candidates, scoringQuery, effectiveLimit, patientLat, patientLng, patientLocation);
-
-            // Filter out low-confidence (< 0.35) or incomplete-profile doctors when stronger matches exist
-            if (results.size() > 1) {
-                List<DoctorMatchDto> qualified = results.stream()
-                        .filter(d -> d.getSimilarityScore() >= 0.35 && detectDoctorDomain(d) != null)
-                        .collect(Collectors.toList());
-                if (!qualified.isEmpty()) {
-                    results = qualified;
-                }
+            if (doctorService != null && candidates != null && !candidates.isEmpty()) {
+                liveCandidateCache.put(cacheKey, new CachedSearchCandidates(deepCopyDoctors(candidates), scoringQuery, defense));
             }
 
-            // Stamp clinical input defense metadata onto candidates
-            for (DoctorMatchDto doc : results) {
-                doc.setNormalizedClinicalQuery(defense.getOptimizedClinicalQuery());
-                doc.setAffirmedSymptoms(defense.getAffirmedSymptoms());
-                doc.setNegatedSymptoms(defense.getNegatedSymptoms());
+            List<DoctorMatchDto> results = finalizeSearchResults(
+                    candidates, scoringQuery, effectiveLimit, patientLat, patientLng, patientLocation, defense
+            );
 
-                if (defense.isEmergencyRedFlag()) {
-                    doc.setEmergencyRedFlag(true);
-                    doc.setEmergencyWarning(defense.getEmergencyWarning());
-                }
-                if (defense.isOutOfDomain()) {
-                    doc.setOutOfDomain(true);
-                    doc.setOutOfDomainGuidance(defense.getOodGuidance());
-                }
-            }
-
-            if (!results.isEmpty()) {
-                DoctorMatchDto top = results.get(0);
-                if (defense.isEmergencyRedFlag()) {
-                    top.setAiRecommended(true);
-                    top.setAiRecommendationReason("🚨 CẢNH BÁO CẤP CỨU KHẨN CẤP: " + defense.getEmergencyWarning());
-                } else if (defense.isOutOfDomain()) {
-                    top.setAiRecommendationReason("ℹ️ YÊU CẦU PHI LÂM SÀNG: " + defense.getOodGuidance());
-                }
-            }
-
-            if (results != null && !results.isEmpty()) {
+            if (doctorService == null && results != null && !results.isEmpty()) {
                 doctorSearchCache.put(cacheKey, results);
             }
             return results != null ? results : Collections.emptyList();
@@ -412,6 +431,89 @@ public class DoctorSemanticSearchService {
             log.error("❌ pgvector neural search query error: {}", e.getMessage(), e);
             return Collections.emptyList();
         }
+    }
+
+    private List<DoctorMatchDto> finalizeSearchResults(List<DoctorMatchDto> candidates,
+                                                       String scoringQuery,
+                                                       int effectiveLimit,
+                                                       Double patientLat,
+                                                       Double patientLng,
+                                                       String patientLocation,
+                                                       ClinicalQueryDefenseResult defense) {
+        if (candidates == null || candidates.isEmpty()) {
+            return Collections.emptyList();
+        }
+        hydrateAvailability(candidates);
+        List<DoctorMatchDto> results = rankDoctors(candidates, scoringQuery, effectiveLimit, patientLat, patientLng, patientLocation);
+
+        // Filter out low-confidence (< 0.35) or incomplete-profile doctors when stronger matches exist
+        if (results.size() > 1) {
+            List<DoctorMatchDto> qualified = results.stream()
+                    .filter(d -> d.getSimilarityScore() >= 0.35 && detectDoctorDomain(d) != null)
+                    .collect(Collectors.toList());
+            if (!qualified.isEmpty()) {
+                results = qualified;
+            }
+        }
+
+        // Stamp clinical input defense metadata onto candidates
+        for (DoctorMatchDto doc : results) {
+            doc.setNormalizedClinicalQuery(defense.getOptimizedClinicalQuery());
+            doc.setAffirmedSymptoms(defense.getAffirmedSymptoms());
+            doc.setNegatedSymptoms(defense.getNegatedSymptoms());
+
+            if (defense.isEmergencyRedFlag()) {
+                doc.setEmergencyRedFlag(true);
+                doc.setEmergencyWarning(defense.getEmergencyWarning());
+            }
+            if (defense.isOutOfDomain()) {
+                doc.setOutOfDomain(true);
+                doc.setOutOfDomainGuidance(defense.getOodGuidance());
+            }
+        }
+
+        if (!results.isEmpty()) {
+            DoctorMatchDto top = results.get(0);
+            if (defense.isEmergencyRedFlag()) {
+                top.setAiRecommended(true);
+                top.setAiRecommendationReason(appendAvailabilityWarningIfNeeded(
+                        "🚨 CẢNH BÁO CẤP CỨU KHẨN CẤP: " + defense.getEmergencyWarning(), top));
+            } else if (defense.isOutOfDomain()) {
+                top.setAiRecommendationReason(appendAvailabilityWarningIfNeeded(
+                        "ℹ️ YÊU CẦU PHI LÂM SÀNG: " + defense.getOodGuidance(), top));
+            }
+        }
+        return results;
+    }
+
+    private void hydrateAvailability(List<DoctorMatchDto> candidates) {
+        if (doctorService == null || candidates == null || candidates.isEmpty()) {
+            return;
+        }
+        for (DoctorMatchDto doc : candidates) {
+            if (doc == null || doc.getDoctorId() == null) {
+                continue;
+            }
+            try {
+                DoctorService.DoctorAvailabilitySummary summary = doctorService.getDoctorAvailabilitySummary(doc.getDoctorId());
+                if (summary != null) {
+                    summary.applyTo(doc);
+                }
+            } catch (Exception e) {
+                log.warn("⚠️ Unable to load live availability for doctor {}: {}", doc.getDoctorId(), e.getMessage());
+            }
+        }
+    }
+
+    private List<DoctorMatchDto> deepCopyDoctors(List<DoctorMatchDto> source) {
+        if (source == null || source.isEmpty()) {
+            return Collections.emptyList();
+        }
+        List<DoctorMatchDto> copies = new ArrayList<>(source.size());
+        for (DoctorMatchDto item : source) {
+            copies.add(item != null ? new DoctorMatchDto(item) : null);
+        }
+        return copies;
     }
 
     /**
@@ -489,7 +591,8 @@ public class DoctorSemanticSearchService {
                 withinTierScore = clinicalScore;
             }
 
-            double rankingKey = clinicalTier + withinTierScore;
+            double availabilityModifier = computeAvailabilityRankingAdjustment(candidate, clinicalScore);
+            double rankingKey = (clinicalTier * 10.0) + availabilityModifier + withinTierScore;
             ScoredCandidate sc = new ScoredCandidate(candidate, rankingKey);
 
             if (minHeap.size() < effectiveLimit) {
@@ -505,14 +608,81 @@ public class DoctorSemanticSearchService {
         List<DoctorMatchDto> ranked = sorted.stream().map(ScoredCandidate::dto).collect(Collectors.toList());
 
         if (!ranked.isEmpty() && ranked.get(0).getSimilarityScore() >= 0.55) {
-            ranked.get(0).setAiRecommended(true);
-            String reason = ranked.get(0).getDistanceKm() != null
-                    ? String.format(Locale.ROOT, "Bác sĩ phù hợp chuyên môn nhất và gần bạn (~%.1f km).", ranked.get(0).getDistanceKm())
+            DoctorMatchDto top = ranked.get(0);
+            top.setAiRecommended(true);
+            ensureAvailabilityWarningIfUnavailable(top);
+            String reason = top.getDistanceKm() != null
+                    ? String.format(Locale.ROOT, "Bác sĩ phù hợp chuyên môn nhất và gần bạn (~%.1f km).", top.getDistanceKm())
                     : "Bác sĩ được đề xuất hàng đầu dựa trên sự tương thích ngữ nghĩa lâm sàng và năng lực chuyên môn.";
-            ranked.get(0).setAiRecommendationReason(reason);
+            top.setAiRecommendationReason(appendAvailabilityWarningIfNeeded(reason, top));
         }
 
         return ranked;
+    }
+
+    private double computeAvailabilityRankingAdjustment(DoctorMatchDto candidate, double clinicalScore) {
+        String status = candidate.getAvailabilityStatus();
+        if (status == null && !candidate.isFullyBookedToday()) {
+            return 0.0;
+        }
+        if (status == null && candidate.isFullyBookedToday()) {
+            status = "FULLY_BOOKED_TODAY";
+        }
+        boolean clinicallyQualified = clinicalScore >= 0.45;
+        return switch (status) {
+            case "AVAILABLE_TODAY" -> clinicallyQualified ? 2.0 : 0.0;
+            case "NEXT_DAY_AVAILABLE" -> clinicallyQualified
+                    ? 1.0 + computeNextSlotEarlinessBonus(candidate.getNextAvailableSlot())
+                    : 0.0;
+            case "FULLY_BOOKED_TODAY" -> -1.0;
+            case "NO_SCHEDULE" -> -1.5;
+            default -> 0.0;
+        };
+    }
+
+    private double computeNextSlotEarlinessBonus(String nextAvailableSlot) {
+        if (nextAvailableSlot == null || nextAvailableSlot.isBlank()) {
+            return 0.0;
+        }
+        try {
+            LocalDateTime slotDt = LocalDateTime.parse(nextAvailableSlot.trim(), ISO_SLOT_FORMATTER);
+            long hoursAway = Math.max(0L, Duration.between(LocalDateTime.now(), slotDt).toHours());
+            return 0.15 / (1.0 + (hoursAway / 24.0));
+        } catch (Exception e) {
+            return 0.0;
+        }
+    }
+
+    private void ensureAvailabilityWarningIfUnavailable(DoctorMatchDto doc) {
+        if (doc == null) return;
+        String status = doc.getAvailabilityStatus();
+        boolean unavailableToday = doc.isFullyBookedToday()
+                || "NEXT_DAY_AVAILABLE".equals(status)
+                || "FULLY_BOOKED_TODAY".equals(status)
+                || "NO_SCHEDULE".equals(status);
+        if (unavailableToday && (doc.getAvailabilityWarning() == null || doc.getAvailabilityWarning().isBlank())) {
+            if ("NO_SCHEDULE".equals(status)) {
+                doc.setAvailabilityWarning("Bác sĩ chưa mở lịch khám trong 7 ngày tới. Vui lòng chọn bác sĩ khác.");
+            } else if ("NEXT_DAY_AVAILABLE".equals(status) && doc.getNextAvailableSlotLabel() != null) {
+                doc.setAvailabilityWarning("Bác sĩ đã kín lịch hôm nay. Lịch trống sớm nhất: " + doc.getNextAvailableSlotLabel() + ".");
+            } else {
+                doc.setAvailabilityWarning("Bác sĩ đã kín lịch hôm nay. Vui lòng kiểm tra lịch ngày khác hoặc chọn bác sĩ khác.");
+            }
+        }
+    }
+
+    private String appendAvailabilityWarningIfNeeded(String baseReason, DoctorMatchDto top) {
+        if (top == null) return baseReason;
+        ensureAvailabilityWarningIfUnavailable(top);
+        String warning = top.getAvailabilityWarning();
+        if (warning == null || warning.isBlank() || "AVAILABLE_TODAY".equals(top.getAvailabilityStatus())) {
+            return baseReason;
+        }
+        if (baseReason != null && baseReason.contains(warning)) {
+            return baseReason;
+        }
+        String prefix = (baseReason == null || baseReason.isBlank()) ? "" : baseReason + " ";
+        return prefix + "⚠️ Lưu ý lịch khám: " + warning;
     }
 
     static double haversineKm(double lat1, double lon1, double lat2, double lon2) {

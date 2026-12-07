@@ -1,6 +1,7 @@
 package com.mediassist.service;
 
 import com.mediassist.common.AppException;
+import com.mediassist.dto.ClinicalQueryDefenseResult;
 import com.mediassist.dto.DoctorMatchDto;
 import com.mediassist.dto.TriageRequest;
 import com.mediassist.dto.TriageResponse;
@@ -19,6 +20,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.text.Normalizer;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -36,8 +39,10 @@ public class TriageService {
 
     private final AiUsageAnalyticsService aiUsageAnalyticsService;
     private final ClinicalSafetyGuardrailService clinicalSafetyGuardrailService;
+    private ClinicalQueryDefenseEngine clinicalQueryDefenseEngine = new ClinicalQueryDefenseEngine();
     private ClinicalKnowledgeRagService clinicalKnowledgeRagService;
     private PatientProfileRepository patientProfileRepository;
+    private DoctorService doctorService;
 
     public TriageService(RedFlagService redFlagService,
                          DoctorSemanticSearchService doctorSemanticSearchService,
@@ -82,6 +87,18 @@ public class TriageService {
         this.patientProfileRepository = patientProfileRepository;
     }
 
+    @Autowired(required = false)
+    public void setDoctorService(DoctorService doctorService) {
+        this.doctorService = doctorService;
+    }
+
+    @Autowired(required = false)
+    public void setClinicalQueryDefenseEngine(ClinicalQueryDefenseEngine clinicalQueryDefenseEngine) {
+        if (clinicalQueryDefenseEngine != null) {
+            this.clinicalQueryDefenseEngine = clinicalQueryDefenseEngine;
+        }
+    }
+
     public TriageResponse assessSymptoms(TriageRequest request, String userEmail) {
         if (request == null || request.getSymptoms() == null || request.getSymptoms().isBlank()) {
             throw new AppException(HttpStatus.BAD_REQUEST, "INVALID_INPUT", "Mô tả triệu chứng không được để trống");
@@ -115,6 +132,14 @@ public class TriageService {
             return handleEmergency(symptoms, redFlag.get(), patientUser);
         }
 
+        // 1b. Pre-process input through 5-stage ClinicalQueryDefenseEngine (NegEx, Red-Flag, Slang, OOD Gate)
+        //     Ensures negated symptoms (e.g. "không đau thắt ngực ... chỉ nổi mẩn đỏ") do not pollute pgvector retrieval.
+        ClinicalQueryDefenseResult defense = clinicalQueryDefenseEngine.analyzeAndDefend(symptoms);
+        if (defense.isEmergencyRedFlag()) {
+            return handleEmergency(symptoms, defense.getEmergencyWarning(), patientUser);
+        }
+        String retrievalQuery = buildSanitizedRetrievalQuery(defense, symptoms);
+
         String effectiveLocation = null;
         if (request.getLocation() != null && !request.getLocation().isBlank()) {
             effectiveLocation = request.getLocation().trim();
@@ -126,28 +151,35 @@ public class TriageService {
                 || (effectiveLocation != null && !effectiveLocation.isBlank());
 
         // 2a. Strict Vector-RAG Clinical Knowledge Retrieval (pgvector HNSW over WHO ICD-10, LOINC, MOH Guidelines)
-        List<ClinicalKnowledgeChunkDto> evidenceSources = (clinicalKnowledgeRagService != null)
-                ? clinicalKnowledgeRagService.retrieveRelevantKnowledge(symptoms, 5)
-                : Collections.emptyList();
-        log.info("📚 [STRICT VECTOR-RAG] Retrieved {} verified clinical knowledge chunks from pgvector",
-                evidenceSources != null ? evidenceSources.size() : 0);
+        //     Skipped for confirmed non-medical OOD queries; uses NegEx-sanitized affirmed symptoms for in-domain queries.
+        List<ClinicalKnowledgeChunkDto> evidenceSources = Collections.emptyList();
+        List<DoctorMatchDto> preRagCandidates = Collections.emptyList();
+        if (!defense.isOutOfDomain()) {
+            evidenceSources = (clinicalKnowledgeRagService != null)
+                    ? clinicalKnowledgeRagService.retrieveRelevantKnowledge(retrievalQuery, 5)
+                    : Collections.emptyList();
+            log.info("📚 [STRICT VECTOR-RAG] Retrieved {} verified clinical knowledge chunks from pgvector (query: '{}')",
+                    evidenceSources != null ? evidenceSources.size() : 0, retrievalQuery);
 
-        // 2b. Pre-RAG Semantic Retrieval: Seed candidate query with Top-1 V31 clinical guideline specialty when available
-        //     so Gemini evaluates genuine in-specialty doctor profiles rather than skewed cross-specialty candidates.
-        String preRagQuery = symptoms;
-        if (evidenceSources != null && !evidenceSources.isEmpty()) {
-            ClinicalKnowledgeChunkDto leadEvidence = evidenceSources.get(0);
-            if (leadEvidence.getSpecialtySlug() != null && !leadEvidence.getSpecialtySlug().isBlank()) {
-                String leadSpecName = (leadEvidence.getSpecialtyName() != null && !leadEvidence.getSpecialtyName().isBlank())
-                        ? leadEvidence.getSpecialtyName()
-                        : MedicalDocumentAnalysisService.getSpecialtyDisplayName(leadEvidence.getSpecialtySlug());
-                preRagQuery = buildFocusedTriageDoctorQuery(leadEvidence.getSpecialtySlug(), leadSpecName, symptoms);
+            // 2b. Pre-RAG Semantic Retrieval: Seed candidate query with Top-1 V31 clinical guideline specialty when available
+            //     so Gemini evaluates genuine in-specialty doctor profiles rather than skewed cross-specialty candidates.
+            String preRagQuery = retrievalQuery;
+            if (evidenceSources != null && !evidenceSources.isEmpty()) {
+                ClinicalKnowledgeChunkDto leadEvidence = evidenceSources.get(0);
+                if (leadEvidence.getSpecialtySlug() != null && !leadEvidence.getSpecialtySlug().isBlank()) {
+                    String leadSpecName = (leadEvidence.getSpecialtyName() != null && !leadEvidence.getSpecialtyName().isBlank())
+                            ? leadEvidence.getSpecialtyName()
+                            : MedicalDocumentAnalysisService.getSpecialtyDisplayName(leadEvidence.getSpecialtySlug());
+                    preRagQuery = buildFocusedTriageDoctorQuery(leadEvidence.getSpecialtySlug(), leadSpecName, retrievalQuery);
+                }
             }
+            preRagCandidates = hasPatientLocation
+                    ? doctorSemanticSearchService.searchDoctors(preRagQuery, 4, request.getLatitude(), request.getLongitude(), effectiveLocation)
+                    : doctorSemanticSearchService.searchDoctors(preRagQuery, 4);
+            log.info("🧠 [PRE-RAG] Found {} doctor candidates from pgvector for specialty-aware search", preRagCandidates != null ? preRagCandidates.size() : 0);
+        } else {
+            log.info("🛡️ [PRE-RAG OOD GATE] Query '{}' flagged non-medical OOD; skipping pgvector KB & doctor pre-search.", symptoms);
         }
-        List<DoctorMatchDto> preRagCandidates = hasPatientLocation
-                ? doctorSemanticSearchService.searchDoctors(preRagQuery, 4, request.getLatitude(), request.getLongitude(), effectiveLocation)
-                : doctorSemanticSearchService.searchDoctors(preRagQuery, 4);
-        log.info("🧠 [PRE-RAG] Found {} doctor candidates from pgvector for specialty-aware search", preRagCandidates != null ? preRagCandidates.size() : 0);
 
         // 3. Strict Vector-RAG Synthesis: LLM paraphrases & formats verified evidence + recommends matched doctor
         List<DoctorMatchDto> safePreRagDoctors = preRagCandidates != null ? preRagCandidates : Collections.emptyList();
@@ -289,8 +321,8 @@ public class TriageService {
                 clarifyingQuestions = defaultClarifyingQuestions();
             }
 
-            // 5. Focused pgvector Doctor Retrieval based on AI-reasoned specialty (clean query, no noise)
-            String focusedDoctorQuery = buildFocusedTriageDoctorQuery(specialtySlug, specialtyName, symptoms);
+            // 5. Focused pgvector Doctor Retrieval based on AI-reasoned specialty (clean NegEx-filtered query, no noise)
+            String focusedDoctorQuery = buildFocusedTriageDoctorQuery(specialtySlug, specialtyName, retrievalQuery);
             matchedDoctors = hasPatientLocation
                     ? doctorSemanticSearchService.searchDoctors(focusedDoctorQuery, 4, request.getLatitude(), request.getLongitude(), effectiveLocation)
                     : doctorSemanticSearchService.searchDoctors(focusedDoctorQuery, 4);
@@ -313,10 +345,13 @@ public class TriageService {
 
             if (matchedDoctors != null && !matchedDoctors.isEmpty()) {
                 matchedDoctors = new ArrayList<>(matchedDoctors);
+                hydrateMissingDoctorAvailability(matchedDoctors);
+                sortMatchedDoctorsByAvailability(matchedDoctors, specialtySlug, specialtyName);
+
                 UUID aiPreferredDoctorId = ragResult.getRecommendedDoctorId();
                 // Align AI-selected doctor to index 0 ONLY when no location filter is active,
-                // score is competitive with the WHRF top hit, and the override does not demote an in-specialty doctor
-                // in favor of an unrelated specialty (e.g., Pulmonology overriding Cardiology).
+                // score is competitive with the WHRF top hit, availability is not downgraded, and the override
+                // does not demote an in-specialty doctor in favor of an unrelated specialty.
                 if (!hasPatientLocation && aiPreferredDoctorId != null && matchedDoctors.size() > 1) {
                     int recIdx = -1;
                     for (int i = 0; i < matchedDoctors.size(); i++) {
@@ -331,12 +366,13 @@ public class TriageService {
                         boolean topMatchesTarget = matchesTargetSpecialty(currentTop, specialtySlug, specialtyName);
                         boolean recMatchesTarget = matchesTargetSpecialty(recDoc, specialtySlug, specialtyName);
                         boolean closeEnoughScore = recDoc.getSimilarityScore() >= currentTop.getSimilarityScore() - 0.08;
-                        if (closeEnoughScore && (!topMatchesTarget || recMatchesTarget)) {
+                        boolean preservesAvailability = availabilityTier(recDoc) >= availabilityTier(currentTop);
+                        if (closeEnoughScore && preservesAvailability && (!topMatchesTarget || recMatchesTarget)) {
                             matchedDoctors.remove(recIdx);
                             matchedDoctors.add(0, recDoc);
                         } else {
-                            log.info("🛡️ [TRIAGE RANK GUARD] Rejected cross-specialty/low-score AI doctor override '{}' (score={}) for target '{}'; keeping '{}'",
-                                    recDoc.getFullName(), recDoc.getSimilarityScore(), specialtySlug, currentTop.getFullName());
+                            log.info("🛡️ [TRIAGE RANK GUARD] Rejected cross-specialty/unavailable AI doctor override '{}' (score={}, avail={}) for target '{}'; keeping '{}'",
+                                    recDoc.getFullName(), recDoc.getSimilarityScore(), recDoc.getAvailabilityStatus(), specialtySlug, currentTop.getFullName());
                         }
                     }
                 }
@@ -348,6 +384,7 @@ public class TriageService {
 
                 DoctorMatchDto top = matchedDoctors.get(0);
                 top.setAiRecommended(true);
+                ensureAvailabilityWarningIfUnavailable(top);
 
                 String aiReason = ragResult.getDoctorRecommendationReason();
                 boolean isMeta = MedicalDocumentAnalysisService.isMetaComplaint(aiReason);
@@ -360,6 +397,7 @@ public class TriageService {
                 } else {
                     finalReason = clinicalSafetyGuardrailService.sanitizePatientAdvice(aiReason).sanitizedText();
                 }
+                finalReason = appendAvailabilityWarningIfNeeded(finalReason, top);
 
                 top.setAiRecommendationReason(finalReason);
                 ragResult.setRecommendedDoctorId(top.getDoctorId());
@@ -595,11 +633,129 @@ public class TriageService {
         return false;
     }
 
+    private String buildSanitizedRetrievalQuery(ClinicalQueryDefenseResult defense, String fallbackRaw) {
+        if (defense == null || defense.getOptimizedClinicalQuery() == null || defense.getOptimizedClinicalQuery().isBlank()) {
+            return fallbackRaw;
+        }
+        String cleaned = defense.getOptimizedClinicalQuery()
+                .replaceAll("(?iuU)^(?:(?:mà\\s+)?chỉ\\s+(?:có|bị|thấy|cảm\\s+thấy|hơi)?\\s*)+", "")
+                .trim();
+        return cleaned.length() >= 3 ? cleaned : defense.getOptimizedClinicalQuery().trim();
+    }
+
     private String stripAccents(String input) {
         if (input == null) return "";
         return Normalizer.normalize(input, Normalizer.Form.NFD)
                 .replaceAll("\\p{M}+", "")
                 .replace('đ', 'd')
                 .replace('Đ', 'D');
+    }
+
+    private void hydrateMissingDoctorAvailability(List<DoctorMatchDto> doctors) {
+        if (doctorService == null || doctors == null || doctors.isEmpty()) {
+            return;
+        }
+        for (DoctorMatchDto doc : doctors) {
+            if (doc == null || doc.getDoctorId() == null || doc.getAvailabilityStatus() != null) {
+                continue;
+            }
+            try {
+                DoctorService.DoctorAvailabilitySummary summary = doctorService.getDoctorAvailabilitySummary(doc.getDoctorId());
+                if (summary != null) {
+                    summary.applyTo(doc);
+                }
+            } catch (Exception e) {
+                log.warn("⚠️ Unable to hydrate availability for doctor {} in triage: {}", doc.getDoctorId(), e.getMessage());
+            }
+        }
+    }
+
+    private void sortMatchedDoctorsByAvailability(List<DoctorMatchDto> doctors, String specialtySlug, String specialtyName) {
+        if (doctors == null || doctors.size() <= 1) {
+            return;
+        }
+        boolean anyAvailabilityInfo = doctors.stream().anyMatch(
+                d -> d != null && (d.getAvailabilityStatus() != null || d.isFullyBookedToday())
+        );
+        if (!anyAvailabilityInfo) {
+            return;
+        }
+        DateTimeFormatter isoFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm");
+        doctors.sort((a, b) -> {
+            boolean aSpec = matchesTargetSpecialty(a, specialtySlug, specialtyName);
+            boolean bSpec = matchesTargetSpecialty(b, specialtySlug, specialtyName);
+            if (aSpec != bSpec) {
+                return aSpec ? -1 : 1;
+            }
+            int tierCompare = Integer.compare(availabilityTier(b), availabilityTier(a));
+            if (tierCompare != 0) {
+                return tierCompare;
+            }
+            if (availabilityTier(a) == 2) {
+                LocalDateTime aNext = parseSlotDateTime(a.getNextAvailableSlot(), isoFormatter);
+                LocalDateTime bNext = parseSlotDateTime(b.getNextAvailableSlot(), isoFormatter);
+                if (aNext != null && bNext != null) {
+                    int dtCompare = aNext.compareTo(bNext);
+                    if (dtCompare != 0) return dtCompare;
+                }
+            }
+            return 0;
+        });
+    }
+
+    private int availabilityTier(DoctorMatchDto doc) {
+        if (doc == null) return 0;
+        String status = doc.getAvailabilityStatus();
+        if (status == null) {
+            return doc.isFullyBookedToday() ? 0 : 1;
+        }
+        return switch (status) {
+            case "AVAILABLE_TODAY" -> 3;
+            case "NEXT_DAY_AVAILABLE" -> 2;
+            case "FULLY_BOOKED_TODAY" -> 0;
+            case "NO_SCHEDULE" -> -1;
+            default -> doc.isFullyBookedToday() ? 0 : 1;
+        };
+    }
+
+    private LocalDateTime parseSlotDateTime(String raw, DateTimeFormatter formatter) {
+        if (raw == null || raw.isBlank()) return null;
+        try {
+            return LocalDateTime.parse(raw.trim(), formatter);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private void ensureAvailabilityWarningIfUnavailable(DoctorMatchDto doc) {
+        if (doc == null) return;
+        String status = doc.getAvailabilityStatus();
+        boolean unavailableToday = doc.isFullyBookedToday()
+                || "NEXT_DAY_AVAILABLE".equals(status)
+                || "FULLY_BOOKED_TODAY".equals(status)
+                || "NO_SCHEDULE".equals(status);
+        if (unavailableToday && (doc.getAvailabilityWarning() == null || doc.getAvailabilityWarning().isBlank())) {
+            if ("NO_SCHEDULE".equals(status)) {
+                doc.setAvailabilityWarning("Bác sĩ chưa mở lịch khám trong 7 ngày tới. Vui lòng chọn bác sĩ khác.");
+            } else if ("NEXT_DAY_AVAILABLE".equals(status) && doc.getNextAvailableSlotLabel() != null) {
+                doc.setAvailabilityWarning("Bác sĩ đã kín lịch hôm nay. Lịch trống sớm nhất: " + doc.getNextAvailableSlotLabel() + ".");
+            } else {
+                doc.setAvailabilityWarning("Bác sĩ đã kín lịch hôm nay. Vui lòng kiểm tra lịch ngày khác hoặc chọn bác sĩ khác.");
+            }
+        }
+    }
+
+    private String appendAvailabilityWarningIfNeeded(String baseReason, DoctorMatchDto top) {
+        if (top == null) return baseReason;
+        ensureAvailabilityWarningIfUnavailable(top);
+        String warning = top.getAvailabilityWarning();
+        if (warning == null || warning.isBlank() || "AVAILABLE_TODAY".equals(top.getAvailabilityStatus())) {
+            return baseReason;
+        }
+        if (baseReason != null && baseReason.contains(warning)) {
+            return baseReason;
+        }
+        String prefix = (baseReason == null || baseReason.isBlank()) ? "" : baseReason + " ";
+        return prefix + "⚠️ Lưu ý lịch khám: " + warning;
     }
 }

@@ -523,4 +523,143 @@ class DoctorServiceTest {
         assertEquals(900, access.getExpiresInSeconds());
         assertEquals("MINIO_SIGNED", access.getFileName());
     }
+
+    @Test
+    @DisplayName("getDoctorAvailabilitySummary returns AVAILABLE_TODAY and earliest slot when open slots exist today")
+    void testGetDoctorAvailabilitySummary_AvailableToday() {
+        LocalDate today = LocalDate.now();
+        java.time.LocalDateTime morningNow = today.atTime(8, 15);
+
+        when(doctorProfileRepository.findByUserIdWithDetails(doctorUserId)).thenReturn(Optional.of(doctorProfile));
+        DoctorScheduleSlot todayShift = new DoctorScheduleSlot(
+                doctorProfile, today.getDayOfWeek(), LocalTime.of(8, 0), LocalTime.of(11, 0), 30, true
+        );
+        when(doctorScheduleSlotRepository.findByDoctorProfileIdAndIsActiveTrue(doctorProfileId))
+                .thenReturn(List.of(todayShift));
+        when(appointmentRepository.findActiveAppointmentsByDoctorAndRange(eq(doctorUserId), any(), any()))
+                .thenReturn(List.of());
+
+        DoctorService.DoctorAvailabilitySummary summary =
+                doctorService.getDoctorAvailabilitySummary(doctorUserId, morningNow);
+
+        assertNotNull(summary);
+        assertEquals("AVAILABLE_TODAY", summary.availabilityStatus());
+        assertFalse(summary.fullyBookedToday());
+        assertTrue(summary.availableSlotsToday() >= 5);
+        assertEquals(today + "T08:30", summary.nextAvailableSlot());
+        assertEquals("Hôm nay, 08:30", summary.nextAvailableSlotLabel());
+        assertNull(summary.availabilityWarning());
+    }
+
+    @Test
+    @DisplayName("getDoctorAvailabilitySummary marks fullyBookedToday=true and returns tomorrow slot when today is full")
+    void testGetDoctorAvailabilitySummary_FullTodayNextDayAvailable() {
+        LocalDate today = LocalDate.now();
+        LocalDate tomorrow = today.plusDays(1);
+        java.time.LocalDateTime morningNow = today.atTime(8, 0);
+
+        when(doctorProfileRepository.findByUserIdWithDetails(doctorUserId)).thenReturn(Optional.of(doctorProfile));
+
+        DoctorScheduleSlot todayShift = new DoctorScheduleSlot(
+                doctorProfile, today.getDayOfWeek(), LocalTime.of(9, 0), LocalTime.of(10, 0), 30, true
+        );
+        DoctorScheduleSlot tomorrowShift = new DoctorScheduleSlot(
+                doctorProfile, tomorrow.getDayOfWeek(), LocalTime.of(8, 0), LocalTime.of(10, 0), 30, true
+        );
+        List<DoctorScheduleSlot> shifts = today.getDayOfWeek() == tomorrow.getDayOfWeek()
+                ? List.of(todayShift)
+                : List.of(todayShift, tomorrowShift);
+        when(doctorScheduleSlotRepository.findByDoctorProfileIdAndIsActiveTrue(doctorProfileId)).thenReturn(shifts);
+
+        Appointment booked1 = Appointment.builder()
+                .doctor(doctorUser)
+                .scheduledStart(today.atTime(9, 0))
+                .scheduledEnd(today.atTime(9, 30))
+                .status(AppointmentStatus.SCHEDULED)
+                .build();
+        Appointment booked2 = Appointment.builder()
+                .doctor(doctorUser)
+                .scheduledStart(today.atTime(9, 30))
+                .scheduledEnd(today.atTime(10, 0))
+                .status(AppointmentStatus.SCHEDULED)
+                .build();
+        when(appointmentRepository.findActiveAppointmentsByDoctorAndRange(eq(doctorUserId), any(), any()))
+                .thenReturn(List.of(booked1, booked2));
+
+        DoctorService.DoctorAvailabilitySummary summary =
+                doctorService.getDoctorAvailabilitySummary(doctorUserId, morningNow);
+
+        assertNotNull(summary);
+        assertEquals("NEXT_DAY_AVAILABLE", summary.availabilityStatus());
+        assertTrue(summary.fullyBookedToday());
+        assertEquals(0, summary.availableSlotsToday());
+        assertEquals(tomorrow + "T08:00", summary.nextAvailableSlot());
+        assertEquals("Ngày mai, 08:00", summary.nextAvailableSlotLabel());
+        assertNotNull(summary.availabilityWarning());
+        assertTrue(summary.availabilityWarning().contains("kín lịch hôm nay"));
+    }
+
+    @Test
+    @DisplayName("getDoctorAvailabilitySummary returns NO_SCHEDULE when doctor has no active shifts")
+    void testGetDoctorAvailabilitySummary_NoSchedule() {
+        when(doctorProfileRepository.findByUserIdWithDetails(doctorUserId)).thenReturn(Optional.of(doctorProfile));
+        when(doctorScheduleSlotRepository.existsByDoctorProfileId(doctorProfileId)).thenReturn(true);
+        when(doctorScheduleSlotRepository.findByDoctorProfileIdAndIsActiveTrue(doctorProfileId))
+                .thenReturn(Collections.emptyList());
+        when(appointmentRepository.findActiveAppointmentsByDoctorAndRange(eq(doctorUserId), any(), any()))
+                .thenReturn(Collections.emptyList());
+
+        DoctorService.DoctorAvailabilitySummary summary =
+                doctorService.getDoctorAvailabilitySummary(doctorUserId, LocalDate.now().atTime(9, 0));
+
+        assertNotNull(summary);
+        assertEquals("NO_SCHEDULE", summary.availabilityStatus());
+        assertFalse(summary.fullyBookedToday());
+        assertEquals(0, summary.availableSlotsToday());
+        assertNull(summary.nextAvailableSlot());
+        assertNotNull(summary.availabilityWarning());
+        assertTrue(summary.availabilityWarning().contains("chưa mở lịch"));
+    }
+
+    @Test
+    @DisplayName("getDoctorAvailabilitySummary returns FULLY_BOOKED_TODAY when on leave across lookahead window")
+    void testGetDoctorAvailabilitySummary_OnLeaveFullWindow() {
+        LocalDate today = LocalDate.now();
+        com.mediassist.repository.DoctorScheduleExceptionRepository exRepo =
+                mock(com.mediassist.repository.DoctorScheduleExceptionRepository.class);
+        DoctorService serviceWithExceptions = new DoctorService(
+                doctorProfileRepository, userRepository, specialtyRepository, appointmentRepository,
+                cacheService, doctorSemanticSearchService, doctorScheduleSlotRepository,
+                patientProfileRepository, storageService, auditLogRepository, exRepo, null
+        );
+
+        when(doctorProfileRepository.findByUserIdWithDetails(doctorUserId)).thenReturn(Optional.of(doctorProfile));
+        DoctorScheduleSlot mondayShift = new DoctorScheduleSlot(
+                doctorProfile, today.getDayOfWeek(), LocalTime.of(8, 0), LocalTime.of(12, 0), 30, true
+        );
+        when(doctorScheduleSlotRepository.findByDoctorProfileIdAndIsActiveTrue(doctorProfileId))
+                .thenReturn(List.of(mondayShift));
+
+        // Mark today and next week's same weekday as dayOff
+        DoctorScheduleException offToday = new DoctorScheduleException();
+        offToday.setExceptionDate(today);
+        offToday.setDayOff(true);
+        DoctorScheduleException offNextWeek = new DoctorScheduleException();
+        offNextWeek.setExceptionDate(today.plusDays(7));
+        offNextWeek.setDayOff(true);
+        when(exRepo.findByDoctorProfileIdAndExceptionDateGreaterThanEqualOrderByExceptionDateAsc(eq(doctorProfileId), any()))
+                .thenReturn(List.of(offToday, offNextWeek));
+        when(appointmentRepository.findActiveAppointmentsByDoctorAndRange(eq(doctorUserId), any(), any()))
+                .thenReturn(Collections.emptyList());
+
+        DoctorService.DoctorAvailabilitySummary summary =
+                serviceWithExceptions.getDoctorAvailabilitySummary(doctorUserId, today.atTime(9, 0));
+
+        assertNotNull(summary);
+        assertEquals("FULLY_BOOKED_TODAY", summary.availabilityStatus());
+        assertTrue(summary.fullyBookedToday());
+        assertNull(summary.nextAvailableSlot());
+        assertNotNull(summary.availabilityWarning());
+        assertTrue(summary.availabilityWarning().contains("đang nghỉ"));
+    }
 }

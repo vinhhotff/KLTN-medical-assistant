@@ -201,11 +201,9 @@ erDiagram
         NUMERIC fee_amount
         VARCHAR queue_number "STT 01, STT 02..."
         VARCHAR clinic_room
-        TEXT vital_signs_json "BP, HR, SpO2, Temp, BMI"
         VARCHAR icd_code "WHO ICD Code (I10, E11.9) [V23]"
         VARCHAR icd_version "DEFAULT ICD-10 [V23]"
         VARCHAR icd_name "Tên bệnh chuẩn Bộ Y Tế"
-        TEXT prescription_json "Đơn thuốc điện tử"
         TEXT treatment_plan
         DATE follow_up_date
         NUMERIC refund_amount
@@ -536,11 +534,10 @@ CREATE TABLE appointments (
     queue_number VARCHAR(50),                    -- Số thứ tự tiếp nhận bệnh viện (Ví dụ: STT 08)
     clinic_room VARCHAR(100),                    -- Phòng khám lâm sàng trực tiếp/trực tuyến (Ví dụ: Phòng Khám 204)
     chief_complaint TEXT,                        -- Lý do vào viện / Triệu chứng chính
-    vital_signs_json TEXT,                       -- JSON chỉ số sinh hiệu (Huyết áp, Mạch, Thân nhiệt, Nhịp thở, SpO2, Chiều cao, Cân nặng, BMI)
+    -- [V36] Đã gỡ bỏ vital_signs_json và prescription_json khỏi lược đồ hiện hành (DROP COLUMN IF EXISTS)
     icd_code VARCHAR(20),                        -- [V23] Mã chẩn đoán quốc tế ICD chuẩn hóa (Đổi tên từ icd10_code; VD: I10, I20.9, K21.0, E78.0)
     icd_version VARCHAR(10) NOT NULL DEFAULT 'ICD-10', -- [V23] Phiên bản danh mục phân loại bệnh quốc tế (Mặc định 'ICD-10', sẵn sàng cho 'ICD-11')
     icd_name VARCHAR(255),                       -- [V23] Tên bệnh danh ICD tiếng Việt chuẩn hóa (Đổi tên từ icd10_name)
-    prescription_json TEXT,                      -- JSON đơn thuốc điện tử (Tên thuốc, hàm lượng, cách dùng, liều dùng, số lượng, lưu ý)
     treatment_plan TEXT,                         -- Kế hoạch điều trị & Dặn dò y lệnh của Bác sĩ
     follow_up_date DATE,                         -- Ngày hẹn tái khám
     cancellation_reason TEXT,
@@ -827,6 +824,7 @@ spring.flyway.table=flyway_schema_history
 | **34** | `33` | `V33__cleanup_legacy_avatars_and_dedup_titles.sql` | SQL | Dọn URL avatar cũ, gán SVG nội bộ `/avatars/doctors/*.svg` và loại bỏ trùng lặp học hàm/học vị trong `full_name` & `bio`. | **SUCCESS** |
 | **35** | `34` | `V34__seed_diverse_rich_clinical_data.sql` | SQL | Bản di trú phổ quát (tự thích ứng cả DB mới V2+V9 lẫn DB đang vận hành có dữ liệu bác sĩ tùy chỉnh): nạp +10 bệnh nhân đa vùng miền (`FREE`, `VIP_MONTHLY`, `VIP_ENTERPRISE`, `SUSPENDED`), hồ sơ `REJECTED`/`PENDING` cho Admin Vetting; vòng lặp động qua **100% bác sĩ đã xác thực** bổ sung 5–8 ca khám `COMPLETED` + `PaymentTransaction` + `doctor_reviews` (2★–5★), ca khám hôm nay/sắp tới/hủy hoàn tiền, `doctor_schedule_exceptions`, `consultation_messages`, 10 phiên `triage_sessions`, 7 `medical_documents` & `document_analyses`, 14 `ai_token_usage`, thông báo & nhật ký kiểm toán, đồng thời tái tính chính xác `doctor_profiles.rating` & `review_count` từ dữ liệu thực tế. | **SUCCESS** |
 | **36** | `35` | `V35__add_ai_trace_telemetry_columns.sql` | SQL | Mở rộng bảng `ai_token_usage` với các cột truy vết thực thi AI FinOps (`latency_ms`, `token_source`, `rotation_trace`, `error_message`, `prompt_preview`, `fallback_used`) và chỉ mục `idx_ai_token_fallback_used`. | **PENDING_BOOT** |
+| **37** | `36` | `V36__remove_vitals_and_prescriptions.sql` | SQL | Gỡ bỏ hoàn toàn phạm vi Sinh hiệu (Vital Signs / NEWS-2) và Kê đơn thuốc điện tử khỏi lược đồ hiện hành: `DROP TABLE IF EXISTS prescription_items CASCADE`, `DROP TABLE IF EXISTS prescriptions CASCADE`, `ALTER TABLE appointments DROP COLUMN IF EXISTS vital_signs_json, DROP COLUMN IF EXISTS prescription_json` (giữ nguyên toàn vẹn checksum của `V1`–`V35`). | **PENDING_BOOT** |
 
 ### 6.3. Chi Tiết Tập Dữ Liệu Bệnh Viện Mẫu (Enterprise Hospital Seed Data — V2 + V9 + V17 + V34)
 1. **12–13 Chuyên Khoa Toàn Diện:** Tim mạch, Thần kinh, Tiêu hóa - Gan mật, Da liễu, Nhi khoa, Nội tổng quát, Hô hấp & Phổi, Cơ Xương Khớp, Thận & Tiết niệu, Sản Phụ Khoa, Nội tiết & Đái tháo đường, Tai Mũi Họng.
@@ -1318,3 +1316,25 @@ Bản di trú [`V33__cleanup_legacy_avatars_and_dedup_titles.sql`](../backend/sr
 1. **Bảo toàn tính lũy đẳng cho V26 (`doctor_profiles` & `doctor_schedule_exceptions`):** Đảm bảo các cột `slot_duration_minutes`, `buffer_time_minutes`, bảng `doctor_schedule_exceptions` và `doctor_schedule_slots.updated_at` luôn tồn tại ngay cả trên các volume PostgreSQL từng gắn nhãn lịch sử Flyway v26/v27 cũ.
 2. **Xóa sạch URL Supabase cũ & liên kết bên thứ ba lỗi (`users.avatar_url`):** Loại bỏ mọi `avatar_url` chứa `supabase` hoặc ảnh ngoài bị chặn ORB, thay thế cho các bác sĩ chưa có ảnh tùy chỉnh bằng bộ chân dung bác sĩ SVG cục bộ tại `/avatars/doctors/*.svg` (giữ nguyên các ảnh hợp lệ đã tải lên MinIO S3 / OAuth2).
 3. **Khử trùng tiền tố học vị trong `users.full_name` & `doctor_profiles.bio`:** Tự động loại bỏ tiền tố học vị lặp lại (ví dụ `BS.CKII` trùng giữa `academic_title` và `full_name`) khi kết hợp cùng tiện ích `DoctorDisplayUtils`.
+
+---
+
+## 21. Gỡ Bỏ Lược Đồ Sinh Hiệu (NEWS-2) & Đơn Thuốc Điện Tử (Flyway V36)
+
+Bản di trú [`V36__remove_vitals_and_prescriptions.sql`](../backend/src/main/resources/db/migration/V36__remove_vitals_and_prescriptions.sql) thu gọn phạm vi sản phẩm Telehealth của MediAssist-AI về đúng luồng khám tư vấn lâm sàng cốt lõi (loại bỏ hoàn toàn chức năng nhập chỉ số sinh hiệu / NEWS-2 và kê đơn thuốc ngoại trú), đồng thời giữ nguyên toàn vẹn checksum của toàn bộ các bản di trú lịch sử `V1`–`V35`.
+
+```sql
+DROP TABLE IF EXISTS prescription_items CASCADE;
+DROP TABLE IF EXISTS prescriptions CASCADE;
+
+ALTER TABLE appointments
+    DROP COLUMN IF EXISTS vital_signs_json,
+    DROP COLUMN IF EXISTS prescription_json;
+```
+
+### 21.1. Phạm Vi Gỡ Bỏ & Các Thành Phần Được Bảo Toàn
+- **Đã gỡ bỏ khỏi DB & tầng JPA/DTO:** Hai bảng `prescription_items`, `prescriptions` (nếu từng tồn tại trên môi trường thử nghiệm) và hai cột `appointments.vital_signs_json`, `appointments.prescription_json` cùng các thực thể/repository/DTO tương ứng (`Prescription`, `PrescriptionItem`, `PrescriptionRepository`, `PrescriptionItemRepository`, `PrescriptionItemDto`, `TopPrescribedDrugDto`, `News2ScoreDto`, `DrugInteractionDto`, `DrugAllergyConflictDto`).
+- **Được bảo toàn nguyên vẹn:**
+  1. Toàn bộ hồ sơ ca khám trên `appointments`: `chief_complaint`, `icd_code`, `icd_version`, `icd_name`, `treatment_plan`, `consultation_notes`, `follow_up_date`, `medical_document_id`, `triage_session_id`.
+  2. Hồ sơ dị ứng / bệnh nền trên `patient_profiles` (`allergies`, `medical_history`, `blood_group`) phục vụ ngữ cảnh lâm sàng cho bác sĩ và AI Triage.
+  3. Kho tri thức `clinical_knowledge_chunks` (`V31` — WHO ICD-10 & LOINC / QĐ 3280/QĐ-BYT) và rào chắn an toàn **AI Zero-Prescription Guardrail** (`ClinicalSafetyGuardrailService`, `ClinicalRagService`) ngăn chặn AI tự ý đề xuất/kê thuốc cho bệnh nhân.

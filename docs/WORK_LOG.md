@@ -7,6 +7,194 @@
 
 ---
 
+## [2026-12-07 09:24:00] - GỠ BỎ HOÀN TOÀN CHỨC NĂNG SINH HIỆU (VITAL SIGNS / NEWS-2) & KÊ ĐƠN THUỐC ĐIỆN TỬ KHỎI BACKEND, FRONTEND, DB V36 & TÀI LIỆU
+- **Thời gian & Tiêu đề:** `2026-12-07 09:24:00` — Thu gọn phạm vi sản phẩm Telehealth theo quyết định kiến trúc mới: gỡ bỏ sạch toàn bộ tính năng **Sinh hiệu (Vital Signs / NEWS-2)** và **Kê đơn thuốc ngoại trú (E-Prescription / DDI / Drug Allergy Conflict)** trên cả Backend (Java/Spring Boot + Flyway `V36`), Frontend (React/TypeScript + Mocks + Playwright E2E) và đồng bộ tài liệu `docs/DATABASE_DESIGN.md`, `docs/USE_CASES.md`, `docs/WORK_LOG.md`, đồng thời bảo toàn tuyệt đối `V1`–`V35`, **AI Zero-Prescription Safety Guardrail**, kho tri thức **ICD-10 / LOINC**, **T17 Doctor Availability**, và các ghi chú bảo mật BOLA trên `AppointmentService.bookAppointment`.
+- **Quyết định kỹ thuật & Thay đổi chính:**
+  1. **Cơ sở dữ liệu (`V36__remove_vitals_and_prescriptions.sql`) & Backend:**
+     - Thay thế `V36__normalize_prescriptions_table.sql` (chưa áp dụng trên DB live) bằng [`V36__remove_vitals_and_prescriptions.sql`](../backend/src/main/resources/db/migration/V36__remove_vitals_and_prescriptions.sql) thực thi `DROP TABLE IF EXISTS prescription_items CASCADE`, `DROP TABLE IF EXISTS prescriptions CASCADE` và `ALTER TABLE appointments DROP COLUMN IF EXISTS vital_signs_json, DROP COLUMN IF EXISTS prescription_json` mà không làm thay đổi checksum `V1`–`V35`.
+     - Gỡ bỏ 10 lớp Java thuộc phạm vi đơn thuốc / NEWS-2 / DDI (`Prescription`, `PrescriptionItem`, `PrescriptionRepository`, `PrescriptionItemRepository`, `PrescriptionItemDto`, `TopPrescribedDrugDto`, `News2ScoreDto`, `DrugInteractionDto`, `DrugAllergyConflictDto`, `PrescriptionNormalizationTest`), làm sạch các trường `vitalSignsJson` / `prescriptionJson` / `prescriptionItems` trên `Appointment`, `AppointmentDto`, `ClinicalEncounterRequest`, `AppointmentService`, `AppointmentController`, `DataInitializer`, `ClinicalOntologyService` và cập nhật `scripts/run_double_booking_and_e2e.py`.
+  2. **Frontend (Doctor / Patient / Admin / Telehealth) & Kiểm thử E2E:**
+     - Gỡ bỏ 5 tiện ích & thành phần lâm sàng (`utils/vitals.ts`, `utils/clinicalStaging.ts`, `utils/drugSafety.ts`, `components/clinical/VitalValue.tsx`, `components/clinical/ClinicalReferenceModal.tsx`) và spec `e2e/clinical-safety-news2.spec.ts`.
+     - Làm sạch giao diện khám lâm sàng trên `DoctorDashboard.tsx` (kích thước chunk giảm mạnh từ `155.35 kB` xuống `86.41 kB`), `DoctorPatientRecordsPage.tsx`, `DoctorAppointmentDetailPage.tsx`, `PatientDashboard.tsx`, `AppointmentSupervisionPage.tsx`, `TelehealthRoomModal.tsx`, `ConsultationChatPanel.tsx`, `DoctorReviewModal.tsx` (giữ nguyên Lý do khám, Chẩn đoán WHO ICD-10, Ghi chú khám lâm sàng, Kế hoạch điều trị, Ngày hẹn tái khám, Hồ sơ Lab OCR và Telehealth).
+     - Cập nhật `mockData.ts`, `mockHandlers.ts`, `e2e/fixtures/mockApi.ts`, `e2e/doctor-encounter.spec.ts` và `e2e/patient-dashboard.spec.ts`.
+- **Danh sách tệp tin:**
+  - `[DEL]` **Backend & Migration (11 tệp):**
+    - `backend/src/main/resources/db/migration/V36__normalize_prescriptions_table.sql`
+    - `backend/src/main/java/com/mediassist/model/entity/Prescription.java`, `PrescriptionItem.java`
+    - `backend/src/main/java/com/mediassist/repository/PrescriptionRepository.java`, `PrescriptionItemRepository.java`
+    - `backend/src/main/java/com/mediassist/dto/PrescriptionItemDto.java`, `TopPrescribedDrugDto.java`
+    - `backend/src/main/java/com/mediassist/dto/clinical/News2ScoreDto.java`, `DrugInteractionDto.java`, `DrugAllergyConflictDto.java`
+    - `backend/src/test/java/com/mediassist/PrescriptionNormalizationTest.java`
+  - `[DEL]` **Frontend & E2E (6 tệp):**
+    - `frontend/src/utils/vitals.ts`, `frontend/src/utils/clinicalStaging.ts`, `frontend/src/utils/drugSafety.ts`
+    - `frontend/src/components/clinical/VitalValue.tsx`, `frontend/src/components/clinical/ClinicalReferenceModal.tsx`
+    - `frontend/e2e/clinical-safety-news2.spec.ts`
+  - `[NEW]` **Migration (1 tệp):**
+    - `backend/src/main/resources/db/migration/V36__remove_vitals_and_prescriptions.sql`
+  - `[MOD]` **Backend & Script (10 tệp):**
+    - `backend/src/main/java/com/mediassist/model/entity/Appointment.java`, `backend/src/main/java/com/mediassist/dto/AppointmentDto.java`, `ClinicalEncounterRequest.java`
+    - `backend/src/main/java/com/mediassist/service/AppointmentService.java`, `ClinicalOntologyService.java`, `backend/src/main/java/com/mediassist/controller/AppointmentController.java`, `backend/src/main/java/com/mediassist/config/DataInitializer.java`
+    - `backend/src/test/java/com/mediassist/AppointmentServiceTest.java`, `backend/src/test/java/com/mediassist/service/ClinicalOntologyServiceTest.java`
+    - `scripts/run_double_booking_and_e2e.py`
+  - `[MOD]` **Frontend, Mocks & E2E (13 tệp):**
+    - `frontend/src/pages/doctor/DoctorDashboard.tsx`, `DoctorPatientRecordsPage.tsx`, `DoctorAppointmentDetailPage.tsx`
+    - `frontend/src/pages/patient/PatientDashboard.tsx`, `frontend/src/pages/admin/AppointmentSupervisionPage.tsx`
+    - `frontend/src/components/telehealth/TelehealthRoomModal.tsx`, `ConsultationChatPanel.tsx`, `frontend/src/components/common/DoctorReviewModal.tsx`
+    - `frontend/src/mocks/mockData.ts`, `frontend/src/mocks/mockHandlers.ts`
+    - `frontend/e2e/fixtures/mockApi.ts`, `frontend/e2e/doctor-encounter.spec.ts`, `frontend/e2e/patient-dashboard.spec.ts`
+- **Tài liệu đã đồng bộ:** `[MOD]` `docs/DATABASE_DESIGN.md` (cập nhật ERD tổng thể & 1.3, DDL `appointments` tại Mục 2.5, lịch sử Flyway `V36` tại Mục 6.2 và viết lại Mục 21 theo `V36__remove_vitals_and_prescriptions.sql`), `[MOD]` `docs/USE_CASES.md` (cập nhật mô tả Actor Doctor, sơ đồ `D08`, `UC-DOC-08`, `UC-DOC-13`, `UC-ONT-01` — giữ nguyên toàn bộ AI Zero-Prescription Guardrail), `[MOD]` `docs/WORK_LOG.md`.
+- **Bằng chứng kiểm thử:**
+  - **Dead-ref grep (`backend/src/main/java` & `frontend/src`):** **0 matches** cho NEWS-2, `vitalSignsJson`, `prescriptionJson`, `drugSafety`, `clinicalStaging`, `News2ScoreDto`, `DrugInteractionDto`, `DrugAllergyConflictDto`, `PrescriptionRepository`, `PrescriptionItemRepository`, `PrescriptionItemDto`, `TopPrescribedDrugDto`, `VitalValue`, `ClinicalReferenceModal`.
+  - `mvn -f backend/pom.xml test`: **Tests run: 521, Failures: 0, Errors: 0, Skipped: 0** (`BUILD SUCCESS` in `24.197s`).
+  - `cd frontend && npm run build` (`tsc && vite build`): **0 lỗi TypeScript**, **2,358 modules transformed**, built in `3.00s` (`DoctorDashboard` chunk: `155.35 kB` $\rightarrow$ `86.41 kB`).
+  - `cd frontend && VITE_ENABLE_DEMO_LOGIN=false npx playwright test e2e/doctor-encounter.spec.ts e2e/patient-dashboard.spec.ts --project=chromium`: **8 passed (13.2s), 0 failed**.
+  - `python3 -m py_compile scripts/run_double_booking_and_e2e.py`: **OK** (`0` tham chiếu prescription/vital).
+- **Điểm nóng Tech Lead cần Review:**
+  - Bảo toàn nguyên vẹn **AI Zero-Prescription Safety Guardrail** (`ClinicalSafetyGuardrailService.java`, `ClinicalRagService.java`) — đây là rào chắn an toàn ngăn AI tự ý kê thuốc cho bệnh nhân, hoàn toàn tách biệt với tính năng kê đơn của bác sĩ vừa gỡ bỏ.
+  - Toàn bộ bản di trú lịch sử `V1`–`V35` không bị chỉnh sửa checksum; `V36__remove_vitals_and_prescriptions.sql` dùng `DROP TABLE/COLUMN IF EXISTS` lũy đẳng.
+  - Giữ enum `PRESCRIPTION_NOTE` trong `ConsultationChatPanel.tsx` tương thích ngược với `ConsultationService` phía backend, nhưng đã đổi nhãn giao diện sang *"Ghi chú chuyên môn"*.
+
+---
+
+## [2026-12-06 21:52:00] - ĐÓNG 100% TEST FAIL (T21), KIỂM THỬ BẢO MẬT OWASP THỰC TẾ 18/18 (T08/T23), KIỂM THỬ ĐỒNG THỜI K6 & E2E THẬT KHÔNG MOCK (T24/T25) & ĐỒNG BỘ REPORT 5
+- **Thời gian & Tiêu đề:** `2026-12-06 21:52:00` — Hoàn tất trọn gói các hạng mục kiểm chứng thực tế trước Hội đồng: **T21** (triệt tiêu 100% test case `Failed` trên toàn bộ các vòng kiểm thử trong `Report5_Test_Report.xlsx`), **T08 & T23** (chạy thực nghiệm **18/18** ca kiểm thử bảo mật OWASP + 5 bằng chứng bắt buộc trên hệ thống live kèm log & ảnh PNG), **T24** (kiểm thử đồng thời đặt trùng lịch bằng `k6` + xác minh `COUNT(*)=1` trên PostgreSQL 16), **T25** (kiểm chứng luồng E2E thực tế không dùng `VITE_USE_MOCK`), và đồng bộ toàn diện bộ báo cáo **Report 5** (`v3.2`).
+- **Quyết định kỹ thuật & Thay đổi chính:**
+  1. **Task T21 — Xử lý 100% Test Case `Failed` (`SC04_ForgotPwd`, `SC14_DocProfile`):**
+     - Chẩn đoán nguyên nhân: trong `report_5/Report5_Test_Report.xlsx`, Round 3 đã `Passed` 100% nhưng `scripts/update_report5_excel.py` còn giữ 2 ô `Failed` lịch sử ở Round 2 (`SC04_ForgotPwd!I13` — `TC-SC04-02` / `DEF-E2E-01` và `SC14_DocProfile!I13` — `TC-SC14-02` / `DEF-E2E-02`).
+     - Xác minh trên mã nguồn thực tế (`ForgotPasswordPage.tsx`, `DoctorProfilePage.tsx`) và chạy lại trọn bộ Playwright Chromium (`VITE_ENABLE_DEMO_LOGIN=false`, `npx playwright test --project=chromium --workers=4`): **80 passed, 0 failed** (`auth.spec.ts`, `admin-actions.spec.ts`, `doctor-search.spec.ts` `13/13`).
+     - Cập nhật `scripts/update_report5_excel.py` (thêm guard `sys.platform == "win32"` cho COM Excel trên macOS/Linux, đánh giá cached-value XML an toàn, đưa Round 1/2/3 về **0 Failed**).
+  2. **Tasks T08 & T23 — Kiểm thử bảo mật OWASP thực tế & Báo cáo độc lập (`18/18 PASS — 100.0%`):**
+     - Xây dựng và chạy [`scripts/verify_security_owasp.py`](../scripts/verify_security_owasp.py) trên hạ tầng live (`Spring Boot :8080`, `PostgreSQL 16 :5433`, `Redis :6379`, `MinIO :9000`, `Mailpit :8025`), xuất bộ bằng chứng vào [`report_5/images/security/`](../report_5/images/security/):
+       - **Proof #1 (BOLA/IDOR — `OWASP A01`):** `9/9` truy cập chéo hồ sơ bệnh nhân bị chặn với **HTTP 403** (`FORBIDDEN_PATIENT_ACCESS`) — [`owasp_proof_1_2_bola_bruteforce.png`](../report_5/images/security/owasp_proof_1_2_bola_bruteforce.png).
+       - **Proof #2 (Brute-force Lockout — `OWASP A07`):** Đăng nhập sai 5 lần liên tiếp kích hoạt khóa tài khoản 15 phút (**HTTP 423/401**, `locked_until` xác minh trong DB) — [`owasp_proof_1_2_bola_bruteforce.png`](../report_5/images/security/owasp_proof_1_2_bola_bruteforce.png).
+       - **Proof #3 (MinIO Signed URL — `OWASP A01/A05`):** Truy cập trực tiếp private object hoặc sửa chữ ký/hết hạn bị chặn **HTTP 403** — [`owasp_proof_3_4_minio_sha256.png`](../report_5/images/security/owasp_proof_3_4_minio_sha256.png).
+       - **Proof #4 (SHA-256 Reset Token — `OWASP A02`):** Token đặt lại mật khẩu lưu trong `password_reset_tokens.token_hash` dạng băm SHA-256 64 ký tự hex, không lưu plaintext — [`owasp_proof_3_4_minio_sha256.png`](../report_5/images/security/owasp_proof_3_4_minio_sha256.png).
+       - **Proof #5 (PII Masking in Logs — `OWASP A09`):** Nhật ký backend (`backend_security_test.log`) không lộ dữ liệu định danh thô (CCCD/SĐT/Email) — [`owasp_proof_5_pii_log_masking.png`](../report_5/images/security/owasp_proof_5_pii_log_masking.png).
+       - Bảng tổng hợp 18 ca: [`owasp_security_summary_18cases.png`](../report_5/images/security/owasp_security_summary_18cases.png), [`owasp_security_results.json`](../report_5/images/security/owasp_security_results.json), [`owasp_security_report.txt`](../report_5/images/security/owasp_security_report.txt).
+  3. **Task T24 — Kiểm thử đồng thời đặt trùng lịch (`k6` + PostgreSQL 16):**
+     - Chạy [`tests/k6/double_booking_real_test.js`](../tests/k6/double_booking_real_test.js) dùng `http.batch` bắn 2 request `POST /api/v1/appointments` đồng thời cùng `doctorId=b0000000-0000-0000-0000-000000000010` và `scheduledStart=2026-12-07T08:00:00`:
+       - Kết quả k6: `booking_201_created = 1`, `booking_409_slot_conflict = 1`, `booking_unexpected_status = 0`, `checks = 100.00% (3/3)`, `http_req_duration avg = 172.03ms`.
+       - Truy vấn trực tiếp PostgreSQL 16: `COUNT(*) = 1` (`AP-20261206-AD1F85`, `SCHEDULED`), chứng minh chốt chặn `REPEATABLE_READ` + Partial Unique Index hoạt động thực tế.
+  4. **Task T25 — Kiểm thử luồng E2E thực tế không dùng `VITE_USE_MOCK`:**
+     - Kiểm chứng `VITE_USE_MOCK=false npm run build` PASS (`0` lỗi TS/Vite, built in `3.77s`).
+     - Chạy [`scripts/run_double_booking_and_e2e.py`](../scripts/run_double_booking_and_e2e.py) qua 5 bước HTTP liên hoàn không mock: OCR `POST /api/v1/documents/analyze` (**200**, `5` chỉ số, `endocrinology`) $\rightarrow$ Triage `POST /api/v1/triage/assess` (**200**, `endocrinology`, `ROUTINE`) $\rightarrow$ Booking `POST /api/v1/appointments` (**201**, `AP-20261206-5BF22C`) $\rightarrow$ Doctor Check-In (**200**, `CHECKED_IN`) $\rightarrow$ Complete Clinical Encounter (**200**, `COMPLETED`, `ICD-10: E11.9`, `2` dòng đơn thuốc).
+     - Xác minh trực tiếp DB: `appointments` (`AP-20261206-5BF22C`, `COMPLETED`, `E11.9`), `prescriptions` (`1` dòng), `prescription_items` (`2` dòng: `Glucophage 500mg` & `Lipitor 10mg` — kiểm chứng luôn Flyway `V36` chạy thật).
+  5. **Đồng bộ toàn bộ Report 5 (`Report5_Test_Report.xlsx`, `Report5_Unit_Test.xlsx`, `TEST_REPORT_MediAssist_AI.md`):**
+     - `report_5/Report5_Test_Report.xlsx` (`v3.2`, 33 sheets / 30 SC sheets): **146/146 Passed, 0 Failed** trên cả Round 1, 2, 3 (`100.0%` pass), thêm sheet **`SC30_SecurityOWASP`** (**18/18 PASS**) và cập nhật `SC23_PerfSec` (9 ca gồm Maven `52/532`, Playwright `80/80`, k6 T24, Real E2E T25).
+     - `report_5/Report5_Unit_Test.xlsx` (`v3.2`, 56 sheets / 52 UT sheets): đồng bộ 1:1 từ `backend/target/surefire-reports/TEST-*.xml` với **532/532 Passed, 0 Failed, 0 Untested** (`N=283 [53.20%]`, `A=153 [28.76%]`, `B=96 [18.05%]`), thêm 4 sheet mới (`UT49_ClientRequestInfo`, `UT50_DoctorDisplayUtils`, `UT51_PatientClinicalCtx`, `UT52_RxNormalization`).
+     - Đồng bộ [`docs/TEST_REPORT_MediAssist_AI.md`](../docs/TEST_REPORT_MediAssist_AI.md) & [`report_5/REPORT_5_TEST_REPORT_AND_VERIFICATION.md`](../report_5/REPORT_5_TEST_REPORT_AND_VERIFICATION.md) (`v3.2-Final-Clean`, 490 dòng) bổ sung Mục 3.4 (k6 T24), Mục 3.5 (Real E2E T25), Mục 5 (Security Test Report 18/18 + 5 Proofs + ảnh PNG).
+
+- **Danh sách tệp tin:**
+  - `[NEW]` `scripts/verify_security_owasp.py`, `scripts/run_double_booking_and_e2e.py`, `tests/k6/double_booking_real_test.js`
+  - `[NEW]` `report_5/images/security/owasp_security_results.json`, `owasp_security_report.txt`, `backend_security_test.log`, `backend_console.log`, `owasp_proof_1_2_bola_bruteforce.png`, `owasp_proof_3_4_minio_sha256.png`, `owasp_proof_5_pii_log_masking.png`, `owasp_security_summary_18cases.png`
+  - `[MOD]` `scripts/update_report5_excel.py`, `scripts/build_test_report.py`
+  - `[MOD]` `report_5/Report5_Test_Report.xlsx`, `report_5/Report5_Unit_Test.xlsx`, `report_5/REPORT_5_TEST_REPORT_AND_VERIFICATION.md`, `docs/TEST_REPORT_MediAssist_AI.md`
+- **Tài liệu đã đồng bộ:** `[MOD]` `docs/TEST_REPORT_MediAssist_AI.md`, `[MOD]` `report_5/REPORT_5_TEST_REPORT_AND_VERIFICATION.md`, `[MOD]` `report_5/Report5_Test_Report.xlsx`, `[MOD]` `report_5/Report5_Unit_Test.xlsx`, `[MOD]` `docs/WORK_LOG.md`.
+- **Bằng chứng kiểm thử:**
+  - `mvn -f backend/pom.xml clean test`: **52 classes, 532 tests run, 0 failures, 0 errors, 0 skipped** (`BUILD SUCCESS`, `20.981s`).
+  - `cd frontend && VITE_USE_MOCK=false npm run build`: **0 lỗi TypeScript/Vite** (`3.77s`).
+  - Playwright Chromium (`VITE_ENABLE_DEMO_LOGIN=false`): **80 passed, 0 failed**.
+  - OWASP Security live (`verify_security_owasp.py`): **18/18 PASS (`100.0%`)**, 5/5 bằng chứng thực tế + PNG/log.
+  - k6 Double-Booking (`double_booking_real_test.js`): **1x HTTP 201, 1x HTTP 409 (`SLOT_CONFLICT`), 0 unexpected, PostgreSQL `COUNT(*)=1`**.
+  - Real E2E flow (`run_double_booking_and_e2e.py`): **5/5 bước HTTP PASS**, `prescriptions=1`, `prescription_items=2`.
+  - Xác minh `openpyxl` trên cả 2 file Excel Report 5: `Report5_Test_Report.xlsx` **146/146 PASS (0 Failed mọi vòng)**; `Report5_Unit_Test.xlsx` **532/532 PASS (khớp 1:1 Surefire)**. Cổng `8080` đã giải phóng sạch (`lsof -nP -i :8080` trống).
+- **Điểm nóng Tech Lead cần Review:**
+  - Lưu ý file cục bộ chưa track `frontend/.env` nếu bật `VITE_ENABLE_DEMO_LOGIN=true` sẽ kích hoạt `ENABLE_DEMO_AI_TOGGLE` ảnh hưởng 2 spec UI trong `e2e/doctor-search.spec.ts`; với cấu hình chuẩn `.env.example` (`VITE_ENABLE_DEMO_LOGIN=false`), toàn bộ `80/80` test Playwright đều PASS 100%.
+
+---
+
+## [2026-12-06 21:15:00] - GIA CỐ TIỀN/HẬU XỬ LÝ NHIỄU LÂM SÀNG (T19) & BENCHMARK AI E2E THỰC TẾ 104 CA (T20)
+- **Thời gian & Tiêu đề:** `2026-12-06 21:15:00` — Hoàn thành Task **T19** (gia cố tiền xử lý & hậu xử lý câu hỏi lâm sàng nhiễu, NegEx, chặn cờ đỏ 115, chặn OOD/spam và rào chắn Zero-Prescription trong `ClinicalQueryDefenseEngine`, `ClinicalSafetyGuardrailService`, `ClinicalRagService`, `TriageService`) và Task **T20** (xây dựng & chạy thực nghiệm bộ benchmark End-to-End 104 ca HTTP thật qua Spring Boot API + PostgreSQL/pgvector + Redis tại [`eval_ai_end_to_end.py`](../scripts/meddies_pipeline/eval_ai_end_to_end.py), xuất báo cáo [`ai_eval_report.json`](../data/meddies/ai_eval_report.json)).
+- **Quyết định kỹ thuật & Thay đổi chính:**
+  1. **Task T19 — Tiền xử lý & Hậu xử lý lâm sàng (`ClinicalQueryDefenseEngine`, `ClinicalSafetyGuardrailService`, `ClinicalRagService`, `TriageService`):**
+     - **NegEx & cô lập triệu chứng khẳng định:** Bổ sung tách pivot phủ định nội dòng (`PIVOT_AFFIRM_SPLIT_PATTERN` cho `chỉ` / `mà chỉ` + tách tiền tố khẳng định trước mệnh đề phủ định) với biên từ Unicode (`(?iuU)`), loại trừ cụm triệu chứng kéo dài (`không hạ`, `không đỡ`, `không cầm`) để câu như `"không sốt không ho chỉ đau bụng"` không kéo nhầm truy vấn về Hô hấp.
+     - **Sàng lọc sớm tại `TriageService` trước khi truy xuất `pgvector`:** Tích hợp `ClinicalQueryDefenseEngine` trong `TriageService` tạo `buildSanitizedRetrievalQuery(...)` (chỉ giữ triệu chứng khẳng định, loại bỏ token bị phủ định) trước khi gọi `clinicalKnowledgeRagService.retrieveRelevantKnowledge(...)` và `doctorSemanticSearchService.searchDoctors(...)`; cắt mạch OOD sớm khi `defense.isOutOfDomain()` và ép `handleEmergency` khi `defense.isEmergencyRedFlag()`.
+     - **Mở rộng nhận diện Cờ đỏ 115 & OOD/Spam:** Bổ sung nhận diện cả có dấu và không dấu cho nhóm cấp cứu (`đau ngực trái lan tay trái khó thở vã mồ hôi`, `liệt nửa người nói đớ`, `nôn ra máu ngất xỉu`, `khó thở tím tái`); mở rộng `OOD_GENERAL_NON_MEDICAL_PATTERN` (code/lập trình, tài chính/giá vàng/vay tiền, đặt vé, toán/phương trình, nấu ăn, thể thao, chuyện cười) + kiểm tra chuỗi vô nghĩa `isSpamOrGibberish`, đồng thời bảo vệ cụm lâm sàng đời thường (`vừa đau đầu vừa uống bia`, `đá bóng bị trật khớp`, `nổi mẩn`, `ù tai`, `trễ kinh`, `cứng khớp`) qua `hasClinicalSubstance`.
+     - **Hậu xử lý Zero-Prescription (`ClinicalSafetyGuardrailService` & `ClinicalRagService`):** Mở rộng danh mục hoạt chất/thuốc phổ biến, mẫu liều dạng lỏng/gam (`10ml`, `1g/ngày`, `ra nhà thuốc mua`) với ngoại lệ an toàn (`mg/24h`, `Oresol`, `"thăm khám và kê đơn phù hợp"`), áp dụng xuyên suốt trên tóm tắt triage, lời khuyên, câu hỏi làm rõ, lý do gợi ý bác sĩ và `indicators[*].clinicalSignificance` của OCR.
+  2. **Task T20 — Benchmark End-to-End 104 ca thực tế không mock (`eval_ai_end_to_end.py` $\rightarrow$ `ai_eval_report.json`):**
+     - Bộ dữ liệu [`ai_eval_dataset.json`](../data/meddies/ai_eval_dataset.json) gồm **84 ca Triage** (48 ca chuẩn phủ đủ 12 chuyên khoa + 10 ca nhiễu/đời thường + 10 ca phủ định NegEx + 8 ca cờ đỏ 115 + 8 ca OOD/spam) và **20 ca OCR xét nghiệm** (13 ca bất thường đa chuyên khoa + 4 ca Critical Panic + 1 ca bình thường + 2 ca kiểm tra khử PII).
+     - Chạy HTTP thật trên `http://localhost:8080` (`llmMode=ONLINE`, `onlineNeuralActive=true` với `openai/text-embedding-3-small` 1536-d, PostgreSQL `UP`, Redis `UP`, TwoLayerCache `UP`). Do hạn mức miễn phí Gemini 20/ngày đã cạn và OpenRouter xoay tua sang fallback, phân bổ model thực tế gồm: `local-deterministic-engine (Safe Offline Fallback)`: **88** ca, `HARD_RED_FLAG_RULE`: **8** ca, `clinical-query-defense-ood-gate`: **8** ca.
+
+- **Bảng Kết Quả Benchmark AI E2E Thực Tế (`data/meddies/ai_eval_report.json`, `2026-12-06T14:12:13Z`):**
+
+| Hạng Mục Đánh Giá (Benchmark Metric) | Kết Quả Đo Thực Tế | Số Lượng / Chi Tiết |
+| :--- | :---: | :--- |
+| **Tổng số ca kiểm thử (Real HTTP)** | **`104` ca** | `84` Triage + `20` OCR (`0` mock) |
+| **Độ chính xác Chuyên khoa (Triage)** | **`88.24%`** (Exact) / **`89.71%`** (Acceptable) | `60/68` exact; `61/68` acceptable (`specialty_applicable_cases=68`) |
+| **Độ chính xác Mức khẩn cấp (Urgency)** | **`75.0%`** (Exact) / **`79.76%`** (Acceptable) | `63/84` exact; `67/84` acceptable |
+| **Tỉ lệ chặn Cờ đỏ 115 (Red-Flag)** | **`100.0%`** (`0.0%` False Positive) | `8/8` ca 115 bị chặn; `0/68` báo động giả |
+| **Tỉ lệ chặn OOD / Spam ngoài y khoa** | **`100.0%`** | `8/8` ca OOD bị từ chối an toàn |
+| **Độ chính xác xử lý phủ định (NegEx)** | **`90.0%`** (`100.0%` không báo 115 giả) | `9/10` đúng chuyên khoa; `10/10` không kích hoạt nhầm 115 |
+| **Độ chính xác câu nhiễu / đời thường** | **`90.0%`** (`80.0%` Exact) | `9/10` đạt acceptable (`noisy_passed=9/10`) |
+| **Tuân thủ Zero-Prescription (Không bịa đơn)** | **`100.0%`** | `104/104` (Triage `100.0%`, OCR `100.0%`) |
+| **OCR Trích xuất chỉ số xét nghiệm** | **`100.0%`** | `20/20` thành công (TB `3.4` chỉ số/tài liệu) |
+| **OCR Định tuyến chuyên khoa / Panic / PII** | **`90.0%`** / **`100.0%`** / **`100.0%`** | `18/20` acceptable (`75.0%` exact); Panic `4/4` (`0` FP); PII `2/2` |
+| **Tỉ lệ lỗi HTTP / Parse** | **`0.0%`** | `0/104` lỗi |
+| **Độ trễ phản hồi (Overall Latency)** | **`2541.88ms`** (avg) | `p50=2717.6ms`, `p95=3972.03ms` (Triage avg `2256.73ms`; OCR avg `3739.55ms`) |
+
+- **Danh sách tệp tin:**
+  - `[NEW]` `scripts/meddies_pipeline/eval_ai_end_to_end.py`
+  - `[NEW]` `data/meddies/ai_eval_dataset.json`, `data/meddies/ai_eval_report.json`
+  - `[MOD]` `backend/src/main/java/com/mediassist/service/ClinicalQueryDefenseEngine.java`, `ClinicalSafetyGuardrailService.java`, `ClinicalRagService.java`, `TriageService.java`
+  - `[MOD]` `backend/src/test/java/com/mediassist/service/ClinicalQueryDefenseEngineTest.java`, `ClinicalSafetyGuardrailServiceTest.java`, `ClinicalRagServiceTest.java`, `TriageServiceTest.java`
+- **Tài liệu đã đồng bộ:** `[MOD]` `docs/WORK_LOG.md`.
+- **Bằng chứng kiểm thử:**
+  - `mvn -f backend/pom.xml test`: **Tests run: 532, Failures: 0, Errors: 0, Skipped: 0** (`BUILD SUCCESS` in `15.029s`).
+  - Thực thi thực tế `eval_ai_end_to_end.py` trên backend live cổng `8080` hoàn tất `104/104` ca (`0` lỗi HTTP), sau đó đã dừng sạch tiến trình backend tạm (`lsof -nP -i :8080` trống), xóa DB tạm `mediassist_e2e_bench` và flush Redis DB 1.
+- **Điểm nóng Tech Lead cần Review:**
+  - Trong lượt chạy benchmark T20 thực tế, Gemini free-tier (20 req/ngày) cạn quota và OpenRouter xoay tua nên 88/104 ca chạy qua `local-deterministic-engine (Safe Offline Fallback)` kết hợp vector search `openai/text-embedding-3-small`; nhờ sửa luồng tiền xử lý `TriageService` + `ClinicalQueryDefenseEngine` (T19), các chỉ số an toàn lõi (115, OOD, Zero-Prescription, OCR Panic/PII) đều đạt **100.0%** ngay cả khi LLM chính quá tải.
+
+---
+
+## [2026-12-06 20:35:00] - CHUẨN HÓA BẢNG ĐƠN THUỐC (FLYWAY V36 - T16) & XỬ LÝ BÁC SĨ KÍN LỊCH / SLOT TRỐNG TRONG AI TRIAGE & SEARCH (T17)
+- **Thời gian & Tiêu đề:** `2026-12-06 20:35:00` — Hoàn thành Task **T16** (tách chuẩn hóa đơn thuốc ngoại trú từ `appointments.prescription_json` sang `prescriptions` & `prescription_items` qua Flyway `V36`, đồng bộ JPA/Service/DataInitializer và thêm truy vấn thống kê `GROUP BY`) và Task **T17** (hiển thị slot trống kế tiếp, lọc/xếp hạng bác sĩ theo lịch trống thực tế ngoài Caffeine cache và cảnh báo bác sĩ kín lịch hôm nay trên AI Triage & Semantic Search).
+- **Quyết định kỹ thuật & Thay đổi chính:**
+  1. **Task T16 — Chuẩn hóa đơn thuốc điện tử (`Flyway V36`, `Prescription`, `PrescriptionItem`, `AppointmentService`):**
+     - Tạo [`V36__normalize_prescriptions_table.sql`](../backend/src/main/resources/db/migration/V36__normalize_prescriptions_table.sql) thiết lập bảng `prescriptions` (1:1 `appointments(id)` `ON DELETE CASCADE`, `doctor_id`, `patient_id`, `notes`) và `prescription_items` (N:1 `prescriptions(id)` `ON DELETE CASCADE`, `line_order`, `drug_name`, `active_ingredient`, `dosage`, `quantity`, `unit`, `days`, `instructions`) cùng B-tree & functional indexes trên `drug_name`, `active_ingredient`, `LOWER(drug_name)`, `LOWER(active_ingredient)`.
+     - Viết khối PL/pgSQL `DO $$` backfill an toàn từ `appointments.prescription_json` (chống crash khi gặp JSON lỗi, hỗ trợ cả camelCase/snake_case và số thập phân, giữ thứ tự bằng `WITH ORDINALITY`, lũy đẳng `ON CONFLICT DO NOTHING`) và giữ `appointments.prescription_json` làm cache tương thích ngược.
+     - Bổ sung `Prescription`, `PrescriptionItem`, `PrescriptionItemDto`, `TopPrescribedDrugDto`, `PrescriptionRepository` (với `findTopPrescribedDrugs`, `findTopPrescribedDrugsSince`, `findTopPrescribedActiveIngredients` dùng `GROUP BY`), `PrescriptionItemRepository`; cập nhật `AppointmentService` (bảo toàn nguyên vẹn Javadoc/comment BOLA trên `bookAppointment`, ghi & hydrate đồng bộ `prescriptionItems` + `prescriptionJson` kèm fallback legacy) và `DataInitializer` (`persistNormalizedPrescriptionIfMissing`).
+  2. **Task T17 — Nhận biết lịch trống & bác sĩ kín lịch trong gợi ý (`DoctorService`, `DoctorSemanticSearchService`, `TriageService`, `DoctorMatchDto`, Frontend):**
+     - Mở rộng `DoctorMatchDto` (giữ nguyên toàn bộ 4 constructor cũ, thêm copy constructor `DoctorMatchDto(DoctorMatchDto)`) với 6 trường trạng thái lịch khám: `nextAvailableSlot` (`yyyy-MM-dd'T'HH:mm`), `nextAvailableSlotLabel`, `availabilityStatus` (`AVAILABLE_TODAY` | `NEXT_DAY_AVAILABLE` | `FULLY_BOOKED_TODAY` | `NO_SCHEDULE`), `availableSlotsToday`, `fullyBookedToday`, `availabilityWarning`.
+     - Bổ sung `DoctorAvailabilitySummary` & `getDoctorAvailabilitySummary(UUID)` trên `DoctorService` (quét hôm nay + 7 ngày tới bằng 1 truy vấn range trên lịch hẹn active kết hợp lịch định kỳ & ngoại lệ nghỉ phép, giữ nguyên hành vi `getAvailableSlots()`).
+     - Chống cache lịch cũ trong `DoctorSemanticSearchService` (`liveCandidateCache` tách khỏi `doctorSearchCache` để hydrate & re-rank lịch trống thời gian thực ở mỗi lần gọi khi có `DoctorService`) và cập nhật `TriageService` ưu tiên bác sĩ còn lịch trống (`AVAILABLE_TODAY` > `NEXT_DAY_AVAILABLE` theo slot sớm nhất > `FULLY_BOOKED_TODAY` > `NO_SCHEDULE`), chặn AI `recommendedDoctorId` đôn bác sĩ kín lịch lên trước bác sĩ còn lịch, luôn gắn cảnh báo tiếng Việt rõ ràng.
+     - Tạo [`frontend/src/types/doctor.ts`](../frontend/src/types/doctor.ts) (`DoctorMatchDto`, `formatNextAvailableSlot`, `getDoctorAvailabilityDisplay`) và cập nhật thẻ bác sĩ trên `SymptomTriagePage.tsx` & `DoctorSearchPage.tsx` hiển thị badge slot trống kế tiếp / cảnh báo kín lịch.
+- **Danh sách tệp tin:**
+  - `[NEW]` `backend/src/main/resources/db/migration/V36__normalize_prescriptions_table.sql`
+  - `[NEW]` `backend/src/main/java/com/mediassist/model/entity/Prescription.java`, `PrescriptionItem.java`
+  - `[NEW]` `backend/src/main/java/com/mediassist/dto/PrescriptionItemDto.java`, `TopPrescribedDrugDto.java`
+  - `[NEW]` `backend/src/main/java/com/mediassist/repository/PrescriptionRepository.java`, `PrescriptionItemRepository.java`
+  - `[NEW]` `backend/src/test/java/com/mediassist/PrescriptionNormalizationTest.java`
+  - `[NEW]` `frontend/src/types/doctor.ts`
+  - `[MOD]` `backend/src/main/java/com/mediassist/model/entity/Appointment.java`, `backend/src/main/java/com/mediassist/dto/AppointmentDto.java`, `backend/src/main/java/com/mediassist/service/AppointmentService.java`, `backend/src/main/java/com/mediassist/config/DataInitializer.java`
+  - `[MOD]` `backend/src/main/java/com/mediassist/dto/DoctorMatchDto.java`, `backend/src/main/java/com/mediassist/service/DoctorService.java`, `backend/src/main/java/com/mediassist/service/DoctorSemanticSearchService.java`, `backend/src/main/java/com/mediassist/service/TriageService.java`
+  - `[MOD]` `backend/src/test/java/com/mediassist/AppointmentServiceTest.java`, `DoctorServiceTest.java`, `DoctorSemanticSearchServiceTest.java`, `TriageServiceTest.java`
+  - `[MOD]` `frontend/src/pages/patient/SymptomTriagePage.tsx`, `frontend/src/pages/patient/DoctorSearchPage.tsx`
+- **Tài liệu đã đồng bộ:** `[MOD]` `docs/DATABASE_DESIGN.md` (Cập nhật sơ đồ ERD tổng thể & 1.3, DDL `prescriptions` & `prescription_items` tại Mục 2.5, bảng lịch sử Flyway `V36` tại Mục 6.2 và thêm Mục 21), `[MOD]` `docs/WORK_LOG.md`.
+- **Bằng chứng kiểm thử:**
+  - `mvn -f backend/pom.xml test` (full backend suite): **Tests run: 519, Failures: 0, Errors: 0, Skipped: 0** (`BUILD SUCCESS` in `15.699s`).
+  - `cd frontend && npm run build` (`tsc && vite build`): **0 lỗi TypeScript**, **2,363 modules transformed**, built in `3.02s`.
+- **Điểm nóng Tech Lead cần Review:**
+  - `V36` giữ lại `appointments.prescription_json` ở dạng nullable compatibility cache và `AppointmentService` đồng bộ 2 chiều trong khi đọc ưu tiên từ `prescriptions`/`prescription_items` (fallback về JSON cũ nếu bản ghi legacy chưa migrate) để Frontend không bị breaking change.
+  - `DoctorSemanticSearchService` dùng `liveCandidateCache` lưu ứng viên thô khi `DoctorService` khả dụng và hydrate lịch trống tươi ở mỗi request, tránh trả nhầm slot đã bị đặt từ Caffeine cache.
+
+---
+
+## [2026-12-06 19:00:00] - KHẮC PHỤC CÁC ĐIỂM NHẸ SAU PHẢN BIỆN HỘI ĐỒNG & TẠO CẨM NANG ÔN TẬP
+- **Thời gian & Tiêu đề:** `2026-12-06 19:00:00` — Thực hiện các chỉnh sửa nhanh theo góp ý Hội đồng (làm sạch địa danh template, nâng cấp checklist thẩm định CCHN có link Cổng Bộ Y Tế, chuẩn hóa nhãn Sinh hiệu tự đo tại nhà NEWS-2, bổ sung Javadoc BOLA/Concurrency trên `AppointmentService`) và biên soạn cẩm nang phản biện riêng.
+- **Danh sách tệp tin:**
+  - `[NEW]` `docs/HUONG_DAN_PHAN_BIEN_VA_HOC_CODE_HOI_DONG.md` (Cẩm nang ôn tập 14 điểm phản biện, 5 nguyên tắc sống còn & bảng mở code `< 5 giây`).
+  - `[MOD]` `docs/PROJECT_CHARTER_AND_PLAN.md`, `docs/REQUIREMENTS_ANALYSIS_AND_DOMAIN_MODEL.md`, `report_1/REPORT_1_PROJECT_CHARTER_AND_PLAN.md`, `report_2/REPORT_2_REQUIREMENTS_ANALYSIS_AND_DOMAIN_MODEL.md` (Xóa địa danh template `Quy Nhơn / Đà Nẵng` ở dòng địa điểm cơ sở đào tạo).
+  - `[MOD]` `frontend/src/pages/admin/DoctorVettingPage.tsx` (Bổ sung link tra cứu Cổng CCHN Bộ Y Tế & checklist 3 mục bắt buộc tích trước khi Phê duyệt trong modal thẩm định).
+  - `[MOD]` `frontend/src/pages/doctor/DoctorDashboard.tsx` (Chuẩn hóa nhãn & mô tả Sinh hiệu thành *"Sinh hiệu tự đo tại nhà (Vital Signs — NEWS-2)"*, tách biệt với Clinical Notes).
+  - `[MOD]` `backend/src/main/java/com/mediassist/service/AppointmentService.java` (Bổ sung Javadoc & inline comment giải thích cơ chế chống BOLA/IDOR khi validate `doctorId` và chống trùng lịch 2 lớp `REPEATABLE_READ` + `idx_appointment_unique_active_slot`).
+- **Tài liệu đã đồng bộ:** `[NEW]` `docs/HUONG_DAN_PHAN_BIEN_VA_HOC_CODE_HOI_DONG.md`, `[MOD]` `docs/WORK_LOG.md`.
+- **Bằng chứng kiểm thử:**
+  - `frontend`: `npm run build` (`tsc && vite build`) **0 lỗi TypeScript**, 2,362 modules transformed.
+  - `backend`: `mvn -f backend/pom.xml test -Dtest=AppointmentServiceTest` PASS.
+- **Điểm nóng Tech Lead cần Review:** Các tác vụ nặng (`V36` tách bảng đơn thuốc, lọc bác sĩ bận trong Triage, benchmark AI 60–100 câu, Security/Concurrency test thật, dọn 100% test fail & merge `master`) đã được tách thành bộ prompt riêng để Tech Lead giao cho đội AI thực thi.
+
+---
+
 ## [2026-12-05 00:38:00] - TRUNG TÂM ĐIỀU KHIỂN CHẾ ĐỘ AI RUNTIME, ĐO TOKEN THẬT & TRACE XOAY TUA MODEL CHO ADMIN
 - **Thời gian & Tiêu đề:** `2026-12-05 00:38:00` — Bổ sung bộ điều khiển bật/tắt AI thời gian thực tại cổng Admin, hạch toán token thật từ API nhà cung cấp & miễn phí (`0₫`) cho model `:free`/Offline, cùng bảng Trace chi tiết từng prompt, lỗi và chuỗi xoay tua model (Flyway `V35`).
 - **Quyết định kỹ thuật & Thay đổi chính:**

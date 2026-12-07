@@ -1010,10 +1010,8 @@ export const TelehealthRoomModal: React.FC<TelehealthRoomModalProps> = ({
     try {
       await api.post(`/appointments/${appointmentId}/complete-clinical`, {
         chiefComplaint: emrChiefComplaint.trim(),
-        vitalSignsJson: null,
         icd10Code: emrIcd10Code.trim() || null,
         icd10Name: emrIcd10Name.trim() || null,
-        prescriptionJson: null,
         treatmentPlan: emrTreatmentPlan.trim() || null,
         consultationNotes: emrChiefComplaint.trim() || null,
         followUpDate: emrFollowUpDate || null,
@@ -1715,7 +1713,7 @@ export const TelehealthRoomModal: React.FC<TelehealthRoomModalProps> = ({
                   rows={3}
                   value={emrTreatmentPlan}
                   onChange={(e) => setEmrTreatmentPlan(e.target.value)}
-                  placeholder="Kê toa thuốc, chế độ nghỉ ngơi, theo dõi nhiệt độ, triệu chứng cần tái khám ngay..."
+                  placeholder="Kế hoạch điều trị, chế độ nghỉ ngơi, theo dõi triệu chứng và dấu hiệu cần tái khám ngay..."
                   className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-slate-900 placeholder-slate-400 text-xs leading-relaxed outline-none focus:ring-2 focus:ring-teal-500 focus:bg-white"
                 />
               </div>

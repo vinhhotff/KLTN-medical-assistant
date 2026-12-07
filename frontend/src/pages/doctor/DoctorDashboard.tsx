@@ -12,8 +12,6 @@ import {
   Stethoscope,
   Activity,
   FileText,
-  Plus,
-  Trash2,
   X,
   Printer,
   RefreshCw,
@@ -36,7 +34,6 @@ import {
   Loader2,
   Video,
   MessageSquare,
-  BookOpen,
   Maximize2,
   Minimize2,
   PanelLeftClose,
@@ -51,30 +48,7 @@ import { DocumentAnalysisModal } from '../../components/common/DocumentAnalysisM
 import { TelehealthRoomModal } from '../../components/telehealth/TelehealthRoomModal';
 import { ConsultationChatModal } from '../../components/telehealth/ConsultationChatModal';
 import { DocumentFileAccessError, openDocumentFile, downloadDocumentFile } from '../../services/documentFileService';
-import {
-  evaluateBloodPressure,
-  evaluateBmiAsia,
-  evaluateSpO2,
-  evaluateHeartRate,
-  evaluateNews2Score,
-  generateClinicalVitalsNote
-} from '../../utils/clinicalStaging';
-import {
-  ClinicalReferenceModal,
-  type ClinicalReferenceTab
-} from '../../components/clinical/ClinicalReferenceModal';
-import { evaluatePrescriptionSafety } from '../../utils/drugSafety';
 import { ConfirmDialog, Field, Input, Missing, SkeletonList, useToast } from '../../components/ui';
-import { VitalValue } from '../../components/clinical/VitalValue';
-import {
-  buildVitalSignsPayload,
-  hasVital,
-  parseStoredVitals,
-  validateVitals,
-  vitalsFromJson,
-  type VitalInputs,
-  type VitalKey
-} from '../../utils/vitals';
 import { ageFromBirthDate, datePart, todayLocal } from '../../utils/date';
 import { getApiErrorMessage } from '../../utils/apiError';
 import { devLog } from '../../utils/logger';
@@ -140,10 +114,8 @@ interface DoctorAppointment {
   queueNumber?: string;
   clinicRoom?: string;
   chiefComplaint?: string;
-  vitalSignsJson?: string;
   icd10Code?: string;
   icd10Name?: string;
-  prescriptionJson?: string;
   treatmentPlan?: string;
   followUpDate?: string;
   medicalDocumentId?: string;
@@ -155,15 +127,6 @@ interface DoctorAppointment {
   consultationType?: 'IN_PERSON' | 'ONLINE';
   meetingRoomCode?: string | null;
   meetingUrl?: string | null;
-}
-
-interface PrescriptionItem {
-  drugName: string;
-  activeIngredient: string;
-  dosage: string;
-  quantity: number;
-  unit: string;
-  days: number;
 }
 
 interface DoctorStats {
@@ -368,15 +331,6 @@ export const DoctorDashboard: React.FC = () => {
   const [chatAppointment, setChatAppointment] = useState<DoctorAppointment | null>(null);
 
   // Clinical Form Fields
-  const [bpSystolic, setBpSystolic] = useState('');
-  const [bpDiastolic, setBpDiastolic] = useState('');
-  const [heartRate, setHeartRate] = useState('');
-  const [temperature, setTemperature] = useState('');
-  const [respiratoryRate, setRespiratoryRate] = useState('');
-  const [height, setHeight] = useState('');
-  const [weight, setWeight] = useState('');
-  const [spO2, setSpO2] = useState('');
-
   const [chiefComplaint, setChiefComplaint] = useState('');
   const [icd10Code, setIcd10Code] = useState('');
   const [icd10Name, setIcd10Name] = useState('');
@@ -395,15 +349,6 @@ export const DoctorDashboard: React.FC = () => {
   const [followUpTime, setFollowUpTime] = useState('09:00');
   const [clinicRoom, setClinicRoom] = useState('');
 
-  // Multi-drug prescription items
-  const [prescriptionItems, setPrescriptionItems] = useState<PrescriptionItem[]>([]);
-
-  // DOC-04: Allergy Conflict Clinical Confirmation Modal State
-  const [allergyConflictModal, setAllergyConflictModal] = useState<{
-    open: boolean;
-    conflicts: string[];
-  }>({ open: false, conflicts: [] });
-
   // Cancel / No-show confirmation dialogs (replace window.prompt / window.confirm)
   const [cancelTarget, setCancelTarget] = useState<DoctorAppointment | null>(null);
   const [noShowTarget, setNoShowTarget] = useState<DoctorAppointment | null>(null);
@@ -412,61 +357,8 @@ export const DoctorDashboard: React.FC = () => {
   // Selected EMR view modal for completed appointments
   const [selectedViewEmr, setSelectedViewEmr] = useState<DoctorAppointment | null>(null);
 
-  // Real-time Clinical Staging according to VNHA/ESC & WHO Asia/WPRO
-  const bpEvaluation = useMemo(
-    () => evaluateBloodPressure(bpSystolic, bpDiastolic),
-    [bpSystolic, bpDiastolic]
-  );
-
-  const calculatedBmi = useMemo(() => {
-    const w = Number(weight);
-    const h = Number(height);
-    if (w > 0 && h > 0) {
-      const hm = h > 3 ? h / 100 : h;
-      return Number((w / (hm * hm)).toFixed(1));
-    }
-    return 0;
-  }, [weight, height]);
-
-  const bmiEvaluation = useMemo(
-    () => evaluateBmiAsia(weight, height, calculatedBmi),
-    [weight, height, calculatedBmi]
-  );
-
-  const spo2Evaluation = useMemo(() => evaluateSpO2(spO2), [spO2]);
-  const hrEvaluation = useMemo(() => evaluateHeartRate(heartRate), [heartRate]);
-
-  // Real-time National Early Warning Score (NEWS-2)
-  const news2Evaluation = useMemo(
-    () => evaluateNews2Score(respiratoryRate, spO2, bpSystolic, heartRate, temperature),
-    [respiratoryRate, spO2, bpSystolic, heartRate, temperature]
-  );
-
-  // 1-Click insert clinical vitals note to treatment plan
-  const handleInsertVitalsNote = () => {
-    const note = generateClinicalVitalsNote(
-      bpSystolic,
-      bpDiastolic,
-      weight,
-      height,
-      respiratoryRate,
-      spO2,
-      heartRate,
-      temperature
-    );
-    if (!note) return;
-    setTreatmentPlan((prev) => (prev ? `${prev}\n\n${note}` : note));
-    toast.success('Đã nạp nhận xét phân độ Huyết Áp, BMI & NEWS-2 vào Lời dặn Bác sĩ!');
-  };
-
   // Supercharged Clinical Encounter States (Patient 360 Integration)
   const [patientPassport, setPatientPassport] = useState<PatientProfileData | null>(null);
-
-  // Client-side Drug Interaction (DDI) & Allergy Safety Engine
-  const prescriptionSafety = useMemo(
-    () => evaluatePrescriptionSafety(prescriptionItems, patientPassport?.allergies),
-    [prescriptionItems, patientPassport?.allergies]
-  );
   const [patientTriageHistory, setPatientTriageHistory] = useState<TriageHistoryItem[]>([]);
   const [patientDocuments, setPatientDocuments] = useState<PatientDocumentItem[]>([]);
   const [patientPastAppointments, setPatientPastAppointments] = useState<DoctorAppointment[]>([]);
@@ -496,7 +388,6 @@ export const DoctorDashboard: React.FC = () => {
   const [refreshingAi, setRefreshingAi] = useState(false);
   const [isEncounterFullScreen, setIsEncounterFullScreen] = useState(true);
   const [showDocPanel, setShowDocPanel] = useState(true);
-  const [clinicalRefTab, setClinicalRefTab] = useState<ClinicalReferenceTab | null>(null);
 
   // Document & AI Analysis Modal States
   const [docModalOpen, setDocModalOpen] = useState(false);
@@ -609,14 +500,6 @@ export const DoctorDashboard: React.FC = () => {
     if (!activeEncounterAppointment?.id) return;
     const draftKey = `emr_draft_${activeEncounterAppointment.id}`;
     const draftData = {
-      bpSystolic,
-      bpDiastolic,
-      heartRate,
-      temperature,
-      respiratoryRate,
-      height,
-      weight,
-      spO2,
       chiefComplaint,
       icd10Code,
       icd10Name,
@@ -625,7 +508,6 @@ export const DoctorDashboard: React.FC = () => {
       followUpDate,
       followUpTime,
       clinicRoom,
-      prescriptionItems,
       updatedAt: Date.now()
     };
     try {
@@ -635,14 +517,6 @@ export const DoctorDashboard: React.FC = () => {
     }
   }, [
     activeEncounterAppointment?.id,
-    bpSystolic,
-    bpDiastolic,
-    heartRate,
-    temperature,
-    respiratoryRate,
-    height,
-    weight,
-    spO2,
     chiefComplaint,
     icd10Code,
     icd10Name,
@@ -650,8 +524,7 @@ export const DoctorDashboard: React.FC = () => {
     treatmentPlan,
     followUpDate,
     followUpTime,
-    clinicRoom,
-    prescriptionItems
+    clinicRoom
   ]);
 
   // DOC-06: Prevent accidental tab closing/reloading while encounter is in progress
@@ -680,31 +553,6 @@ export const DoctorDashboard: React.FC = () => {
     setIcd10Code(apt.icd10Code || '');
     setIcd10Name(apt.icd10Name || '');
 
-    // Load recorded vital signs; anything not measured stays empty (never pre-filled)
-    const recorded = vitalsFromJson(apt.vitalSignsJson);
-    setBpSystolic(recorded.bpSystolic);
-    setBpDiastolic(recorded.bpDiastolic);
-    setHeartRate(recorded.heartRate);
-    setTemperature(recorded.temperature);
-    setRespiratoryRate(recorded.respiratoryRate);
-    setHeight(recorded.height);
-    setWeight(recorded.weight);
-    setSpO2(recorded.spO2);
-
-    // Parse existing prescriptions if available
-    if (apt.prescriptionJson) {
-      try {
-        const parsed = JSON.parse(apt.prescriptionJson);
-        if (Array.isArray(parsed)) {
-          setPrescriptionItems(parsed);
-        }
-      } catch {
-        setPrescriptionItems([]);
-      }
-    } else {
-      setPrescriptionItems([]);
-    }
-
     // DOC-06: Check if an EMR draft exists in localStorage
     const savedDraftStr = localStorage.getItem(`emr_draft_${apt.id}`);
     if (savedDraftStr) {
@@ -719,15 +567,6 @@ export const DoctorDashboard: React.FC = () => {
           if (draft.followUpTime !== undefined) setFollowUpTime(draft.followUpTime);
           if (draft.icd10Code !== undefined) setIcd10Code(draft.icd10Code);
           if (draft.icd10Name !== undefined) setIcd10Name(draft.icd10Name);
-          if (draft.bpSystolic !== undefined) setBpSystolic(draft.bpSystolic);
-          if (draft.bpDiastolic !== undefined) setBpDiastolic(draft.bpDiastolic);
-          if (draft.heartRate !== undefined) setHeartRate(draft.heartRate);
-          if (draft.temperature !== undefined) setTemperature(draft.temperature);
-          if (draft.respiratoryRate !== undefined) setRespiratoryRate(draft.respiratoryRate);
-          if (draft.height !== undefined) setHeight(draft.height);
-          if (draft.weight !== undefined) setWeight(draft.weight);
-          if (draft.spO2 !== undefined) setSpO2(draft.spO2);
-          if (Array.isArray(draft.prescriptionItems)) setPrescriptionItems(draft.prescriptionItems);
           toast.info('Đã khôi phục bản nháp bệnh án tự lưu của ca khám này.');
         }
       } catch {
@@ -942,103 +781,7 @@ export const DoctorDashboard: React.FC = () => {
     }
   };
 
-  // Preset prescriptions
-  const loadPrescriptionPreset = (preset: 'cardio' | 'gastro') => {
-    if (preset === 'cardio') {
-      setPrescriptionItems([
-        {
-          drugName: 'Lipitor 20mg',
-          activeIngredient: 'Atorvastatin',
-          dosage: 'Uống 1 viên vào buổi tối sau ăn',
-          quantity: 30,
-          unit: 'viên',
-          days: 30
-        },
-        {
-          drugName: 'Aspirin 81mg',
-          activeIngredient: 'Aspirin',
-          dosage: 'Uống 1 viên vào buổi sáng sau ăn no',
-          quantity: 30,
-          unit: 'viên',
-          days: 30
-        },
-        {
-          drugName: 'Betaloc ZOK 25mg',
-          activeIngredient: 'Metoprolol succinate',
-          dosage: 'Uống 1 viên vào buổi sáng',
-          quantity: 30,
-          unit: 'viên',
-          days: 30
-        }
-      ]);
-      setIcd10Code('I20.9');
-      setIcd10Name('Cơn đau thắt ngực, không xác định (Angina pectoris)');
-    } else {
-      setPrescriptionItems([
-        {
-          drugName: 'Nexium 40mg',
-          activeIngredient: 'Esomeprazole',
-          dosage: 'Uống 1 viên trước bữa ăn sáng 30 phút',
-          quantity: 28,
-          unit: 'viên',
-          days: 28
-        },
-        {
-          drugName: 'Gaviscon Dual Action',
-          activeIngredient: 'Sodium alginate',
-          dosage: 'Uống 1 gói sau mỗi bữa ăn và trước khi ngủ',
-          quantity: 20,
-          unit: 'gói',
-          days: 10
-        }
-      ]);
-      setIcd10Code('K21.0');
-      setIcd10Name('Trào ngược dạ dày - thực quản có viêm thực quản');
-    }
-  };
-
-  const addPrescriptionRow = () => {
-    setPrescriptionItems([
-      ...prescriptionItems,
-      {
-        drugName: '',
-        activeIngredient: '',
-        dosage: '',
-        quantity: 0,
-        unit: 'viên',
-        days: 0
-      }
-    ]);
-  };
-
-  const removePrescriptionRow = (index: number) => {
-    setPrescriptionItems(prescriptionItems.filter((_, i) => i !== index));
-  };
-
-  const updatePrescriptionRow = (index: number, field: keyof PrescriptionItem, value: string | number) => {
-    const updated = [...prescriptionItems];
-    updated[index] = { ...updated[index], [field]: value };
-    setPrescriptionItems(updated);
-  };
-
-  // ---- Sign-off validation (vitals ranges, required fields, prescription rows, status) ----
-  const vitalInputs: VitalInputs = useMemo(
-    () => ({ bpSystolic, bpDiastolic, heartRate, temperature, respiratoryRate, spO2, height, weight }),
-    [bpSystolic, bpDiastolic, heartRate, temperature, respiratoryRate, spO2, height, weight]
-  );
-  const vitalErrors = useMemo(() => validateVitals(vitalInputs), [vitalInputs]);
-  const vitalError = (key: VitalKey) => vitalErrors[key];
-
-  const prescriptionRowErrors = useMemo(
-    () =>
-      prescriptionItems.map((item) => {
-        if (!item.drugName.trim()) return 'Chưa nhập tên thuốc — điền hoặc xóa dòng này.';
-        if (!(Number(item.quantity) > 0)) return 'Số lượng phải lớn hơn 0.';
-        return null;
-      }),
-    [prescriptionItems]
-  );
-
+  // ---- Sign-off validation (required fields, follow-up date, status) ----
   const minFollowUpDate = todayLocal();
 
   const signBlockers = useMemo(() => {
@@ -1054,12 +797,9 @@ export const DoctorDashboard: React.FC = () => {
     }
     if (!chiefComplaint.trim()) reasons.push('Chưa nhập lý do vào khám.');
     if (!icd10Code.trim() && !icd10Name.trim()) reasons.push('Chưa có chẩn đoán (mã hoặc tên ICD-10).');
-    if (Object.keys(vitalErrors).length > 0) reasons.push('Có chỉ số sinh hiệu ngoài khoảng hợp lệ.');
-    const badRows = prescriptionRowErrors.filter(Boolean).length;
-    if (badRows > 0) reasons.push(`Đơn thuốc có ${badRows} dòng chưa hợp lệ (thiếu tên thuốc hoặc số lượng).`);
     if (followUpDate && followUpDate < minFollowUpDate) reasons.push('Ngày tái khám không được ở quá khứ.');
     return reasons;
-  }, [activeEncounterAppointment, chiefComplaint, icd10Code, icd10Name, vitalErrors, prescriptionRowErrors, followUpDate, minFollowUpDate]);
+  }, [activeEncounterAppointment, chiefComplaint, icd10Code, icd10Name, followUpDate, minFollowUpDate]);
 
   const followUpBlocker = !followUpDate
     ? 'Chọn ngày tái khám trước.'
@@ -1072,54 +812,20 @@ export const DoctorDashboard: React.FC = () => {
     : null;
 
   // Submit complete clinical encounter
-  const handleSubmitEncounter = async (e?: React.FormEvent, skipAllergyCheck = false) => {
+  const handleSubmitEncounter = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     if (!activeEncounterAppointment || submittingEncounter) return;
     setSubmitAttempted(true);
     if (signBlockers.length > 0) return;
 
-    // Check if any prescription item has allergy conflicts or critical DDIs
-    if (!skipAllergyCheck) {
-      const conflicts: string[] = [];
-      prescriptionSafety.allergyConflicts.forEach((conf) => {
-        conflicts.push(`${conf.drugName} (Cảnh báo dị ứng: "${conf.matchedAllergyKeyword}"): ${conf.explanation}`);
-      });
-      prescriptionSafety.interactions
-        .filter((it) => it.severity === 'CRITICAL')
-        .forEach((it) => {
-          conflicts.push(`Tương tác thuốc nguy hiểm (CRITICAL): ${it.drug1} + ${it.drug2} (${it.pair.pairName}): ${it.pair.clinicalEffect}`);
-        });
-
-      if (conflicts.length > 0) {
-        setAllergyConflictModal({
-          open: true,
-          conflicts
-        });
-        return;
-      }
-    }
-
     try {
       setSubmittingEncounter(true);
       setActionError(null);
 
-      // Only what the clinician actually measured is stored; empty fields are omitted
-      const vitalSigns = buildVitalSignsPayload(vitalInputs);
-      const prescriptions = prescriptionItems.map((item) => ({
-        ...item,
-        drugName: item.drugName.trim(),
-        activeIngredient: item.activeIngredient.trim(),
-        dosage: item.dosage.trim(),
-        quantity: Number(item.quantity),
-        days: Number(item.days) || 0
-      }));
-
       await api.post(`/appointments/${activeEncounterAppointment.id}/complete-clinical`, {
         chiefComplaint: chiefComplaint.trim(),
-        vitalSignsJson: vitalSigns ? JSON.stringify(vitalSigns) : null,
         icd10Code: icd10Code.trim() || null,
         icd10Name: icd10Name.trim() || null,
-        prescriptionJson: prescriptions.length > 0 ? JSON.stringify(prescriptions) : null,
         treatmentPlan: treatmentPlan.trim() || null,
         consultationNotes: consultationNotes.trim() || null,
         followUpDate: followUpDate || null,
@@ -1133,13 +839,11 @@ export const DoctorDashboard: React.FC = () => {
         // ignore
       }
 
-      setAllergyConflictModal({ open: false, conflicts: [] });
       setActiveEncounterAppointment(null);
       toast.success(`Đã ký duyệt và hoàn tất ca khám cho bệnh nhân ${activeEncounterAppointment.patientName}.`);
       fetchData();
     } catch (err: unknown) {
       setActionError(getApiErrorMessage(err, 'Không thể hoàn tất ca khám.'));
-      setAllergyConflictModal({ open: false, conflicts: [] });
     } finally {
       setSubmittingEncounter(false);
     }
@@ -1175,15 +879,6 @@ export const DoctorDashboard: React.FC = () => {
       fetchData(true);
     } catch (err: unknown) {
       toast.error(getApiErrorMessage(err, 'Không thể cập nhật trạng thái vắng mặt.'));
-    }
-  };
-
-  const parsePrescriptions = (jsonStr?: string): PrescriptionItem[] => {
-    if (!jsonStr) return [];
-    try {
-      return JSON.parse(jsonStr);
-    } catch {
-      return [];
     }
   };
 
@@ -1320,7 +1015,7 @@ export const DoctorDashboard: React.FC = () => {
             Chào Bác sĩ, <span className="font-bold text-teal-600">{user?.fullName || 'Đồng nghiệp'}</span>!
           </h2>
           <p className="text-slate-600 text-sm mt-1">
-            Quản lý hàng đợi tiếp đón, chẩn đoán ICD-10, kê đơn thuốc điện tử và đồng bộ lịch trực khám bệnh viện.
+            Quản lý hàng đợi tiếp đón, chẩn đoán ICD-10, lập kế hoạch điều trị và đồng bộ lịch trực khám bệnh viện.
           </p>
         </div>
 
@@ -2023,7 +1718,7 @@ export const DoctorDashboard: React.FC = () => {
                         onClick={() => setSelectedViewEmr(apt)}
                         className="text-[11px] font-bold text-teal-700 hover:text-teal-800 underline block pt-1 cursor-pointer"
                       >
-                        Xem chi tiết hồ sơ bệnh án & đơn thuốc →
+                        Xem chi tiết hồ sơ bệnh án →
                       </button>
                     )}
                   </div>
@@ -2092,7 +1787,7 @@ export const DoctorDashboard: React.FC = () => {
                   data-testid="toggle-doc-panel"
                   onClick={() => setShowDocPanel((prev) => !prev)}
                   className="inline-flex items-center gap-1.5 px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold rounded-xl text-xs transition border border-slate-700 cursor-pointer"
-                  title={showDocPanel ? 'Ẩn cột tài liệu để mở rộng vùng kê đơn' : 'Hiện lại cột tài liệu bệnh nhân'}
+                  title={showDocPanel ? 'Ẩn cột tài liệu để mở rộng vùng ghi bệnh án' : 'Hiện lại cột tài liệu bệnh nhân'}
                 >
                   {showDocPanel ? (
                     <>
@@ -2260,7 +1955,7 @@ export const DoctorDashboard: React.FC = () => {
                           </div>
                           <h4 className="font-bold text-slate-800 text-sm">Bệnh nhân chưa tải tài liệu nào</h4>
                           <p className="text-xs text-slate-500 max-w-xs mt-1">
-                            Chưa có kết quả xét nghiệm, siêu âm hoặc đơn thuốc cũ được đính kèm vào hồ sơ này.
+                            Chưa có kết quả xét nghiệm, siêu âm hoặc tài liệu y tế được đính kèm vào hồ sơ này.
                           </p>
                         </div>
                       );
@@ -2397,7 +2092,7 @@ export const DoctorDashboard: React.FC = () => {
                                 🟡 MỨC ĐỘ NGUY CƠ: TRUNG BÌNH (ROUTINE)
                               </div>
                               <p className="text-[11px] text-blue-800 mt-0.5">
-                                Khám bệnh theo lịch tiêu chuẩn, dấu hiệu sinh tồn và triệu chứng ổn định.
+                                Khám bệnh theo lịch tiêu chuẩn, tình trạng và triệu chứng ổn định.
                               </p>
                             </div>
                           </div>
@@ -2411,7 +2106,7 @@ export const DoctorDashboard: React.FC = () => {
                               🟢 MỨC ĐỘ NGUY CƠ: THẤP (SELF-CARE)
                             </div>
                             <p className="text-[11px] text-emerald-800 mt-0.5">
-                              Triệu chứng nhẹ, bệnh nhân có thể tư vấn dùng thuốc thông thường hoặc theo dõi tại nhà.
+                              Triệu chứng nhẹ, bệnh nhân có thể được tư vấn chăm sóc và theo dõi tại nhà.
                             </p>
                           </div>
                         </div>
@@ -2597,342 +2292,7 @@ export const DoctorDashboard: React.FC = () => {
                   </div>
                 )}
 
-                {/* Section 1: Vital Signs Triage */}
-                <div className="p-4 bg-slate-50 border border-slate-200 rounded-2xl space-y-3">
-                  <div className="font-bold text-slate-800 text-sm flex flex-wrap items-center justify-between gap-2">
-                    <span className="flex items-center gap-1.5">
-                      <Activity className="w-4 h-4 text-rose-600" /> Dấu Hiệu Sinh Tồn Tiếp Đón (Vital Signs)
-                    </span>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <button
-                        type="button"
-                        data-testid="open-clinical-reference"
-                        onClick={() => setClinicalRefTab('news2')}
-                        className="px-2.5 py-1 bg-white hover:bg-slate-100 text-slate-700 text-[11px] font-bold rounded-lg border border-slate-300 shadow-2xs transition flex items-center gap-1 cursor-pointer"
-                        title="Xem đầy đủ bảng ngưỡng phân độ & tài liệu dẫn chứng y khoa"
-                      >
-                        <BookOpen className="w-3 h-3 text-teal-600" />
-                        <span>Bảng ngưỡng &amp; Dẫn chứng</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={handleInsertVitalsNote}
-                        className="px-2.5 py-1 bg-white hover:bg-teal-50 text-teal-700 text-[11px] font-bold rounded-lg border border-teal-200 hover:border-teal-300 shadow-2xs transition flex items-center gap-1 cursor-pointer"
-                        title="Tự động tạo câu nhận xét lâm sàng và đưa vào Hướng xử trí / Lời dặn dò"
-                      >
-                        <Sparkles className="w-3 h-3 text-teal-600" />
-                        <span>Nạp Nhận Xét Vào Lời Dặn</span>
-                      </button>
-                    </div>
-                  </div>
-                  <p className="text-[11px] text-slate-500">
-                    Chỉ nhập chỉ số đã đo thực tế. Ô để trống sẽ được lưu là <strong>"Chưa đo"</strong>, hệ thống không tự điền giá trị.
-                  </p>
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                    <div className="col-span-2 sm:col-span-1">
-                      <label htmlFor="vs-bp-sys" className="text-slate-600 font-semibold block mb-1">HA tâm thu / tâm trương (mmHg)</label>
-                      <div className="flex items-center gap-1">
-                        <input
-                          id="vs-bp-sys"
-                          inputMode="numeric"
-                          value={bpSystolic}
-                          onChange={(e) => setBpSystolic(e.target.value)}
-                          aria-invalid={Boolean(vitalError('bpSystolic')) || undefined}
-                          className={`w-full min-w-0 px-2 py-1.5 border rounded-lg text-center font-mono font-bold bg-white focus:outline-none focus:ring-2 focus:border-teal-600 focus:ring-teal-500/20 transition ${vitalError('bpSystolic') ? 'border-rose-400 bg-rose-50' : 'border-slate-300'}`}
-                          placeholder="Tâm thu"
-                        />
-                        <span aria-hidden>/</span>
-                        <input
-                          id="vs-bp-dia"
-                          aria-label="HA tâm trương"
-                          inputMode="numeric"
-                          value={bpDiastolic}
-                          onChange={(e) => setBpDiastolic(e.target.value)}
-                          aria-invalid={Boolean(vitalError('bpDiastolic')) || undefined}
-                          className={`w-full min-w-0 px-2 py-1.5 border rounded-lg text-center font-mono font-bold bg-white focus:outline-none focus:ring-2 focus:border-teal-600 focus:ring-teal-500/20 transition ${vitalError('bpDiastolic') ? 'border-rose-400 bg-rose-50' : 'border-slate-300'}`}
-                          placeholder="Tâm trương"
-                        />
-                      </div>
-                      {(vitalError('bpSystolic') || vitalError('bpDiastolic')) && (
-                        <p role="alert" className="text-[11px] text-rose-600 font-medium mt-1">
-                          {vitalError('bpSystolic') || vitalError('bpDiastolic')}
-                        </p>
-                      )}
-                    </div>
-                    {([
-                      { key: 'heartRate', id: 'vs-hr', label: 'Mạch (lần/phút)', value: heartRate, set: setHeartRate, mode: 'numeric', placeholder: 'Chưa đo' },
-                      { key: 'temperature', id: 'vs-temp', label: 'Nhiệt độ (°C)', value: temperature, set: setTemperature, mode: 'decimal', placeholder: 'Chưa đo' },
-                      { key: 'spO2', id: 'vs-spo2', label: 'SpO2 (%)', value: spO2, set: setSpO2, mode: 'numeric', placeholder: 'Chưa đo' },
-                      { key: 'height', id: 'vs-height', label: 'Chiều cao (cm)', value: height, set: setHeight, mode: 'decimal', placeholder: 'Chưa đo' },
-                      { key: 'weight', id: 'vs-weight', label: 'Cân nặng (kg)', value: weight, set: setWeight, mode: 'decimal', placeholder: 'Chưa đo' },
-                      { key: 'respiratoryRate', id: 'vs-rr', label: 'Nhịp thở (lần/phút)', value: respiratoryRate, set: setRespiratoryRate, mode: 'numeric', placeholder: '16' }
-                    ] as const).map((f) => (
-                      <div key={f.key}>
-                        <div className="flex items-center justify-between mb-1">
-                          <label htmlFor={f.id} className="text-slate-600 font-semibold block">{f.label}</label>
-                          {f.key === 'respiratoryRate' && (
-                            <span className="text-[10px] text-teal-700 font-mono font-medium">8–40 l/p</span>
-                          )}
-                        </div>
-                        <input
-                          id={f.id}
-                          inputMode={f.mode}
-                          value={f.value}
-                          onChange={(e) => f.set(e.target.value)}
-                          aria-invalid={Boolean(vitalError(f.key)) || undefined}
-                          aria-describedby={vitalError(f.key) ? `${f.id}-error` : undefined}
-                          className={`w-full px-2.5 py-1.5 border rounded-lg font-mono font-bold bg-white focus:outline-none focus:ring-2 focus:border-teal-600 focus:ring-teal-500/20 transition ${vitalError(f.key) ? 'border-rose-400 bg-rose-50' : 'border-slate-300'}`}
-                          placeholder={f.placeholder}
-                        />
-                        {vitalError(f.key) && (
-                          <p id={`${f.id}-error`} role="alert" className="text-[11px] text-rose-600 font-medium mt-1">
-                            {vitalError(f.key)}
-                          </p>
-                        )}
-                      </div>
-                    ))}
-                    <div>
-                      <span className="text-slate-600 font-semibold block mb-1">BMI (tự tính)</span>
-                      <div className="py-1.5 px-2 bg-slate-100 border border-slate-200 rounded-lg font-mono font-bold text-slate-800 text-center">
-                        {calculatedBmi > 0 && !vitalError('height') && !vitalError('weight') ? `${calculatedBmi} kg/m²` : <Missing label="Cần cao + nặng" />}
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* VISUAL REAL-TIME CLINICAL STAGING HUB */}
-                  <div className="pt-3 border-t border-slate-200/80 grid grid-cols-1 md:grid-cols-2 gap-3">
-                    {/* Blood Pressure Card according to VNHA/ESC */}
-                    <div className={`p-3.5 rounded-2xl border flex flex-col justify-between transition-all ${bpEvaluation.bgClass} ${bpEvaluation.borderClass}`}>
-                      <div className="flex items-start justify-between gap-2">
-                        <div>
-                          <div className="text-[10px] font-bold uppercase tracking-wider text-slate-600 flex items-center gap-1">
-                            <span>Phân Độ Huyết Áp</span>
-                            <span className="text-[10px] font-normal text-slate-500">(Khuyến Cáo VNHA / ESC)</span>
-                          </div>
-                          <div className="text-xs font-black mt-1 flex flex-wrap items-center gap-1.5">
-                            <span className="font-mono text-sm">{bpSystolic || '--'}/{bpDiastolic || '--'} mmHg</span>
-                            <span className={`text-[10px] font-black px-2.5 py-0.5 rounded-full shadow-2xs ${bpEvaluation.badgeBgClass} ${bpEvaluation.badgeTextClass}`}>
-                              {bpEvaluation.badgeText}
-                            </span>
-                          </div>
-                        </div>
-                        {bpEvaluation.isCrisis && (
-                          <span className="flex h-3 w-3 relative">
-                            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span>
-                            <span className="relative inline-flex rounded-full h-3 w-3 bg-rose-600"></span>
-                          </span>
-                        )}
-                      </div>
-                      <p className={`text-[11px] mt-2 leading-relaxed font-medium ${bpEvaluation.textClass}`}>
-                        {bpEvaluation.advice}
-                      </p>
-                      <div className="mt-2 pt-2 border-t border-slate-200/70 flex flex-wrap items-center justify-between gap-2 text-[10px]">
-                        <span className="text-slate-600 font-medium">
-                          Cơ sở: <strong className="font-mono text-slate-800">{bpEvaluation.matchedRule}</strong>
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => setClinicalRefTab('bp')}
-                          className="inline-flex items-center gap-1 font-bold text-teal-700 hover:text-teal-900 underline decoration-dotted cursor-pointer"
-                        >
-                          <BookOpen className="w-3 h-3" />
-                          <span>Dẫn chứng VNHA/ESC</span>
-                        </button>
-                      </div>
-                    </div>
-
-                    {/* BMI Card according to WHO Asia / WPRO */}
-                    <div className={`p-3.5 rounded-2xl border flex flex-col justify-between transition-all ${bmiEvaluation.bgClass} ${bmiEvaluation.borderClass}`}>
-                      <div className="flex items-start justify-between gap-2">
-                        <div>
-                          <div className="text-[10px] font-bold uppercase tracking-wider text-slate-600 flex items-center gap-1">
-                            <span>Phân Loại Thể Trạng BMI</span>
-                            <span className="text-[10px] font-normal text-slate-500">(Chuẩn WHO Châu Á / WPRO)</span>
-                          </div>
-                          <div className="text-xs font-black mt-1 flex flex-wrap items-center gap-1.5">
-                            <span className="font-mono text-sm">BMI {bmiEvaluation.bmi || '--'} kg/m²</span>
-                            <span className={`text-[10px] font-black px-2.5 py-0.5 rounded-full shadow-2xs ${bmiEvaluation.badgeBgClass} ${bmiEvaluation.badgeTextClass}`}>
-                              {bmiEvaluation.badgeText}
-                            </span>
-                          </div>
-                        </div>
-                      </div>
-                      <p className={`text-[11px] mt-2 leading-relaxed font-medium ${bmiEvaluation.textClass}`}>
-                        {bmiEvaluation.advice}
-                      </p>
-                      <div className="mt-2 pt-2 border-t border-slate-200/70 flex flex-wrap items-center justify-between gap-2 text-[10px]">
-                        <span className="text-slate-600 font-medium">
-                          Cơ sở: <strong className="font-mono text-slate-800">{bmiEvaluation.matchedRule}</strong>
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => setClinicalRefTab('bmi')}
-                          className="inline-flex items-center gap-1 font-bold text-teal-700 hover:text-teal-900 underline decoration-dotted cursor-pointer"
-                        >
-                          <BookOpen className="w-3 h-3" />
-                          <span>Dẫn chứng WHO/BYT</span>
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* REAL-TIME NEWS-2 CLINICAL EARLY WARNING SCORE BADGE & CARD */}
-                  <div className={`p-4 rounded-2xl border flex flex-col justify-between transition-all ${news2Evaluation.bgClass} ${news2Evaluation.borderClass}`}>
-                    <div className="flex flex-wrap items-start justify-between gap-3">
-                      <div>
-                        <div className="text-[10px] font-bold uppercase tracking-wider text-slate-600 flex items-center gap-1.5">
-                          <Activity className="w-3.5 h-3.5 text-teal-600" />
-                          <span>Thang Điểm Cảnh Báo Sớm NEWS-2</span>
-                          <span className="text-[10px] font-normal text-slate-500">(National Early Warning Score - RCP UK)</span>
-                        </div>
-                        <div className="text-xs font-black mt-1 flex flex-wrap items-center gap-2">
-                          <span className="font-mono text-base font-black">
-                            {news2Evaluation.totalScore} <span className="text-xs font-semibold text-slate-500">/ 20 điểm</span>
-                          </span>
-                          <span
-                            data-testid="news2-badge"
-                            className={`text-[11px] font-black px-3 py-1 rounded-full shadow-2xs flex items-center gap-1.5 ${news2Evaluation.badgeClass}`}
-                          >
-                            {news2Evaluation.riskLevel === 'HIGH' && (
-                              <span className="w-2 h-2 rounded-full bg-white animate-ping" />
-                            )}
-                            {news2Evaluation.label}
-                          </span>
-                        </div>
-                      </div>
-
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        {news2Evaluation.hasSingleScore3 && (
-                          <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-lg bg-amber-100 text-amber-900 border border-amber-300">
-                            Điểm đơn lẻ đạt 3
-                          </span>
-                        )}
-                        <span className="text-[10px] font-medium text-slate-500 bg-white/70 px-2 py-0.5 rounded-lg border border-slate-200">
-                          Nhịp thở chuẩn: 16 (8–40 l/p)
-                        </span>
-                      </div>
-                    </div>
-
-                    {/* Sub-scores breakdown with matched thresholds */}
-                    <div className="mt-3 pt-2.5 border-t border-slate-200/60 grid grid-cols-2 sm:grid-cols-5 gap-2 text-center text-[10px]">
-                      {([
-                        {
-                          key: 'respiratoryRate' as const,
-                          title: 'Nhịp thở',
-                          display: respiratoryRate || '16',
-                          score: news2Evaluation.subScores.respiratoryRate,
-                          reason: news2Evaluation.subScoreReasons.respiratoryRate,
-                          colSpan: '',
-                        },
-                        {
-                          key: 'spO2' as const,
-                          title: 'SpO2',
-                          display: spO2 ? `${spO2}%` : '--',
-                          score: news2Evaluation.subScores.spO2,
-                          reason: news2Evaluation.subScoreReasons.spO2,
-                          colSpan: '',
-                        },
-                        {
-                          key: 'systolicBp' as const,
-                          title: 'HA tâm thu',
-                          display: bpSystolic || '--',
-                          score: news2Evaluation.subScores.systolicBp,
-                          reason: news2Evaluation.subScoreReasons.systolicBp,
-                          colSpan: '',
-                        },
-                        {
-                          key: 'heartRate' as const,
-                          title: 'Mạch',
-                          display: heartRate || '--',
-                          score: news2Evaluation.subScores.heartRate,
-                          reason: news2Evaluation.subScoreReasons.heartRate,
-                          colSpan: '',
-                        },
-                        {
-                          key: 'temperature' as const,
-                          title: 'Thân nhiệt',
-                          display: temperature ? `${temperature}°C` : '--',
-                          score: news2Evaluation.subScores.temperature,
-                          reason: news2Evaluation.subScoreReasons.temperature,
-                          colSpan: 'col-span-2 sm:col-span-1',
-                        },
-                      ]).map((item) => (
-                        <div
-                          key={item.key}
-                          className={`p-1.5 rounded-xl border shadow-2xs ${item.colSpan} ${
-                            item.score === 3
-                              ? 'bg-rose-50/90 border-rose-300'
-                              : item.score >= 1
-                              ? 'bg-amber-50/90 border-amber-300'
-                              : 'bg-white/80 border-slate-200/80'
-                          }`}
-                        >
-                          <div className="text-slate-500 font-medium">{item.title}</div>
-                          <div className="font-mono font-bold text-slate-800 text-xs mt-0.5">
-                            {item.display}{' '}
-                            <span
-                              className={`text-[9px] font-semibold ${
-                                item.score === 3
-                                  ? 'text-rose-700'
-                                  : item.score >= 1
-                                  ? 'text-amber-700'
-                                  : 'text-teal-700'
-                              }`}
-                            >
-                              ({item.score}đ)
-                            </span>
-                          </div>
-                          <div className="text-[9px] text-slate-500 font-mono mt-0.5 truncate" title={item.reason}>
-                            {item.reason}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-
-                    <p className={`text-[11px] mt-2.5 leading-relaxed font-medium ${news2Evaluation.textClass}`}>
-                      {news2Evaluation.recommendation}
-                    </p>
-
-                    <div className="mt-2.5 pt-2 border-t border-slate-200/70 flex flex-wrap items-center justify-between gap-2 text-[10px]">
-                      <span className="text-slate-600 font-medium">
-                        Nguồn: <strong>{news2Evaluation.sourceCitation}</strong> • Scale 1 (5 chỉ số ngoại trú)
-                      </span>
-                      <button
-                        type="button"
-                        data-testid="open-news2-reference"
-                        onClick={() => setClinicalRefTab('news2')}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white hover:bg-teal-50 text-teal-700 font-bold border border-teal-200 transition cursor-pointer"
-                      >
-                        <BookOpen className="w-3 h-3" />
-                        <span>Xem bảng điểm &amp; dẫn chứng</span>
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Auxiliary Status Badges (SpO2 & Heart Rate) */}
-                  <div className="flex flex-wrap items-center gap-2 pt-1 text-[11px]">
-                    <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider mr-1">Chỉ số khác:</span>
-                    <span className={`px-2.5 py-0.5 rounded-lg border font-semibold ${spo2Evaluation.badgeClass}`}>
-                      SpO2 {spO2 ? `${spO2}%` : '--'}: {spo2Evaluation.label}
-                    </span>
-                    <span className={`px-2.5 py-0.5 rounded-lg border font-semibold ${hrEvaluation.badgeClass}`}>
-                      Nhịp Tim {heartRate ? `${heartRate} bpm` : '--'}: {hrEvaluation.label}
-                    </span>
-                    <span className={`px-2.5 py-0.5 rounded-lg border font-semibold ${news2Evaluation.badgeClass}`}>
-                      {news2Evaluation.badgeText}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setClinicalRefTab('aux')}
-                      className="inline-flex items-center gap-1 text-[10px] font-bold text-teal-700 hover:text-teal-900 underline decoration-dotted cursor-pointer ml-auto"
-                    >
-                      <BookOpen className="w-3 h-3" />
-                      <span>Ngưỡng SpO₂ / Mạch (BTS &amp; AHA)</span>
-                    </button>
-                  </div>
-                </div>
-
-                {/* Section 2: Chief Complaint & Exam Notes */}
+                {/* Section 1: Chief Complaint & Exam Notes */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label htmlFor="emr-chief" className="font-bold text-slate-700 block mb-1">
@@ -3082,291 +2442,7 @@ export const DoctorDashboard: React.FC = () => {
                   )}
                 </div>
 
-                {/* Section 4: Multi-item Prescription Writer with Allergy Conflict Guard */}
-                <div className="space-y-3">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="font-bold text-slate-800 text-sm flex items-center gap-2">
-                      <FileText className="w-4 h-4 text-teal-600" /> Kê Đơn Thuốc Ngoại Trú Điện Tử
-                    </div>
-                    <div className="flex flex-wrap gap-2">
-                      <button
-                        type="button"
-                        onClick={() => loadPrescriptionPreset('cardio')}
-                        className="px-2.5 py-1 rounded-lg bg-teal-50 text-teal-800 font-semibold text-[11px] hover:bg-teal-100 cursor-pointer border border-teal-200 transition"
-                      >
-                        + Nạp Mẫu Tim Mạch & Mỡ Máu
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => loadPrescriptionPreset('gastro')}
-                        className="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-800 font-semibold text-[11px] hover:bg-slate-200 cursor-pointer border border-slate-200 transition"
-                      >
-                        + Nạp Mẫu Dạ Dày
-                      </button>
-                      <button
-                        type="button"
-                        onClick={addPrescriptionRow}
-                        className="px-2.5 py-1 rounded-lg bg-teal-600 text-white font-semibold text-[11px] hover:bg-teal-700 cursor-pointer flex items-center gap-1 shadow-clinical-sm transition"
-                      >
-                        <Plus className="w-3 h-3" /> Thêm Thuốc
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* CLINICAL DRUG-DRUG INTERACTION (DDI) ALERT BANNER */}
-                  {prescriptionSafety.interactions.length > 0 && (
-                    <div
-                      data-testid="ddi-alert-banner"
-                      className={`p-4 rounded-2xl border space-y-3 ${
-                        prescriptionSafety.hasCritical
-                          ? 'bg-rose-50 border-rose-300 border-l-4 border-l-rose-600 text-rose-950'
-                          : 'bg-amber-50 border-amber-300 border-l-4 border-l-amber-600 text-amber-950'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-2">
-                          <AlertTriangle className={`w-5 h-5 flex-shrink-0 ${prescriptionSafety.hasCritical ? 'text-rose-600' : 'text-amber-600'}`} />
-                          <div>
-                            <span className="font-black text-xs uppercase tracking-wider">
-                              CẢNH BÁO TƯƠNG TÁC THUỐC LÂM SÀNG (DRUG-DRUG INTERACTION - DDI)
-                            </span>
-                            <span className="text-[11px] text-slate-600 ml-2">
-                              Phát hiện {prescriptionSafety.interactions.length} cặp tương tác bất lợi trong đơn
-                            </span>
-                          </div>
-                        </div>
-                        <span className={`px-2.5 py-0.5 rounded-lg text-[10px] font-bold uppercase ${
-                          prescriptionSafety.hasCritical
-                            ? 'bg-rose-600 text-white'
-                            : 'bg-amber-600 text-white'
-                        }`}>
-                          {prescriptionSafety.hasCritical ? 'Mức độ nguy hại cao' : 'Cần theo dõi sát'}
-                        </span>
-                      </div>
-
-                      <div className="space-y-2 pt-1">
-                        {prescriptionSafety.interactions.map((inter, idx) => (
-                          <div key={idx} className="p-3 bg-white/95 rounded-xl border border-slate-200 shadow-2xs space-y-1.5">
-                            <div className="flex flex-wrap items-center justify-between gap-2">
-                              <span className="font-bold text-xs text-slate-900 flex items-center gap-1.5">
-                                <span className="font-mono text-rose-700 bg-rose-50 px-2 py-0.5 rounded border border-rose-200">{inter.drug1}</span>
-                                <span className="text-slate-400">⚡</span>
-                                <span className="font-mono text-rose-700 bg-rose-50 px-2 py-0.5 rounded border border-rose-200">{inter.drug2}</span>
-                                <span className="text-slate-500 font-normal">({inter.pair.pairName})</span>
-                              </span>
-                              <span className={`text-[10px] font-bold px-2 py-0.5 rounded-md ${
-                                inter.severity === 'CRITICAL' ? 'bg-rose-100 text-rose-800 border border-rose-300' : 'bg-amber-100 text-amber-800 border border-amber-300'
-                              }`}>
-                                {inter.severity === 'CRITICAL' ? 'CRITICAL / NGUY CƠ CAO' : 'MAJOR / QUAN TRỌNG'}
-                              </span>
-                            </div>
-                            <div className="text-[11px] text-slate-700">
-                              <strong>Cơ chế:</strong> {inter.pair.mechanism}
-                            </div>
-                            <div className="text-[11px] text-rose-900 font-medium">
-                              <strong>Hậu quả lâm sàng:</strong> {inter.pair.clinicalEffect}
-                            </div>
-                            <div className="text-[11px] text-teal-800 bg-teal-50 p-2 rounded-lg border border-teal-200">
-                              <strong>💡 Khuyến cáo xử trí:</strong> {inter.pair.recommendation}
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  {/* CLINICAL DRUG-ALLERGY CONFLICT ALERT BANNER */}
-                  {prescriptionSafety.allergyConflicts.length > 0 && (
-                    <div
-                      data-testid="allergy-alert-banner"
-                      className="p-4 rounded-2xl border border-rose-300 border-l-4 border-l-rose-600 space-y-2.5 bg-rose-50 text-rose-950 animate-fadeIn"
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-2">
-                          <ShieldAlert className="w-5 h-5 text-rose-600 flex-shrink-0" />
-                          <div>
-                            <span className="font-black text-xs uppercase tracking-wider text-rose-900">
-                              CẢNH BÁO XUNG ĐỘT DỊ ỨNG THUỐC (ALLERGY SAFETY ALERT)
-                            </span>
-                            <span className="text-[11px] text-rose-700 ml-2">
-                              Thuốc kê xung đột với tiền sử dị ứng đã ghi nhận của bệnh nhân
-                            </span>
-                          </div>
-                        </div>
-                        <span className="px-2.5 py-0.5 rounded-lg text-[10px] font-bold uppercase bg-rose-600 text-white">
-                          Nguy cơ sốc phản vệ
-                        </span>
-                      </div>
-
-                      <div className="space-y-1.5 pt-1">
-                        {prescriptionSafety.allergyConflicts.map((conf, idx) => (
-                          <div key={idx} className="p-3 bg-white/95 rounded-xl border border-rose-200 text-xs space-y-1 shadow-2xs">
-                            <div className="font-bold text-rose-900 flex flex-wrap items-center justify-between gap-2">
-                              <span className="flex items-center gap-1.5">
-                                <span>🚨 Thuốc kê: <strong className="underline">{conf.drugName}</strong></span>
-                                {conf.activeIngredient && <span className="text-slate-500 font-normal">({conf.activeIngredient})</span>}
-                              </span>
-                              <span className="text-[10px] bg-rose-100 text-rose-800 px-2 py-0.5 rounded-full font-semibold border border-rose-200">
-                                Trùng tiền sử: {conf.matchedAllergyKeyword}
-                              </span>
-                            </div>
-                            <p className="text-[11px] text-rose-800 leading-relaxed font-medium">
-                              {conf.explanation}
-                            </p>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  {/* SAFE CONFIRMATION BADGE */}
-                  {prescriptionItems.length > 1 && prescriptionSafety.isSafe && (
-                    <div className="p-2.5 rounded-xl border border-emerald-200 bg-emerald-50/70 text-emerald-800 text-xs flex items-center gap-2 font-medium">
-                      <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0" />
-                      <span>Kiểm tra an toàn dược lâm sàng: 0 tương tác thuốc nguy hiểm &amp; 0 xung đột dị ứng.</span>
-                    </div>
-                  )}
-
-                  <div className="border border-slate-200 rounded-2xl overflow-x-auto scrollbar-clinical">
-                    <table className="w-full text-left">
-                      <thead className="bg-slate-100 text-slate-700 font-bold border-b border-slate-200">
-                        <tr>
-                          <th className="p-2 w-8">#</th>
-                          <th className="p-2 min-w-[160px]">Tên Thuốc (Biệt Dược)</th>
-                          <th className="p-2 min-w-[140px]">Hoạt Chất</th>
-                          <th className="p-2 min-w-[200px]">Liều Dùng & Hướng Dẫn</th>
-                          <th className="p-2 w-20 text-center">SL</th>
-                          <th className="p-2 w-20 text-center">Đơn Vị</th>
-                          <th className="p-2 w-20 text-center">Ngày</th>
-                          <th className="p-2 w-10 text-center">Xóa</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-slate-100">
-                        {prescriptionItems.map((item, index) => {
-                          const itemConflicts = prescriptionSafety.allergyConflicts.filter(
-                            (c) => (item.drugName && c.drugName.toLowerCase().includes(item.drugName.toLowerCase())) ||
-                                   (item.activeIngredient && c.drugName.toLowerCase().includes(item.activeIngredient.toLowerCase()))
-                          );
-                          const itemInteractions = prescriptionSafety.interactions.filter(
-                            (it) => (item.drugName && (it.drug1.toLowerCase().includes(item.drugName.toLowerCase()) || it.drug2.toLowerCase().includes(item.drugName.toLowerCase()))) ||
-                                    (item.activeIngredient && (it.drug1.toLowerCase().includes(item.activeIngredient.toLowerCase()) || it.drug2.toLowerCase().includes(item.activeIngredient.toLowerCase())))
-                          );
-                          const hasConflict = itemConflicts.length > 0;
-                          const hasDdi = itemInteractions.length > 0;
-                          return (
-                            <tr
-                              key={index}
-                              className={
-                                hasConflict
-                                  ? 'bg-rose-50/80 border-l-4 border-rose-500'
-                                  : hasDdi
-                                  ? 'bg-amber-50/60 border-l-4 border-amber-500'
-                                  : 'hover:bg-slate-50'
-                              }
-                            >
-                              <td className="p-2 text-slate-500 font-mono">{index + 1}</td>
-                              <td className="p-2">
-                                <input
-                                  type="text"
-                                  value={item.drugName}
-                                  onChange={(e) => updatePrescriptionRow(index, 'drugName', e.target.value)}
-                                  className={`w-full px-2 py-1 border rounded-md text-xs font-bold focus:outline-none focus:ring-2 ${
-                                    hasConflict
-                                      ? 'border-rose-400 bg-white text-rose-950 focus:ring-rose-500/20'
-                                      : hasDdi
-                                      ? 'border-amber-400 bg-white text-amber-950 focus:ring-amber-500/20'
-                                      : 'border-slate-300 focus:border-teal-600 focus:ring-teal-500/20'
-                                  }`}
-                                  placeholder="Lipitor 20mg"
-                                />
-                                {hasConflict && (
-                                  <div className="text-[10px] text-rose-700 font-bold flex items-center gap-1 mt-0.5">
-                                    <ShieldAlert className="w-3 h-3 text-rose-600 flex-shrink-0" />
-                                    <span>Trùng dị ứng: "{itemConflicts[0].matchedAllergyKeyword}"</span>
-                                  </div>
-                                )}
-                                {hasDdi && !hasConflict && (
-                                  <div className="text-[10px] text-amber-800 font-bold flex items-center gap-1 mt-0.5">
-                                    <AlertTriangle className="w-3 h-3 text-amber-600 flex-shrink-0" />
-                                    <span>Tương tác: {itemInteractions[0].pair.pairName}</span>
-                                  </div>
-                                )}
-                                {prescriptionRowErrors[index] && (
-                                  <div role="alert" className="text-[10px] text-rose-600 font-semibold mt-0.5">
-                                    {prescriptionRowErrors[index]}
-                                  </div>
-                                )}
-                              </td>
-                              <td className="p-2">
-                                <input
-                                  type="text"
-                                  value={item.activeIngredient}
-                                  onChange={(e) => updatePrescriptionRow(index, 'activeIngredient', e.target.value)}
-                                  className="w-full px-2 py-1 border border-slate-300 rounded-md text-xs focus:outline-none focus:ring-2 focus:border-teal-600 focus:ring-teal-500/20"
-                                  placeholder="Atorvastatin"
-                                />
-                              </td>
-                              <td className="p-2">
-                                <input
-                                  type="text"
-                                  value={item.dosage}
-                                  onChange={(e) => updatePrescriptionRow(index, 'dosage', e.target.value)}
-                                  className="w-full px-2 py-1 border border-slate-300 rounded-md text-xs focus:outline-none focus:ring-2 focus:border-teal-600 focus:ring-teal-500/20"
-                                  placeholder="Uống 1 viên vào buổi tối sau ăn"
-                                />
-                              </td>
-                              <td className="p-2 text-center">
-                                <input
-                                  type="number"
-                                  min={1}
-                                  aria-label={`Số lượng thuốc dòng ${index + 1}`}
-                                  value={item.quantity || ''}
-                                  onChange={(e) => updatePrescriptionRow(index, 'quantity', Number(e.target.value))}
-                                  className={`w-16 px-1.5 py-1 border rounded-md text-xs text-center font-bold focus:outline-none focus:ring-2 ${!(Number(item.quantity) > 0) ? 'border-rose-400 focus:ring-rose-500/20' : 'border-slate-300 focus:border-teal-600 focus:ring-teal-500/20'}`}
-                                />
-                              </td>
-                              <td className="p-2 text-center">
-                                <input
-                                  type="text"
-                                  value={item.unit}
-                                  onChange={(e) => updatePrescriptionRow(index, 'unit', e.target.value)}
-                                  className="w-16 px-1.5 py-1 border border-slate-300 rounded-md text-xs text-center focus:outline-none focus:ring-2 focus:border-teal-600 focus:ring-teal-500/20"
-                                />
-                              </td>
-                              <td className="p-2 text-center">
-                                <input
-                                  type="number"
-                                  min={0}
-                                  aria-label={`Số ngày dùng thuốc dòng ${index + 1}`}
-                                  value={item.days || ''}
-                                  onChange={(e) => updatePrescriptionRow(index, 'days', Number(e.target.value))}
-                                  className="w-16 px-1.5 py-1 border border-slate-300 rounded-md text-xs text-center focus:outline-none focus:ring-2 focus:border-teal-600 focus:ring-teal-500/20"
-                                />
-                              </td>
-                              <td className="p-2 text-center">
-                                <button
-                                  type="button"
-                                  onClick={() => removePrescriptionRow(index)}
-                                  aria-label={`Xóa dòng thuốc ${index + 1}`}
-                                  className="text-rose-500 hover:text-rose-700 p-1 cursor-pointer"
-                                >
-                                  <Trash2 className="w-4 h-4" />
-                                </button>
-                              </td>
-                            </tr>
-                          );
-                        })}
-                      </tbody>
-                    </table>
-                    {prescriptionItems.length === 0 && (
-                      <p className="p-3 text-center text-[11px] text-slate-500 italic">
-                        Chưa kê thuốc. Bấm "Thêm Thuốc" nếu cần kê đơn, hoặc để trống nếu không cần.
-                      </p>
-                    )}
-                  </div>
-                </div>
-
-                {/* Section 5: Treatment Plan & Follow Up */}
+                {/* Section 3: Treatment Plan & Follow Up */}
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   <div className="sm:col-span-2">
                     <label className="font-bold text-slate-700 block mb-1">Hướng Xử Trí & Lời Dặn Của Bác Sĩ</label>
@@ -3522,9 +2598,9 @@ export const DoctorDashboard: React.FC = () => {
                             <strong>Chẩn đoán ICD-10:</strong> [{past.icd10Code}] {past.icd10Name}
                           </div>
                         )}
-                        {past.prescriptionJson && (
-                          <div className="sm:col-span-2 font-mono text-[11px] bg-white p-2.5 rounded-xl border border-amber-100">
-                            <strong>Đơn thuốc:</strong> {past.prescriptionJson}
+                        {past.treatmentPlan && (
+                          <div className="sm:col-span-2 text-[11px] bg-white p-2.5 rounded-xl border border-amber-100">
+                            <strong>Kế hoạch điều trị:</strong> {past.treatmentPlan}
                           </div>
                         )}
                       </div>
@@ -3536,27 +2612,6 @@ export const DoctorDashboard: React.FC = () => {
               </div>
             </div>
           </div>
-
-          <ClinicalReferenceModal
-            open={clinicalRefTab !== null}
-            initialTab={clinicalRefTab ?? 'news2'}
-            onClose={() => setClinicalRefTab(null)}
-            vitals={{
-              bpSystolic,
-              bpDiastolic,
-              heartRate,
-              temperature,
-              spO2,
-              respiratoryRate,
-              height,
-              weight,
-            }}
-            bpEvaluation={bpEvaluation}
-            bmiEvaluation={bmiEvaluation}
-            spo2Evaluation={spo2Evaluation}
-            hrEvaluation={hrEvaluation}
-            news2Evaluation={news2Evaluation}
-          />
         </div>
       )}
 
@@ -3571,7 +2626,7 @@ export const DoctorDashboard: React.FC = () => {
                 </div>
                 <h3 className="text-lg sm:text-xl font-black mt-0.5 flex items-center gap-2">
                   <FileText className="w-5 h-5 text-teal-300" />
-                  Phiếu Khám Bệnh & Toa Thuốc Ngoại Trú
+                  Phiếu Khám Bệnh &amp; Hồ Sơ Ngoại Trú
                 </h3>
                 <div className="flex flex-wrap items-center gap-3 text-xs text-slate-300 mt-1">
                   <span>Mã Ca Khám: <strong className="font-mono text-emerald-300">{selectedViewEmr.appointmentCode}</strong></span>
@@ -3608,93 +2663,6 @@ export const DoctorDashboard: React.FC = () => {
                 </div>
               </div>
 
-              {/* Vital Signs Cards with VNHA & WHO Asia Badges */}
-              {(() => {
-                const vs = parseStoredVitals(selectedViewEmr.vitalSignsJson);
-                if (!vs) {
-                  return (
-                    <p className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-slate-500 italic">
-                      Ca khám này không ghi nhận dấu hiệu sinh tồn.
-                    </p>
-                  );
-                }
-                const bpParts = (vs.bloodPressure || '').split('/');
-                const bpEval = evaluateBloodPressure(bpParts[0], bpParts[1]);
-                const bmiEval = evaluateBmiAsia(vs.weight, vs.height, hasVital(vs.bmi) ? Number(vs.bmi) : undefined);
-                const spo2Eval = evaluateSpO2(vs.spO2);
-                const hrEval = evaluateHeartRate(vs.heartRate);
-
-                return (
-                  <div className="space-y-2">
-                    <h4 className="text-xs font-black uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
-                      <Activity className="w-4 h-4 text-rose-500" /> Dấu Hiệu Sinh Tồn & Thể Trạng (VNHA & WHO Châu Á)
-                    </h4>
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                      <div className="p-3 bg-rose-50/50 border border-rose-100 rounded-xl text-center flex flex-col justify-between">
-                        <div>
-                          <div className="text-[11px] text-slate-500 font-semibold">Huyết Áp</div>
-                          <div className="text-sm font-black text-rose-700 font-mono mt-0.5">
-                            <VitalValue value={vs.bloodPressure} unit="mmHg" />
-                          </div>
-                        </div>
-                        <div className="mt-1.5">
-                          <span className={`text-[9px] font-black px-2 py-0.5 rounded-full inline-block ${bpEval.badgeBgClass} ${bpEval.badgeTextClass}`}>
-                            {bpEval.badgeText}
-                          </span>
-                        </div>
-                      </div>
-                      <div className="p-3 bg-sky-50/50 border border-sky-100 rounded-xl text-center flex flex-col justify-between">
-                        <div>
-                          <div className="text-[11px] text-slate-500 font-semibold">Tần Số Mạch</div>
-                          <div className="text-sm font-black text-sky-700 font-mono mt-0.5">
-                            <VitalValue value={vs.heartRate} unit="bpm" />
-                          </div>
-                        </div>
-                        <div className="mt-1.5">
-                          <span className={`text-[9px] font-black px-2 py-0.5 rounded-full inline-block ${hrEval.badgeClass}`}>
-                            {hrEval.badgeText}
-                          </span>
-                        </div>
-                      </div>
-                      <div className="p-3 bg-amber-50/50 border border-amber-100 rounded-xl text-center flex flex-col justify-between">
-                        <div>
-                          <div className="text-[11px] text-slate-500 font-semibold">Thân Nhiệt</div>
-                          <div className="text-sm font-black text-amber-700 font-mono mt-0.5">
-                            <VitalValue value={vs.temperature} unit="°C" />
-                          </div>
-                        </div>
-                        {hasVital(vs.temperature) && (
-                          <div className="mt-1.5">
-                            <span className="text-[9px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200 inline-block">
-                              {Number(vs.temperature) >= 38.5 ? 'Sốt Cao' : Number(vs.temperature) >= 37.5 ? 'Sốt Nhẹ' : 'Bình Thường'}
-                            </span>
-                          </div>
-                        )}
-                      </div>
-                      <div className="p-3 bg-emerald-50/50 border border-emerald-100 rounded-xl text-center flex flex-col justify-between">
-                        <div>
-                          <div className="text-[11px] text-slate-500 font-semibold">SpO2 / BMI</div>
-                          <div className="text-sm font-black text-emerald-700 font-mono mt-0.5">
-                            <VitalValue value={vs.spO2} unit="%" />
-                            <span className="block text-[10px] font-normal text-slate-500">
-                              BMI: {hasVital(vs.bmi) ? vs.bmi : 'chưa tính'}
-                            </span>
-                          </div>
-                        </div>
-                        <div className="mt-1.5 flex items-center justify-center gap-1">
-                          <span className={`text-[9px] font-black px-1.5 py-0.5 rounded-full ${spo2Eval.badgeClass}`}>
-                            {spo2Eval.badgeText}
-                          </span>
-                          <span className={`text-[9px] font-black px-1.5 py-0.5 rounded-full ${bmiEval.badgeBgClass} ${bmiEval.badgeTextClass}`}>
-                            {bmiEval.badgeText}
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                );
-              })()}
-
               {/* Chief Complaint */}
               {selectedViewEmr.chiefComplaint && (
                 <div className="space-y-1">
@@ -3726,48 +2694,6 @@ export const DoctorDashboard: React.FC = () => {
                 )}
               </div>
 
-              {/* E-Prescription Table */}
-              {(() => {
-                const drugs = parsePrescriptions(selectedViewEmr.prescriptionJson);
-                if (drugs.length === 0) return null;
-                return (
-                  <div className="space-y-2">
-                    <h4 className="text-xs font-black uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
-                      Toa Thuốc Điều Trị Ngoại Trú ({drugs.length} Loại Thuốc)
-                    </h4>
-                    <div className="overflow-x-auto border border-slate-200 rounded-2xl">
-                      <table className="w-full text-xs text-left">
-                        <thead className="bg-slate-100 text-slate-700 font-bold border-b border-slate-200">
-                          <tr>
-                            <th className="p-2.5">STT</th>
-                            <th className="p-2.5">Tên Biệt Dược & Hoạt Chất</th>
-                            <th className="p-2.5">Liều Lượng & Cách Dùng</th>
-                            <th className="p-2.5 text-center">Số Lượng</th>
-                            <th className="p-2.5 text-center">Ngày Dùng</th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-slate-100">
-                          {drugs.map((d, i) => (
-                            <tr key={i} className="hover:bg-slate-50">
-                              <td className="p-2.5 font-mono text-slate-400">{i + 1}</td>
-                              <td className="p-2.5 font-bold text-slate-900">
-                                {d.drugName}
-                                {d.activeIngredient && (
-                                  <div className="text-[10px] font-normal text-slate-500">({d.activeIngredient})</div>
-                                )}
-                              </td>
-                              <td className="p-2.5 text-slate-700 font-medium">{d.dosage}</td>
-                              <td className="p-2.5 text-center font-bold text-teal-700">{d.quantity} {d.unit}</td>
-                              <td className="p-2.5 text-center font-mono text-slate-600">{d.days} ngày</td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  </div>
-                );
-              })()}
-
               {/* Treatment Plan & Follow-up */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                 {selectedViewEmr.treatmentPlan && (
@@ -3782,7 +2708,7 @@ export const DoctorDashboard: React.FC = () => {
                     <div className="text-sm font-black text-amber-900">
                       📅 {new Date(selectedViewEmr.followUpDate).toLocaleDateString('vi-VN')}
                     </div>
-                    <p className="text-[11px] text-amber-700">Người bệnh cần mang theo đơn thuốc và kết quả cận lâm sàng khi tái khám.</p>
+                    <p className="text-[11px] text-amber-700">Người bệnh cần mang theo hồ sơ khám bệnh và kết quả cận lâm sàng khi tái khám.</p>
                   </div>
                 )}
               </div>
@@ -3809,58 +2735,6 @@ export const DoctorDashboard: React.FC = () => {
                   Đóng
                 </button>
               </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* DOC-04: ALLERGY CONFLICT CLINICAL CONFIRMATION MODAL */}
-      {allergyConflictModal.open && (
-        <div className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-slate-900/70 backdrop-blur-xs animate-fadeIn">
-          <div className="bg-white w-full max-w-lg rounded-3xl border border-rose-300 shadow-2xl overflow-hidden p-6 space-y-4 animate-scaleUp">
-            <div className="flex items-center gap-3 text-rose-600">
-              <div className="p-2.5 bg-rose-100 rounded-2xl">
-                <ShieldAlert className="w-6 h-6 text-rose-600" />
-              </div>
-              <div>
-                <h3 className="font-bold text-base text-slate-900">Cảnh Báo Lâm Sàng: Dị Ứng Thuốc</h3>
-                <p className="text-xs text-rose-600 font-medium">Phát hiện thuốc trùng với tiền sử dị ứng đã ghi nhận của bệnh nhân</p>
-              </div>
-            </div>
-
-            <div className="p-3.5 bg-rose-50 border border-rose-200 rounded-2xl space-y-2 text-xs">
-              <p className="font-bold text-rose-900">Các hoạt chất/thuốc sau đây có nguy cơ phản vệ hoặc dị ứng:</p>
-              <ul className="list-disc list-inside space-y-1 text-rose-800 font-medium pl-1">
-                {allergyConflictModal.conflicts.map((c, i) => (
-                  <li key={i}>{c}</li>
-                ))}
-              </ul>
-            </div>
-
-            <p className="text-xs text-slate-600 leading-relaxed">
-              Bác sĩ vui lòng cân nhắc và xác nhận trước khi tiếp tục ký duyệt đơn thuốc này. Bạn có muốn tiếp tục lưu bệnh án hay quay lại chỉnh sửa đơn thuốc?
-            </p>
-
-            <div className="flex justify-end gap-2 pt-2">
-              <button
-                type="button"
-                onClick={() => setAllergyConflictModal({ open: false, conflicts: [] })}
-                className="px-4 py-2 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
-              >
-                Quay Lại Sửa Đơn Thuốc
-              </button>
-              <button
-                type="button"
-                disabled={submittingEncounter}
-                onClick={() => handleSubmitEncounter(undefined, true)}
-                className="px-4 py-2 bg-rose-600 hover:bg-rose-700 disabled:opacity-50 text-white rounded-xl text-xs font-bold shadow-md transition cursor-pointer flex items-center gap-1.5"
-              >
-                {submittingEncounter ? (
-                  <span>Đang xử lý...</span>
-                ) : (
-                  <span>Xác Nhận Kê Đơn (Đã Cân Nhắc Nguy Cơ)</span>
-                )}
-              </button>
             </div>
           </div>
         </div>

@@ -52,12 +52,21 @@ export const DoctorVettingPage: React.FC = () => {
   const [inspectingDoctor, setInspectingDoctor] = useState<PendingDoctor | null>(null);
   const [inspectUrl, setInspectUrl] = useState<string | null>(null);
   const [loadingDocUrl, setLoadingDocUrl] = useState(false);
+  const [vettingChecks, setVettingChecks] = useState({
+    cchnMatched: false,
+    sealVerified: false,
+    specialtyMatched: false,
+  });
+
+  const allVettingChecked =
+    vettingChecks.cchnMatched && vettingChecks.sealVerified && vettingChecks.specialtyMatched;
 
   const handleInspectLicense = async (doctor: PendingDoctor) => {
     try {
       setLoadingDocUrl(true);
       setInspectingDoctor(doctor);
       setInspectUrl(null);
+      setVettingChecks({ cchnMatched: false, sealVerified: false, specialtyMatched: false });
       const res = await api.get(`/admin/doctors/${doctor.profileId}/license-document/view`);
       const access = res.data?.data;
       if (access?.url) {
@@ -384,13 +393,48 @@ export const DoctorVettingPage: React.FC = () => {
 
             <div className="p-4 bg-amber-50/70 border-b border-amber-200 flex items-start gap-2.5 text-xs text-amber-900">
               <ShieldCheck className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
-              <div>
-                <strong>Checklist Thẩm Định Của Quản Trị Viên:</strong>
-                <ul className="list-disc list-inside mt-1 space-y-0.5 text-slate-700">
-                  <li>Đối chiếu số hiệu CCHN trên Cổng thông tin Quốc gia về Khám chữa bệnh (Bộ Y Tế).</li>
-                  <li>Kiểm tra con dấu đỏ, chữ ký của Người có thẩm quyền cấp chứng chỉ.</li>
-                  <li>Xác nhận phạm vi chuyên môn phù hợp với các chuyên khoa bác sĩ đăng ký tiếp nhận bệnh nhân.</li>
-                </ul>
+              <div className="flex-1">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <strong>Checklist Thẩm Định Bắt Buộc Trước Khi Duyệt (Giới hạn đồ án: đối chiếu thủ công):</strong>
+                  <a
+                    href="https://dichvucong.moh.gov.vn"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-amber-300 text-amber-800 hover:bg-amber-100 font-semibold transition"
+                  >
+                    <ExternalLink className="w-3 h-3" />
+                    <span>Tra cứu Cổng CCHN Bộ Y Tế</span>
+                  </a>
+                </div>
+                <div className="mt-2 space-y-1.5 text-slate-700">
+                  <label className="flex items-center gap-2 cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={vettingChecks.cchnMatched}
+                      onChange={(e) => setVettingChecks((prev) => ({ ...prev, cchnMatched: e.target.checked }))}
+                      className="rounded border-amber-400 text-emerald-600 focus:ring-emerald-500"
+                    />
+                    <span>Đã đối chiếu số hiệu CCHN (<strong>{inspectingDoctor.licenseNumber || 'Chưa rõ'}</strong>) &amp; ngày cấp trên Cổng thông tin Bộ Y Tế / Sở Y Tế.</span>
+                  </label>
+                  <label className="flex items-center gap-2 cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={vettingChecks.sealVerified}
+                      onChange={(e) => setVettingChecks((prev) => ({ ...prev, sealVerified: e.target.checked }))}
+                      className="rounded border-amber-400 text-emerald-600 focus:ring-emerald-500"
+                    />
+                    <span>Đã kiểm tra bản scan có con dấu đỏ, chữ ký người có thẩm quyền cấp chứng chỉ.</span>
+                  </label>
+                  <label className="flex items-center gap-2 cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={vettingChecks.specialtyMatched}
+                      onChange={(e) => setVettingChecks((prev) => ({ ...prev, specialtyMatched: e.target.checked }))}
+                      className="rounded border-amber-400 text-emerald-600 focus:ring-emerald-500"
+                    />
+                    <span>Đã xác nhận phạm vi hành nghề khớp với chuyên khoa bác sĩ đăng ký ({inspectingDoctor.specialties.join(', ') || 'Chưa chọn'}).</span>
+                  </label>
+                </div>
               </div>
             </div>
 
@@ -442,13 +486,15 @@ export const DoctorVettingPage: React.FC = () => {
                 </button>
                 <button
                   type="button"
+                  disabled={!allVettingChecked}
+                  title={allVettingChecked ? 'Phê duyệt hồ sơ bác sĩ' : 'Vui lòng tích đủ 3 mục checklist thẩm định CCHN trước khi phê duyệt'}
                   onClick={() => {
                     const doc = inspectingDoctor;
                     setInspectingDoctor(null);
                     setInspectUrl(null);
                     if (doc) handleApprove(doc);
                   }}
-                  className="px-5 py-2 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl transition shadow-xs cursor-pointer"
+                  className="px-5 py-2 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 disabled:cursor-not-allowed rounded-xl transition shadow-xs cursor-pointer"
                 >
                   <Check className="w-3.5 h-3.5 inline mr-1" />
                   Xác Nhận Đạt Chuẩn &amp; Phê Duyệt

@@ -54,8 +54,8 @@ const baseAppointment = {
   patientEmail: USERS.PATIENT.email, patientPhone: '0912345678', doctorEmail: USERS.DOCTOR.email,
   feeAmount: 250000, paymentStatus: 'UNPAID', consultationNotes: null, cancellationReason: null, queueNumber: null,
   clinicRoom: null, clinicFloor: null, clinicBuilding: null, clinicAddress: null, clinicMapUrl: null,
-  qrCodeData: null, sttNumber: null, preVisitInstructions: [], chiefComplaint: null, vitalSignsJson: null,
-  icd10Code: null, icd10Name: null, prescriptionJson: null, treatmentPlan: null, followUpDate: null,
+  qrCodeData: null, sttNumber: null, preVisitInstructions: [], chiefComplaint: null,
+  icd10Code: null, icd10Name: null, treatmentPlan: null, followUpDate: null,
   medicalDocumentId: null, medicalDocumentFileName: null, triageSessionId: null, triageSbarSummary: null,
   triageUrgencyLevel: null, checkedInAt: null,
 };
@@ -76,9 +76,9 @@ export const APPOINTMENTS = [
     ...baseAppointment, id: 'ap-3', appointmentCode: 'APT-0003', patientId: USERS.PATIENT.id, patientName: USERS.PATIENT.fullName,
     doctorId: USERS.DOCTOR.id, doctorName: USERS.DOCTOR.fullName, scheduledStart: atToday(8, 0, -7), scheduledEnd: atToday(8, 30, -7),
     status: 'COMPLETED', paymentStatus: 'PAID', chiefComplaint: 'Hồi hộp, mệt',
-    // Partial vitals: only blood pressure measured — everything else must render as "Chưa đo"
-    vitalSignsJson: '{"bloodPressure":"135/85"}', icd10Code: 'I10', icd10Name: 'Tăng huyết áp vô căn',
-    prescriptionJson: '[{"drugName":"Amlodipin 5mg","activeIngredient":"Amlodipine","dosage":"1 viên sáng","quantity":30,"unit":"viên","days":30}]',
+    icd10Code: 'I10', icd10Name: 'Tăng huyết áp vô căn',
+    consultationNotes: 'Huyết áp ổn định, tiếp tục theo dõi định kỳ.',
+    treatmentPlan: 'Hạn chế ăn mặn, tập thể dục nhẹ nhàng 30 phút mỗi ngày.',
     createdAt: atToday(7, 0, -9),
   },
   {

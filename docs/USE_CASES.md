@@ -6,7 +6,7 @@
 > **Trạng thái:** Hoàn chỉnh & Đã phê duyệt (Capstone Baseline)  
 > **Các tác nhân chính (Actors):**
 > 1. **Patient (Bệnh nhân / Người dùng cuối):** Tìm kiếm bác sĩ, trò chuyện triage triệu chứng, tải lên hồ sơ xét nghiệm, đặt lịch khám, đánh giá bác sĩ.
-> 2. **Doctor (Bác sĩ chuyên khoa):** Quản lý hồ sơ CCHN, xem tóm tắt lâm sàng AI, điều phối hàng đợi khám bệnh, kê đơn thuốc điện tử ICD-10.
+> 2. **Doctor (Bác sĩ chuyên khoa):** Quản lý hồ sơ CCHN, xem tóm tắt lâm sàng AI, điều phối hàng đợi khám bệnh, chẩn đoán ICD-10 & lập kế hoạch điều trị.
 > 3. **Admin (Quản trị viên hệ thống):** Thẩm định bác sĩ, kiểm soát người dùng, giám sát vận hành toàn viện, FinOps AI Token, cấu hình chuyên khoa.
 > 4. **AI Gateway (Tác nhân bên ngoài):** Google Gemini 3 Flash Preview (`gemini-3-flash-preview`), OpenAI text-embedding-3-small, OpenRouter & Local Hash Fallback.
 
@@ -49,7 +49,7 @@ graph TD
         D04[UC-DOC-04: Khảo Sát Lâm Sàng Chia Đôi Màn Hình]
         D05[UC-DOC-05: Xem Bệnh Án Qua PatientAccessGuard]
         D06[UC-DOC-06: Gợi Ý Mã Bệnh WHO ICD-10]
-        D08[UC-DOC-08: Khám Bệnh, Sinh Hiệu & Toa Thuốc]
+        D08[UC-DOC-08: Khám Lâm Sàng, Chẩn Đoán ICD-10 & Kế Hoạch Điều Trị]
         D13[UC-DOC-13: Xuất Phiếu Khám Bệnh PDF]
     end
 
@@ -1116,13 +1116,13 @@ graph TD
 
 ---
 
-#### UC-DOC-08: Hoàn Tất Khám Lâm Sàng, Lưu Sinh Hiệu, Chẩn Đoán & Kê Đơn Thuốc (Complete Clinical Encounter & Record EMR)
+#### UC-DOC-08: Hoàn Tất Khám Lâm Sàng, Chẩn Đoán ICD-10 & Kế Hoạch Điều Trị (Complete Clinical Encounter & Record EMR)
 
 > [!IMPORTANT]
 > **ÁNH XẠ KỸ THUẬT 1-TO-1 (TECHNICAL TRACEABILITY MAPPING)**
 > - **Backend Controller & Endpoint:** `AppointmentController` $\rightarrow$ `POST /api/v1/appointments/{id}/complete-clinical` (Quyền: `hasRole('DOCTOR')`)
-> - **Frontend Tuyến & Giao Diện:** Tuyến `/doctor` $\rightarrow$ Màn hình `DoctorDashboard.tsx (Modal Khám lâm sàng), VitalValue.tsx`
-> - **Cơ Sở Dữ Liệu & Di Trú Flyway:** Bảng `appointments, notifications` $\rightarrow$ Bản di trú `V1__initial_schema.sql, V18__align_ai_token_usage_schema.sql, V23__refactor_icd_code_and_version.sql`
+> - **Frontend Tuyến & Giao Diện:** Tuyến `/doctor` $\rightarrow$ Màn hình `DoctorDashboard.tsx (Modal Khám lâm sàng)`
+> - **Cơ Sở Dữ Liệu & Di Trú Flyway:** Bảng `appointments, notifications` $\rightarrow$ Bản di trú `V1__initial_schema.sql, V18__align_ai_token_usage_schema.sql, V23__refactor_icd_code_and_version.sql, V36__remove_vitals_and_prescriptions.sql`
 > - **Tầng Dịch Vụ & Kho Dữ Liệu:** `AppointmentService, NotificationService, EmailService` $\rightarrow$ `AppointmentRepository, NotificationRepository`
 > - **Kiểm Thử Tự Động (Unit / Integration Test):** `AppointmentServiceTest.java, MailNotificationListenerTest.java` (**100% PASS**)
 
@@ -1134,18 +1134,18 @@ graph TD
 | **Created Date** | 15/02/2026 |
 | **Primary Actor** | Doctor |
 | **Secondary Actor** | Clinical Ontology Registry (WHO ICD-10 & LOINC), PDF Scribe |
-| **Description** | MediAssist-AI Doctor Workstation Subsystem — - `appointments.status` updated to `COMPLETED`.<br>- Vital signs JSON, ICD-10 code/name, prescription JSON, treatment plan, and notes saved directly on `Appointment` entity.<br>- Medical record locked as legally immutable.<br>- Completion email notification dispatched to patient. |
+| **Description** | MediAssist-AI Doctor Workstation Subsystem — - `appointments.status` updated to `COMPLETED`.<br>- Chief complaint, ICD-10 code/name, consultation notes, treatment plan, and follow-up date saved directly on `Appointment` entity.<br>- Medical record locked as legally immutable.<br>- Completion email notification dispatched to patient. |
 | **Trigger** | Doctor clicks "Hoàn Thành Ca Khám" in Encounter Modal. |
-| **Pre-conditions** | - Appointment is in `IN_PROGRESS` status.<br>- Doctor provides vital signs, consultation notes, and ICD-10 diagnosis. |
-| **Post-conditions** | - `appointments.status` updated to `COMPLETED`.<br>- Vital signs JSON, ICD-10 code/name, prescription JSON, treatment plan, and notes saved directly on `Appointment` entity.<br>- Medical record locked as legally immutable.<br>- Completion email notification dispatched to patient. |
-| **Normal Flow** | Step 1: Doctor opens the Clinical Encounter Workstation (mở **toàn màn hình `100vw × 100vh`** mặc định với tỷ lệ chia cột linh hoạt `4:8` / `5:7`, hỗ trợ nút **"Thu gọn / Toàn màn hình"** và nút **"Ẩn / Hiện tài liệu"** để mở rộng tối đa vùng kê đơn) and fills out the Clinical Encounter Form:<br>- Vital Signs: Huyết áp (mmHg), Mạch (bpm), Nhiệt độ (°C), SpO2 (%), Chiều cao (cm), Cân nặng (kg), Nhịp thở (lần/phút, mặc định 16, hợp lệ 8–40), BMI.<br>- **Đánh giá NEWS-2 thời gian thực & Dẫn chứng y khoa minh bạch:** Tự động tính thang điểm cảnh báo sớm Quốc gia NEWS-2 (Scale 1 ngoại trú dựa trên 5 chỉ số: Nhịp thở, SpO2, Huyết áp tâm thu, Mạch, Thân nhiệt), phân độ Huyết áp (VNHA 2022 / ESC-ESH), BMI (WHO WPRO 2000 & QĐ 2892/QĐ-BYT), SpO2 (BTS 2017) và Nhịp tim (AHA/ESC). Hiển thị trực tiếp quy tắc ngưỡng khớp (`matchedRule` / `subScoreReasons`) trên từng thẻ và cho phép mở **Modal Bảng Ngưỡng & Dẫn Chứng Y Khoa Chính Thống** (`ClinicalReferenceModal`) có highlight giá trị bệnh nhân hiện tại kèm link tài liệu gốc RCP UK, VNHA, WHO, BTS, AHA.<br>- ICD-10 Code & Name (e.g., "I10 - Bệnh tăng huyết áp vô căn").<br>- Consultation Notes & Physical Examination findings.<br>- **Kê đơn thuốc ngoại trú & Kiểm tra an toàn dược lâm sàng:**<br>  + Tự động phát hiện tương tác thuốc bất lợi (DDI) giữa các thuốc được kê (ví dụ: Warfarin + Aspirin/NSAID, Clopidogrel + Omeprazole, Simvastatin + Clarithromycin, ACEI/ARB + Kali). Hiển thị banner cảnh báo lâm sàng mức độ Đỏ (CRITICAL) / Vàng (MAJOR) kèm cơ chế và khuyến cáo xử trí.<br>  + Tự động rà soát dị ứng chéo với tiền sử dị ứng đã ghi nhận của bệnh nhân (ví dụ: dị ứng Penicillin cảnh báo khi kê Augmentin/Amoxicillin).<br>- Treatment Plan & Patient Instructions.<br>- Follow-up date (optional).<br>Step 2: Doctor clicks "Hoàn Thành Ca Khám". Nếu phát hiện xung đột dị ứng hoặc tương tác thuốc nguy kịch, hệ thống hiển thị modal xác nhận chuyên môn trước khi ký duyệt.<br>Step 3: Frontend calls HTTP POST `/api/v1/appointments/{id}/complete-clinical` with `ClinicalEncounterRequest`.<br>Step 4: Backend verifies user is the assigned doctor (`FORBIDDEN`).<br>Step 5: Backend checks appointment status is `IN_PROGRESS`.<br>Step 6: Backend updates `Appointment` fields:<br>`appt.setVitalSignsJson(req.getVitalSignsJson())`;<br>`appt.setIcd10Code(req.getIcd10Code())`;<br>`appt.setIcd10Name(req.getIcd10Name())`;<br>`appt.setConsultationNotes(req.getConsultationNotes())`;<br>`appt.setPrescriptionJson(req.getPrescriptionJson())`;<br>`appt.setTreatmentPlan(req.getTreatmentPlan())`;<br>`appt.setFollowUpDate(req.getFollowUpDate())`;<br>`appt.setStatus(AppointmentStatus.COMPLETED)`.<br>Step 7: Backend commits transaction.<br>Step 8: Backend triggers `MeddiesPdfGeneratorService` to generate encounter summary.<br>Step 9: Backend returns HTTP 200 OK with finalized `AppointmentDto`.<br>Step 10: Workstation closes modal and refreshes queue. |
+| **Pre-conditions** | - Appointment is in `IN_PROGRESS` status.<br>- Doctor provides chief complaint, consultation notes, treatment plan, and ICD-10 diagnosis. |
+| **Post-conditions** | - `appointments.status` updated to `COMPLETED`.<br>- Chief complaint, ICD-10 code/name, consultation notes, treatment plan, and follow-up date saved directly on `Appointment` entity.<br>- Medical record locked as legally immutable.<br>- Completion email notification dispatched to patient. |
+| **Normal Flow** | Step 1: Doctor opens the Clinical Encounter Workstation (mở **toàn màn hình `100vw × 100vh`** mặc định với tỷ lệ chia cột linh hoạt `4:8` / `5:7`, hỗ trợ nút **"Thu gọn / Toàn màn hình"** và nút **"Ẩn / Hiện tài liệu"** để thuận tiện xem hồ sơ đính kèm song song với bàn khám) and fills out the Clinical Encounter Form:<br>- Chief Complaint (Lý do khám / Triệu chứng chính).<br>- ICD-10 Code & Name (e.g., "I10 - Bệnh tăng huyết áp vô căn") via live WHO ICD-10 lookup.<br>- Consultation Notes & Clinical Examination findings (Ghi chú khám lâm sàng).<br>- Treatment Plan & Patient Instructions (Kế hoạch điều trị & Dặn dò theo dõi).<br>- Follow-up date (Ngày hẹn tái khám — tùy chọn).<br>Step 2: Doctor clicks "Hoàn Thành Ca Khám".<br>Step 3: Frontend calls HTTP POST `/api/v1/appointments/{id}/complete-clinical` with `ClinicalEncounterRequest`.<br>Step 4: Backend verifies user is the assigned doctor (`FORBIDDEN`).<br>Step 5: Backend checks appointment status is `IN_PROGRESS`.<br>Step 6: Backend updates `Appointment` fields:<br>`appt.setChiefComplaint(req.getChiefComplaint())`;<br>`appt.setIcd10Code(req.getIcd10Code())`;<br>`appt.setIcd10Name(req.getIcd10Name())`;<br>`appt.setConsultationNotes(req.getConsultationNotes())`;<br>`appt.setTreatmentPlan(req.getTreatmentPlan())`;<br>`appt.setFollowUpDate(req.getFollowUpDate())`;<br>`appt.setStatus(AppointmentStatus.COMPLETED)`.<br>Step 7: Backend commits transaction.<br>Step 8: Backend triggers `MeddiesPdfGeneratorService` to generate encounter summary.<br>Step 9: Backend returns HTTP 200 OK with finalized `AppointmentDto`.<br>Step 10: Workstation closes modal and refreshes queue. |
 | **Alternative Flow** | None. |
 | **Exceptions** | - Exc Flow 12a: Invalid Appointment Status:<br>1. Appointment is not `IN_PROGRESS`.<br>2. Backend throws `AppException(HttpStatus.BAD_REQUEST, "INVALID_STATUS_TRANSITION", ...)`. |
 | **Priority** | High (P0 - Clinical Closure) |
 | **Frequency of Use** | High (Frequent operational use) |
 | **Business Rules** | - BR-27: ICD-10 diagnosis mandatory for encounter completion.<br>- BR-29: Finalized encounter records are legally immutable. |
 | **Data Entities Involved** | `appointments`, `users`. |
-| **User Interface Controls** | Encounter modal, vital sign inputs, ICD-10 selector, prescription table, "Hoàn Thành" CTA. |
+| **User Interface Controls** | Encounter modal, chief complaint input, ICD-10 selector, consultation notes, treatment plan, follow-up date picker, "Hoàn Thành" CTA. |
 
 ---
 
@@ -1281,29 +1281,29 @@ graph TD
 
 ---
 
-#### UC-DOC-13: Xuất Phiếu Khám & Đơn Thuốc Điện Tử Ra Tệp PDF Chuẩn Meddies (Export Medical Record & Prescription PDF)
+#### UC-DOC-13: Xuất Phiếu Khám & Bệnh Án Điện Tử Ra Tệp PDF Chuẩn Meddies (Export Medical Record PDF)
 
 > [!IMPORTANT]
 > **ÁNH XẠ KỸ THUẬT 1-TO-1 (TECHNICAL TRACEABILITY MAPPING)**
 > - **Backend Controller & Endpoint:** `MedicalDocumentController, AppointmentController` $\rightarrow$ `GET /api/v1/documents/sample-random-pdf, GET /api/v1/appointments/{id}/ticket` (Quyền: `PUBLIC / AUTH_DEFAULT, isAuthenticated()`)
 > - **Frontend Tuyến & Giao Diện:** Tuyến `/doctor, /patient` $\rightarrow$ Màn hình `DoctorDashboard.tsx, PatientDashboard.tsx`
-> - **Cơ Sở Dữ Liệu & Di Trú Flyway:** Bảng `appointments` $\rightarrow$ Bản di trú `V1__initial_schema.sql`
+> - **Cơ Sở Dữ Liệu & Di Trú Flyway:** Bảng `appointments` $\rightarrow$ Bản di trú `V1__initial_schema.sql, V36__remove_vitals_and_prescriptions.sql`
 > - **Tầng Dịch Vụ & Kho Dữ Liệu:** `MeddiesPdfGeneratorService` $\rightarrow$ `AppointmentRepository`
 > - **Kiểm Thử Tự Động (Unit / Integration Test):** `MeddiesPdfGeneratorServiceTest.java` (**100% PASS**)
 
 | Attribute | Specification Details |
 | :--- | :--- |
 | **Use Case ID** | `UC-DOC-13` |
-| **Use Case Name** | Export Medical Record & Prescription PDF |
+| **Use Case Name** | Export Medical Record PDF |
 | **Created By** | SE-AI Capstone Team |
 | **Created Date** | 15/02/2026 |
 | **Primary Actor** | Doctor, Patient |
 | **Secondary Actor** | Clinical Ontology Registry (WHO ICD-10 & LOINC), PDF Scribe |
 | **Description** | MediAssist-AI Document Generation Subsystem — Printable PDF file generated via `MeddiesPdfGeneratorService`. |
-| **Trigger** | User clicks "In Đơn Thuốc / Bệnh Án" on completed encounter. |
+| **Trigger** | User clicks "In Phiếu Khám / Bệnh Án" on completed encounter. |
 | **Pre-conditions** | Appointment status is `COMPLETED`. |
 | **Post-conditions** | Printable PDF file generated via `MeddiesPdfGeneratorService`. |
-| **Normal Flow** | Step 1: User clicks print icon on encounter card.<br>Step 2: Backend generates official medical report PDF including hospital header, patient info, vital signs, ICD-10 diagnosis, prescription table, and doctor sign-off.<br>Step 3: Browser opens PDF print preview. |
+| **Normal Flow** | Step 1: User clicks print icon on encounter card.<br>Step 2: Backend generates official medical report PDF including hospital header, patient info, chief complaint, ICD-10 diagnosis, consultation notes, treatment plan, follow-up date, and doctor sign-off.<br>Step 3: Browser opens PDF print preview. |
 | **Alternative Flow** | None. |
 | **Exceptions** | None. |
 | **Priority** | Medium (P2) |
@@ -1722,7 +1722,7 @@ graph TD
 > [!IMPORTANT]
 > **ÁNH XẠ KỸ THUẬT 1-TO-1 (TECHNICAL TRACEABILITY MAPPING)**
 > - **Backend Controller & Endpoint:** `ClinicalOntologyController` $\rightarrow$ `GET /api/v1/clinical/ontology/icd10`, `GET /api/v1/clinical/ontology/icd10/{code}`, `GET /api/v1/clinical/ontology/lab-indicators`, `GET /api/v1/clinical/ontology/lab-indicators/{loincCode}` (**Yêu cầu xác thực `ROLE_DOCTOR` / `ROLE_ADMIN`**; toàn bộ endpoint truy xuất Vector KB thô được giữ nội bộ Backend không công khai ra HTTP).
-> - **Frontend Tuyến & Giao Diện:** Tích hợp tra cứu mã bệnh ICD-10 trực tiếp trong màn hình kê đơn/chẩn đoán Bác sĩ `DoctorDashboard.tsx` (không có trang kho dữ liệu công khai).
+> - **Frontend Tuyến & Giao Diện:** Tích hợp tra cứu mã bệnh ICD-10 trực tiếp trong màn hình chẩn đoán lâm sàng Bác sĩ `DoctorDashboard.tsx` (không có trang kho dữ liệu công khai).
 > - **Cơ Sở Dữ Liệu & Di Trú Flyway:** Bảng `clinical_knowledge_chunks` (`vector(1536)` + HNSW Index `idx_clinical_knowledge_hnsw_cosine`, **189 chunks = 120 ICD-10 + 45 LOINC + 24 Phác đồ BYT**), `doctor_profiles` $\rightarrow$ Bản di trú `V31__clinical_knowledge_vector_kb.sql`
 > - **Tầng Dịch Vụ & Kho Dữ Liệu:** `ClinicalKnowledgeRagService`, `ClinicalOntologyService`, `EmbeddingService`, `TriageService`, `MedicalDocumentAnalysisService`, `ClinicalRagService`
 > - **Kiểm Thử Tự Động (Unit / Integration Test):** `ClinicalKnowledgeRagServiceTest.java`, `ClinicalOntologyServiceTest.java`, `TriageServiceTest.java`, `ClinicalRagServiceTest.java`, `MedicalDocumentAnalysisServiceTest.java` (**100% PASS**)

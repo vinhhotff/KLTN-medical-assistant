@@ -680,6 +680,153 @@ class DoctorSemanticSearchServiceTest {
         verify(jdbcTemplate, times(1)).query(anyString(), any(RowMapper.class), any(), any(), any());
     }
 
+    @Test
+    @DisplayName("rankDoctors prioritizes AVAILABLE_TODAY over NEXT_DAY_AVAILABLE and FULLY_BOOKED_TODAY in same specialty")
+    void testRankDoctors_AvailabilityPrioritizesOpenTodayOverFullDoctors() {
+        String query = "Bác sĩ chuyên khoa Cardiology (Tim Mạch) đau thắt ngực";
+
+        DoctorMatchDto fullDoc = new DoctorMatchDto(
+                UUID.randomUUID(), "GS.TS.BS Kín Lịch", "Chuyên khoa Tim mạch can thiệp",
+                "LIC-FULL", 22, BigDecimal.valueOf(500000), 0.94,
+                List.of("Cardiology (Tim mạch)"), "GS.TS. BS", "BV Bạch Mai", 4.98, 80
+        );
+        fullDoc.setAvailabilityStatus("FULLY_BOOKED_TODAY");
+        fullDoc.setFullyBookedToday(true);
+        fullDoc.setAvailableSlotsToday(0);
+        fullDoc.setAvailabilityWarning("Bác sĩ đã kín lịch hôm nay và 7 ngày tới.");
+
+        DoctorMatchDto nextDayDoc = new DoctorMatchDto(
+                UUID.randomUUID(), "ThS.BS Lịch Ngày Mai", "Chuyên khoa Tim mạch nội khoa",
+                "LIC-NEXT", 14, BigDecimal.valueOf(350000), 0.88,
+                List.of("Cardiology (Tim mạch)"), "ThS. BS", "BV Chợ Rẫy", 4.90, 40
+        );
+        nextDayDoc.setAvailabilityStatus("NEXT_DAY_AVAILABLE");
+        nextDayDoc.setFullyBookedToday(true);
+        nextDayDoc.setAvailableSlotsToday(0);
+        nextDayDoc.setNextAvailableSlot(java.time.LocalDate.now().plusDays(1).atTime(8, 0)
+                .format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm")));
+        nextDayDoc.setNextAvailableSlotLabel("Ngày mai, 08:00");
+        nextDayDoc.setAvailabilityWarning("Bác sĩ đã kín lịch hôm nay. Lịch trống sớm nhất: Ngày mai, 08:00.");
+
+        DoctorMatchDto openTodayDoc = new DoctorMatchDto(
+                UUID.randomUUID(), "BS. CKI Còn Lịch Hôm Nay", "Chuyên khoa Tim mạch tổng quát",
+                "LIC-OPEN", 10, BigDecimal.valueOf(300000), 0.82,
+                List.of("Cardiology (Tim mạch)"), "BS. CKI", "BV ĐHYD", 4.85, 25
+        );
+        openTodayDoc.setAvailabilityStatus("AVAILABLE_TODAY");
+        openTodayDoc.setFullyBookedToday(false);
+        openTodayDoc.setAvailableSlotsToday(3);
+        openTodayDoc.setNextAvailableSlot(java.time.LocalDate.now().atTime(15, 0)
+                .format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm")));
+        openTodayDoc.setNextAvailableSlotLabel("Hôm nay, 15:00");
+
+        List<DoctorMatchDto> ranked = searchService.rankDoctors(
+                List.of(fullDoc, nextDayDoc, openTodayDoc), query, 3, null, null, null
+        );
+
+        assertEquals(3, ranked.size());
+        assertEquals("BS. CKI Còn Lịch Hôm Nay", ranked.get(0).getFullName());
+        assertFalse(ranked.get(0).isFullyBookedToday());
+        assertNotNull(ranked.get(0).getNextAvailableSlot());
+        assertTrue(ranked.get(0).isAiRecommended());
+        assertEquals("ThS.BS Lịch Ngày Mai", ranked.get(1).getFullName());
+        assertEquals("GS.TS.BS Kín Lịch", ranked.get(2).getFullName());
+    }
+
+    @Test
+    @DisplayName("rankDoctors never lets an available unrelated specialist outrank a full direct specialist")
+    void testRankDoctors_DivergentAvailableDoctorNeverBeatsMatchingFullSpecialist() {
+        String query = "Bác sĩ chuyên khoa Cardiology (Tim Mạch) đau thắt ngực";
+
+        DoctorMatchDto fullCardio = new DoctorMatchDto(
+                UUID.randomUUID(), "BS. Tim Mạch Kín Lịch", "Chuyên khoa Tim mạch can thiệp",
+                "LIC-CARDIO", 16, BigDecimal.valueOf(400000), 0.88,
+                List.of("Cardiology (Tim mạch)"), "TS. BS", "BV Chợ Rẫy", 4.95, 50
+        );
+        fullCardio.setAvailabilityStatus("FULLY_BOOKED_TODAY");
+        fullCardio.setFullyBookedToday(true);
+        fullCardio.setAvailableSlotsToday(0);
+
+        DoctorMatchDto openDerm = new DoctorMatchDto(
+                UUID.randomUUID(), "BS. Da Liễu Rảnh Cả Ngày", "Chuyên khoa Da liễu thẩm mỹ",
+                "LIC-DERM", 15, BigDecimal.valueOf(300000), 0.70,
+                List.of("Dermatology (Da liễu)"), "BS. CKII", "BV Da Liễu", 4.95, 60
+        );
+        openDerm.setAvailabilityStatus("AVAILABLE_TODAY");
+        openDerm.setFullyBookedToday(false);
+        openDerm.setAvailableSlotsToday(8);
+
+        List<DoctorMatchDto> ranked = searchService.rankDoctors(
+                List.of(openDerm, fullCardio), query, 2, null, null, null
+        );
+
+        assertEquals(2, ranked.size());
+        assertEquals("BS. Tim Mạch Kín Lịch", ranked.get(0).getFullName());
+        assertNotNull(ranked.get(0).getAvailabilityWarning());
+        assertTrue(ranked.get(0).getAiRecommendationReason().contains("Lưu ý lịch khám"));
+    }
+
+    @Test
+    @DisplayName("searchDoctors hydrates live availability outside Caffeine cache so newly booked doctor drops immediately")
+    @SuppressWarnings("unchecked")
+    void testSearchDoctors_LiveAvailabilityRefreshesAcrossCacheHits() {
+        com.mediassist.service.DoctorService mockDoctorService = mock(com.mediassist.service.DoctorService.class);
+        searchService.setDoctorService(mockDoctorService);
+
+        UUID docAId = UUID.randomUUID();
+        UUID docBId = UUID.randomUUID();
+        DoctorMatchDto docA = new DoctorMatchDto(
+                docAId, "GS.TS.BS Nguyễn Văn A", "Chuyên khoa Tim mạch can thiệp",
+                "LIC-A", 20, BigDecimal.valueOf(450000), 0.94,
+                List.of("Cardiology (Tim mạch)"), "GS.TS. BS", "BV Bạch Mai", 4.98, 80
+        );
+        DoctorMatchDto docB = new DoctorMatchDto(
+                docBId, "ThS.BS Trần Thị B", "Chuyên khoa Tim mạch nội khoa",
+                "LIC-B", 12, BigDecimal.valueOf(350000), 0.86,
+                List.of("Cardiology (Tim mạch)"), "ThS. BS", "BV Chợ Rẫy", 4.88, 30
+        );
+
+        when(jdbcTemplate.query(anyString(), any(RowMapper.class), any(), any(), any()))
+                .thenReturn(List.of(docA, docB));
+
+        String todaySlotA = java.time.LocalDate.now().atTime(14, 0)
+                .format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm"));
+        String todaySlotB = java.time.LocalDate.now().atTime(15, 0)
+                .format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm"));
+
+        // Call 1: both doctors available today -> Doc A wins by higher clinical merit
+        when(mockDoctorService.getDoctorAvailabilitySummary(docAId))
+                .thenReturn(new com.mediassist.service.DoctorService.DoctorAvailabilitySummary(
+                        todaySlotA, "Hôm nay, 14:00", "AVAILABLE_TODAY", 4, false, null));
+        when(mockDoctorService.getDoctorAvailabilitySummary(docBId))
+                .thenReturn(new com.mediassist.service.DoctorService.DoctorAvailabilitySummary(
+                        todaySlotB, "Hôm nay, 15:00", "AVAILABLE_TODAY", 2, false, null));
+
+        List<DoctorMatchDto> first = searchService.searchDoctors("đau thắt ngực tim mạch", 4);
+        assertEquals(2, first.size());
+        assertEquals(docAId, first.get(0).getDoctorId());
+        assertEquals(todaySlotA, first.get(0).getNextAvailableSlot());
+        assertFalse(first.get(0).isFullyBookedToday());
+
+        // Now Doc A gets booked full while pgvector candidates remain cached
+        when(mockDoctorService.getDoctorAvailabilitySummary(docAId))
+                .thenReturn(new com.mediassist.service.DoctorService.DoctorAvailabilitySummary(
+                        null, null, "FULLY_BOOKED_TODAY", 0, true,
+                        "Bác sĩ đã kín lịch hôm nay và 7 ngày tới. Vui lòng chọn bác sĩ khác."));
+
+        List<DoctorMatchDto> second = searchService.searchDoctors("đau thắt ngực tim mạch", 4);
+        assertEquals(2, second.size());
+        assertEquals(docBId, second.get(0).getDoctorId(), "Available doctor B must rank ahead after A becomes full");
+        assertFalse(second.get(0).isFullyBookedToday());
+        assertEquals(todaySlotB, second.get(0).getNextAvailableSlot());
+        assertEquals(docAId, second.get(1).getDoctorId());
+        assertTrue(second.get(1).isFullyBookedToday());
+        assertNotNull(second.get(1).getAvailabilityWarning());
+
+        // pgvector query executed only once due to L1 candidate cache
+        verify(jdbcTemplate, times(1)).query(anyString(), any(RowMapper.class), any(), any(), any());
+    }
+
     private static double[] invokeInferCoords(String text) {
         try {
             var method = DoctorSemanticSearchService.class.getDeclaredMethod("inferVietnamCityCoordinates", String.class);

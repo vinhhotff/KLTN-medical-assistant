@@ -30,15 +30,19 @@ test.describe('Patient dashboard shows only real data', () => {
     await expect(page.getByText('Cảnh báo y tế:')).toBeVisible();
   });
 
-  test('completed EMR shows "Chưa đo" and no invented diagnosis', async ({ page }) => {
+  test('completed EMR shows diagnosis and treatment plan without vitals or invented data', async ({ page }) => {
     await installMockApi(page, { role: 'PATIENT' });
     await page.goto('/patient');
     await page.getByRole('button', { name: /Xem Chi Tiết Bệnh Án EMR/ }).click();
     await expect(page.getByRole('heading', { name: /PHIẾU KHÁM BỆNH/ })).toBeVisible();
-    await expect(page.getByText('135/85mmHg')).toBeVisible();
-    await expect(page.getByText('Chưa đo').first()).toBeVisible();
+    await expect(page.getByText('Hồi hộp, mệt').first()).toBeVisible();
+    await expect(page.getByText('I10').first()).toBeVisible();
+    await expect(page.getByText('Tăng huyết áp vô căn').first()).toBeVisible();
+    await expect(page.getByText('Hạn chế ăn mặn, tập thể dục nhẹ nhàng 30 phút mỗi ngày.').first()).toBeVisible();
     await expect(page.getByText('I20.9')).toHaveCount(0);
     await expect(page.getByText('120/80')).toHaveCount(0);
+    await expect(page.getByText('135/85')).toHaveCount(0);
+    await expect(page.getByText('Amlodipin')).toHaveCount(0);
   });
 
   test('reschedule uses real slots and needs a slot before confirming', async ({ page }) => {

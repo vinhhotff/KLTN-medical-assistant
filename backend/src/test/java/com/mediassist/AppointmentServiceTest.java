@@ -212,20 +212,60 @@ class AppointmentServiceTest {
 
         com.mediassist.dto.ClinicalEncounterRequest req = new com.mediassist.dto.ClinicalEncounterRequest();
         req.setChiefComplaint("Đau ngực trái");
-        req.setVitalSignsJson("{\"bloodPressure\":\"130/80\"}");
         req.setIcd10Code("I10");
         req.setIcd10Name("Tăng huyết áp nguyên phát");
-        req.setPrescriptionJson("[{\"drugName\":\"Amlodipine 5mg\"}]");
-        req.setTreatmentPlan("Uống thuốc buổi sáng");
+        req.setTreatmentPlan("Ăn nhạt, tập thể dục 30 phút/ngày, tái khám sau 2 tuần");
+        req.setConsultationNotes("Bệnh nhân tỉnh táo, tim đều, tư vấn thay đổi lối sống");
+        req.setFollowUpDate(LocalDate.now().plusDays(14));
 
         AppointmentDto result = appointmentService.completeClinicalEncounter(appointmentId, doctorId, req);
 
         assertNotNull(result);
         assertEquals(AppointmentStatus.COMPLETED, result.getStatus());
+        assertEquals("Đau ngực trái", result.getChiefComplaint());
         assertEquals("I10", result.getIcd10Code());
         assertEquals("I10", result.getIcdCode());
         assertEquals("ICD-10", result.getIcdVersion());
         assertEquals("Tăng huyết áp nguyên phát", result.getIcd10Name());
+        assertEquals("Ăn nhạt, tập thể dục 30 phút/ngày, tái khám sau 2 tuần", result.getTreatmentPlan());
+        assertEquals("Bệnh nhân tỉnh táo, tim đều, tư vấn thay đổi lối sống", result.getConsultationNotes());
+        assertNotNull(result.getFollowUpDate());
+        verify(auditLogRepository, times(1)).save(any(AuditLog.class));
+    }
+
+    @Test
+    void testCompleteClinicalEncounter_InProgress_UpdatesIcd11AndClinicRoom() {
+        UUID appointmentId = UUID.randomUUID();
+        Appointment appointment = Appointment.builder()
+                .id(appointmentId)
+                .appointmentCode("AP-20260911-CLIN02")
+                .doctor(doctorUser)
+                .patient(patientUser)
+                .status(AppointmentStatus.IN_PROGRESS)
+                .build();
+
+        when(appointmentRepository.findByIdWithUsers(appointmentId)).thenReturn(Optional.of(appointment));
+        when(appointmentRepository.save(any(Appointment.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        com.mediassist.dto.ClinicalEncounterRequest req = new com.mediassist.dto.ClinicalEncounterRequest();
+        req.setChiefComplaint("Tăng huyết áp kèm rối loạn lipid máu");
+        req.setIcdCode("BA00");
+        req.setIcdVersion("ICD-11");
+        req.setIcd10Name("Essential hypertension");
+        req.setTreatmentPlan("Kiểm soát cân nặng, hạn chế muối < 5g/ngày");
+        req.setConsultationNotes("Đã đối chiếu kết quả xét nghiệm máu gần nhất");
+        req.setClinicRoom("Phòng Khám 204 - Khoa Tim Mạch");
+
+        AppointmentDto result = appointmentService.completeClinicalEncounter(appointmentId, doctorId, req);
+
+        assertEquals(AppointmentStatus.COMPLETED, result.getStatus());
+        assertEquals("Tăng huyết áp kèm rối loạn lipid máu", result.getChiefComplaint());
+        assertEquals("BA00", result.getIcdCode());
+        assertEquals("ICD-11", result.getIcdVersion());
+        assertEquals("Essential hypertension", result.getIcd10Name());
+        assertEquals("Kiểm soát cân nặng, hạn chế muối < 5g/ngày", result.getTreatmentPlan());
+        assertEquals("Đã đối chiếu kết quả xét nghiệm máu gần nhất", result.getConsultationNotes());
+        assertEquals("Phòng Khám 204 - Khoa Tim Mạch", result.getClinicRoom());
         verify(auditLogRepository, times(1)).save(any(AuditLog.class));
     }
 

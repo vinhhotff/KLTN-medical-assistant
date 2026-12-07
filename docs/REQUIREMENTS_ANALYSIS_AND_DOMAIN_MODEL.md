@@ -9,7 +9,7 @@
 * **Mã dự án (Capstone Project ID):** FPTU-KLTN-2026-MEDIASSIST
 * **Khóa luận:** Khóa luận Tốt nghiệp Đại học FPT – Chuyên ngành Kỹ thuật Phần mềm (Software Engineering - SE)
 * **Thời gian thực hiện:** 15/05/2026 – 24/10/2026
-* **Địa điểm:** Trường Đại học FPT Quy Nhơn / Đà Nẵng
+* **Địa điểm:** Trường Đại học FPT
 * **Tiêu chuẩn tài liệu:** ISO/IEC/IEEE 29148:2018 (Systems and Software Engineering – Life Cycle Processes – Requirements Engineering) & Domain-Driven Design (DDD)
 
 ---

@@ -9,7 +9,7 @@
 * **Mã dự án (Capstone Project ID):** FPTU-KLTN-2026-MEDIASSIST
 * **Khóa luận:** Khóa luận Tốt nghiệp Đại học FPT – Chuyên ngành Kỹ thuật Phần mềm (Software Engineering - SE)
 * **Thời gian thực hiện:** 15/05/2026 – 24/10/2026
-* **Địa điểm:** Trường Đại học FPT Quy Nhơn / Đà Nẵng
+* **Địa điểm:** Trường Đại học FPT
 * **Tiêu chuẩn quản lý & quy trình:** PMBOK 7th Edition (Project Management Body of Knowledge), Agile/Scrum Framework & IEEE 1058 Software Project Management Plans
 
 ---

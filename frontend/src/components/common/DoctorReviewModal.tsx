@@ -23,7 +23,7 @@ const PRESET_TAGS = [
   'Chuyên môn cao',
   'Giải thích dễ hiểu',
   'Đúng giờ',
-  'Kê đơn hiệu quả',
+  'Tư vấn hiệu quả',
   'Thân thiện',
   'Lắng nghe người bệnh',
   'Cơ sở vật chất tốt'

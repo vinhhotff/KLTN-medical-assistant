@@ -38,12 +38,10 @@ public class AppointmentDto {
     private String sttNumber;
     private List<String> preVisitInstructions;
     private String chiefComplaint;
-    private String vitalSignsJson;
     private String icd10Code;
     private String icdCode;
     private String icdVersion = "ICD-10";
     private String icd10Name;
-    private String prescriptionJson;
     private String treatmentPlan;
     private java.time.LocalDate followUpDate;
     private LocalDateTime createdAt;
@@ -88,12 +86,10 @@ public class AppointmentDto {
         dto.setQueueNumber(a.getQueueNumber());
         dto.setClinicRoom(a.getClinicRoom());
         dto.setChiefComplaint(a.getChiefComplaint());
-        dto.setVitalSignsJson(a.getVitalSignsJson());
         dto.setIcd10Code(a.getIcd10Code());
         dto.setIcdCode(a.getIcdCode());
         dto.setIcdVersion(a.getIcdVersion() != null ? a.getIcdVersion() : "ICD-10");
         dto.setIcd10Name(a.getIcd10Name());
-        dto.setPrescriptionJson(a.getPrescriptionJson());
         dto.setTreatmentPlan(a.getTreatmentPlan());
         dto.setFollowUpDate(a.getFollowUpDate());
         dto.setCreatedAt(a.getCreatedAt());
@@ -167,9 +163,6 @@ public class AppointmentDto {
     public String getChiefComplaint() { return chiefComplaint; }
     public void setChiefComplaint(String chiefComplaint) { this.chiefComplaint = chiefComplaint; }
 
-    public String getVitalSignsJson() { return vitalSignsJson; }
-    public void setVitalSignsJson(String vitalSignsJson) { this.vitalSignsJson = vitalSignsJson; }
-
     public String getIcd10Code() { return icd10Code != null ? icd10Code : icdCode; }
     public void setIcd10Code(String icd10Code) {
         this.icd10Code = icd10Code;
@@ -189,9 +182,6 @@ public class AppointmentDto {
 
     public String getIcd10Name() { return icd10Name; }
     public void setIcd10Name(String icd10Name) { this.icd10Name = icd10Name; }
-
-    public String getPrescriptionJson() { return prescriptionJson; }
-    public void setPrescriptionJson(String prescriptionJson) { this.prescriptionJson = prescriptionJson; }
 
     public String getTreatmentPlan() { return treatmentPlan; }
     public void setTreatmentPlan(String treatmentPlan) { this.treatmentPlan = treatmentPlan; }

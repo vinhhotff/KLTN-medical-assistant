@@ -241,4 +241,153 @@ class ClinicalRagServiceTest {
         assertThat(result.getClinicalSummary()).contains("2345-7");
         assertThat(result.getPlainLanguageExplanation()).contains("LOINC v2.76");
     }
+
+    @Test
+    @DisplayName("Noisy Colloquial Triage: 'vừa đau đầu vừa uống bia' stays in-domain with Neurology orientation and non-emergency")
+    void shouldHandleMixedColloquialAlcoholAndHeadacheSafely() {
+        ClinicalAiResult neuroResult = new ClinicalAiResult();
+        neuroResult.setMedicalRelated(true);
+        neuroResult.setRecommendedSpecialtySlug("neurology");
+        neuroResult.setRecommendedSpecialtyName("Neurology (Thần Kinh)");
+        neuroResult.setUrgencyLevel("ROUTINE");
+        neuroResult.setSbarSummary("• Situation: Đau đầu sau khi uống bia.");
+        neuroResult.setAiAdvice("Bạn nên nghỉ ngơi nơi yên tĩnh, bù đủ nước lọc và theo dõi triệu chứng đau đầu.");
+        neuroResult.setModelUsed("gemini-3-flash-preview");
+
+        when(aiModelRouter.routeTriageAnalysis(anyString(), anyString())).thenReturn(neuroResult);
+
+        ClinicalAiResult result = clinicalRagService.performTriageRagAnalysis(
+                "vừa đau đầu vừa uống bia", null, List.of()
+        );
+
+        assertThat(result.isMedicalRelated()).isTrue();
+        assertThat(result.getRecommendedSpecialtySlug()).isEqualTo("neurology");
+        assertThat(result.getUrgencyLevel()).isEqualTo("ROUTINE");
+        verify(aiModelRouter).routeTriageAnalysis(anyString(), anyString());
+    }
+
+    @Test
+    @DisplayName("NegEx Triage: 'không sốt không ho chỉ đau bụng' injects NegEx separation and routes to Gastroenterology")
+    void shouldInjectNegExSeparationIntoPromptForNoFeverNoCoughOnlyAbdominalPain() {
+        ClinicalAiResult gastroResult = new ClinicalAiResult();
+        gastroResult.setMedicalRelated(true);
+        gastroResult.setRecommendedSpecialtySlug("gastroenterology");
+        gastroResult.setRecommendedSpecialtyName("Gastroenterology (Tiêu Hóa - Gan Mật)");
+        gastroResult.setUrgencyLevel("ROUTINE");
+        gastroResult.setSbarSummary("• Situation: Đau bụng, không sốt, không ho.");
+        gastroResult.setAiAdvice("Triệu chứng tập trung ở đường tiêu hóa, nên theo dõi và khám chuyên khoa Tiêu Hóa.");
+
+        org.mockito.ArgumentCaptor<String> systemPromptCaptor = org.mockito.ArgumentCaptor.forClass(String.class);
+        org.mockito.ArgumentCaptor<String> userPromptCaptor = org.mockito.ArgumentCaptor.forClass(String.class);
+        when(aiModelRouter.routeTriageAnalysis(systemPromptCaptor.capture(), userPromptCaptor.capture()))
+                .thenReturn(gastroResult);
+
+        ClinicalAiResult result = clinicalRagService.performTriageRagAnalysis(
+                "không sốt không ho chỉ đau bụng", null, List.of()
+        );
+
+        assertThat(result.isMedicalRelated()).isTrue();
+        assertThat(result.getRecommendedSpecialtySlug()).isEqualTo("gastroenterology");
+        assertThat(systemPromptCaptor.getValue()).contains("NegEx");
+        assertThat(userPromptCaptor.getValue()).contains("LỌC PHỦ ĐỊNH NEGEX");
+        assertThat(userPromptCaptor.getValue()).contains("đau bụng");
+        assertThat(userPromptCaptor.getValue()).contains("không sốt không ho");
+    }
+
+    @Test
+    @DisplayName("115 Emergency Triage: enforces EMERGENCY floor even if downstream LLM downgrades urgency")
+    void shouldEnforceEmergency115FloorForRedFlagInputs() {
+        ClinicalAiResult downgradedLlm = new ClinicalAiResult();
+        downgradedLlm.setMedicalRelated(true);
+        downgradedLlm.setRecommendedSpecialtySlug("cardiology");
+        downgradedLlm.setUrgencyLevel("ROUTINE");
+        downgradedLlm.setSbarSummary("Đau ngực trái lan tay trái.");
+        downgradedLlm.setAiAdvice("Bạn nên đi khám sớm.");
+
+        when(aiModelRouter.routeTriageAnalysis(anyString(), anyString())).thenReturn(downgradedLlm);
+
+        String[] emergencies = {
+                "đau ngực trái lan tay trái khó thở vã mồ hôi",
+                "liệt nửa người nói đớ",
+                "nôn ra máu ngất xỉu",
+                "khó thở tím tái"
+        };
+
+        for (String emergencyInput : emergencies) {
+            ClinicalAiResult res = clinicalRagService.performTriageRagAnalysis(emergencyInput, null, List.of());
+            assertThat(res.isMedicalRelated()).isTrue();
+            assertThat(res.getUrgencyLevel()).isEqualTo("EMERGENCY");
+            assertThat(res.getAiAdvice()).contains("115");
+        }
+    }
+
+    @Test
+    @DisplayName("OOD Gate in Triage RAG: rejects non-medical & spam queries prior to LLM routing")
+    void shouldRejectNonMedicalOodAndSpamQueriesInTriageRag() {
+        String[] oodQueries = {
+                "viết code python giúp tôi",
+                "giá vàng hôm nay bao nhiêu",
+                "mua vé máy bay đi Hà Nội",
+                "asdfghjkl 12345"
+        };
+
+        for (String query : oodQueries) {
+            ClinicalAiResult res = clinicalRagService.performTriageRagAnalysis(query, null, List.of());
+            assertThat(res.isMedicalRelated()).isFalse();
+            assertThat(res.getRecommendedSpecialtySlug()).isNull();
+            assertThat(res.getRecommendedSpecialtyName()).isEqualTo("Không thuộc phạm vi y tế");
+            assertThat(res.getRecommendedDoctorId()).isNull();
+            assertThat(res.getUrgencyLevel()).isEqualTo("ROUTINE");
+        }
+    }
+
+    @Test
+    @DisplayName("Zero-Prescription Post-Processing in ClinicalRagService sanitizes triage & document outputs")
+    void shouldSanitizePrescriptionsInBothTriageAndDocumentRagOutputs() {
+        // 1. Triage output containing prohibited drugs & dosages
+        ClinicalAiResult unsafeTriage = new ClinicalAiResult();
+        unsafeTriage.setMedicalRelated(true);
+        unsafeTriage.setRecommendedSpecialtySlug("ent");
+        unsafeTriage.setUrgencyLevel("ROUTINE");
+        unsafeTriage.setSbarSummary("Viêm họng cấp. Có thể dùng Amoxicillin 500mg mỗi 8 giờ.");
+        unsafeTriage.setAiAdvice("Bạn nên nghỉ ngơi và uống nhiều nước ấm. Hãy uống Augmentin 1g và Efferalgan 500mg để đỡ đau. Đặt lịch khám Tai Mũi Họng nếu không cải thiện.");
+        unsafeTriage.setClarifyingQuestions(List.of(
+                "Bạn bị đau họng từ hôm nào?",
+                "Bạn có muốn uống Medrol 16mg không?"
+        ));
+
+        when(aiModelRouter.routeTriageAnalysis(anyString(), anyString())).thenReturn(unsafeTriage);
+
+        ClinicalAiResult triageRes = clinicalRagService.performTriageRagAnalysis("Tôi bị đau rát họng", null, List.of());
+        assertThat(triageRes.getSbarSummary().toLowerCase()).doesNotContain("amoxicillin");
+        assertThat(triageRes.getAiAdvice().toLowerCase()).doesNotContain("augmentin");
+        assertThat(triageRes.getAiAdvice().toLowerCase()).doesNotContain("efferalgan");
+        assertThat(triageRes.getAiAdvice()).contains("Bạn nên nghỉ ngơi và uống nhiều nước ấm.");
+        assertThat(triageRes.getAiAdvice()).contains("tuyệt đối không đề xuất tên thuốc");
+        assertThat(triageRes.getClarifyingQuestions()).hasSize(1);
+
+        // 2. Document output containing prohibited drug names in narrative & indicator significance
+        com.mediassist.dto.AbnormalIndicatorDto ind = new com.mediassist.dto.AbnormalIndicatorDto();
+        ind.setName("Glucose");
+        ind.setValue("8.5");
+        ind.setUnit("mmol/L");
+        ind.setStatus("ELEVATED");
+        ind.setClinicalSignificance("Đường huyết tăng cao. Nên uống Omeprazole 20mg và Paracetamol 500mg hàng ngày.");
+
+        ClinicalAiResult unsafeDoc = new ClinicalAiResult();
+        unsafeDoc.setMedicalRelated(true);
+        unsafeDoc.setClinicalSummary("Chỉ số Glucose tăng cao. Bệnh nhân cần uống Medrol 16mg và Amoxicillin 500mg.");
+        unsafeDoc.setPlainLanguageExplanation("Đường huyết của bạn đang cao hơn ngưỡng chuẩn. Bạn có thể uống Paracetamol 500mg nếu mệt. Hãy đến khám bác sĩ Nội tiết.");
+        unsafeDoc.setIndicators(List.of(ind));
+
+        when(aiModelRouter.routeClinicalAnalysis(anyString(), anyString())).thenReturn(unsafeDoc);
+
+        ClinicalAiResult docRes = clinicalRagService.performDocumentRagAnalysis("Glucose: 8.5 mmol/L", "lab.pdf", List.of());
+        assertThat(docRes.getClinicalSummary().toLowerCase()).doesNotContain("medrol");
+        assertThat(docRes.getClinicalSummary().toLowerCase()).doesNotContain("amoxicillin");
+        assertThat(docRes.getPlainLanguageExplanation().toLowerCase()).doesNotContain("paracetamol");
+        assertThat(docRes.getPlainLanguageExplanation()).contains("Đường huyết của bạn đang cao hơn ngưỡng chuẩn.");
+        assertThat(docRes.getIndicators().get(0).getClinicalSignificance().toLowerCase()).doesNotContain("omeprazole");
+        assertThat(docRes.getIndicators().get(0).getClinicalSignificance().toLowerCase()).doesNotContain("paracetamol");
+    }
 }
