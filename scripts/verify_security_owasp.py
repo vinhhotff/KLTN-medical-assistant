@@ -359,10 +359,11 @@ def run_suite() -> Dict[str, Any]:
             "GET", f"{BACKEND_URL}/api/v1/documents/{doc_b_id}/file",
             headers={"Authorization": f"Bearer {patient_a_token}"}
         )
-        # 1b. Patient A -> Patient B appointment ticket & consultation room
+        # 1b. Patient A -> Patient B appointment status update & consultation room
         s4, _, _, b4, _ = http_request(
-            "GET", f"{BACKEND_URL}/api/v1/appointments/{other_appt_id}/ticket",
-            headers={"Authorization": f"Bearer {patient_a_token}"}
+            "PATCH", f"{BACKEND_URL}/api/v1/appointments/{other_appt_id}/status",
+            headers={"Authorization": f"Bearer {patient_a_token}"},
+            json_body={"status": "CANCELLED"},
         )
         s5, _, _, b5, _ = http_request(
             "GET", f"{BACKEND_URL}/api/v1/consultations/{other_appt_id}/room",
@@ -407,7 +408,7 @@ def run_suite() -> Dict[str, Any]:
                 "patient_a_doc_analysis": {"status": s1, "body": b1},
                 "patient_a_doc_signed_url": {"status": s2, "body": b2},
                 "patient_a_doc_file": {"status": s3, "body": b3},
-                "patient_a_appt_ticket": {"status": s4, "body": b4},
+                "patient_a_appt_status": {"status": s4, "body": b4},
                 "patient_a_consult_room": {"status": s5, "body": b5},
                 "doctor_doc_signed_url": {"status": s6, "body": b6},
                 "doctor_patient_profile": {"status": s7, "body": b7},
@@ -891,7 +892,7 @@ def run_suite() -> Dict[str, Any]:
     doc_probes = [
         ("GET", "/api/v1/doctors/me/profile", None),
         ("POST", f"/api/v1/appointments/{other_appt_id}/complete-clinical", {"diagnosis": "Test", "icd10Code": "J00"}),
-        ("PATCH", f"/api/v1/appointments/{other_appt_id}/check-in", None),
+        ("POST", f"/api/v1/consultations/{other_appt_id}/start", None),
         ("GET", "/api/v1/clinical/ontology/search?q=glucose", None),
     ]
     obs_doc = []

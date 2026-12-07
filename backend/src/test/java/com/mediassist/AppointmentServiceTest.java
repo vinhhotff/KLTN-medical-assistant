@@ -204,7 +204,7 @@ class AppointmentServiceTest {
                 .appointmentCode("AP-20260911-TEST01")
                 .doctor(doctorUser)
                 .patient(patientUser)
-                .status(AppointmentStatus.CHECKED_IN)
+                .status(AppointmentStatus.SCHEDULED)
                 .build();
 
         when(appointmentRepository.findById(appointmentId)).thenReturn(Optional.of(appointment));
@@ -277,7 +277,7 @@ class AppointmentServiceTest {
                 .appointmentCode("AP-20260911-INVALID-STATUS")
                 .doctor(doctorUser)
                 .patient(patientUser)
-                .status(AppointmentStatus.SCHEDULED)
+                .status(AppointmentStatus.CANCELLED)
                 .build();
 
         when(appointmentRepository.findById(appointmentId)).thenReturn(Optional.of(appointment));
@@ -382,7 +382,6 @@ class AppointmentServiceTest {
 
         when(appointmentRepository.findByIdWithUsers(apptId)).thenReturn(Optional.of(appt));
         when(appointmentRepository.existsConflictExcluding(eq(doctorId), eq(newStart), eq(apptId))).thenReturn(false);
-        when(appointmentRepository.countActiveAppointmentsByDoctorAndDateRange(eq(doctorId), any(), any())).thenReturn(1L);
         when(appointmentRepository.saveAndFlush(any(Appointment.class))).thenAnswer(inv -> inv.getArgument(0));
 
         RescheduleAppointmentRequest req = new RescheduleAppointmentRequest(newStart, "Bận việc đột xuất");
@@ -390,7 +389,6 @@ class AppointmentServiceTest {
 
         assertNotNull(result);
         assertEquals(newStart, result.getScheduledStart());
-        assertEquals("STT 02", result.getQueueNumber());
         assertTrue(result.getConsultationNotes().contains("Bận việc đột xuất"));
     }
 
@@ -521,164 +519,20 @@ class AppointmentServiceTest {
     }
 
     @Test
-    void testGetAppointmentTicket_Success() {
-        UUID apptId = UUID.randomUUID();
-        LocalDateTime start = LocalDateTime.now().plusDays(1).withHour(9).withMinute(0);
-        Appointment appt = Appointment.builder()
-                .id(apptId)
-                .appointmentCode("AP-2026-TICKET")
-                .doctor(doctorUser)
-                .patient(patientUser)
-                .scheduledStart(start)
-                .scheduledEnd(start.plusMinutes(30))
-                .status(AppointmentStatus.SCHEDULED)
-                .paymentStatus(PaymentStatus.PAID)
-                .build();
-        appt.setQueueNumber("STT 05");
-        appt.setClinicRoom("Phòng Khám 205");
-
-        when(appointmentRepository.findByIdWithUsers(apptId)).thenReturn(Optional.of(appt));
-
-        AppointmentDto ticket = appointmentService.getAppointmentTicket(apptId, patientId, Role.PATIENT);
-
-        assertNotNull(ticket);
-        assertEquals("STT 05", ticket.getSttNumber());
-        assertEquals("Phòng Khám 205", ticket.getClinicRoom());
-        assertEquals("Tầng 2", ticket.getClinicFloor());
-        assertEquals("Tòa A - Bệnh viện Đa Khoa MediAssist FPT", ticket.getClinicBuilding());
-        assertNotNull(ticket.getClinicAddress());
-        assertNotNull(ticket.getClinicMapUrl());
-        assertNotNull(ticket.getQrCodeData());
-        assertTrue(ticket.getQrCodeData().contains("AP-2026-TICKET"));
-        assertNotNull(ticket.getPreVisitInstructions());
-        assertFalse(ticket.getPreVisitInstructions().isEmpty());
-    }
-
-    @Test
-    void testGetAppointmentTicket_Forbidden_OtherPatient() {
+    void testCancelAppointment_WhenInProgress_ThrowsCannotCancel() {
         UUID apptId = UUID.randomUUID();
         Appointment appt = Appointment.builder()
                 .id(apptId)
-                .appointmentCode("AP-2026-TICKET")
+                .appointmentCode("AP-2026-INPROGRESS")
                 .doctor(doctorUser)
                 .patient(patientUser)
-                .status(AppointmentStatus.SCHEDULED)
-                .build();
-
-        when(appointmentRepository.findByIdWithUsers(apptId)).thenReturn(Optional.of(appt));
-
-        UUID otherUserId = UUID.randomUUID();
-        AppException ex = assertThrows(AppException.class, () ->
-                appointmentService.getAppointmentTicket(apptId, otherUserId, Role.PATIENT));
-
-        assertEquals(HttpStatus.FORBIDDEN, ex.getStatus());
-        assertEquals("FORBIDDEN", ex.getCode());
-    }
-
-    @Test
-    void testCheckInPatient_Success() {
-        UUID apptId = UUID.randomUUID();
-        LocalDateTime start = LocalDateTime.now().plusDays(1).withHour(9).withMinute(0);
-        Appointment appt = Appointment.builder()
-                .id(apptId)
-                .appointmentCode("AP-2026-CHECKIN")
-                .doctor(doctorUser)
-                .patient(patientUser)
-                .scheduledStart(start)
-                .scheduledEnd(start.plusMinutes(30))
-                .status(AppointmentStatus.SCHEDULED)
-                .paymentStatus(PaymentStatus.PAID)
-                .build();
-
-        when(appointmentRepository.findByIdWithUsers(apptId)).thenReturn(Optional.of(appt));
-        when(appointmentRepository.save(any(Appointment.class))).thenAnswer(invocation -> invocation.getArgument(0));
-
-        AppointmentDto result = appointmentService.checkInPatient(apptId, doctorId);
-
-        assertNotNull(result);
-        assertEquals(AppointmentStatus.CHECKED_IN, result.getStatus());
-        assertNotNull(result.getCheckedInAt());
-        verify(appointmentRepository).save(appt);
-    }
-
-    @Test
-    void testCheckInPatient_Forbidden_NotDoctorOrAdmin() {
-        UUID apptId = UUID.randomUUID();
-        Appointment appt = Appointment.builder()
-                .id(apptId)
-                .appointmentCode("AP-2026-CHECKIN")
-                .doctor(doctorUser)
-                .patient(patientUser)
-                .status(AppointmentStatus.SCHEDULED)
-                .build();
-
-        when(appointmentRepository.findByIdWithUsers(apptId)).thenReturn(Optional.of(appt));
-
-        UUID randomUserId = UUID.randomUUID();
-        when(userRepository.findById(randomUserId)).thenReturn(Optional.empty());
-
-        AppException ex = assertThrows(AppException.class, () ->
-                appointmentService.checkInPatient(apptId, randomUserId));
-
-        assertEquals(HttpStatus.FORBIDDEN, ex.getStatus());
-        assertEquals("FORBIDDEN", ex.getCode());
-    }
-
-    @Test
-    void testCheckInPatient_InvalidStatus() {
-        UUID apptId = UUID.randomUUID();
-        Appointment appt = Appointment.builder()
-                .id(apptId)
-                .appointmentCode("AP-2026-CHECKIN")
-                .doctor(doctorUser)
-                .patient(patientUser)
-                .status(AppointmentStatus.COMPLETED)
+                .status(AppointmentStatus.IN_PROGRESS)
                 .build();
 
         when(appointmentRepository.findByIdWithUsers(apptId)).thenReturn(Optional.of(appt));
 
         AppException ex = assertThrows(AppException.class, () ->
-                appointmentService.checkInPatient(apptId, doctorId));
-
-        assertEquals(HttpStatus.BAD_REQUEST, ex.getStatus());
-        assertEquals("INVALID_CHECKIN", ex.getCode());
-    }
-
-    @Test
-    void testGetAppointmentTicket_CancelledOrNoShow_ThrowsTicketInvalid() {
-        UUID apptId = UUID.randomUUID();
-        Appointment appt = Appointment.builder()
-                .id(apptId)
-                .appointmentCode("AP-2026-CANCELLED")
-                .doctor(doctorUser)
-                .patient(patientUser)
-                .status(AppointmentStatus.CANCELLED)
-                .build();
-
-        when(appointmentRepository.findByIdWithUsers(apptId)).thenReturn(Optional.of(appt));
-
-        AppException ex = assertThrows(AppException.class, () ->
-                appointmentService.getAppointmentTicket(apptId, patientId, Role.PATIENT));
-
-        assertEquals(HttpStatus.BAD_REQUEST, ex.getStatus());
-        assertEquals("TICKET_INVALID", ex.getCode());
-    }
-
-    @Test
-    void testCancelAppointment_WhenCheckedInOrCompleted_ThrowsCannotCancel() {
-        UUID apptId = UUID.randomUUID();
-        Appointment appt = Appointment.builder()
-                .id(apptId)
-                .appointmentCode("AP-2026-CHECKEDIN")
-                .doctor(doctorUser)
-                .patient(patientUser)
-                .status(AppointmentStatus.CHECKED_IN)
-                .build();
-
-        when(appointmentRepository.findByIdWithUsers(apptId)).thenReturn(Optional.of(appt));
-
-        AppException ex = assertThrows(AppException.class, () ->
-                appointmentService.updateAppointmentStatus(apptId, patientId, Role.PATIENT, AppointmentStatus.CANCELLED, "Hủy khi đã check-in"));
+                appointmentService.updateAppointmentStatus(apptId, patientId, Role.PATIENT, AppointmentStatus.CANCELLED, "Hủy khi đang khám"));
 
         assertEquals(HttpStatus.BAD_REQUEST, ex.getStatus());
         assertEquals("CANNOT_CANCEL", ex.getCode());
@@ -763,7 +617,6 @@ class AppointmentServiceTest {
                 .build();
         when(appointmentRepository.findByIdWithUsers(apptId)).thenReturn(Optional.of(appt));
         when(appointmentRepository.existsConflictExcluding(eq(doctorId), eq(newStart), eq(apptId))).thenReturn(false);
-        when(appointmentRepository.countActiveAppointmentsByDoctorAndDateRange(eq(doctorId), any(), any())).thenReturn(0L);
         when(appointmentRepository.saveAndFlush(any(Appointment.class))).thenAnswer(inv -> inv.getArgument(0));
 
         AppointmentDto result = appointmentService.rescheduleAppointment(apptId, doctorId, Role.DOCTOR,

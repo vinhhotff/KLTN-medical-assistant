@@ -7,6 +7,73 @@
 
 ---
 
+## [2026-12-07 20:55:00] - ĐỒNG BỘ EXCEL BÁO CÁO KIỂM THỬ v3.3 (51 CLASSES / 513 UNIT TESTS) & PHÁT HÀNH GITFLOW LÊN MASTER (`v3.0.0-defense`)
+- **Thời gian & Tiêu đề:** `2026-12-07 20:55:00` — Hoàn tất Phần 1 gói Go-Live trước Hội đồng: cập nhật `scripts/update_report5_excel.py` theo hiện trạng hậu `V36`/`V37`, tái tạo `report_5/Report5_Unit_Test.xlsx` (**51 classes / 513 tests**) và `report_5/Report5_Test_Report.xlsx` (**146/146 PASS**) phiên bản `v3.3`, đồng thời hoàn tất đóng gói GitFlow `feature/functionall` $\rightarrow$ `develop` $\rightarrow$ `master` gắn tag phát hành `v3.0.0-defense`.
+- **Quyết định kỹ thuật & Thay đổi chính:**
+  1. **Đồng bộ `update_report5_excel.py` & hai workbook Excel `Report5_*.xlsx` (`T22`):**
+     - Gỡ bỏ sheet lỗi thời `UT52_RxNormalization` (`PrescriptionNormalizationTest` đã rút gọn tại `V36`), dọn các dòng dư ở tab `Functions`, nâng cấp nhãn phiên bản `v3.3`, cập nhật `V1-V37`, `189` chunks `V31`, và `120 ICD-10 / 45 LOINC`.
+     - Chạy lại bộ `mvn -f backend/pom.xml clean test` lấy 51 file XML Surefire mới nhất và bơm giá trị cache công thức `<v>` bằng `openpyxl` (`Statistics` Sub total = `513 / 513 PASS`, `Test Statistics` Sub total = `146 / 146 PASS`).
+  2. **Chuẩn hóa GitFlow & Mở phát hành nhánh `master` (`T26`, `T27`):**
+     - Đóng gói trọn vẹn cụm chỉnh sửa `V37` (vòng đời 4 trạng thái, bỏ Queue/Check-in/`NO_SHOW`, hợp nhất `DoctorManagementPage` Modal 5 & `AiCostPage`) trên `feature/functionall`.
+     - Tích hợp qua `develop` $\rightarrow$ `master` với `--no-ff`, giữ nguyên `PaymentGateway.java` chuẩn từ `feature/functionall`, chạy verify lại full test + build trên `develop`, tạo annotated tag `v3.0.0-defense` và đẩy lên GitHub `origin`.
+- **Danh sách tệp tin:**
+  - `[MOD]` `scripts/update_report5_excel.py` (cập nhật logic sync `v3.3`, xóa `UT*` mồ côi, đồng bộ số liệu hậu `V36`/`V37`).
+  - `[MOD]` `report_5/Report5_Unit_Test.xlsx` (51 `UT*` sheets, `513/513 PASS`, `100.0%` coverage).
+  - `[MOD]` `report_5/Report5_Test_Report.xlsx` (30 sheets, `146/146 PASS`, `0 Failed`, `100.0%` coverage).
+  - *Cộng thêm toàn bộ cụm file `V37` đã liệt kê ở bản ghi `2026-12-07 14:25:00` được commit đồng bộ.*
+- **Tài liệu đã đồng bộ:** `[MOD]` `docs/WORK_LOG.md`, Google Sheet Action Plan (`T22`, `T26`, `T27`, Biên bản mục `#14`).
+- **Bằng chứng kiểm thử:**
+  - `mvn -f backend/pom.xml clean test`: **51/51 Surefire XMLs — Tests run: 513, Failures: 0, Errors: 0, Skipped: 0** (`BUILD SUCCESS` in `18.154 s`).
+  - `cd frontend && VITE_USE_MOCK=false npm run build`: **0 lỗi TypeScript**, **2,355 modules transformed** in `3.03s`.
+  - `/usr/bin/python3 scripts/update_report5_excel.py` + `openpyxl (data_only=True)`: `Report5_Unit_Test.xlsx` = `51 classes / 513 tests (N=271, A=146, B=96, 100.0%)`; `Report5_Test_Report.xlsx` = `30 sheets / 146/146 PASS (0 Failed, 100.0%)`.
+- **Điểm nóng Tech Lead cần Review:**
+  - Toàn bộ nhánh `feature/functionall`, `develop` và `master` đã đồng bộ 1-1 với tag `v3.0.0-defense` và repo GitHub xác nhận `public` (`HTTP 200`).
+
+---
+
+## [2026-12-07 14:25:00] - TINH GỌN VÒNG ĐỜI LỊCH HẸN 4 TRẠNG THÁI (FLYWAY V37), GỠ HÀNG ĐỢI STT/CHECK-IN/NO-SHOW & HỢP NHẤT TRANG ADMIN THẨM ĐỊNH / GIÁM SÁT AI
+- **Thời gian & Tiêu đề:** `2026-12-07 14:25:00` — Hoàn tất đợt tinh gọn kiến trúc 3 phần (**Part A**: gỡ bỏ hàng đợi STT `queueNumber`, luồng check-in `CHECKED_IN`/`checkedInAt`, trạng thái `NO_SHOW`, API `/ticket`, `/check-in`, `/call-next` và `AdmissionTicketModal` trên Backend + Flyway `V37` + Frontend + E2E + Python scripts; **Part B**: hợp nhất quy trình thẩm định CCHN có checklist 3 mục & link Cổng Bộ Y Tế vào Modal 5 của `DoctorManagementPage.tsx` và xóa `DoctorVettingPage.tsx`; **Part C**: hợp nhất `AiStatsPage.tsx` & `AiCostPage.tsx` thành trang duy nhất **"Giám sát & Chi phí AI"** tại `/admin/ai-cost` kèm redirect từ `/admin/ai-stats`).
+- **Quyết định kỹ thuật & Thay đổi chính:**
+  1. **Part A — Flyway `V37` & Vòng đời Lịch hẹn 4 trạng thái (`SCHEDULED → IN_PROGRESS → COMPLETED / CANCELLED`):**
+     - Tạo [`V37__remove_queue_checkin_and_noshow.sql`](../backend/src/main/resources/db/migration/V37__remove_queue_checkin_and_noshow.sql) chuyển dữ liệu `CHECKED_IN` $\rightarrow$ `SCHEDULED`, `NO_SHOW` $\rightarrow$ `CANCELLED`, siết constraint `appointments_status_check` chỉ cho phép 4 trạng thái chuẩn và `DROP COLUMN IF EXISTS queue_number, checked_in_at` (không đụng `V1`–`V36`).
+     - Gỡ `GET /api/v1/appointments/{id}/ticket`, `PATCH /api/v1/appointments/{id}/check-in`, `POST /api/v1/doctors/me/call-next`, `AdmissionTicketModal.tsx`, `admission-ticket.spec.ts`; chuẩn hóa máy trạng thái trong `AppointmentService` (`SCHEDULED -> {IN_PROGRESS, CANCELLED}`, `IN_PROGRESS -> {COMPLETED, CANCELLED}`, cho phép `completeClinicalEncounter` từ cả `SCHEDULED` và `IN_PROGRESS`); giữ nguyên `bookAppointment` Javadoc/BOLA comments, **Stripe**, **Telehealth Video/Chat** (`ConsultationService`), **Doctor Reviews**, **AI Zero-Prescription Guardrail**, và **ICD-10 / LOINC**.
+  2. **Part B — Hợp nhất Thẩm định CCHN vào `DoctorManagementPage.tsx`:**
+     - Tích hợp checklist 3 mục bắt buộc (`cchnMatched`, `sealVerified`, `specialtyMatched`, tự reset khi mở bác sĩ khác), link `Tra cứu Cổng CCHN Bộ Y Tế` và nút **Từ Chối** / **Xác Nhận Đạt Chuẩn & Phê Duyệt** (mở khóa khi đủ 3 dấu tích) vào Modal 5 khi `!inspectingDoctor.isVerified`; xóa trang trùng lặp `DoctorVettingPage.tsx`.
+  3. **Part C — Hợp nhất Giám sát & Chi phí AI vào `AiCostPage.tsx`:**
+     - Hợp nhất toàn bộ telemetry phân luồng & an toàn (4 KPI tiles, biểu đồ triage theo ngày, phân bổ độ khẩn cấp, top chuyên khoa, bảng red-flag) cùng FinOps token/chi phí, 1 bộ chọn khoảng thời gian `days`, 1 `<AiControlPanel />` duy nhất, xuất CSV hợp nhất và `<AiTraceTable days={days} />` vào `AiCostPage.tsx` (**"Giám sát & Chi phí AI"**); xóa `AiStatsPage.tsx`, gộp sidebar `AdminLayout.tsx`, chuyển tuyến `/admin/ai-stats` thành `<Navigate to="/admin/ai-cost" replace />` trong `App.tsx`.
+- **Danh sách tệp tin:**
+  - `[DEL]` **Frontend & E2E (4 tệp):**
+    - `frontend/src/components/patient/AdmissionTicketModal.tsx`, `frontend/e2e/admission-ticket.spec.ts`
+    - `frontend/src/pages/admin/DoctorVettingPage.tsx`, `frontend/src/pages/admin/AiStatsPage.tsx`
+  - `[NEW]` **Migration (1 tệp):**
+    - `backend/src/main/resources/db/migration/V37__remove_queue_checkin_and_noshow.sql`
+  - `[MOD]` **Backend, Tests & Scripts (22 tệp):**
+    - `backend/src/main/java/com/mediassist/model/entity/AppointmentStatus.java`, `Appointment.java`
+    - `backend/src/main/java/com/mediassist/dto/AppointmentDto.java`, `ConsultationRoomDto.java`
+    - `backend/src/main/java/com/mediassist/controller/AppointmentController.java`, `DoctorController.java`, `ConsultationController.java`
+    - `backend/src/main/java/com/mediassist/repository/AppointmentRepository.java`
+    - `backend/src/main/java/com/mediassist/service/AppointmentService.java`, `DoctorService.java`, `ConsultationService.java`, `AdminVettingService.java`, `PatientAccessGuard.java`
+    - `backend/src/main/java/com/mediassist/config/DataInitializer.java`
+    - `backend/src/test/java/com/mediassist/AppointmentServiceTest.java`, `DoctorServiceTest.java`, `service/ConsultationServiceTest.java`, `service/PatientAccessGuardTest.java`, `service/DoctorScheduleManagementTest.java`, `service/AdminVettingServiceTest.java`
+    - `scripts/run_double_booking_and_e2e.py`, `scripts/verify_security_owasp.py`
+  - `[MOD]` **Frontend, Mocks & E2E (25 tệp):**
+    - Doctor & Telehealth: `frontend/src/pages/doctor/DoctorDashboard.tsx`, `DoctorAppointmentDetailPage.tsx`, `DoctorPatientRecordsPage.tsx`, `DoctorSchedulePage.tsx`, `frontend/src/components/doctor/schedule/ConflictWarningModal.tsx`, `frontend/src/components/telehealth/TelehealthRoomModal.tsx`, `ConsultationChatModal.tsx`, `telehealthTypes.ts`
+    - Patient, Supervision & Mocks: `frontend/src/types/patient.ts`, `frontend/src/pages/patient/PatientDashboard.tsx`, `AppointmentDetailPage.tsx`, `HealthHistoryPage.tsx`, `frontend/src/pages/admin/AppointmentSupervisionPage.tsx`, `AuditLogPage.tsx`, `frontend/src/mocks/mockData.ts`, `mockHandlers.ts`
+    - Admin Unification: `frontend/src/pages/admin/DoctorManagementPage.tsx`, `AiCostPage.tsx`, `frontend/src/App.tsx`, `frontend/src/layouts/AdminLayout.tsx`
+    - E2E: `frontend/e2e/fixtures/mockApi.ts`, `doctor-encounter.spec.ts`, `doctor-workstation.spec.ts`, `patient-dashboard.spec.ts`, `admin-finops.spec.ts`
+- **Tài liệu đã đồng bộ:** `[MOD]` `docs/DATABASE_DESIGN.md` (cập nhật Section 1.3 ERD, Section 2.5 DDL `appointments`, Section 6.2 rank `38` `V37` và thêm Section 22), `[MOD]` `docs/USE_CASES.md` (cập nhật `D03`, `UC-PAT-09`, `UC-PAT-11`, `UC-PAT-12`, `UC-PAT-13`, `UC-DOC-03`, `UC-DOC-08`, `UC-DOC-13`, `UC-ADM-02`, `UC-ADM-03`, `UC-ADM-05`), `[MOD]` `docs/WORK_LOG.md`.
+- **Bằng chứng kiểm thử:**
+  - **Dead-ref grep (`backend/src/main/java` & `frontend/src`):** **0 matches** cho `CHECKED_IN`, `NO_SHOW`, `queueNumber`, `checkedInAt`, `checkInPatient`, `callNextPatient`, `getAdmissionTicket`, `getAppointmentTicket`, `AdmissionTicketModal`, `DoctorVettingPage`, `AiStatsPage`.
+  - `mvn -f backend/pom.xml test`: **Tests run: 513, Failures: 0, Errors: 0, Skipped: 0** (`BUILD SUCCESS` in `17.932s`).
+  - `cd frontend && npm run build` (`tsc && vite build`): **0 lỗi TypeScript**, **2,355 modules transformed**, built in `3.06s` (`DoctorDashboard` chunk giảm tiếp từ `86.41 kB` $\rightarrow$ `80.30 kB`).
+  - `cd frontend && VITE_ENABLE_DEMO_LOGIN=false npx playwright test e2e/doctor-encounter.spec.ts e2e/doctor-workstation.spec.ts e2e/patient-dashboard.spec.ts e2e/admin-finops.spec.ts --project=chromium`: **15 passed (47.8s), 0 failed**.
+  - `python3 -m py_compile scripts/run_double_booking_and_e2e.py scripts/verify_security_owasp.py`: **OK** (`0` tham chiếu `/check-in`, `/ticket`, `CHECKED_IN`, `NO_SHOW`).
+- **Điểm nóng Tech Lead cần Review:**
+  - Các tính năng lõi được bảo toàn 100%: Thanh toán **Stripe**, phòng khám **Telehealth Video/Chat**, **Đánh giá Bác sĩ**, **AI Zero-Prescription Guardrail**, **ICD-10 / LOINC**, và Javadoc/BOLA trên `AppointmentService.bookAppointment`.
+  - Tuyến cũ `/admin/ai-stats` vẫn hoạt động an toàn nhờ `<Navigate to="/admin/ai-cost" replace />` trong `App.tsx` nên không phá vỡ bookmark cũ của Admin.
+
+---
+
 ## [2026-12-07 09:24:00] - GỠ BỎ HOÀN TOÀN CHỨC NĂNG SINH HIỆU (VITAL SIGNS / NEWS-2) & KÊ ĐƠN THUỐC ĐIỆN TỬ KHỎI BACKEND, FRONTEND, DB V36 & TÀI LIỆU
 - **Thời gian & Tiêu đề:** `2026-12-07 09:24:00` — Thu gọn phạm vi sản phẩm Telehealth theo quyết định kiến trúc mới: gỡ bỏ sạch toàn bộ tính năng **Sinh hiệu (Vital Signs / NEWS-2)** và **Kê đơn thuốc ngoại trú (E-Prescription / DDI / Drug Allergy Conflict)** trên cả Backend (Java/Spring Boot + Flyway `V36`), Frontend (React/TypeScript + Mocks + Playwright E2E) và đồng bộ tài liệu `docs/DATABASE_DESIGN.md`, `docs/USE_CASES.md`, `docs/WORK_LOG.md`, đồng thời bảo toàn tuyệt đối `V1`–`V35`, **AI Zero-Prescription Safety Guardrail**, kho tri thức **ICD-10 / LOINC**, **T17 Doctor Availability**, và các ghi chú bảo mật BOLA trên `AppointmentService.bookAppointment`.
 - **Quyết định kỹ thuật & Thay đổi chính:**

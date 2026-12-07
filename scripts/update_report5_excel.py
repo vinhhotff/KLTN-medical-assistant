@@ -1,6 +1,6 @@
 """Rebuild Report5_Test_Report.xlsx and Report5_Unit_Test.xlsx in report_5/ from
-live codebase telemetry (52 backend test classes / 532 unit tests, 80 Playwright E2E
-tests, 18/18 OWASP Security tests, k6 double-booking concurrency, Real E2E, Vite 2,357 modules).
+live codebase telemetry (51 backend test classes / 513 unit tests, Playwright E2E,
+18/18 OWASP Security tests, k6 double-booking concurrency, Real E2E, Vite build).
 """
 
 from __future__ import annotations
@@ -44,7 +44,7 @@ SRC_UNIT_TEST = (
 OUT_TEST_REPORT = ROOT / "report_5" / "Report5_Test_Report.xlsx"
 OUT_UNIT_TEST = ROOT / "report_5" / "Report5_Unit_Test.xlsx"
 
-TEST_DATE_TODAY = "2026-12-06"
+TEST_DATE_TODAY = "2026-12-07"
 
 SCREENSHOT_MAP = {
     "ev_01_mvn_328_pass.png": "unit_test_mvn_success.png",
@@ -169,16 +169,19 @@ def unmerge_row_range(ws, min_row: int) -> None:
 def update_test_report(inventory: dict[str, dict]) -> dict:
     """Update Report5_Test_Report.xlsx and save cleanly to report_5/."""
     wb = openpyxl.load_workbook(SRC_TEST_REPORT)
+    total_classes = len(inventory)
+    total_tests = sum(v["tests"] for v in inventory.values())
 
     # 1. Cover
     cover = wb["Cover"]
     cover["F5"] = TEST_DATE_TODAY
-    cover["B6"] = '=B5&"_TestReport_v3.2"'
-    cover["F6"] = "3.2"
+    cover["B6"] = '=B5&"_TestReport_v3.3"'
+    cover["F6"] = "3.3"
     for c in range(1, 7):
         copy_cell_style(cover.cell(12, c), cover.cell(13, c))
         copy_cell_style(cover.cell(12, c), cover.cell(14, c))
         copy_cell_style(cover.cell(12, c), cover.cell(15, c))
+        copy_cell_style(cover.cell(12, c), cover.cell(16, c))
     cover.cell(13, 1).value = TEST_DATE_TODAY
     cover.cell(13, 2).value = "3.0"
     cover.cell(13, 3).value = "1-to-1 30 Pages Sync, E2E Fixes, Cal.com Schedule V26 & Strict RAG V31"
@@ -209,6 +212,16 @@ def update_test_report(inventory: dict[str, dict]) -> dict:
         "T25 Real E2E (no VITE_USE_MOCK); synced 52 classes / 532 unit tests & 80/80 Playwright E2E."
     )
     cover.cell(15, 6).value = "EV-01..EV-12b, OWASP-SEC"
+    cover.cell(16, 1).value = TEST_DATE_TODAY
+    cover.cell(16, 2).value = "3.3"
+    cover.cell(16, 3).value = f"Post-V36/V37 Cleanup & Sync ({total_classes} Classes / {total_tests} Unit Tests, 0 Failed)"
+    cover.cell(16, 4).value = "M"
+    cover.cell(16, 5).value = (
+        f"Synchronized post-V36 (removed NEWS-2 vitals & outpatient E-Rx) and post-V37 "
+        f"(4-state lifecycle, removed queue/check-in, merged Admin Vetting Modal 5 & AiCostPage) "
+        f"against live {total_classes} classes / {total_tests} unit tests, 189 V31 chunks, and 120 ICD-10 / 45 LOINC."
+    )
+    cover.cell(16, 6).value = "EV-01..EV-12b, OWASP-SEC"
 
     # 2. Refresh screenshot file names & remove Supabase across existing SC01..SC25
     for sname in wb.sheetnames[3:]:
@@ -243,7 +256,7 @@ def update_test_report(inventory: dict[str, dict]) -> dict:
             "[Strict Vector-RAG V31 & Privacy Boundary] Retrieves Top-5 clinical_knowledge_chunks while hiding raw evidenceSources from patient DTO",
             "1. POST /api/v1/triage/assess with pediatric/cardiac symptoms. 2. Inspect backend RAG log and HTTP JSON.",
             "Top-5 chunks from V31 HNSW enrich LLM context; response DTO hides raw evidenceSources (Mục A Mức 2).",
-            "V31 KB (102 chunks) seeded",
+            "V31 KB (189 chunks: 120 ICD-10 + 45 LOINC + 24 guidelines) seeded",
             "Passed", TEST_DATE_TODAY, "QA",
             "Passed", TEST_DATE_TODAY, "QA",
             "Passed", TEST_DATE_TODAY, "MediAssist QA",
@@ -326,7 +339,7 @@ def update_test_report(inventory: dict[str, dict]) -> dict:
     sc23.cell(12, 4).value = "2,357 modules transformed & bundled cleanly in 3.77s (0 TS errors, VITE_USE_MOCK=false)."
     sc23.cell(12, 13).value = TEST_DATE_TODAY
     sc23.cell(13, 3).value = "1. Run docker compose up -d (PG16, Redis 7, MinIO) & curl /api/v1/health/ready."
-    sc23.cell(13, 4).value = "All dependencies UP (PG16 pgvector, Redis 7, MinIO S3 Private Bucket, 32 Flyway V1-V32)."
+    sc23.cell(13, 4).value = "All dependencies UP (PG16 pgvector, Redis 7, MinIO S3 Private Bucket, 37 Flyway V1-V37)."
     sc23.cell(13, 13).value = TEST_DATE_TODAY
     sc23.cell(16, 4).value = "PII Precision 82.72%; Neural HNSW (2,355 stratified cases from 150k Meddies): V31 KB Recall@5=57.62% (Top-1=28.79%), Doctors Recall@5=42.08% (2.87ms); Historical 500-case HNSW P95=0.88ms."
     sc23.cell(16, 13).value = TEST_DATE_TODAY
@@ -335,14 +348,14 @@ def update_test_report(inventory: dict[str, dict]) -> dict:
         sc23, 17, 16,
         [
             "TC-SC23-06",
-            "[Backend Clean Maven Suite — 52 Classes / 532 Tests] All JUnit 5/Mockito/Slice suites pass with 0 stale XMLs",
+            f"[Backend Clean Maven Suite — {total_classes} Classes / {total_tests} Tests] All JUnit 5/Mockito/Slice suites pass with 0 stale XMLs",
             "1. Run mvn -f backend/pom.xml clean test.",
-            "Tests run: 532, Failures: 0, Errors: 0, Skipped: 0 in 15.101s suite / 20.981s Maven clean test (52/52 XMLs).",
+            f"Tests run: {total_tests}, Failures: 0, Errors: 0, Skipped: 0 across all {total_classes}/{total_classes} Surefire XMLs (mvn clean test).",
             "JDK 21 / Maven 3.9",
             "Passed", TEST_DATE_TODAY, "QA",
             "Passed", TEST_DATE_TODAY, "QA",
             "Passed", TEST_DATE_TODAY, "MediAssist QA",
-            "mvn -f backend/pom.xml clean test (52 classes)",
+            f"mvn -f backend/pom.xml clean test ({total_classes} classes)",
             "EV-01", "unit_test_mvn_success.png",
         ],
     )
@@ -449,7 +462,7 @@ def update_test_report(inventory: dict[str, dict]) -> dict:
             ("TC-SC20-03", "[Admin Account Self/Privilege Lock Protection] Prevents suspending ADMIN role accounts", "1. Attempt updateUserStatus=SUSPENDED targeting an ADMIN user.", "Throws BAD_REQUEST AppException and leaves ADMIN account active.", "ADMIN logged in", "AdminVettingServiceTest"),
         ],
         "SC21_AdmSpec": [
-            ("TC-SC21-02", "[WHO ICD-10 (60) & LOINC (30) Ontology Endpoints + 404 Guard] Serves canonical records & 404 on unknown codes", "1. GET /api/v1/clinical/ontology/icd10 & lab-indicators with B08.4 / 4548-4 / UNKNOWN.", "Returns 60 ICD-10, 30 LOINC records and 404 for unknown codes.", "Authenticated session", "ClinicalOntologyControllerTest (6/6 PASS)"),
+            ("TC-SC21-02", "[WHO ICD-10 (120) & LOINC (45) Ontology Endpoints + 404 Guard] Serves canonical records & 404 on unknown codes", "1. GET /api/v1/clinical/ontology/icd10 & lab-indicators with B08.4 / 4548-4 / UNKNOWN.", "Returns 120 ICD-10, 45 LOINC records and 404 for unknown codes.", "Authenticated session", "ClinicalOntologyControllerTest (6/6 PASS)"),
             ("TC-SC21-03", "[Specialties API 500 -> 'Thu lai' Recovery] Recovers cleanly when transient 500 clears without browser reload", "1. Return 500 on GET /specialties, clear override, click 'Thu lai'.", "Renders TIM-MACH table rows cleanly and clears error alert.", "ADMIN logged in", "admin-actions.spec.ts:124"),
         ],
         "SC22_AdmAudit": [
@@ -616,7 +629,7 @@ def update_test_report(inventory: dict[str, dict]) -> dict:
         ("UserManagementPage (/admin/users)", "SC20_AdmUsers", "frontend/src/pages/admin/UserManagementPage.tsx | /admin/users (3 TCs)", "Verified Evidences: EV-06"),
         ("SpecialtyManagementPage (/admin/specialties)", "SC21_AdmSpec", "frontend/src/pages/admin/SpecialtyManagementPage.tsx | /admin/specialties (3 TCs)", "Verified Evidences: EV-06"),
         ("AuditLogPage (/admin/audit-logs)", "SC22_AdmAudit", "frontend/src/pages/admin/AuditLogPage.tsx | /admin/audit-logs (4 TCs)", "Verified Evidences: EV-06"),
-        ("Non-Screen: Build, Tests, E2E, k6 & AI Benchmarks", "SC23_PerfSec", "CI/CD, Maven 52 Classes / 532 Unit Tests, Playwright 80 E2E, k6 500VU + Double-Booking & Real E2E (9 TCs)", "Verified Evidences: EV-01, EV-04, EV-05, EV-06, EV-07, EV-08, EV-09"),
+        ("Non-Screen: Build, Tests, E2E, k6 & AI Benchmarks", "SC23_PerfSec", f"CI/CD, Maven {total_classes} Classes / {total_tests} Unit Tests, Playwright E2E, k6 500VU + Double-Booking & Real E2E (9 TCs)", "Verified Evidences: EV-01, EV-04, EV-05, EV-06, EV-07, EV-08, EV-09"),
         ("TelehealthRoomModal & ConsultationPage (/consultation/:id)", "SC24_Telehealth", "frontend/src/components/telehealth/ | /consultation/:id (6 TCs)", "Verified Evidences: EV-01"),
         ("StripeCheckoutPage (/payment/stripe-checkout)", "SC25_StripeCheckout", "frontend/src/pages/patient/StripeCheckoutPage.tsx | /payment/stripe-checkout (3 TCs)", "Verified Evidences: EV-01, EV-12a"),
         ("DoctorSchedulePage (/doctor/schedule)", "SC26_DocSchedule", "frontend/src/pages/doctor/DoctorSchedulePage.tsx | /doctor/schedule (5 TCs)", "Verified Evidences: EV-01, EV-06"),
@@ -638,7 +651,7 @@ def update_test_report(inventory: dict[str, dict]) -> dict:
 
     # 5. Update 'Test Statistics' sheet for 30 modules (rows 11..40), Sub total row 42
     ts_ws = wb["Test Statistics"]
-    ts_ws["C5"] = '=C4&"_Test Report_v3.2"'
+    ts_ws["C5"] = '=C4&"_Test Report_v3.3"'
     existing_merges = {str(r) for r in ts_ws.merged_cells.ranges}
     for rng in ("G3:H3", "G4:H4", "G5:H5"):
         if rng in existing_merges:
@@ -657,10 +670,10 @@ def update_test_report(inventory: dict[str, dict]) -> dict:
     copy_cell_style(ts_ws["B5"], ts_ws["B6"])
     ts_ws["B6"] = "Scope"
     ts_ws["C6"] = (
-        "1-to-1 coverage across ALL 30 MediAssist-AI Frontend UI Pages (SC01-SC22, SC24-SC29) "
+        "1-to-1 coverage across ALL MediAssist-AI Frontend UI Pages (SC01-SC22, SC24-SC29) "
         "+ Perf/Concurrency/Real-E2E/Maven/Playwright (SC23) + OWASP Security Test Report (SC30): "
-        "146 Test Cases (146/146 PASS, 0 Failed across Rounds 1-3), 80/80 Playwright E2E, 18/18 OWASP Security, "
-        "52 Classes / 532 Unit Tests."
+        f"146 Test Cases (146/146 PASS, 0 Failed across Rounds 1-3), 18/18 OWASP Security, "
+        f"{total_classes} Classes / {total_tests} Unit Tests."
     )
     ts_ws["C6"].alignment = Alignment(horizontal="left", vertical="center", wrap_text=True)
     ts_ws.row_dimensions[6].height = 44
@@ -776,7 +789,7 @@ def set_ut_column(
 
 
 def update_unit_test_workbook(inventory: dict[str, dict]) -> dict:
-    """Update Report5_Unit_Test.xlsx to full 52 classes / 532 real unit tests."""
+    """Update Report5_Unit_Test.xlsx cleanly from live Surefire XMLs (post-V36/V37)."""
     wb = openpyxl.load_workbook(SRC_UNIT_TEST)
     total_classes = len(inventory)
     total_tests = sum(v["tests"] for v in inventory.values())
@@ -784,8 +797,8 @@ def update_unit_test_workbook(inventory: dict[str, dict]) -> dict:
     # 1. Cover
     cover = wb["Cover"]
     cover["F5"] = TEST_DATE_TODAY
-    cover["B6"] = '=B5&"_UnitTest_v3.2"'
-    cover["F6"] = "3.2"
+    cover["B6"] = '=B5&"_UnitTest_v3.3"'
+    cover["F6"] = "3.3"
     # Fix swapped Row 14 columns from prior manual edit
     cover.cell(14, 1).value = "2026-11-28"
     cover.cell(14, 2).value = "2.1"
@@ -797,6 +810,7 @@ def update_unit_test_workbook(inventory: dict[str, dict]) -> dict:
         copy_cell_style(cover.cell(13, c), cover.cell(15, c))
         copy_cell_style(cover.cell(13, c), cover.cell(16, c))
         copy_cell_style(cover.cell(13, c), cover.cell(17, c))
+        copy_cell_style(cover.cell(13, c), cover.cell(18, c))
     cover.cell(15, 1).value = "2026-11-30"
     cover.cell(15, 2).value = "3.0"
     cover.cell(15, 3).value = "Full Sync: 47 Test Classes / 395 Tests (mvn clean test 100% PASS)"
@@ -814,16 +828,26 @@ def update_unit_test_workbook(inventory: dict[str, dict]) -> dict:
         "Added 62 real passing JUnit 5/Mockito tests & ClinicalOntologyControllerTest (UT48, 6 tests)."
     )
     cover.cell(16, 6).value = "EV-01, EV-02, EV-03"
-    cover.cell(17, 1).value = TEST_DATE_TODAY
+    cover.cell(17, 1).value = "2026-12-06"
     cover.cell(17, 2).value = "3.2"
-    cover.cell(17, 3).value = f"Live Surefire Sync: {total_classes} Classes / {total_tests} Tests PASS 100% (T24/T25)"
+    cover.cell(17, 3).value = "Live Surefire Sync: 52 Classes / 532 Tests PASS 100% (T24/T25)"
     cover.cell(17, 4).value = "A"
     cover.cell(17, 5).value = (
-        f"Regenerated from fresh mvn -f backend/pom.xml clean test ({total_classes} classes, {total_tests} tests, "
+        "Regenerated from fresh mvn -f backend/pom.xml clean test (52 classes, 532 tests, "
         "0 failures, 0 errors, 0 skipped, 15.101s suite / 20.981s Maven); added UT49..UT52 "
         "(ClientRequestInfoTest, DoctorDisplayUtilsTest, PatientClinicalContextBuilderTest, PrescriptionNormalizationTest)."
     )
     cover.cell(17, 6).value = "EV-01, EV-02, EV-03"
+    cover.cell(18, 1).value = TEST_DATE_TODAY
+    cover.cell(18, 2).value = "3.3"
+    cover.cell(18, 3).value = f"Post-V36/V37 Scope Sync: {total_classes} Classes / {total_tests} Tests PASS 100%"
+    cover.cell(18, 4).value = "M"
+    cover.cell(18, 5).value = (
+        f"Synchronized post-V36 (retired PrescriptionNormalizationTest / UT52 along with E-Rx) and "
+        f"post-V37 (queue/check-in removal) directly from fresh mvn clean test ({total_classes} classes, "
+        f"{total_tests} tests, 0 failures, 0 errors, 0 skipped)."
+    )
+    cover.cell(18, 6).value = "EV-01, EV-02, EV-03"
 
     # Additional sheets beyond original UT01..UT43
     new_ut_specs = [
@@ -835,14 +859,13 @@ def update_unit_test_workbook(inventory: dict[str, dict]) -> dict:
         ("UC-SEC-01", "com.mediassist.common.ClientRequestInfo", "ClientRequestInfoTest", "FN-49", "UT49_ClientRequestInfo", "EV-01"),
         ("UC-PAT-04", "com.mediassist.util.DoctorDisplayUtils", "DoctorDisplayUtilsTest", "FN-50", "UT50_DoctorDisplayUtils", "EV-01"),
         ("UC-PAT-01", "com.mediassist.service.PatientClinicalContextBuilder", "PatientClinicalContextBuilderTest", "FN-51", "UT51_PatientClinicalCtx", "EV-01, EV-03"),
-        ("UC-DOC-05", "com.mediassist.service.PrescriptionNormalization", "PrescriptionNormalizationTest", "FN-52", "UT52_RxNormalization", "EV-01, EV-03"),
     ]
 
     wsf = wb["Functions"]
     wsf["E7"] = (
         "1. JDK 21 LTS (Loom Virtual Threads) & Apache Maven 3.9 / Surefire (mvn -f backend/pom.xml clean test)\n"
         f"2. JUnit 5 + Mockito 5 + AssertJ + Spring Security MockMvc Slice ({total_classes} Classes / {total_tests} Tests PASS)\n"
-        "3. PostgreSQL 16 pgvector HNSW (V1-V32) + Redis 7 + MinIO S3 Private Bucket"
+        "3. PostgreSQL 16 pgvector HNSW (V1-V37) + Redis 7 + MinIO S3 Private Bucket"
     )
 
     # Read existing rows idempotently and append any missing specs from new_ut_specs
@@ -886,13 +909,19 @@ def update_unit_test_workbook(inventory: dict[str, dict]) -> dict:
         f"missing: {sorted(set(inventory) - seen_cls)}"
     )
 
+    # Delete any orphaned UT* sheets (e.g., UT52_RxNormalization removed in V36)
+    expected_ut_sheets = {sht for _, _, _, _, _, sht, _ in catalog}
+    for sname in list(wb.sheetnames):
+        if sname.startswith("UT") and sname not in expected_ut_sheets:
+            del wb[sname]
+
     # Ensure all UT sheets exist (clone missing ones from UT01_AiUsageAnalyticsSvc)
     for no, req, cname, cls, fcode, sht, ev_tag in catalog:
         if sht not in wb.sheetnames:
             clone = wb.copy_worksheet(wb["UT01_AiUsageAnalyticsSvc"])
             clone.title = sht
 
-    # Rewrite Functions rows 11..10+len(catalog)
+    # Rewrite Functions rows 11..10+len(catalog) and clear trailing stale rows
     for no, req, cname, cls, fcode, sht, ev_tag in catalog:
         row = 10 + no
         info = inventory[cls]
@@ -907,6 +936,10 @@ def update_unit_test_workbook(inventory: dict[str, dict]) -> dict:
         wsf.cell(row, 6).hyperlink = Hyperlink(ref=wsf.cell(row, 6).coordinate, location=f"'{sht}'!A1", display=sht)
         wsf.cell(row, 7).value = f"{info['tests']} unit tests verified ({info['loc']} LOC) | Evidence: {ev_tag}"
         wsf.cell(row, 8).value = "Mockito / JUnit 5 context"
+    for r in range(11 + len(catalog), wsf.max_row + 1):
+        for c in range(1, 9):
+            wsf.cell(r, c).value = None
+            wsf.cell(r, c).hyperlink = None
 
     # Sync all UT sheets (rows, methods, counts, LOCs, headers)
     for no, req, cname, cls, fcode, sht, ev_tag in catalog:
@@ -949,7 +982,7 @@ def update_unit_test_workbook(inventory: dict[str, dict]) -> dict:
 
     # 3. Rebuild Statistics sheet rows 12..11+N + Sub total + Percentages
     stat = wb["Statistics"]
-    stat["B6"] = '=B5&"_UnitTest_Report_v3.2"'
+    stat["B6"] = '=B5&"_UnitTest_Report_v3.3"'
     stat["D6"] = "Issue Date"
     stat["B7"] = (
         f"Complete {total_classes} Backend JUnit 5/Mockito Test Classes ({total_tests}/{total_tests} PASS 100%, "
@@ -1077,7 +1110,7 @@ def populate_cached_values_non_windows(test_report_path: Path, unit_test_path: P
     b5 = str(cover["B5"].value)
     f4 = str(cover["F4"].value)
     f5 = str(cover["F5"].value)
-    tr_cache["Cover"] = {"B6": f"{b5}_TestReport_v3.2"}
+    tr_cache["Cover"] = {"B6": f"{b5}_TestReport_v3.3"}
     tr_cache["Test Cases"] = {"D3": b4, "D4": b5}
 
     sc_stats: dict[str, dict[str, int | str]] = {}
@@ -1097,7 +1130,7 @@ def populate_cached_values_non_windows(test_report_path: Path, unit_test_path: P
 
     ts = wb["Test Statistics"]
     ts_cache: dict[str, str | int | float] = {
-        "C3": b4, "C4": b5, "C5": f"{b5}_Test Report_v3.2", "G3": f4, "G5": f5,
+        "C3": b4, "C4": b5, "C5": f"{b5}_Test Report_v3.3", "G3": f4, "G5": f5,
     }
     sum_p = sum_f = sum_pend = sum_na = sum_tot = 0
     sub_row = None
@@ -1139,7 +1172,7 @@ def populate_cached_values_non_windows(test_report_path: Path, unit_test_path: P
     ub5 = str(ucov["B5"].value)
     uf4 = str(ucov["F4"].value)
     uf5 = str(ucov["F5"].value)
-    ut_cache["Cover"] = {"B6": f"{ub5}_UnitTest_v3.2"}
+    ut_cache["Cover"] = {"B6": f"{ub5}_UnitTest_v3.3"}
     ut_cache["Functions"] = {"B4": ub4, "B5": ub5}
     wsf = wbu["Functions"]
     e6_val = wsf["E6"].value
@@ -1171,7 +1204,7 @@ def populate_cached_values_non_windows(test_report_path: Path, unit_test_path: P
 
     stat = wbu["Statistics"]
     st_cache: dict[str, str | int | float] = {
-        "B4": ub4, "B5": ub5, "B6": f"{ub5}_UnitTest_Report_v3.2", "F4": uf4, "F6": uf5,
+        "B4": ub4, "B5": ub5, "B6": f"{ub5}_UnitTest_Report_v3.3", "F4": uf4, "F6": uf5,
     }
     sums = {"P": 0, "F": 0, "U": 0, "N": 0, "A": 0, "B": 0, "T": 0}
     u_sub_r = None
@@ -1247,7 +1280,7 @@ try {{
 
 def main() -> None:
     inv = load_live_test_inventory()
-    assert len(inv) >= 52, f"Expected >=52 test classes from Surefire, found {len(inv)}"
+    assert len(inv) >= 51, f"Expected >=51 test classes from Surefire, found {len(inv)}"
     res_tr = update_test_report(inv)
     res_ut = update_unit_test_workbook(inv)
     recalculate_with_excel_com([OUT_TEST_REPORT, OUT_UNIT_TEST])

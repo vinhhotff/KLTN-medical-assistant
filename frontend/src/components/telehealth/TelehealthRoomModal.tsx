@@ -45,7 +45,7 @@ interface TelehealthRoomModalProps {
   currentUserId?: string;
   currentUserRole?: 'PATIENT' | 'DOCTOR' | 'ADMIN' | string;
   onClose: () => void;
-  /** Called when appointment status transitions (e.g. CHECKED_IN or IN_PROGRESS). */
+  /** Called when appointment status transitions (e.g. IN_PROGRESS or COMPLETED). */
   onStatusUpdated?: (appointmentId: string, newStatus: string) => void;
   /** Optional doctor shortcut to open clinical EMR modal alongside/after call. */
   onOpenEmr?: (appointmentId: string) => void;
@@ -1048,7 +1048,7 @@ export const TelehealthRoomModal: React.FC<TelehealthRoomModalProps> = ({
     : 'Bác sĩ';
   const partnerRoleLabel = isDoctorOrAdmin ? 'Bệnh nhân' : 'Bác sĩ phụ trách';
   const appointmentStatus = room?.status || initialAppointment?.status || 'SCHEDULED';
-  const canDoctorStart = isDoctorOrAdmin && (appointmentStatus === 'SCHEDULED' || appointmentStatus === 'CHECKED_IN');
+  const canDoctorStart = isDoctorOrAdmin && appointmentStatus === 'SCHEDULED';
   const hasTurnRelay = hasTurnServer(normalizeIceServers(room?.iceServers));
 
   const statusPill = (() => {
@@ -1599,7 +1599,7 @@ export const TelehealthRoomModal: React.FC<TelehealthRoomModalProps> = ({
                 incomingMessages={wsMessages}
                 parentManagesWs={true}
                 parentWsConnected={wsConnected}
-                disabled={appointmentStatus === 'CANCELLED' || appointmentStatus === 'NO_SHOW'}
+                disabled={appointmentStatus === 'CANCELLED'}
                 theme="light"
                 showHeader={false}
                 className="flex-1 min-h-0 border-0 shadow-none bg-transparent"

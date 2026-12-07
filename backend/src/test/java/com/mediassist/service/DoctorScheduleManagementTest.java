@@ -271,7 +271,7 @@ class DoctorScheduleManagementTest {
                 .doctor(doctorUser)
                 .scheduledStart(date.atTime(9, 0))
                 .scheduledEnd(date.atTime(9, 30))
-                .status(AppointmentStatus.CHECKED_IN)
+                .status(AppointmentStatus.IN_PROGRESS)
                 .build();
 
         when(appointmentRepository.findActiveAppointmentsByDoctorWithPatientInRange(eq(doctorUserId), any(), any()))

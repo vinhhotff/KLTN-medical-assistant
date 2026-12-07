@@ -19,8 +19,6 @@ import {
   DollarSign,
   PlayCircle,
   Settings,
-  AlertTriangle,
-  UserCheck,
   ShieldAlert,
   Sparkles,
   History,
@@ -106,12 +104,11 @@ interface DoctorAppointment {
   doctorName: string;
   scheduledStart: string;
   scheduledEnd: string;
-  status: 'SCHEDULED' | 'CHECKED_IN' | 'IN_PROGRESS' | 'COMPLETED' | 'CANCELLED' | 'NO_SHOW';
+  status: 'SCHEDULED' | 'IN_PROGRESS' | 'COMPLETED' | 'CANCELLED';
   feeAmount: number;
   paymentStatus: 'UNPAID' | 'PAID' | 'REFUNDED';
   consultationNotes?: string;
   cancellationReason?: string;
-  queueNumber?: string;
   clinicRoom?: string;
   chiefComplaint?: string;
   icd10Code?: string;
@@ -123,7 +120,6 @@ interface DoctorAppointment {
   triageSessionId?: string;
   triageSbarSummary?: string;
   triageUrgencyLevel?: string;
-  checkedInAt?: string;
   consultationType?: 'IN_PERSON' | 'ONLINE';
   meetingRoomCode?: string | null;
   meetingUrl?: string | null;
@@ -319,7 +315,7 @@ export const DoctorDashboard: React.FC = () => {
   // Search and Filter States
   const [searchTerm, setSearchTerm] = useState('');
   const debouncedSearch = useDebounce(searchTerm, 250);
-  const [statusFilter, setStatusFilter] = useState<'ALL' | 'WAITING' | 'IN_PROGRESS' | 'COMPLETED' | 'CANCELLED_NO_SHOW'>('ALL');
+  const [statusFilter, setStatusFilter] = useState<'ALL' | 'SCHEDULED' | 'IN_PROGRESS' | 'COMPLETED' | 'CANCELLED'>('ALL');
   const [dateFilter, setDateFilter] = useState<'TODAY' | 'ALL'>('TODAY');
 
   // Active Clinical Encounter Modal State
@@ -349,9 +345,8 @@ export const DoctorDashboard: React.FC = () => {
   const [followUpTime, setFollowUpTime] = useState('09:00');
   const [clinicRoom, setClinicRoom] = useState('');
 
-  // Cancel / No-show confirmation dialogs (replace window.prompt / window.confirm)
+  // Cancel confirmation dialog (replace window.prompt / window.confirm)
   const [cancelTarget, setCancelTarget] = useState<DoctorAppointment | null>(null);
-  const [noShowTarget, setNoShowTarget] = useState<DoctorAppointment | null>(null);
   const [submitAttempted, setSubmitAttempted] = useState(false);
 
   // Selected EMR view modal for completed appointments
@@ -364,7 +359,6 @@ export const DoctorDashboard: React.FC = () => {
   const [patientPastAppointments, setPatientPastAppointments] = useState<DoctorAppointment[]>([]);
   const [encounterLoading, setEncounterLoading] = useState(false);
   const [patientAccessDenied, setPatientAccessDenied] = useState(false);
-  const [callingNext, setCallingNext] = useState(false);
   const [bookingFollowUp, setBookingFollowUp] = useState(false);
 
   // Helper for weekly calendar
@@ -384,7 +378,6 @@ export const DoctorDashboard: React.FC = () => {
   // Split-Screen Clinical Workstation States
   const [selectedDocId, setSelectedDocId] = useState<string | null>(null);
   const [rightSubTab, setRightSubTab] = useState<'AI' | 'EMR' | 'HISTORY'>('EMR');
-  const [checkingInId, setCheckingInId] = useState<string | null>(null);
   const [refreshingAi, setRefreshingAi] = useState(false);
   const [isEncounterFullScreen, setIsEncounterFullScreen] = useState(true);
   const [showDocPanel, setShowDocPanel] = useState(true);
@@ -453,7 +446,7 @@ export const DoctorDashboard: React.FC = () => {
             const prevWaiting = prev.filter((a) => a.status === 'SCHEDULED').length;
             const newWaiting = fresh.filter((a) => a.status === 'SCHEDULED').length;
             if (newWaiting > prevWaiting) {
-              toast.info(`Có ${newWaiting - prevWaiting} bệnh nhân mới vừa đăng ký vào hàng đợi khám!`);
+              toast.info(`Có ${newWaiting - prevWaiting} lịch hẹn khám mới!`);
             }
           }
           return fresh;
@@ -639,24 +632,6 @@ export const DoctorDashboard: React.FC = () => {
     toast.success('Đã nạp thành công dữ liệu phân luồng Triage AI vào phiếu khám!');
   };
 
-  // Call next patient in queue (Automatic advancement)
-  const handleCallNextPatient = async () => {
-    try {
-      setCallingNext(true);
-      const res = await api.post('/doctors/me/call-next');
-      if (res.data?.data) {
-        const apt: DoctorAppointment = res.data.data;
-        openEncounterModal(apt);
-        toast.success(`Đã gọi bệnh nhân: ${apt.patientName} (Mã: ${apt.appointmentCode}) vào phòng khám!`);
-        fetchData(true);
-      }
-    } catch (err: unknown) {
-      toast.info(getApiErrorMessage(err, 'Không có bệnh nhân nào đang chờ hoặc hàng đợi hôm nay đã phục vụ hết.'));
-    } finally {
-      setCallingNext(false);
-    }
-  };
-
   // Follow-up appointment direct booking from clinical workstation
   const handleCreateFollowUp = async () => {
     if (!activeEncounterAppointment || followUpBlocker) return;
@@ -676,30 +651,6 @@ export const DoctorDashboard: React.FC = () => {
       toast.error(getApiErrorMessage(err, 'Không thể tạo lịch tái khám.'));
     } finally {
       setBookingFollowUp(false);
-    }
-  };
-
-  // Check-in Patient Handler (PATCH /api/v1/appointments/{id}/check-in)
-  const handleCheckIn = async (appointmentId: string) => {
-    try {
-      setCheckingInId(appointmentId);
-      const res = await api.patch(`/appointments/${appointmentId}/check-in`);
-      if (res.data?.data) {
-        toast.success('Bệnh nhân đã check-in thành công tại phòng khám!');
-        setAppointments((prev) =>
-          prev.map((a) => (a.id === appointmentId ? { ...a, status: 'CHECKED_IN' as const, checkedInAt: new Date().toISOString() } : a))
-        );
-        if (activeEncounterAppointment?.id === appointmentId) {
-          setActiveEncounterAppointment((prev) =>
-            prev ? { ...prev, status: 'CHECKED_IN' as const, checkedInAt: new Date().toISOString() } : null
-          );
-        }
-        fetchData(true);
-      }
-    } catch (err: unknown) {
-      toast.error(getApiErrorMessage(err, 'Không thể check-in bệnh nhân.'));
-    } finally {
-      setCheckingInId(null);
     }
   };
 
@@ -731,7 +682,7 @@ export const DoctorDashboard: React.FC = () => {
     if (startingExamId) return;
     try {
       setStartingExamId(apt.id);
-      if (apt.status === 'SCHEDULED' || apt.status === 'CHECKED_IN') {
+      if (apt.status === 'SCHEDULED') {
         await api.patch(`/appointments/${apt.id}/status`, {
           status: 'IN_PROGRESS'
         });
@@ -745,7 +696,7 @@ export const DoctorDashboard: React.FC = () => {
       }
       fetchData(true);
     } catch (err) {
-      // Still open the record; signing stays disabled until the status allows it
+      // Still open the record; doctor can complete/sign directly from SCHEDULED or IN_PROGRESS
       toast.error(getApiErrorMessage(err, 'Không thể chuyển ca sang trạng thái "Đang khám".'));
       openEncounterModal(apt);
     } finally {
@@ -788,12 +739,8 @@ export const DoctorDashboard: React.FC = () => {
     const reasons: string[] = [];
     if (!activeEncounterAppointment) return reasons;
     const st = activeEncounterAppointment.status;
-    if (st !== 'CHECKED_IN' && st !== 'IN_PROGRESS') {
-      reasons.push(
-        st === 'SCHEDULED'
-          ? 'Bệnh nhân chưa check-in. Hãy check-in trước khi ký hoàn tất ca khám.'
-          : 'Ca khám không còn ở trạng thái có thể ký duyệt.'
-      );
+    if (st !== 'SCHEDULED' && st !== 'IN_PROGRESS') {
+      reasons.push('Ca khám không còn ở trạng thái có thể ký duyệt.');
     }
     if (!chiefComplaint.trim()) reasons.push('Chưa nhập lý do vào khám.');
     if (!icd10Code.trim() && !icd10Name.trim()) reasons.push('Chưa có chẩn đoán (mã hoặc tên ICD-10).');
@@ -866,22 +813,6 @@ export const DoctorDashboard: React.FC = () => {
     }
   };
 
-  // Mark patient as No-Show (backend allows it only from SCHEDULED / CHECKED_IN)
-  const confirmMarkNoShow = async (note: string) => {
-    if (!noShowTarget) return;
-    try {
-      await api.patch(`/appointments/${noShowTarget.id}/status`, {
-        status: 'NO_SHOW',
-        notes: note
-      });
-      toast.success(`Đã ghi nhận bệnh nhân ${noShowTarget.patientName} vắng mặt.`);
-      setNoShowTarget(null);
-      fetchData(true);
-    } catch (err: unknown) {
-      toast.error(getApiErrorMessage(err, 'Không thể cập nhật trạng thái vắng mặt.'));
-    }
-  };
-
   // Active In-Progress Appointments (Prominent top callout)
   const inProgressAppointments = useMemo(() => {
     return appointments.filter((a) => a.status === 'IN_PROGRESS');
@@ -900,10 +831,7 @@ export const DoctorDashboard: React.FC = () => {
       }
 
       // Status Filter
-      if (statusFilter === 'WAITING' && app.status !== 'SCHEDULED' && app.status !== 'CHECKED_IN') return false;
-      if (statusFilter === 'IN_PROGRESS' && app.status !== 'IN_PROGRESS') return false;
-      if (statusFilter === 'COMPLETED' && app.status !== 'COMPLETED') return false;
-      if (statusFilter === 'CANCELLED_NO_SHOW' && app.status !== 'CANCELLED' && app.status !== 'NO_SHOW') return false;
+      if (statusFilter !== 'ALL' && app.status !== statusFilter) return false;
 
       // Tokenized Matching
       if (tokens.length === 0) return true;
@@ -914,11 +842,11 @@ export const DoctorDashboard: React.FC = () => {
 
   // Categorize for 2-column layout
   const scheduledAppointments = useMemo(() => {
-    return filteredAppointments.filter((a) => a.status === 'SCHEDULED' || a.status === 'CHECKED_IN' || a.status === 'IN_PROGRESS');
+    return filteredAppointments.filter((a) => a.status === 'SCHEDULED' || a.status === 'IN_PROGRESS');
   }, [filteredAppointments]);
 
   const pastAppointments = useMemo(() => {
-    return filteredAppointments.filter((a) => a.status === 'COMPLETED' || a.status === 'CANCELLED' || a.status === 'NO_SHOW');
+    return filteredAppointments.filter((a) => a.status === 'COMPLETED' || a.status === 'CANCELLED');
   }, [filteredAppointments]);
 
   // Format Date to YYYY-MM-DD
@@ -952,13 +880,6 @@ export const DoctorDashboard: React.FC = () => {
             Chờ Khám
           </span>
         );
-      case 'CHECKED_IN':
-        return (
-          <span className="text-xs px-2.5 py-0.5 rounded-full font-bold bg-cyan-100 text-cyan-800 border border-cyan-300 flex items-center gap-1">
-            <span className="w-1.5 h-1.5 rounded-full bg-cyan-600 animate-pulse"></span>
-            Đã Check-in
-          </span>
-        );
       case 'IN_PROGRESS':
         return (
           <span className="text-xs px-2.5 py-0.5 rounded-full font-bold bg-amber-100 text-amber-800 border border-amber-300 animate-pulse">
@@ -975,12 +896,6 @@ export const DoctorDashboard: React.FC = () => {
         return (
           <span className="text-xs px-2.5 py-0.5 rounded-full font-bold bg-rose-50 text-rose-700 border border-rose-200">
             Đã Hủy
-          </span>
-        );
-      case 'NO_SHOW':
-        return (
-          <span className="text-xs px-2.5 py-0.5 rounded-full font-bold bg-slate-100 text-slate-700 border border-slate-200">
-            Vắng Mặt
           </span>
         );
       default:
@@ -1015,7 +930,7 @@ export const DoctorDashboard: React.FC = () => {
             Chào Bác sĩ, <span className="font-bold text-teal-600">{user?.fullName || 'Đồng nghiệp'}</span>!
           </h2>
           <p className="text-slate-600 text-sm mt-1">
-            Quản lý hàng đợi tiếp đón, chẩn đoán ICD-10, lập kế hoạch điều trị và đồng bộ lịch trực khám bệnh viện.
+            Quản lý lịch hẹn khám bệnh, chẩn đoán ICD-10, lập kế hoạch điều trị và đồng bộ lịch trực khám bệnh viện.
           </p>
         </div>
 
@@ -1034,16 +949,6 @@ export const DoctorDashboard: React.FC = () => {
           >
             <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin text-teal-600' : ''}`} />
             <span>Làm mới</span>
-          </button>
-
-          <button
-            onClick={handleCallNextPatient}
-            disabled={callingNext}
-            className="inline-flex items-center gap-1.5 px-4 py-2 bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold rounded-xl shadow-clinical-sm hover:shadow-clinical-md transition cursor-pointer disabled:bg-slate-100 disabled:text-slate-400 disabled:shadow-none disabled:cursor-not-allowed active:scale-[0.98]"
-            title="Tự động tiếp nhận và gọi ca chờ sớm nhất hôm nay vào bàn khám"
-          >
-            <UserCheck className={`w-3.5 h-3.5 ${callingNext ? 'animate-bounce' : ''}`} />
-            <span>{callingNext ? 'Đang gọi...' : 'Gọi Số Tiếp Theo'}</span>
           </button>
 
           <Link
@@ -1067,7 +972,7 @@ export const DoctorDashboard: React.FC = () => {
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-clinical-sm hover:shadow-clinical-md hover:border-teal-300/80 transition-all">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Hàng Đợi Chờ Khám</span>
+            <span className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Lịch Hẹn Chờ Khám</span>
             <div className="p-2 rounded-xl bg-amber-50 text-amber-600 border border-amber-200">
               <Clock className="w-4 h-4" />
             </div>
@@ -1076,7 +981,7 @@ export const DoctorDashboard: React.FC = () => {
             <span className="text-3xl font-black text-slate-900 tabular-nums">{stats?.todayWaitingCount ?? 0}</span>
             <span className="text-xs text-slate-500">ca hôm nay</span>
           </div>
-          <p className="text-[11px] text-amber-700 mt-1 font-medium">Bệnh nhân đang chờ gọi số</p>
+          <p className="text-[11px] text-amber-700 mt-1 font-medium">Bệnh nhân chờ thăm khám</p>
         </div>
 
         <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-clinical-sm hover:shadow-clinical-md hover:border-teal-300/80 transition-all">
@@ -1153,11 +1058,6 @@ export const DoctorDashboard: React.FC = () => {
                     <span className="font-mono text-xs font-bold px-2.5 py-0.5 rounded-lg bg-teal-400/20 text-teal-200 border border-teal-400/30">
                       {apt.appointmentCode}
                     </span>
-                    {apt.queueNumber && (
-                      <span className="font-mono text-xs font-bold px-2 py-0.5 rounded-lg bg-amber-400/20 text-amber-200">
-                        {apt.queueNumber}
-                      </span>
-                    )}
                     <span className="text-xs px-2.5 py-0.5 rounded-full font-bold bg-emerald-400/20 text-emerald-300">
                       Đang Khám
                     </span>
@@ -1257,14 +1157,14 @@ export const DoctorDashboard: React.FC = () => {
           {/* Status Filter */}
           <select
             value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value as any)}
+            onChange={(e) => setStatusFilter(e.target.value as 'ALL' | 'SCHEDULED' | 'IN_PROGRESS' | 'COMPLETED' | 'CANCELLED')}
             className="px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500 font-medium cursor-pointer"
           >
             <option value="ALL">Tất cả trạng thái</option>
-            <option value="WAITING">Chờ tiếp đón & Đã check-in</option>
+            <option value="SCHEDULED">Chờ khám (SCHEDULED)</option>
             <option value="IN_PROGRESS">Đang khám (IN_PROGRESS)</option>
             <option value="COMPLETED">Đã khám xong (COMPLETED)</option>
-            <option value="CANCELLED_NO_SHOW">Đã hủy / Vắng mặt</option>
+            <option value="CANCELLED">Đã hủy (CANCELLED)</option>
           </select>
 
           {/* View Mode Toggle: [📋 Danh sách] | [📅 Lịch tuần] */}
@@ -1344,9 +1244,6 @@ export const DoctorDashboard: React.FC = () => {
             <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg bg-blue-50 text-blue-800 border border-blue-200 font-semibold text-[11px]">
               <span className="w-2 h-2 rounded-full bg-blue-500"></span> Chờ khám
             </span>
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg bg-cyan-50 text-cyan-800 border border-cyan-200 font-semibold text-[11px]">
-              <span className="w-2 h-2 rounded-full bg-cyan-500 animate-pulse"></span> Đã Check-in
-            </span>
             <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg bg-amber-50 text-amber-800 border border-amber-200 font-semibold text-[11px]">
               <span className="w-2 h-2 rounded-full bg-amber-500"></span> Đang khám
             </span>
@@ -1354,7 +1251,7 @@ export const DoctorDashboard: React.FC = () => {
               <span className="w-2 h-2 rounded-full bg-emerald-500"></span> Đã khám
             </span>
             <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg bg-slate-100 text-slate-500 border border-slate-200 font-semibold text-[11px] line-through">
-              <span className="w-2 h-2 rounded-full bg-slate-400"></span> Đã hủy / Vắng mặt
+              <span className="w-2 h-2 rounded-full bg-slate-400"></span> Đã hủy
             </span>
           </div>
 
@@ -1411,14 +1308,11 @@ export const DoctorDashboard: React.FC = () => {
                           >
                             <div className="space-y-1.5 h-full">
                               {cellAppointments.map((apt) => {
-                                const isCheckedIn = apt.status === 'CHECKED_IN';
                                 const isInProgress = apt.status === 'IN_PROGRESS';
                                 const isCompleted = apt.status === 'COMPLETED';
-                                const isCancelled = apt.status === 'CANCELLED' || apt.status === 'NO_SHOW';
+                                const isCancelled = apt.status === 'CANCELLED';
 
-                                const cardBg = isCheckedIn
-                                  ? 'bg-cyan-100 border-cyan-300 text-cyan-900 hover:bg-cyan-200'
-                                  : isInProgress
+                                const cardBg = isInProgress
                                   ? 'bg-amber-100 border-amber-300 text-amber-900 hover:bg-amber-200 animate-pulse'
                                   : isCompleted
                                   ? 'bg-emerald-100 border-emerald-300 text-emerald-900 hover:bg-emerald-200'
@@ -1437,19 +1331,12 @@ export const DoctorDashboard: React.FC = () => {
                                       <span className="font-mono text-[10px]">
                                         {new Date(apt.scheduledStart).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}
                                       </span>
-                                      {apt.queueNumber && (
-                                        <span className="text-[9px] px-1 bg-white/60 rounded font-black">
-                                          {apt.queueNumber}
-                                        </span>
-                                      )}
                                     </div>
                                     <div className="font-bold truncate text-xs">{apt.patientName}</div>
                                     <div className="text-[10px] opacity-80 flex items-center justify-between">
                                       <span>{apt.clinicRoom || 'Chưa xếp phòng'}</span>
                                       <span className="font-semibold text-[9px]">
-                                        {apt.status === 'CHECKED_IN'
-                                          ? 'Đã đến'
-                                          : apt.status === 'IN_PROGRESS'
+                                        {apt.status === 'IN_PROGRESS'
                                           ? 'Đang khám'
                                           : apt.status === 'COMPLETED'
                                           ? 'Xong'
@@ -1481,7 +1368,7 @@ export const DoctorDashboard: React.FC = () => {
               <div className="flex items-center justify-between mb-4">
                 <h3 className="font-bold text-lg text-slate-900 flex items-center gap-2">
                   <Calendar className="w-5 h-5 text-teal-600" />
-                  Hàng Đợi Ca Khám Tiếp Nhận ({scheduledAppointments.length})
+                  Danh Sách Ca Khám ({scheduledAppointments.length})
                 </h3>
                 <span className="text-xs text-slate-500">
                   Sắp xếp theo giờ hẹn
@@ -1493,7 +1380,7 @@ export const DoctorDashboard: React.FC = () => {
             ) : scheduledAppointments.length === 0 ? (
               <div className="py-12 text-center text-slate-500 text-sm border border-dashed border-slate-200 rounded-2xl space-y-1">
                 <p className="font-semibold text-slate-700">Không có ca khám nào phù hợp bộ lọc.</p>
-                <p className="text-xs text-slate-500">Hàng đợi khám sẽ tự động cập nhật ngầm khi có bệnh nhân mới đặt lịch.</p>
+                <p className="text-xs text-slate-500">Danh sách ca khám sẽ tự động cập nhật ngầm khi có bệnh nhân mới đặt lịch.</p>
               </div>
             ) : (
               <div className="space-y-4">
@@ -1515,11 +1402,6 @@ export const DoctorDashboard: React.FC = () => {
                         >
                           {apt.appointmentCode}
                         </Link>
-                        {apt.queueNumber && (
-                          <span className="font-mono text-xs font-black text-amber-800 bg-amber-50 px-2 py-0.5 rounded-lg border border-amber-200">
-                            STT: {apt.queueNumber}
-                          </span>
-                        )}
                         {renderStatusBadge(apt.status)}
                       </div>
 
@@ -1598,17 +1480,6 @@ export const DoctorDashboard: React.FC = () => {
                           </button>
                         </>
                       )}
-                      {apt.status === 'SCHEDULED' && (
-                        <button
-                          type="button"
-                          onClick={() => handleCheckIn(apt.id)}
-                          disabled={checkingInId === apt.id}
-                          className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-teal-800 bg-teal-50 hover:bg-teal-100 border border-teal-200 rounded-xl transition cursor-pointer disabled:bg-slate-100 disabled:text-slate-400 disabled:cursor-not-allowed"
-                        >
-                          <UserCheck className="w-3.5 h-3.5" />
-                          <span>{checkingInId === apt.id ? 'Đang check-in...' : 'Check-in'}</span>
-                        </button>
-                      )}
                       <button
                         type="button"
                         onClick={() => handleStartExam(apt)}
@@ -1621,18 +1492,6 @@ export const DoctorDashboard: React.FC = () => {
                           ? 'Đang mở ca khám...'
                           : apt.status === 'IN_PROGRESS' ? 'Tiếp Tục Khám' : 'Bắt Đầu Khám Bệnh'}
                       </button>
-
-                      {(apt.status === 'SCHEDULED' || apt.status === 'CHECKED_IN') && (
-                        <button
-                          type="button"
-                          onClick={() => setNoShowTarget(apt)}
-                          className="inline-flex items-center justify-center gap-1 px-3 py-1.5 text-xs font-semibold text-amber-800 bg-amber-50 hover:bg-amber-100 rounded-xl transition border border-amber-200 cursor-pointer"
-                          title="Đánh dấu bệnh nhân vắng mặt khi gọi tên"
-                        >
-                          <AlertTriangle className="w-3.5 h-3.5 text-amber-600" />
-                          Vắng Mặt
-                        </button>
-                      )}
 
                       <button
                         type="button"
@@ -1686,16 +1545,10 @@ export const DoctorDashboard: React.FC = () => {
                         className={`px-2 py-0.5 rounded-full font-bold ${
                           apt.status === 'COMPLETED'
                             ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                            : apt.status === 'NO_SHOW'
-                            ? 'bg-amber-50 text-amber-700 border border-amber-200'
                             : 'bg-rose-50 text-rose-700 border border-rose-200'
                         }`}
                       >
-                        {apt.status === 'COMPLETED'
-                          ? 'Đã Khám'
-                          : apt.status === 'NO_SHOW'
-                          ? 'Vắng Mặt'
-                          : 'Đã Hủy'}
+                        {apt.status === 'COMPLETED' ? 'Đã Khám' : 'Đã Hủy'}
                       </span>
                     </div>
 
@@ -1820,17 +1673,6 @@ export const DoctorDashboard: React.FC = () => {
                     </>
                   )}
                 </button>
-                {activeEncounterAppointment.status === 'SCHEDULED' && (
-                  <button
-                    type="button"
-                    onClick={() => handleCheckIn(activeEncounterAppointment.id)}
-                    disabled={checkingInId === activeEncounterAppointment.id}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-teal-600 hover:bg-teal-700 text-white font-semibold rounded-xl text-xs transition shadow-clinical-sm cursor-pointer disabled:bg-slate-700 disabled:text-slate-400 disabled:cursor-not-allowed"
-                  >
-                    <UserCheck className="w-4 h-4" />
-                    <span>{checkingInId === activeEncounterAppointment.id ? 'Đang Check-in...' : 'Check-in Bệnh Nhân'}</span>
-                  </button>
-                )}
                 <button
                   type="button"
                   onClick={() => setActiveEncounterAppointment(null)}
@@ -2527,21 +2369,7 @@ export const DoctorDashboard: React.FC = () => {
                 )}
 
                 {/* Footer Actions */}
-                <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-200">
-                  <div>
-                    {activeEncounterAppointment.status === 'SCHEDULED' && (
-                      <button
-                        type="button"
-                        onClick={() => handleCheckIn(activeEncounterAppointment.id)}
-                        disabled={checkingInId === activeEncounterAppointment.id}
-                        className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-teal-600 hover:bg-teal-700 text-white font-semibold rounded-xl text-xs transition shadow-clinical-sm cursor-pointer disabled:bg-slate-100 disabled:text-slate-400 disabled:shadow-none disabled:cursor-not-allowed"
-                      >
-                        <UserCheck className="w-3.5 h-3.5" />
-                        <span>{checkingInId === activeEncounterAppointment.id ? 'Đang Check-in...' : 'Check-in Bệnh Nhân'}</span>
-                      </button>
-                    )}
-                  </div>
-
+                <div className="flex flex-wrap items-center justify-end gap-3 pt-3 border-t border-slate-200">
                   <div className="flex items-center gap-2">
                     <button
                       type="button"
@@ -2756,24 +2584,6 @@ export const DoctorDashboard: React.FC = () => {
         reason={{ label: 'Lý do hủy', minLength: 10, placeholder: 'VD: Bác sĩ có ca cấp cứu đột xuất, hẹn bệnh nhân sang ngày khác' }}
         onConfirm={confirmCancelAppointment}
         onCancel={() => setCancelTarget(null)}
-      />
-
-      <ConfirmDialog
-        open={noShowTarget !== null}
-        title="Đánh dấu vắng mặt"
-        tone="warning"
-        confirmLabel="Xác nhận vắng mặt"
-        message={
-          noShowTarget && (
-            <>
-              Ghi nhận bệnh nhân <strong>{noShowTarget.patientName}</strong> ({noShowTarget.appointmentCode}) không có mặt khi gọi số.
-              Ca khám sẽ chuyển sang trạng thái <strong>Vắng mặt</strong>.
-            </>
-          )
-        }
-        reason={{ label: 'Ghi chú', minLength: 10, placeholder: 'VD: Đã gọi số 3 lần và gọi điện không liên lạc được' }}
-        onConfirm={confirmMarkNoShow}
-        onCancel={() => setNoShowTarget(null)}
       />
 
       {/* Document & AI Analysis Viewer Modal */}

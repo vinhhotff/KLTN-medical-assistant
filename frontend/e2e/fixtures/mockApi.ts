@@ -52,12 +52,12 @@ export const DOCTORS = [
 
 const baseAppointment = {
   patientEmail: USERS.PATIENT.email, patientPhone: '0912345678', doctorEmail: USERS.DOCTOR.email,
-  feeAmount: 250000, paymentStatus: 'UNPAID', consultationNotes: null, cancellationReason: null, queueNumber: null,
+  feeAmount: 250000, paymentStatus: 'UNPAID', consultationNotes: null, cancellationReason: null,
   clinicRoom: null, clinicFloor: null, clinicBuilding: null, clinicAddress: null, clinicMapUrl: null,
-  qrCodeData: null, sttNumber: null, preVisitInstructions: [], chiefComplaint: null,
+  qrCodeData: null, preVisitInstructions: [], chiefComplaint: null,
   icd10Code: null, icd10Name: null, treatmentPlan: null, followUpDate: null,
   medicalDocumentId: null, medicalDocumentFileName: null, triageSessionId: null, triageSbarSummary: null,
-  triageUrgencyLevel: null, checkedInAt: null,
+  triageUrgencyLevel: null,
 };
 
 export const APPOINTMENTS = [
@@ -69,7 +69,7 @@ export const APPOINTMENTS = [
   {
     ...baseAppointment, id: 'ap-2', appointmentCode: 'APT-0002', patientId: USERS.PATIENT.id, patientName: 'Võ Văn Bình',
     doctorId: USERS.DOCTOR.id, doctorName: USERS.DOCTOR.fullName, scheduledStart: atToday(10), scheduledEnd: atToday(10, 30),
-    status: 'CHECKED_IN', checkedInAt: atToday(9, 50), paymentStatus: 'PAID', createdAt: atToday(7, 0, -1),
+    status: 'SCHEDULED', paymentStatus: 'PAID', createdAt: atToday(7, 0, -1),
     triageSessionId: 'tr-1', triageSbarSummary: 'S: Đau thượng vị. B: Tiền sử viêm dạ dày. A: Nghi GERD. R: Khám tiêu hóa.', triageUrgencyLevel: 'ROUTINE',
   },
   {
@@ -221,7 +221,6 @@ function resolveDefault(method: string, path: string, role: Role | null, query: 
       return role === 'DOCTOR' ? APPOINTMENTS : APPOINTMENTS.filter((a) => a.patientId === USERS.PATIENT.id);
     }
     if (/^\/appointments\/patient\//.test(path)) return APPOINTMENTS.filter((a) => a.status === 'COMPLETED');
-    if (/^\/appointments\/[^/]+\/ticket$/.test(path)) return APPOINTMENTS[0];
     if (/^\/appointments\/[^/]+\/review$/.test(path)) return null;
     if (path === '/patient/profile' || /^\/patient\/profile\/by-user\//.test(path)) return PATIENT_PROFILE;
     if (path === '/triage/history' || /^\/triage\/patient\//.test(path)) return TRIAGE_HISTORY;

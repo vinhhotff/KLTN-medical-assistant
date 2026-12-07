@@ -171,7 +171,7 @@ export const HealthHistoryPage: React.FC = () => {
   // scheduledStart is a zone-less local date-time; compare as Date (string compare against UTC ISO would be off by the TZ offset)
   const nowMs = Date.now();
   const upcoming = appointments
-    .filter((a) => (a.status === 'SCHEDULED' || a.status === 'CHECKED_IN') && new Date(a.scheduledStart).getTime() >= nowMs)
+    .filter((a) => a.status === 'SCHEDULED' && new Date(a.scheduledStart).getTime() >= nowMs)
     .sort((a, b) => (a.scheduledStart > b.scheduledStart ? 1 : -1))[0];
 
   return (

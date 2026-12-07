@@ -43,7 +43,6 @@ const ACTION_LABEL: Record<string, string> = {
   ADMIN_CANCEL_APPOINTMENT: 'Quản trị viên hủy lịch hẹn',
   APPOINTMENT_BOOKED: 'Đặt lịch khám',
   APPOINTMENT_RESCHEDULED: 'Đổi giờ lịch khám',
-  PATIENT_CHECKED_IN: 'Check-in bệnh nhân',
   CLINICAL_ENCOUNTER_COMPLETED: 'Hoàn tất ca khám',
   FOLLOW_UP_APPOINTMENT_CREATED: 'Hẹn tái khám',
   SUBMIT_DOCTOR_REVIEW: 'Đánh giá bác sĩ',

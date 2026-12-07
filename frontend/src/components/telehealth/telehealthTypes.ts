@@ -65,7 +65,6 @@ export interface ConsultationRoomDto {
   doctorName: string;
   scheduledStart: string;
   scheduledEnd?: string | null;
-  checkedInAt?: string | null;
   canJoinCall: boolean;
   wsEndpoint?: string;
   sockJsEndpoint?: string;

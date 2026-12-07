@@ -22,7 +22,6 @@ public class ConsultationRoomDto {
     private String doctorName;
     private LocalDateTime scheduledStart;
     private LocalDateTime scheduledEnd;
-    private LocalDateTime checkedInAt;
     private boolean canJoinCall;
     private String wsEndpoint;
     private String sockJsEndpoint;
@@ -66,9 +65,6 @@ public class ConsultationRoomDto {
 
     public LocalDateTime getScheduledEnd() { return scheduledEnd; }
     public void setScheduledEnd(LocalDateTime scheduledEnd) { this.scheduledEnd = scheduledEnd; }
-
-    public LocalDateTime getCheckedInAt() { return checkedInAt; }
-    public void setCheckedInAt(LocalDateTime checkedInAt) { this.checkedInAt = checkedInAt; }
 
     public boolean isCanJoinCall() { return canJoinCall; }
     public void setCanJoinCall(boolean canJoinCall) { this.canJoinCall = canJoinCall; }

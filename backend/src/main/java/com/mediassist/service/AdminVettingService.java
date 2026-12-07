@@ -779,7 +779,6 @@ public class AdminVettingService {
             String label = switch (current) {
                 case COMPLETED -> "đã hoàn tất";
                 case CANCELLED -> "đã bị hủy trước đó";
-                case NO_SHOW -> "đã được đánh dấu vắng mặt";
                 default -> "không còn hiệu lực";
             };
             throw new AppException(HttpStatus.BAD_REQUEST, "APPOINTMENT_NOT_CANCELLABLE",

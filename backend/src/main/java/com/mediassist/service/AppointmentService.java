@@ -28,12 +28,9 @@ import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
-import com.fasterxml.jackson.databind.ObjectMapper;
 
 @Service
 public class AppointmentService {
@@ -54,9 +51,6 @@ public class AppointmentService {
 
     private final AppointmentRefundService refundService;
     private final ApplicationEventPublisher eventPublisher;
-
-    @org.springframework.beans.factory.annotation.Autowired(required = false)
-    private ObjectMapper objectMapper;
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     @org.springframework.context.annotation.Lazy
@@ -203,12 +197,6 @@ public class AppointmentService {
             appointment.setTriageSessionId(request.getTriageSessionId());
         }
 
-        // Sequential Queue Number per Doctor per Day
-        LocalDate apptDate = scheduledStart.toLocalDate();
-        long activeCountToday = appointmentRepository.countActiveAppointmentsByDoctorAndDateRange(
-                doctor.getId(), apptDate.atStartOfDay(), apptDate.atTime(23, 59, 59));
-        appointment.setQueueNumber("STT " + String.format("%02d", activeCountToday + 1));
-
         String room;
         if (consultationType == ConsultationType.ONLINE) {
             room = "Phòng Khám Trực Tuyến (Online) - " + meetingRoomCode;
@@ -309,12 +297,10 @@ public class AppointmentService {
         // State Machine validation
         AppointmentStatus currentStatus = appointment.getStatus();
         java.util.Map<AppointmentStatus, java.util.Set<AppointmentStatus>> validTransitions = java.util.Map.of(
-                AppointmentStatus.SCHEDULED, java.util.Set.of(AppointmentStatus.CHECKED_IN, AppointmentStatus.IN_PROGRESS, AppointmentStatus.CANCELLED, AppointmentStatus.NO_SHOW),
-                AppointmentStatus.CHECKED_IN, java.util.Set.of(AppointmentStatus.IN_PROGRESS, AppointmentStatus.COMPLETED, AppointmentStatus.CANCELLED, AppointmentStatus.NO_SHOW),
+                AppointmentStatus.SCHEDULED, java.util.Set.of(AppointmentStatus.IN_PROGRESS, AppointmentStatus.CANCELLED),
                 AppointmentStatus.IN_PROGRESS, java.util.Set.of(AppointmentStatus.COMPLETED, AppointmentStatus.CANCELLED),
                 AppointmentStatus.COMPLETED, java.util.Set.of(),
-                AppointmentStatus.CANCELLED, java.util.Set.of(),
-                AppointmentStatus.NO_SHOW, java.util.Set.of()
+                AppointmentStatus.CANCELLED, java.util.Set.of()
         );
         java.util.Set<AppointmentStatus> allowed = validTransitions.getOrDefault(currentStatus, java.util.Set.of());
         if (!allowed.contains(newStatus)) {
@@ -327,9 +313,9 @@ public class AppointmentService {
             if (newStatus != AppointmentStatus.CANCELLED) {
                 throw new AppException(HttpStatus.BAD_REQUEST, "INVALID_STATUS", "Bệnh nhân chỉ có thể hủy lịch hẹn");
             }
-            if (currentStatus == AppointmentStatus.CHECKED_IN || currentStatus == AppointmentStatus.IN_PROGRESS || currentStatus == AppointmentStatus.COMPLETED) {
+            if (currentStatus == AppointmentStatus.IN_PROGRESS || currentStatus == AppointmentStatus.COMPLETED) {
                 throw new AppException(HttpStatus.BAD_REQUEST, "CANNOT_CANCEL",
-                        "Không thể hủy cuộc hẹn khi trạng thái là " + currentStatus + ". Vui lòng liên hệ quầy tiếp đón hoặc bác sĩ.");
+                        "Không thể hủy cuộc hẹn khi trạng thái là " + currentStatus + ". Vui lòng liên hệ bác sĩ hoặc bộ phận hỗ trợ.");
             }
             appointment.setCancellationReason(notes);
         }
@@ -355,10 +341,6 @@ public class AppointmentService {
                 }
             }
             refund = refundService.refundIfPaid(appointment, cancelledByRole);
-        }
-
-        if (newStatus == AppointmentStatus.CHECKED_IN && appointment.getCheckedInAt() == null) {
-            appointment.setCheckedInAt(LocalDateTime.now());
         }
 
         appointment.setStatus(newStatus);
@@ -413,14 +395,6 @@ public class AppointmentService {
                             meta
                     );
                 }
-            } else if (newStatus == AppointmentStatus.CHECKED_IN) {
-                notificationService.sendNotification(
-                        updated.getDoctor().getId(),
-                        "PATIENT_CHECKED_IN",
-                        "Bệnh Nhân Đã Có Mặt: " + updated.getQueueNumber(),
-                        "Bệnh nhân " + updated.getPatient().getFullName() + " (" + updated.getQueueNumber() + ") đã check-in tại " + updated.getClinicRoom() + ".",
-                        meta
-                );
             } else if (newStatus == AppointmentStatus.COMPLETED) {
                 notificationService.sendNotification(
                         updated.getPatient().getId(),
@@ -437,47 +411,6 @@ public class AppointmentService {
     }
 
     @Transactional
-    public AppointmentDto checkInPatient(UUID appointmentId, UUID doctorUserId) {
-        Appointment appt = appointmentRepository.findByIdWithUsers(appointmentId)
-                .or(() -> appointmentRepository.findById(appointmentId))
-                .orElseThrow(() -> new AppException(HttpStatus.NOT_FOUND, "NOT_FOUND", "Không tìm thấy thông tin cuộc hẹn"));
-
-        if (!appt.getDoctor().getId().equals(doctorUserId)) {
-            User user = userRepository.findById(doctorUserId).orElse(null);
-            if (user == null || user.getRole() != Role.ADMIN) {
-                throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN", "Chỉ bác sĩ phụ trách hoặc quản trị viên mới có quyền check-in ca khám này");
-            }
-        }
-
-        if (appt.getStatus() != AppointmentStatus.SCHEDULED) {
-            throw new AppException(HttpStatus.BAD_REQUEST, "INVALID_CHECKIN", "Không thể check-in cuộc hẹn có trạng thái " + appt.getStatus() + ". Chỉ các cuộc hẹn ở trạng thái SCHEDULED mới được phép check-in.");
-        }
-
-        boolean isFirstCheckIn = appt.getStatus() != AppointmentStatus.CHECKED_IN;
-        appt.setStatus(AppointmentStatus.CHECKED_IN);
-        if (appt.getCheckedInAt() == null) {
-            appt.setCheckedInAt(LocalDateTime.now());
-        }
-        Appointment saved = appointmentRepository.save(appt);
-
-        if (isFirstCheckIn && auditLogRepository != null) {
-            try {
-                AuditLog audit = new AuditLog();
-                audit.setUserId(doctorUserId);
-                audit.setAction("PATIENT_CHECKED_IN");
-                audit.setResource("appointments/" + saved.getId());
-                audit.setMetadata("Checked-in appointment: " + saved.getAppointmentCode());
-                auditLogRepository.save(audit);
-            } catch (Exception ex) {
-                log.warn("⚠️ Failed to record check-in audit log: {}", ex.getMessage());
-            }
-        }
-
-        log.info("🏥 Patient checked in for appointment {} by user {}", appt.getAppointmentCode(), doctorUserId);
-        return toDto(saved);
-    }
-
-    @Transactional
     public AppointmentDto completeClinicalEncounter(UUID appointmentId, UUID doctorUserId, ClinicalEncounterRequest req) {
         Appointment appointment = appointmentRepository.findByIdWithUsers(appointmentId)
                 .or(() -> appointmentRepository.findById(appointmentId))
@@ -487,9 +420,9 @@ public class AppointmentService {
             throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN", "Chỉ bác sĩ phụ trách mới có quyền hoàn thành ca khám lâm sàng này");
         }
 
-        if (appointment.getStatus() != AppointmentStatus.CHECKED_IN && appointment.getStatus() != AppointmentStatus.IN_PROGRESS) {
+        if (appointment.getStatus() != AppointmentStatus.SCHEDULED && appointment.getStatus() != AppointmentStatus.IN_PROGRESS) {
             throw new AppException(HttpStatus.BAD_REQUEST, "INVALID_STATUS_TRANSITION",
-                    "Không thể hoàn thành ca khám từ trạng thái " + appointment.getStatus() + ". Ca khám phải ở trạng thái CHECKED_IN hoặc IN_PROGRESS.");
+                    "Không thể hoàn thành ca khám từ trạng thái " + appointment.getStatus() + ". Ca khám phải ở trạng thái SCHEDULED hoặc IN_PROGRESS.");
         }
 
         appointment.setStatus(AppointmentStatus.COMPLETED);
@@ -595,7 +528,6 @@ public class AppointmentService {
                 .paymentStatus(PaymentStatus.UNPAID)
                 .consultationNotes(req.getNotes() != null && !req.getNotes().isBlank() ? req.getNotes().trim() : "Lịch hẹn tái khám theo chỉ định bác sĩ")
                 .build();
-        appointment.setQueueNumber("TK " + String.format("%02d", (int)(Math.random() * 20 + 1)));
         appointment.setClinicRoom(req.getClinicRoom() != null && !req.getClinicRoom().isBlank() ? req.getClinicRoom().trim() : "Phòng Khám Chuyên Khoa");
         appointment.setChiefComplaint(req.getNotes() != null && !req.getNotes().isBlank() ? req.getNotes().trim() : "Tái khám theo hẹn bác sĩ");
 
@@ -674,11 +606,6 @@ public class AppointmentService {
         appointment.setScheduledStart(newStart);
         appointment.setScheduledEnd(newStart.plusMinutes(slotDuration));
 
-        LocalDate apptDate = newStart.toLocalDate();
-        long activeCountToday = appointmentRepository.countActiveAppointmentsByDoctorAndDateRange(
-                appointment.getDoctor().getId(), apptDate.atStartOfDay(), apptDate.atTime(23, 59, 59));
-        appointment.setQueueNumber("STT " + String.format("%02d", activeCountToday + 1));
-
         if (req.getReason() != null && !req.getReason().isBlank()) {
             String note = (appointment.getConsultationNotes() != null ? appointment.getConsultationNotes() + " | " : "")
                     + "[Đổi Lịch]: " + req.getReason().trim();
@@ -722,28 +649,6 @@ public class AppointmentService {
         return toDto(saved);
     }
 
-    @Transactional(readOnly = true)
-    public AppointmentDto getAppointmentTicket(UUID appointmentId, UUID userId, Role role) {
-        Appointment appointment = appointmentRepository.findByIdWithUsers(appointmentId)
-                .or(() -> appointmentRepository.findById(appointmentId))
-                .orElseThrow(() -> new AppException(HttpStatus.NOT_FOUND, "NOT_FOUND", "Không tìm thấy thông tin cuộc hẹn"));
-
-        boolean isPatient = appointment.getPatient().getId().equals(userId);
-        boolean isDoctor = appointment.getDoctor().getId().equals(userId);
-        boolean isAdmin = role == Role.ADMIN;
-
-        if (!isPatient && !isDoctor && !isAdmin) {
-            throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN", "Bạn không có quyền truy cập phiếu khám này");
-        }
-
-        if (appointment.getStatus() == AppointmentStatus.CANCELLED || appointment.getStatus() == AppointmentStatus.NO_SHOW) {
-            throw new AppException(HttpStatus.BAD_REQUEST, "TICKET_INVALID",
-                    "Không thể xuất vé khám cho cuộc hẹn đã bị hủy hoặc vắng mặt (Trạng thái: " + appointment.getStatus() + ").");
-        }
-
-        return toDto(appointment);
-    }
-
     private List<AppointmentDto> toDtos(List<Appointment> appointments) {
         if (appointments == null || appointments.isEmpty()) {
             return java.util.Collections.emptyList();
@@ -772,23 +677,14 @@ public class AppointmentService {
                 });
             } catch (Exception ignored) {}
         }
-        populateTicketInfo(dto, a);
+        populateClinicInfo(dto, a);
         return dto;
     }
 
-    private void populateTicketInfo(AppointmentDto dto, Appointment a) {
+    private void populateClinicInfo(AppointmentDto dto, Appointment a) {
         if (dto == null || a == null) return;
 
-        // 1. STT Number
-        String stt = a.getQueueNumber();
-        if (stt == null || stt.isBlank()) {
-            int rawHash = a.getId() != null ? a.getId().hashCode() : a.getAppointmentCode().hashCode();
-            int codeHash = rawHash & 0x7FFFFFFF;
-            stt = "STT-" + String.format("%03d", (codeHash % 999) + 1);
-        }
-        dto.setSttNumber(stt);
-
-        // 2. Room & Clinic Info (prefer real doctor clinicAddress / hospitalAffiliation when available)
+        // Room & Clinic Info (prefer real doctor clinicAddress / hospitalAffiliation when available)
         boolean isOnline = dto.getConsultationType() == ConsultationType.ONLINE;
         DoctorProfile doctorProfile = (a.getDoctor() != null && doctorProfileRepository != null)
                 ? doctorProfileRepository.findByUserId(a.getDoctor().getId()).orElse(null)
@@ -797,7 +693,7 @@ public class AppointmentService {
         if (isOnline) {
             String roomCode = dto.getMeetingRoomCode() != null && !dto.getMeetingRoomCode().isBlank()
                     ? dto.getMeetingRoomCode()
-                    : ("ROOM-" + stt);
+                    : ("ROOM-" + (a.getAppointmentCode() != null ? a.getAppointmentCode() : a.getId()));
             room = "Phòng Khám Trực Tuyến (Online) - " + roomCode;
             dto.setClinicRoom(room);
             dto.setClinicFloor("Trực tuyến (Video/Chat)");
@@ -806,9 +702,9 @@ public class AppointmentService {
             dto.setClinicMapUrl(dto.getMeetingUrl() != null ? dto.getMeetingUrl() : ("/consultation/" + a.getId()));
             dto.setPreVisitInstructions(List.of(
                     "Kiểm tra kết nối Internet ổn định, micro và camera trước giờ khám",
-                    "Chuẩn bị sẵn các kết quả xét nghiệm hoặc đơn thuốc gần nhất để gửi qua khung chat",
+                    "Chuẩn bị sẵn các kết quả xét nghiệm hoặc hồ sơ y tế gần nhất để gửi qua khung chat",
                     "Chọn không gian yên tĩnh, đầy đủ ánh sáng để bác sĩ quan sát rõ",
-                    "Nhấn 'Vào Phòng Khám Online' trước giờ hẹn 5-10 phút để check-in trực tuyến"
+                    "Nhấn 'Vào Phòng Khám Online' trước giờ hẹn 5-10 phút để sẵn sàng kết nối với bác sĩ"
             ));
         } else {
             room = (a.getClinicRoom() != null && !a.getClinicRoom().isBlank())
@@ -835,50 +731,8 @@ public class AppointmentService {
                     "Mang theo CCCD / Căn cước công dân bản gốc để đối chiếu thủ tục",
                     "Mang theo thẻ BHYT (nếu có) để hưởng quyền lợi bảo hiểm y tế",
                     "Nhịn ăn ít nhất 4 tiếng nếu có chỉ định xét nghiệm máu hoặc nội soi",
-                    "Đến trước giờ hẹn 15 phút tại bàn đón tiếp để nhận số phòng khám"
+                    "Đến trước giờ hẹn 15 phút tại khu vực tiếp đón để hoàn tất thủ tục vào khám"
             ));
-        }
-
-        // 4. QR Code Data
-        String patientName = (a.getPatient() != null && a.getPatient().getFullName() != null)
-                ? a.getPatient().getFullName() : (dto.getPatientName() != null ? dto.getPatientName() : "Bệnh nhân");
-        String doctorName = (a.getDoctor() != null && a.getDoctor().getFullName() != null)
-                ? a.getDoctor().getFullName() : (dto.getDoctorName() != null ? dto.getDoctorName() : "Bác sĩ");
-        String startStr = a.getScheduledStart() != null ? a.getScheduledStart().toString() : "";
-
-        try {
-            Map<String, Object> qrMap = new LinkedHashMap<>();
-            qrMap.put("appointmentId", a.getId() != null ? a.getId().toString() : "");
-            qrMap.put("code", a.getAppointmentCode() != null ? a.getAppointmentCode() : "");
-            qrMap.put("stt", stt);
-            qrMap.put("patient", patientName);
-            qrMap.put("doctor", doctorName);
-            qrMap.put("datetime", startStr);
-            qrMap.put("room", room);
-            qrMap.put("consultationType", dto.getConsultationType().name());
-            if (isOnline && dto.getMeetingRoomCode() != null) {
-                qrMap.put("meetingRoomCode", dto.getMeetingRoomCode());
-            }
-            if (isOnline && dto.getMeetingUrl() != null) {
-                qrMap.put("meetingUrl", dto.getMeetingUrl());
-            }
-
-            ObjectMapper mapper = this.objectMapper != null ? this.objectMapper : new ObjectMapper();
-            dto.setQrCodeData(mapper.writeValueAsString(qrMap));
-        } catch (Exception ex) {
-            log.warn("⚠️ Error serializing QR JSON via ObjectMapper, using fallback: {}", ex.getMessage());
-            String qrJson = String.format(
-                    "{\"appointmentId\":\"%s\",\"code\":\"%s\",\"stt\":\"%s\",\"patient\":\"%s\",\"doctor\":\"%s\",\"datetime\":\"%s\",\"room\":\"%s\",\"consultationType\":\"%s\"}",
-                    a.getId() != null ? a.getId().toString() : "",
-                    a.getAppointmentCode() != null ? a.getAppointmentCode() : "",
-                    stt,
-                    escapeJson(patientName),
-                    escapeJson(doctorName),
-                    startStr,
-                    escapeJson(room),
-                    dto.getConsultationType().name()
-            );
-            dto.setQrCodeData(qrJson);
         }
     }
 

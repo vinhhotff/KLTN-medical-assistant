@@ -248,7 +248,6 @@ public class DataInitializer implements CommandLineRunner {
                     clinicalApp.setStatus(AppointmentStatus.COMPLETED);
                     clinicalApp.setPaymentStatus(PaymentStatus.PAID);
                     clinicalApp.setFeeAmount(new BigDecimal("350000.00"));
-                    clinicalApp.setQueueNumber("STT 08");
                     clinicalApp.setClinicRoom("Phòng Khám 204 - Khoa Tim Mạch Can Thiệp");
                     clinicalApp.setChiefComplaint("Đau thắt ngực trái âm ỉ khi gắng sức, hồi hộp trống ngực 1 tuần nay");
                     clinicalApp.setIcd10Code("I20.9");

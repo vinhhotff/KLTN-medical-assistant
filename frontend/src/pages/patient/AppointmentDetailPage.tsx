@@ -1,10 +1,9 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ChevronLeft, CalendarPlus, MapPin, QrCode, Hospital, Check, Stethoscope, FileText, MessageSquare, ExternalLink, RotateCcw } from 'lucide-react';
+import { ChevronLeft, CalendarPlus, MapPin, Hospital, Check, Stethoscope, FileText, MessageSquare, ExternalLink, RotateCcw } from 'lucide-react';
 import { api, EMAIL_NOT_VERIFIED_MESSAGE, isEmailNotVerified } from '../../services/api';
 import { Button, ErrorState, Modal, Skeleton, useToast, cn } from '../../components/ui';
 import { SlotPicker, slotStart, type DoctorSlot } from '../../components/booking/SlotPicker';
-import { AdmissionTicketModal } from '../../components/patient/AdmissionTicketModal';
 import { getApiErrorMessage } from '../../utils/apiError';
 import { datePart, todayLocal } from '../../utils/date';
 import { formatVnd } from '../../utils/display';
@@ -58,7 +57,6 @@ export const AppointmentDetailPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
 
-  const [showTicket, setShowTicket] = useState(false);
   const [paying, setPaying] = useState(false);
 
   const [cancelOpen, setCancelOpen] = useState(false);
@@ -120,7 +118,7 @@ export const AppointmentDetailPage: React.FC = () => {
   }
 
   const status = APPOINTMENT_STATUS_LABEL[apt.status];
-  const active = apt.status === 'SCHEDULED' || apt.status === 'CHECKED_IN';
+  const active = apt.status === 'SCHEDULED';
   const canChange = apt.status === 'SCHEDULED' && (daysLeft ?? 0) >= 0;
   const done = apt.status === 'COMPLETED';
   const location = [apt.clinicRoom && `Phòng ${apt.clinicRoom}`, apt.clinicFloor, apt.clinicBuilding].filter(Boolean).join(' · ');
@@ -197,7 +195,6 @@ export const AppointmentDetailPage: React.FC = () => {
 
   const events = [
     apt.createdAt && { label: 'Đặt lịch khám', at: apt.createdAt, note: apt.triageSessionId ? 'từ kết quả trợ lý AI' : undefined },
-    apt.checkedInAt && { label: 'Đã check-in tại bệnh viện', at: apt.checkedInAt },
     done && { label: 'Khám xong', at: apt.scheduledEnd || apt.scheduledStart },
     apt.status === 'CANCELLED' && { label: 'Đã hủy', at: undefined, note: apt.cancellationReason || undefined },
     apt.paymentStatus === 'REFUNDED' && {
@@ -279,23 +276,9 @@ export const AppointmentDetailPage: React.FC = () => {
             </span>
             <div>
               <p className="font-semibold text-slate-900">Khám trực tiếp tại bệnh viện</p>
-              <p className="text-sm text-slate-500">{location || 'Phòng khám sẽ hiện trên phiếu khám'}</p>
+              <p className="text-sm text-slate-500">{location || 'Chưa xếp phòng'}</p>
             </div>
           </div>
-          {(apt.sttNumber || apt.queueNumber) && (
-            <p className="text-sm text-slate-700">
-              Số thứ tự: <strong className="text-slate-900">{apt.sttNumber || apt.queueNumber}</strong>
-            </p>
-          )}
-          {active && (
-            <button
-              type="button"
-              onClick={() => setShowTicket(true)}
-              className="w-full inline-flex items-center justify-center gap-2 py-2.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold transition cursor-pointer"
-            >
-              <QrCode className="w-4 h-4" /> Xem phiếu khám (QR check-in)
-            </button>
-          )}
           {apt.clinicMapUrl && (
             <a
               href={apt.clinicMapUrl}
@@ -452,8 +435,6 @@ export const AppointmentDetailPage: React.FC = () => {
           )}
         </aside>
       </div>
-
-      {showTicket && <AdmissionTicketModal appointment={apt} isOpen={showTicket} onClose={() => setShowTicket(false)} />}
 
       <Modal
         open={cancelOpen}

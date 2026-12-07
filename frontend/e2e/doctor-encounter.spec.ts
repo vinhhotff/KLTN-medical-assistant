@@ -7,7 +7,7 @@ test.describe('UC-CLIN: Doctor clinical encounter sign-off', () => {
     await installMockApi(page, { role: 'DOCTOR', calls });
     await page.goto('/doctor');
 
-    // APT-0002 is CHECKED_IN with an AI Triage SBAR summary
+    // APT-0002 is SCHEDULED with an AI Triage SBAR summary
     const card = page.locator('div.rounded-2xl', { hasText: 'APT-0002' }).filter({ has: page.getByRole('button', { name: /Bắt Đầu Khám/ }) }).last();
     await card.getByRole('button', { name: /Bắt Đầu Khám/ }).click();
 

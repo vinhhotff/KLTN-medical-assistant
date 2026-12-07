@@ -10,7 +10,7 @@ What this script orchestrates:
   2. Isolated Live Backend + Real PostgreSQL 16 + Redis + MinIO + Mailpit:
      - When `--manage-backend` is passed, creates a clean isolated PostgreSQL DB
        (`mediassist_concurrency_e2e`), flushes Redis DB 2, boots Spring Boot on
-       port 8080 (real Flyway V1..V36 migrations + seeded doctors/patients), and
+       port 8080 (real Flyway V1..V37 migrations + seeded doctors/patients), and
        waits for `/api/v1/health/ready`.
   3. Task T24 — Real k6 Concurrent Double-Booking Test:
      - Logs in two verified patients (`patient7@mediassist.local`, `patient11@mediassist.local`).
@@ -26,7 +26,7 @@ What this script orchestrates:
      - Step 2: Run AI symptom triage via `POST /api/v1/triage/assess`.
      - Step 3: Book an appointment on a separate open slot via `POST /api/v1/appointments`
                linking `medicalDocumentId` & `triageSessionId`.
-     - Step 4: Doctor login -> `PATCH /api/v1/appointments/{id}/check-in` ->
+     - Step 4: Doctor login -> `PATCH /api/v1/appointments/{id}/status` (`IN_PROGRESS`) ->
                `POST /api/v1/appointments/{id}/complete-clinical` with structured
                ICD-10 diagnosis, treatment plan, and consultation notes.
      - Step 5: Direct PostgreSQL verification of the completed `appointments` row
@@ -557,16 +557,16 @@ def run_real_e2e_flow(
     book_data = book_body["data"]
     appointment_id = book_data["id"]
 
-    # Step 4a: Doctor Check-In
-    checkin_status, checkin_body, checkin_ms = http_json(
+    # Step 4a: Doctor Starts Encounter (SCHEDULED -> IN_PROGRESS)
+    start_status, start_body, start_ms = http_json(
         "PATCH",
-        f"{base_url}/api/v1/appointments/{appointment_id}/check-in",
-        payload={},
+        f"{base_url}/api/v1/appointments/{appointment_id}/status",
+        payload={"status": "IN_PROGRESS"},
         token=doctor_token,
         timeout=30,
     )
-    if checkin_status != 200 or not checkin_body.get("success") or checkin_body["data"].get("status") != "CHECKED_IN":
-        raise RuntimeError(f"Step 4a Check-In failed: HTTP {checkin_status} {checkin_body}")
+    if start_status != 200 or not start_body.get("success") or start_body["data"].get("status") != "IN_PROGRESS":
+        raise RuntimeError(f"Step 4a Start Encounter failed: HTTP {start_status} {start_body}")
 
     # Step 4b: Doctor Complete Clinical Encounter (Chief Complaint + ICD-10 + Treatment Plan + Notes)
     clinical_status, clinical_body, clinical_ms = http_json(
@@ -624,10 +624,10 @@ def run_real_e2e_flow(
             "status": book_data.get("status"),
             "scheduled_start": scheduled_start,
         },
-        "step4a_checkin": {
-            "http_status": checkin_status,
-            "latency_ms": round(checkin_ms, 2),
-            "status": checkin_body["data"].get("status"),
+        "step4a_start_encounter": {
+            "http_status": start_status,
+            "latency_ms": round(start_ms, 2),
+            "status": start_body["data"].get("status"),
         },
         "step4b_complete_clinical": {
             "http_status": clinical_status,
@@ -695,7 +695,7 @@ def main() -> int:
             f"DB rows={report['t24_double_booking']['postgres_non_cancelled_row_count']}"
         )
 
-        print("5) Running T25: Real E2E flow (OCR -> Triage -> Booking -> Check-In -> Clinical Encounter -> DB)...")
+        print("5) Running T25: Real E2E flow (OCR -> Triage -> Booking -> In-Progress -> Clinical Encounter -> DB)...")
         report["t25_e2e_flow"] = run_real_e2e_flow(
             args.base_url, token_1, doctor_token, args.doctor_id, slot_2, args.db_name
         )
@@ -703,7 +703,7 @@ def main() -> int:
             f"   ✅ T25 PASSED: OCR={report['t25_e2e_flow']['step1_ocr']['http_status']}, "
             f"Triage={report['t25_e2e_flow']['step2_triage']['http_status']}, "
             f"Book={report['t25_e2e_flow']['step3_booking']['http_status']}, "
-            f"CheckIn={report['t25_e2e_flow']['step4a_checkin']['http_status']}, "
+            f"StartEncounter={report['t25_e2e_flow']['step4a_start_encounter']['http_status']}, "
             f"CompleteClinical={report['t25_e2e_flow']['step4b_complete_clinical']['http_status']}, "
             f"ICD={report['t25_e2e_flow']['step4b_complete_clinical']['icd_code']}"
         )

@@ -140,7 +140,7 @@ export const DoctorAppointmentDetailPage: React.FC = () => {
   }
 
   const status = APPOINTMENT_STATUS_LABEL[apt.status];
-  const open = apt.status === 'SCHEDULED' || apt.status === 'CHECKED_IN' || apt.status === 'IN_PROGRESS';
+  const open = apt.status === 'SCHEDULED' || apt.status === 'IN_PROGRESS';
   const sbar = parseSbar(apt.triageSbarSummary);
   const urgency = apt.triageUrgencyLevel as UrgencyLevel | undefined;
   const triageSession = history.triage.find((t) => t.id === apt.triageSessionId);
@@ -149,19 +149,6 @@ export const DoctorAppointmentDetailPage: React.FC = () => {
   const abnormal = indicators.filter((i) => isHigh(i.status) || isLow(i.status));
   const normal = indicators.filter((i) => !isHigh(i.status) && !isLow(i.status));
   const priorVisits = history.appointments.filter((a) => a.id !== apt.id && a.status === 'COMPLETED').length;
-
-  const checkIn = async () => {
-    try {
-      setBusy(true);
-      await api.patch(`/appointments/${apt.id}/check-in`);
-      toast.success('Đã check-in bệnh nhân.');
-      await load();
-    } catch (err) {
-      toast.error(getApiErrorMessage(err, 'Không thể check-in.'));
-    } finally {
-      setBusy(false);
-    }
-  };
 
   const cancel = async () => {
     if (cancelReason.trim().length < 10) return;
@@ -203,11 +190,6 @@ export const DoctorAppointmentDetailPage: React.FC = () => {
         </div>
         {open && (
           <div className="flex flex-wrap gap-2 shrink-0">
-            {apt.status === 'SCHEDULED' && (
-              <Button variant="secondary" className="!rounded-lg" loading={busy} onClick={checkIn}>
-                Check-in
-              </Button>
-            )}
             {apt.status !== 'IN_PROGRESS' && (
               <button
                 type="button"

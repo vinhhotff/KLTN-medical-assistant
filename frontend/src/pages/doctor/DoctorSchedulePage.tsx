@@ -45,7 +45,7 @@ import { CopyToDaysPopover } from '../../components/doctor/schedule/CopyToDaysPo
 import { ScheduleExceptionsTab } from '../../components/doctor/schedule/ScheduleExceptionsTab';
 import { ConflictWarningModal } from '../../components/doctor/schedule/ConflictWarningModal';
 
-const ACTIVE_STATUSES = ['SCHEDULED', 'CHECKED_IN', 'IN_PROGRESS'];
+const ACTIVE_STATUSES = ['SCHEDULED', 'IN_PROGRESS'];
 
 interface PendingForceAction {
   kind: 'weekly' | 'exception';
@@ -370,7 +370,7 @@ export const DoctorSchedulePage: React.FC = () => {
   const weekEnd = new Date(weekStart.getTime() + 7 * 86400000);
   const bookedThisWeek = appointments.filter((a) => {
     const t = new Date(a.scheduledStart).getTime();
-    return t >= weekStart.getTime() && t < weekEnd.getTime() && a.status !== 'CANCELLED' && a.status !== 'NO_SHOW';
+    return t >= weekStart.getTime() && t < weekEnd.getTime() && a.status !== 'CANCELLED';
   }).length;
 
   const savedWeeklyCount = useMemo(() => {

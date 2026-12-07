@@ -56,7 +56,7 @@ public class ConsultationController {
 
     @PostMapping("/{appointmentId}/join")
     @PreAuthorize("isAuthenticated()")
-    @Operation(summary = "Join consultation room (auto-checks in ONLINE patient if SCHEDULED and broadcasts JOIN)")
+    @Operation(summary = "Join consultation room and broadcast JOIN signal")
     public ResponseEntity<ApiResponse<ConsultationRoomDto>> joinRoom(
             @PathVariable("appointmentId") UUID appointmentId,
             @AuthenticationPrincipal UserPrincipal principal) {
@@ -76,7 +76,7 @@ public class ConsultationController {
 
     @PostMapping("/{appointmentId}/start")
     @PreAuthorize("hasAnyRole('DOCTOR', 'ADMIN')")
-    @Operation(summary = "Doctor/Admin starts consultation (transitions SCHEDULED/CHECKED_IN -> IN_PROGRESS)")
+    @Operation(summary = "Doctor/Admin starts consultation (transitions SCHEDULED -> IN_PROGRESS)")
     public ResponseEntity<ApiResponse<AppointmentDto>> startConsultation(
             @PathVariable("appointmentId") UUID appointmentId,
             @AuthenticationPrincipal UserPrincipal principal) {

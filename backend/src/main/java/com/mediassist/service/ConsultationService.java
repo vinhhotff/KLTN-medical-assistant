@@ -129,11 +129,14 @@ public class ConsultationService {
         return buildRoomDto(appt);
     }
 
+    /**
+     * Join telehealth consultation room, register active participant presence, and broadcast JOIN signal.
+     */
     @Transactional
     public ConsultationRoomDto joinRoom(UUID appointmentId, UUID userId, Role role) {
         Appointment appt = assertCanAccessRoom(appointmentId, userId, role);
 
-        if (appt.getStatus() == AppointmentStatus.CANCELLED || appt.getStatus() == AppointmentStatus.NO_SHOW) {
+        if (appt.getStatus() == AppointmentStatus.CANCELLED) {
             throw new AppException(HttpStatus.BAD_REQUEST, "ROOM_CLOSED",
                     "Cuộc hẹn ở trạng thái " + appt.getStatus() + ", không thể tham gia phòng khám.");
         }
@@ -144,14 +147,6 @@ public class ConsultationService {
         }
 
         boolean isPatient = appt.getPatient() != null && userId.equals(appt.getPatient().getId());
-        if (appt.getConsultationType() == ConsultationType.ONLINE
-                && isPatient
-                && appt.getStatus() == AppointmentStatus.SCHEDULED) {
-            appointmentService.checkInPatient(appointmentId, userId);
-            appt = appointmentRepository.findByIdWithUsers(appointmentId)
-                    .or(() -> appointmentRepository.findById(appointmentId))
-                    .orElse(appt);
-        }
 
         String name = resolveParticipantName(appt, userId, role);
         String resolvedRole = role != null ? role.name() : (isPatient ? Role.PATIENT.name() : Role.DOCTOR.name());
@@ -275,7 +270,7 @@ public class ConsultationService {
     public SignalMessageDto relaySignal(UUID appointmentId, UUID userId, Role role, SignalMessageDto signalRequest) {
         Appointment appt = assertCanAccessRoom(appointmentId, userId, role);
 
-        if (appt.getStatus() == AppointmentStatus.CANCELLED || appt.getStatus() == AppointmentStatus.NO_SHOW) {
+        if (appt.getStatus() == AppointmentStatus.CANCELLED) {
             throw new AppException(HttpStatus.BAD_REQUEST, "ROOM_CLOSED",
                     "Cuộc hẹn ở trạng thái " + appt.getStatus() + ", không thể truyền tín hiệu cuộc gọi.");
         }
@@ -396,11 +391,9 @@ public class ConsultationService {
         }
         dto.setScheduledStart(appt.getScheduledStart());
         dto.setScheduledEnd(appt.getScheduledEnd());
-        dto.setCheckedInAt(appt.getCheckedInAt());
         boolean canJoin = appt.getConsultationType() == ConsultationType.ONLINE
                 && appt.getPaymentStatus() == PaymentStatus.PAID
-                && appt.getStatus() != AppointmentStatus.CANCELLED
-                && appt.getStatus() != AppointmentStatus.NO_SHOW;
+                && appt.getStatus() != AppointmentStatus.CANCELLED;
         dto.setCanJoinCall(canJoin);
         dto.setWsEndpoint("/ws");
         dto.setSockJsEndpoint("/ws-sockjs");

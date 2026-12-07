@@ -41,7 +41,7 @@ public class DoctorService {
     private static final int AVAILABILITY_LOOKAHEAD_DAYS = 7;
     private static final DateTimeFormatter ISO_SLOT_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm");
     private static final List<AppointmentStatus> ACTIVE_BOOKING_STATUSES = List.of(
-            AppointmentStatus.SCHEDULED, AppointmentStatus.CHECKED_IN, AppointmentStatus.IN_PROGRESS
+            AppointmentStatus.SCHEDULED, AppointmentStatus.IN_PROGRESS
     );
 
     private final DoctorProfileRepository doctorProfileRepository;
@@ -1521,71 +1521,5 @@ public class DoctorService {
             result.add(dto);
         }
         return result;
-    }
-
-    /**
-     * Bác sĩ bấm Gọi Bệnh Nhân Kế Tiếp: Tự động tiếp nhận ca SCHEDULED sớm nhất hôm nay sang IN_PROGRESS.
-     */
-    @Transactional
-    public AppointmentDto callNextPatient(UUID doctorUserId) {
-        LocalDate today = LocalDate.now();
-        LocalDateTime dayStart = today.atStartOfDay();
-        LocalDateTime dayEnd = today.atTime(23, 59, 59);
-
-        List<Appointment> todayAppointments = appointmentRepository.findTodayAppointmentsByDoctorWithUsers(
-                doctorUserId, dayStart, dayEnd
-        );
-
-        if (todayAppointments == null || todayAppointments.isEmpty()) {
-            throw new AppException(HttpStatus.NOT_FOUND, "NO_PATIENTS_TODAY", "Không có bệnh nhân nào trong danh sách khám hôm nay.");
-        }
-
-        // Nếu đã có ca IN_PROGRESS đang khám dở, tiếp tục trả về ca đó để bác sĩ không mất dấu
-        Optional<Appointment> inProgressOpt = todayAppointments.stream()
-                .filter(a -> a.getStatus() == AppointmentStatus.IN_PROGRESS)
-                .findFirst();
-
-        if (inProgressOpt.isPresent()) {
-            return AppointmentDto.fromEntity(inProgressOpt.get());
-        }
-
-        // 1. Ưu tiên lấy ca CHECKED_IN sớm nhất trước bằng khóa bi quan
-        List<Appointment> locked = appointmentRepository.findNextByStatusWithLock(
-                doctorUserId, AppointmentStatus.CHECKED_IN, dayStart, dayEnd, org.springframework.data.domain.PageRequest.of(0, 1)
-        );
-
-        if (locked == null || locked.isEmpty()) {
-            locked = todayAppointments.stream()
-                    .filter(a -> a.getStatus() == AppointmentStatus.CHECKED_IN)
-                    .findFirst()
-                    .map(List::of)
-                    .orElse(Collections.emptyList());
-        }
-
-        // 2. Nếu không có ca CHECKED_IN nào trong ngày mới lấy ca SCHEDULED
-        if (locked.isEmpty()) {
-            locked = appointmentRepository.findNextScheduledWithLock(
-                    doctorUserId, dayStart, dayEnd, org.springframework.data.domain.PageRequest.of(0, 1)
-            );
-
-            if (locked == null || locked.isEmpty()) {
-                locked = todayAppointments.stream()
-                        .filter(a -> a.getStatus() == AppointmentStatus.SCHEDULED)
-                        .findFirst()
-                        .map(List::of)
-                        .orElse(Collections.emptyList());
-            }
-        }
-
-        if (locked.isEmpty()) {
-            throw new AppException(HttpStatus.NOT_FOUND, "QUEUE_EMPTY", "Đã phục vụ hết tất cả bệnh nhân trong hàng đợi hôm nay.");
-        }
-
-        Appointment nextAppointment = locked.get(0);
-        nextAppointment.setStatus(AppointmentStatus.IN_PROGRESS);
-        Appointment saved = appointmentRepository.save(nextAppointment);
-        log.info("🔔 Doctor {} called next patient: {} (Code: {}, PrevStatus: {})",
-                doctorUserId, saved.getPatient().getFullName(), saved.getAppointmentCode(), nextAppointment.getStatus());
-        return AppointmentDto.fromEntity(saved);
     }
 }

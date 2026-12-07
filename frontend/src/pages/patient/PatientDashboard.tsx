@@ -17,7 +17,6 @@ import {
   Sparkles,
   CreditCard,
   Star,
-  QrCode,
   RotateCcw,
   Video
 } from 'lucide-react';
@@ -32,7 +31,6 @@ import { useAuthStore } from '../../store/useAuthStore';
 import { useEmailVerification } from '../../hooks/useEmailVerification';
 import { Pagination } from '../../components/common/Pagination';
 import { DoctorReviewModal } from '../../components/common/DoctorReviewModal';
-import { AdmissionTicketModal } from '../../components/patient/AdmissionTicketModal';
 import { TelehealthRoomModal } from '../../components/telehealth/TelehealthRoomModal';
 import { ConsultationChatModal } from '../../components/telehealth/ConsultationChatModal';
 import { SlotPicker, slotStart, type DoctorSlot } from '../../components/booking/SlotPicker';
@@ -71,12 +69,11 @@ interface AppointmentItem {
   doctorEmail: string;
   scheduledStart: string;
   scheduledEnd: string;
-  status: 'SCHEDULED' | 'CHECKED_IN' | 'IN_PROGRESS' | 'COMPLETED' | 'CANCELLED' | 'NO_SHOW';
+  status: 'SCHEDULED' | 'IN_PROGRESS' | 'COMPLETED' | 'CANCELLED';
   feeAmount: number | null;
   paymentStatus: 'UNPAID' | 'PAID' | 'REFUNDED';
   consultationNotes?: string;
   cancellationReason?: string;
-  queueNumber?: string;
   clinicRoom?: string;
   consultationType?: 'IN_PERSON' | 'ONLINE';
   meetingRoomCode?: string | null;
@@ -94,7 +91,6 @@ interface AppointmentItem {
   clinicAddress?: string;
   clinicMapUrl?: string;
   qrCodeData?: string;
-  sttNumber?: string;
   preVisitInstructions?: string[];
   refundAmount?: number | null;
   refundPercentage?: number | null;
@@ -127,11 +123,9 @@ interface PatientDocumentItem {
 
 const STATUS_LABEL: Record<AppointmentItem['status'], { text: string; className: string }> = {
   SCHEDULED: { text: '● Đã xếp lịch', className: 'bg-emerald-50 text-emerald-700 border border-emerald-200' },
-  CHECKED_IN: { text: '● Đã check-in', className: 'bg-cyan-50 text-cyan-800 border border-cyan-200' },
   IN_PROGRESS: { text: '● Đang khám', className: 'bg-amber-50 text-amber-800 border border-amber-200' },
   COMPLETED: { text: '✓ Đã khám xong', className: 'bg-sky-50 text-sky-700 border border-sky-200' },
   CANCELLED: { text: '✕ Đã hủy', className: 'bg-rose-50 text-rose-700 border border-rose-200' },
-  NO_SHOW: { text: '✕ Vắng mặt', className: 'bg-slate-100 text-slate-700 border border-slate-200' },
 };
 
 export const PatientDashboard: React.FC = () => {
@@ -176,9 +170,6 @@ export const PatientDashboard: React.FC = () => {
   const [submittingReschedule, setSubmittingReschedule] = useState(false);
   const { user, refreshCurrentUser } = useAuthStore();
   const { isUnverified } = useEmailVerification();
-
-  // Admission Ticket Modal State
-  const [selectedTicketAppointment, setSelectedTicketAppointment] = useState<AppointmentItem | null>(null);
 
   // Telehealth Video Call & Chat Modal State
   const [videoRoomAppointment, setVideoRoomAppointment] = useState<AppointmentItem | null>(null);
@@ -765,11 +756,6 @@ export const PatientDashboard: React.FC = () => {
                           <span className="font-mono text-xs font-bold text-teal-800 bg-teal-50 px-2.5 py-1 rounded-lg border border-teal-200">
                             {apt.appointmentCode}
                           </span>
-                          {apt.queueNumber && (
-                            <span className="font-mono text-xs font-extrabold text-amber-800 bg-amber-50 px-2.5 py-1 rounded-lg border border-amber-200">
-                              {apt.queueNumber}
-                            </span>
-                          )}
                           <span className={`text-xs px-2.5 py-1 rounded-full font-bold ${statusInfo.className}`}>
                             {statusInfo.text}
                           </span>
@@ -812,7 +798,7 @@ export const PatientDashboard: React.FC = () => {
                           {apt.clinicRoom ? (
                             <span className="font-semibold text-slate-800">{apt.clinicRoom}</span>
                           ) : (
-                            <span className="text-slate-500 italic">Chưa xếp phòng — sẽ thông báo khi check-in</span>
+                            <span className="text-slate-500 italic">Chưa xếp phòng</span>
                           )}
                           {apt.clinicAddress && <span className="text-slate-500 block text-[11px]">{apt.clinicAddress}</span>}
                         </div>
@@ -851,7 +837,7 @@ export const PatientDashboard: React.FC = () => {
                           {apt.paymentStatus === 'PAID' && apt.status === 'CANCELLED' && apt.refundPolicyNote && (
                             <p className="text-[11px] text-slate-600 mt-1">{apt.refundPolicyNote}</p>
                           )}
-                          {apt.paymentStatus === 'UNPAID' && apt.status !== 'CANCELLED' && apt.status !== 'NO_SHOW' && fee && (
+                          {apt.paymentStatus === 'UNPAID' && apt.status !== 'CANCELLED' && fee && (
                             <button
                               type="button"
                               onClick={() => handlePayAppointment(apt)}
@@ -947,7 +933,7 @@ export const PatientDashboard: React.FC = () => {
                         </span>
 
                         <div className="flex flex-wrap items-center gap-2">
-                          {apt.consultationType === 'ONLINE' && apt.status !== 'CANCELLED' && apt.status !== 'NO_SHOW' && (
+                          {apt.consultationType === 'ONLINE' && apt.status !== 'CANCELLED' && (
                             <>
                               {apt.status !== 'COMPLETED' && (
                                 <button
@@ -970,18 +956,6 @@ export const PatientDashboard: React.FC = () => {
                                 <span>Chat Tư Vấn</span>
                               </button>
                             </>
-                          )}
-
-                          {apt.status !== 'CANCELLED' && apt.status !== 'NO_SHOW' && (
-                            <button
-                              type="button"
-                              onClick={() => setSelectedTicketAppointment(apt)}
-                              className="px-3 py-1.5 text-teal-800 bg-teal-50 hover:bg-teal-100 border border-teal-200 rounded-xl font-semibold transition flex items-center gap-1.5 cursor-pointer shadow-2xs"
-                              title="Xem phiếu khám điện tử có mã QR và số thứ tự"
-                            >
-                              <QrCode className="w-3.5 h-3.5 text-teal-600" />
-                              <span>📋 Xem Phiếu Khám</span>
-                            </button>
                           )}
 
                           {isScheduled && (
@@ -1457,7 +1431,6 @@ export const PatientDashboard: React.FC = () => {
                 </h3>
                 <div className="flex flex-wrap items-center gap-3 text-xs text-slate-400 mt-1">
                   <span>Mã Hồ Sơ: <strong className="font-mono text-emerald-400">{selectedEmrAppointment.appointmentCode}</strong></span>
-                  {selectedEmrAppointment.queueNumber && <span>STT: <strong className="text-amber-400">{selectedEmrAppointment.queueNumber}</strong></span>}
                   {selectedEmrAppointment.clinicRoom && <span>Phòng: <strong className="text-white">{selectedEmrAppointment.clinicRoom}</strong></span>}
                 </div>
               </div>
@@ -1741,15 +1714,6 @@ export const PatientDashboard: React.FC = () => {
         existingReview={reviewingAppointment ? reviewsMap[reviewingAppointment.id] : null}
         onReviewSubmitted={handleReviewSubmitted}
       />
-
-      {/* Admission Ticket Modal */}
-      {selectedTicketAppointment && (
-        <AdmissionTicketModal
-          appointment={selectedTicketAppointment}
-          isOpen={!!selectedTicketAppointment}
-          onClose={() => setSelectedTicketAppointment(null)}
-        />
-      )}
 
       {/* Telehealth Video Call & Chat Room Modal */}
       {videoRoomAppointment && (

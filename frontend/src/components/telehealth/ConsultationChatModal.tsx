@@ -39,8 +39,7 @@ export const ConsultationChatModal: React.FC<ConsultationChatModalProps> = ({
     : 'Bác sĩ';
   const canStartVideo =
     appointment.consultationType === 'ONLINE' &&
-    appointment.status !== 'CANCELLED' &&
-    appointment.status !== 'NO_SHOW';
+    appointment.status !== 'CANCELLED';
 
   return (
     <div
@@ -105,7 +104,7 @@ export const ConsultationChatModal: React.FC<ConsultationChatModalProps> = ({
             appointmentId={appointment.id}
             currentUserId={currentUserId}
             partnerName={partnerName}
-            disabled={appointment.status === 'CANCELLED' || appointment.status === 'NO_SHOW'}
+            disabled={appointment.status === 'CANCELLED'}
             showHeader={false}
             theme="light"
             className="flex-1 min-h-0 bg-white"

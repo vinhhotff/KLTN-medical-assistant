@@ -62,7 +62,6 @@ interface PatientAppointmentHistory {
   treatmentPlan?: string;
   consultationNotes?: string;
   clinicRoom?: string;
-  queueNumber?: string;
   followUpDate?: string;
 }
 
@@ -610,6 +609,7 @@ export const DoctorPatientRecordsPage: React.FC = () => {
                       ) : (
                         patientHistory.map((apt) => {
                           const isCompleted = apt.status === 'COMPLETED';
+                          const isInProgress = apt.status === 'IN_PROGRESS';
                           const isScheduled = apt.status === 'SCHEDULED';
 
                           return (
@@ -631,19 +631,19 @@ export const DoctorPatientRecordsPage: React.FC = () => {
                                   className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
                                     isCompleted
                                       ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                                      : isInProgress
+                                      ? 'bg-amber-50 text-amber-700 border border-amber-200'
                                       : isScheduled
                                       ? 'bg-sky-50 text-sky-700 border border-sky-200'
-                                      : apt.status === 'NO_SHOW'
-                                      ? 'bg-amber-50 text-amber-700 border border-amber-200'
                                       : 'bg-rose-50 text-rose-700 border border-rose-200'
                                   }`}
                                 >
                                   {isCompleted
                                     ? '✓ Đã Hoàn Tất Khám'
+                                    : isInProgress
+                                    ? '● Đang Khám'
                                     : isScheduled
                                     ? '● Đã Tiếp Nhận Xếp Lịch'
-                                    : apt.status === 'NO_SHOW'
-                                    ? '▲ Vắng Mặt'
                                     : '✕ Đã Hủy'}
                                 </span>
                               </div>

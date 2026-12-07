@@ -37,12 +37,11 @@ interface AppointmentItem {
   patientEmail: string;
   scheduledStart: string;
   scheduledEnd: string;
-  status: 'SCHEDULED' | 'IN_PROGRESS' | 'COMPLETED' | 'CANCELLED' | 'NO_SHOW';
+  status: 'SCHEDULED' | 'IN_PROGRESS' | 'COMPLETED' | 'CANCELLED';
   feeAmount: number;
   paymentStatus: string;
   consultationNotes?: string;
   cancellationReason?: string;
-  queueNumber?: string;
   clinicRoom?: string;
   chiefComplaint?: string;
   icd10Code?: string;
@@ -257,7 +256,7 @@ export const AppointmentSupervisionPage: React.FC = () => {
                   <th className="py-3.5 px-4">Bác Sĩ Phụ Trách</th>
                   <th className="py-3.5 px-4">Bệnh Nhân</th>
                   <th className="py-3.5 px-4">Thời Gian Khám</th>
-                  <th className="py-3.5 px-4">Địa Điểm / STT</th>
+                  <th className="py-3.5 px-4">Phòng Khám</th>
                   <th className="py-3.5 px-4">Trạng Thái</th>
                   <th className="py-3.5 px-4 text-right">Thao Tác</th>
                 </tr>
@@ -292,9 +291,6 @@ export const AppointmentSupervisionPage: React.FC = () => {
                       <div className="text-slate-800 font-medium flex items-center gap-1">
                         <MapPin className="w-3 h-3 text-slate-400" />
                         {app.clinicRoom || 'Chưa xếp phòng'}
-                      </div>
-                      <div className="text-[11px] text-teal-600 font-bold font-mono">
-                        {app.queueNumber || 'N/A'}
                       </div>
                     </td>
                     <td className="py-3.5 px-4">

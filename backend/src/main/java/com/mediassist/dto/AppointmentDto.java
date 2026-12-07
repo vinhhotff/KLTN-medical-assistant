@@ -28,14 +28,11 @@ public class AppointmentDto {
     private PaymentStatus paymentStatus;
     private String consultationNotes;
     private String cancellationReason;
-    private String queueNumber;
     private String clinicRoom;
     private String clinicFloor;
     private String clinicBuilding;
     private String clinicAddress;
     private String clinicMapUrl;
-    private String qrCodeData;
-    private String sttNumber;
     private List<String> preVisitInstructions;
     private String chiefComplaint;
     private String icd10Code;
@@ -50,7 +47,6 @@ public class AppointmentDto {
     private UUID triageSessionId;
     private String triageSbarSummary;
     private String triageUrgencyLevel;
-    private LocalDateTime checkedInAt;
     private BigDecimal refundAmount;
     private Integer refundPercentage;
     private LocalDateTime refundedAt;
@@ -83,7 +79,6 @@ public class AppointmentDto {
         dto.setPaymentStatus(a.getPaymentStatus());
         dto.setConsultationNotes(a.getConsultationNotes());
         dto.setCancellationReason(a.getCancellationReason());
-        dto.setQueueNumber(a.getQueueNumber());
         dto.setClinicRoom(a.getClinicRoom());
         dto.setChiefComplaint(a.getChiefComplaint());
         dto.setIcd10Code(a.getIcd10Code());
@@ -95,7 +90,6 @@ public class AppointmentDto {
         dto.setCreatedAt(a.getCreatedAt());
         dto.setMedicalDocumentId(a.getMedicalDocumentId());
         dto.setTriageSessionId(a.getTriageSessionId());
-        dto.setCheckedInAt(a.getCheckedInAt());
         dto.setRefundAmount(a.getRefundAmount());
         dto.setRefundPercentage(a.getRefundPercentage());
         dto.setRefundedAt(a.getRefundedAt());
@@ -153,9 +147,6 @@ public class AppointmentDto {
 
     public String getCancellationReason() { return cancellationReason; }
     public void setCancellationReason(String cancellationReason) { this.cancellationReason = cancellationReason; }
-
-    public String getQueueNumber() { return queueNumber; }
-    public void setQueueNumber(String queueNumber) { this.queueNumber = queueNumber; }
 
     public String getClinicRoom() { return clinicRoom; }
     public void setClinicRoom(String clinicRoom) { this.clinicRoom = clinicRoom; }
@@ -219,17 +210,8 @@ public class AppointmentDto {
     public String getClinicMapUrl() { return clinicMapUrl; }
     public void setClinicMapUrl(String clinicMapUrl) { this.clinicMapUrl = clinicMapUrl; }
 
-    public String getQrCodeData() { return qrCodeData; }
-    public void setQrCodeData(String qrCodeData) { this.qrCodeData = qrCodeData; }
-
-    public String getSttNumber() { return sttNumber; }
-    public void setSttNumber(String sttNumber) { this.sttNumber = sttNumber; }
-
     public List<String> getPreVisitInstructions() { return preVisitInstructions; }
     public void setPreVisitInstructions(List<String> preVisitInstructions) { this.preVisitInstructions = preVisitInstructions; }
-
-    public LocalDateTime getCheckedInAt() { return checkedInAt; }
-    public void setCheckedInAt(LocalDateTime checkedInAt) { this.checkedInAt = checkedInAt; }
 
     public BigDecimal getRefundAmount() { return refundAmount; }
     public void setRefundAmount(BigDecimal refundAmount) { this.refundAmount = refundAmount; }

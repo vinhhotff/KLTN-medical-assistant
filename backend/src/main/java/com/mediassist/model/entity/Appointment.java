@@ -61,9 +61,6 @@ public class Appointment {
     @Column(columnDefinition = "TEXT")
     private String consultationNotes;
 
-    @Column(length = 20)
-    private String queueNumber; // STT 01, STT 02...
-
     @Column(length = 100)
     private String clinicRoom; // Phòng 204 - Khu Khám Yêu Cầu
 
@@ -97,9 +94,6 @@ public class Appointment {
 
     @Column(name = "triage_session_id")
     private UUID triageSessionId;
-
-    @Column
-    private LocalDateTime checkedInAt;
 
     @Column(name = "refund_amount", precision = 12, scale = 2)
     private BigDecimal refundAmount;
@@ -179,9 +173,6 @@ public class Appointment {
     public Long getVersion() { return version != null ? version : 0L; }
     public void setVersion(Long version) { this.version = version != null ? version : 0L; }
 
-    public String getQueueNumber() { return queueNumber; }
-    public void setQueueNumber(String queueNumber) { this.queueNumber = queueNumber; }
-
     public String getClinicRoom() { return clinicRoom; }
     public void setClinicRoom(String clinicRoom) { this.clinicRoom = clinicRoom; }
 
@@ -213,9 +204,6 @@ public class Appointment {
 
     public UUID getTriageSessionId() { return triageSessionId; }
     public void setTriageSessionId(UUID triageSessionId) { this.triageSessionId = triageSessionId; }
-
-    public LocalDateTime getCheckedInAt() { return checkedInAt; }
-    public void setCheckedInAt(LocalDateTime checkedInAt) { this.checkedInAt = checkedInAt; }
 
     public BigDecimal getRefundAmount() { return refundAmount; }
     public void setRefundAmount(BigDecimal refundAmount) { this.refundAmount = refundAmount; }

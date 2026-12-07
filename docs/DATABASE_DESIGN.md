@@ -199,7 +199,6 @@ erDiagram
         VARCHAR status "SCHEDULED, IN_PROGRESS, COMPLETED, CANCELLED"
         VARCHAR payment_status "UNPAID, PAID, REFUNDED"
         NUMERIC fee_amount
-        VARCHAR queue_number "STT 01, STT 02..."
         VARCHAR clinic_room
         VARCHAR icd_code "WHO ICD Code (I10, E11.9) [V23]"
         VARCHAR icd_version "DEFAULT ICD-10 [V23]"
@@ -207,7 +206,6 @@ erDiagram
         TEXT treatment_plan
         DATE follow_up_date
         NUMERIC refund_amount
-        TIMESTAMPTZ checked_in_at
     }
     patient_profiles {
         UUID id PK
@@ -530,8 +528,8 @@ CREATE TABLE appointments (
     scheduled_start TIMESTAMPTZ NOT NULL,
     scheduled_end TIMESTAMPTZ NOT NULL,
     status VARCHAR(30) NOT NULL DEFAULT 'SCHEDULED'
-        CHECK (status IN ('SCHEDULED', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED', 'NO_SHOW')),
-    queue_number VARCHAR(50),                    -- Số thứ tự tiếp nhận bệnh viện (Ví dụ: STT 08)
+        CHECK (status IN ('SCHEDULED', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED')), -- [V37] Chỉ giữ 4 trạng thái chuẩn
+    -- [V37] Đã gỡ bỏ queue_number và checked_in_at khỏi lược đồ hiện hành (DROP COLUMN IF EXISTS)
     clinic_room VARCHAR(100),                    -- Phòng khám lâm sàng trực tiếp/trực tuyến (Ví dụ: Phòng Khám 204)
     chief_complaint TEXT,                        -- Lý do vào viện / Triệu chứng chính
     -- [V36] Đã gỡ bỏ vital_signs_json và prescription_json khỏi lược đồ hiện hành (DROP COLUMN IF EXISTS)
@@ -555,7 +553,6 @@ CREATE TABLE appointments (
         CHECK (consultation_type IN ('IN_PERSON', 'ONLINE')), -- [V29] Hình thức khám trực tiếp hoặc trực tuyến Video Call
     meeting_room_code VARCHAR(100),              -- [V29] Mã phòng Video Call (VD: ROOM-YYYYMMDD-XXXXXX)
     meeting_url VARCHAR(500),                    -- [V29] Đường dẫn vào phòng khám trực tuyến (/consultation/{id})
-    checked_in_at TIMESTAMPTZ,                   -- [V29] Thời điểm bệnh nhân check-in trực tuyến/tại quầy
     version BIGINT NOT NULL DEFAULT 0,           -- Optimistic Locking chống đặt trùng slot
     created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -825,6 +822,7 @@ spring.flyway.table=flyway_schema_history
 | **35** | `34` | `V34__seed_diverse_rich_clinical_data.sql` | SQL | Bản di trú phổ quát (tự thích ứng cả DB mới V2+V9 lẫn DB đang vận hành có dữ liệu bác sĩ tùy chỉnh): nạp +10 bệnh nhân đa vùng miền (`FREE`, `VIP_MONTHLY`, `VIP_ENTERPRISE`, `SUSPENDED`), hồ sơ `REJECTED`/`PENDING` cho Admin Vetting; vòng lặp động qua **100% bác sĩ đã xác thực** bổ sung 5–8 ca khám `COMPLETED` + `PaymentTransaction` + `doctor_reviews` (2★–5★), ca khám hôm nay/sắp tới/hủy hoàn tiền, `doctor_schedule_exceptions`, `consultation_messages`, 10 phiên `triage_sessions`, 7 `medical_documents` & `document_analyses`, 14 `ai_token_usage`, thông báo & nhật ký kiểm toán, đồng thời tái tính chính xác `doctor_profiles.rating` & `review_count` từ dữ liệu thực tế. | **SUCCESS** |
 | **36** | `35` | `V35__add_ai_trace_telemetry_columns.sql` | SQL | Mở rộng bảng `ai_token_usage` với các cột truy vết thực thi AI FinOps (`latency_ms`, `token_source`, `rotation_trace`, `error_message`, `prompt_preview`, `fallback_used`) và chỉ mục `idx_ai_token_fallback_used`. | **PENDING_BOOT** |
 | **37** | `36` | `V36__remove_vitals_and_prescriptions.sql` | SQL | Gỡ bỏ hoàn toàn phạm vi Sinh hiệu (Vital Signs / NEWS-2) và Kê đơn thuốc điện tử khỏi lược đồ hiện hành: `DROP TABLE IF EXISTS prescription_items CASCADE`, `DROP TABLE IF EXISTS prescriptions CASCADE`, `ALTER TABLE appointments DROP COLUMN IF EXISTS vital_signs_json, DROP COLUMN IF EXISTS prescription_json` (giữ nguyên toàn vẹn checksum của `V1`–`V35`). | **PENDING_BOOT** |
+| **38** | `37` | `V37__remove_queue_checkin_and_noshow.sql` | SQL | Gỡ bỏ hàng đợi STT (`queue_number`), luồng check-in (`CHECKED_IN` / `checked_in_at`) và trạng thái `NO_SHOW`: chuyển `CHECKED_IN` $\rightarrow$ `SCHEDULED`, `NO_SHOW` $\rightarrow$ `CANCELLED`, siết ràng buộc `appointments_status_check` chỉ còn 4 trạng thái `('SCHEDULED', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED')`, và `DROP COLUMN IF EXISTS queue_number, checked_in_at` (giữ nguyên checksum `V1`–`V36`). | **PENDING_BOOT** |
 
 ### 6.3. Chi Tiết Tập Dữ Liệu Bệnh Viện Mẫu (Enterprise Hospital Seed Data — V2 + V9 + V17 + V34)
 1. **12–13 Chuyên Khoa Toàn Diện:** Tim mạch, Thần kinh, Tiêu hóa - Gan mật, Da liễu, Nhi khoa, Nội tổng quát, Hô hấp & Phổi, Cơ Xương Khớp, Thận & Tiết niệu, Sản Phụ Khoa, Nội tiết & Đái tháo đường, Tai Mũi Họng.
@@ -1338,3 +1336,38 @@ ALTER TABLE appointments
   1. Toàn bộ hồ sơ ca khám trên `appointments`: `chief_complaint`, `icd_code`, `icd_version`, `icd_name`, `treatment_plan`, `consultation_notes`, `follow_up_date`, `medical_document_id`, `triage_session_id`.
   2. Hồ sơ dị ứng / bệnh nền trên `patient_profiles` (`allergies`, `medical_history`, `blood_group`) phục vụ ngữ cảnh lâm sàng cho bác sĩ và AI Triage.
   3. Kho tri thức `clinical_knowledge_chunks` (`V31` — WHO ICD-10 & LOINC / QĐ 3280/QĐ-BYT) và rào chắn an toàn **AI Zero-Prescription Guardrail** (`ClinicalSafetyGuardrailService`, `ClinicalRagService`) ngăn chặn AI tự ý đề xuất/kê thuốc cho bệnh nhân.
+
+---
+
+## 22. Tinh Gọn Vòng Đời Lịch Hẹn: Gỡ Bỏ Hàng Đợi STT, Check-in & Trạng Thái `NO_SHOW` (Flyway V37)
+
+Bản di trú [`V37__remove_queue_checkin_and_noshow.sql`](../backend/src/main/resources/db/migration/V37__remove_queue_checkin_and_noshow.sql) chuẩn hóa vòng đời ca khám trên bảng `appointments` về đúng **4 trạng thái cốt lõi** (`SCHEDULED` $\rightarrow$ `IN_PROGRESS` $\rightarrow$ `COMPLETED` / `CANCELLED`), loại bỏ các trường và trạng thái hàng đợi tại quầy không thuộc trọng tâm Telehealth, đồng thời giữ nguyên toàn vẹn checksum của `V1`–`V36`.
+
+```sql
+UPDATE appointments SET status = 'SCHEDULED' WHERE status = 'CHECKED_IN';
+UPDATE appointments SET status = 'CANCELLED' WHERE status = 'NO_SHOW';
+
+DO $$
+BEGIN
+    IF EXISTS (
+        SELECT 1 FROM pg_constraint WHERE conname = 'appointments_status_check'
+    ) THEN
+        ALTER TABLE appointments DROP CONSTRAINT appointments_status_check;
+    END IF;
+    ALTER TABLE appointments
+        ADD CONSTRAINT appointments_status_check
+        CHECK (status IN ('SCHEDULED', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED'));
+END $$;
+
+ALTER TABLE appointments
+    DROP COLUMN IF EXISTS queue_number,
+    DROP COLUMN IF EXISTS checked_in_at;
+```
+
+### 22.1. Máy Trạng Thái Chuẩn Hóa & Tác Động Tầng Ứng Dụng
+- **Di trú dữ liệu lũy đẳng:** Mọi bản ghi lịch sử mang trạng thái `CHECKED_IN` được quy đổi sang `SCHEDULED`, còn `NO_SHOW` được quy đổi sang `CANCELLED` trước khi tái thiết lập `appointments_status_check`.
+- **Chuyển trạng thái hợp lệ (`AppointmentService`):**
+  - `SCHEDULED` $\rightarrow$ `IN_PROGRESS`, `CANCELLED` (đồng thời cho phép bác sĩ hoàn tất hồ sơ lâm sàng `completeClinicalEncounter` trực tiếp từ `SCHEDULED` hoặc `IN_PROGRESS`).
+  - `IN_PROGRESS` $\rightarrow$ `COMPLETED`, `CANCELLED`.
+  - `COMPLETED` / `CANCELLED` $\rightarrow$ trạng thái kết thúc (`{}`).
+- **Gỡ bỏ sạch:** Các cột `appointments.queue_number`, `appointments.checked_in_at`, các API `GET /api/v1/appointments/{id}/ticket`, `PATCH /api/v1/appointments/{id}/check-in`, `POST /api/v1/doctors/me/call-next` và modal `AdmissionTicketModal.tsx`, trong khi vẫn bảo toàn nguyên vẹn thanh toán **Stripe**, phòng khám **Telehealth Video/Chat** (`ConsultationService`), **Đánh giá Bác sĩ** (`DoctorReviewService`), **ICD-10 / LOINC**, và rào chắn **AI Zero-Prescription Guardrail**.

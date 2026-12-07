@@ -14,7 +14,6 @@ interface ConflictWarningModalProps {
 
 const STATUS_LABELS: Record<string, { text: string; tone: 'teal' | 'warning' | 'neutral' }> = {
   SCHEDULED: { text: 'Đã đặt lịch', tone: 'teal' },
-  CHECKED_IN: { text: 'Đã check-in', tone: 'warning' },
   IN_PROGRESS: { text: 'Đang khám', tone: 'warning' },
 };
 

@@ -236,7 +236,6 @@ export interface MockAppointment {
   paymentStatus: string;
   feeAmount: number | null;
   consultationNotes?: string | null;
-  queueNumber?: string | null;
   clinicRoom?: string | null;
   clinicFloor?: string | null;
   clinicBuilding?: string | null;
@@ -251,7 +250,6 @@ export interface MockAppointment {
   followUpDate?: string | null;
   medicalDocumentId?: string | null;
   triageSessionId?: string | null;
-  checkedInAt?: string | null;
   cancellationReason?: string | null;
   createdAt: string;
 }
@@ -273,7 +271,6 @@ export const MOCK_APPOINTMENTS: MockAppointment[] = [
     paymentStatus: 'UNPAID',
     feeAmount: 450000,
     consultationNotes: 'Bệnh nhân tái khám tăng huyết áp, thỉnh thoảng tức ngực khi leo cầu thang',
-    queueNumber: 'STT 01',
     clinicRoom: 'Phòng 204 - Khu Khám Tim Mạch Yêu Cầu',
     clinicFloor: 'Tầng 2',
     clinicBuilding: 'Tòa nhà A - BV Đại Học Y Dược TP.HCM',
@@ -286,7 +283,6 @@ export const MOCK_APPOINTMENTS: MockAppointment[] = [
     followUpDate: null,
     medicalDocumentId: null,
     triageSessionId: null,
-    checkedInAt: null,
     createdAt: atToday(7, 0, -2),
   },
   {
@@ -301,11 +297,10 @@ export const MOCK_APPOINTMENTS: MockAppointment[] = [
     doctorEmail: 'dr.tuan@mediassist.local',
     scheduledStart: atToday(10, 0, 0),
     scheduledEnd: atToday(10, 30, 0),
-    status: 'CHECKED_IN',
+    status: 'SCHEDULED',
     paymentStatus: 'PAID',
     feeAmount: 350000,
     consultationNotes: 'Đau vùng thượng vị sau bữa ăn dầu mỡ, đầy trướng bụng kéo dài 1 tuần',
-    queueNumber: 'STT 04',
     clinicRoom: 'Phòng 108 - Trung Tâm Nội Soi Tiêu Hóa',
     clinicFloor: 'Tầng 1',
     clinicBuilding: 'Khu Khám Bệnh - BV Chợ Rẫy TP.HCM',
@@ -318,7 +313,6 @@ export const MOCK_APPOINTMENTS: MockAppointment[] = [
     followUpDate: null,
     medicalDocumentId: null,
     triageSessionId: 'tr-1',
-    checkedInAt: atToday(9, 45, 0),
     createdAt: atToday(7, 0, -1),
   },
   {
@@ -344,7 +338,6 @@ export const MOCK_APPOINTMENTS: MockAppointment[] = [
     followUpDate: localDate(new Date(Date.now() + 23 * 86400000)),
     medicalDocumentId: null,
     triageSessionId: null,
-    checkedInAt: atToday(7, 50, -7),
     createdAt: atToday(7, 0, -9),
   },
   {
@@ -370,7 +363,6 @@ export const MOCK_APPOINTMENTS: MockAppointment[] = [
     followUpDate: null,
     medicalDocumentId: null,
     triageSessionId: null,
-    checkedInAt: null,
     createdAt: atToday(7, 0, -1),
   },
 ];

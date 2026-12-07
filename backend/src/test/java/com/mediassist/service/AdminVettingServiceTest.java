@@ -481,12 +481,11 @@ class AdminVettingServiceTest {
     }
 
     @Test
-    @DisplayName("Admin KHONG duoc huy lich da COMPLETED / CANCELLED / NO_SHOW: 400, khong luu, khong hoan tien, khong email")
+    @DisplayName("Admin KHONG duoc huy lich da COMPLETED / CANCELLED: 400, khong luu, khong hoan tien, khong email")
     void testAdminCancel_FinishedAppointment_Rejected() {
         for (com.mediassist.model.entity.AppointmentStatus status : java.util.List.of(
                 com.mediassist.model.entity.AppointmentStatus.COMPLETED,
-                com.mediassist.model.entity.AppointmentStatus.CANCELLED,
-                com.mediassist.model.entity.AppointmentStatus.NO_SHOW)) {
+                com.mediassist.model.entity.AppointmentStatus.CANCELLED)) {
             com.mediassist.model.entity.Appointment app = new com.mediassist.model.entity.Appointment();
             app.setId(UUID.randomUUID());
             app.setAppointmentCode("AP-2026-" + status);

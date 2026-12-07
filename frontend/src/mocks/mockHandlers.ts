@@ -206,7 +206,7 @@ export async function handleMockRequest(
   }
 
   if (method === 'GET' && path === '/doctors/me/stats') {
-    const waiting = appointments.filter((a) => a.status === 'SCHEDULED' || a.status === 'CHECKED_IN').length;
+    const waiting = appointments.filter((a) => a.status === 'SCHEDULED').length;
     const completed = appointments.filter((a) => a.status === 'COMPLETED').length;
     return ok({
       todayAppointmentsCount: waiting + completed,
@@ -311,13 +311,6 @@ export async function handleMockRequest(
     ]);
   }
 
-  if (method === 'POST' && path === '/doctors/me/call-next') {
-    const nextApt = appointments.find((a) => a.status === 'SCHEDULED' || a.status === 'CHECKED_IN');
-    if (!nextApt) return fail(400, 'NO_WAITING_PATIENTS', 'Hiện không còn bệnh nhân nào đang chờ gọi số.');
-    nextApt.status = 'IN_PROGRESS';
-    return ok(nextApt, `Đã gọi số tiếp theo: ${nextApt.queueNumber || 'STT 01'} - ${nextApt.patientName}`);
-  }
-
   if (method === 'PUT' && path === '/doctors/me/profile') {
     const doc = doctors[0];
     const nextLicense = body?.licenseNumber?.trim()?.toUpperCase();
@@ -401,7 +394,6 @@ export async function handleMockRequest(
       paymentStatus: 'UNPAID',
       feeAmount: doctor.consultationFee || 350000,
       consultationNotes: body?.consultationNotes || '',
-      queueNumber: `STT 0${(appointments.length % 9) + 1}`,
       clinicRoom: 'Phòng 204 - Khu Khám Chuyên Khoa',
       clinicFloor: 'Tầng 2',
       clinicBuilding: 'Khu A',
@@ -414,18 +406,10 @@ export async function handleMockRequest(
       followUpDate: null,
       medicalDocumentId: null,
       triageSessionId: null,
-      checkedInAt: null,
       createdAt: atToday(8, 0, 0),
     };
     appointments.unshift(newApt);
     return ok(newApt, 'Đặt lịch khám thành công');
-  }
-
-  const aptTicketMatch = path.match(/^\/appointments\/([^/]+)\/ticket$/);
-  if (method === 'GET' && aptTicketMatch) {
-    const id = aptTicketMatch[1];
-    const apt = appointments.find((a) => a.id === id) || appointments[0];
-    return ok(apt);
   }
 
   const aptStatusMatch = path.match(/^\/appointments\/([^/]+)\/status$/);
@@ -437,17 +421,6 @@ export async function handleMockRequest(
       if (body?.cancellationReason) apt.cancellationReason = body.cancellationReason;
     }
     return ok(apt, 'Cập nhật trạng thái cuộc hẹn thành công');
-  }
-
-  const aptCheckinMatch = path.match(/^\/appointments\/([^/]+)\/check-in$/);
-  if (method === 'PATCH' && aptCheckinMatch) {
-    const id = aptCheckinMatch[1];
-    const apt = appointments.find((a) => a.id === id);
-    if (apt) {
-      apt.status = 'CHECKED_IN';
-      apt.checkedInAt = atToday(8, 30, 0);
-    }
-    return ok(apt, 'Check-in thành công tại quầy tiếp đón');
   }
 
   const aptRescheduleMatch = path.match(/^\/appointments\/([^/]+)\/reschedule$/);

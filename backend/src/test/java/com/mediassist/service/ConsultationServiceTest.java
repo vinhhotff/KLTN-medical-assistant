@@ -162,13 +162,13 @@ class ConsultationServiceTest {
     }
 
     @Test
-    @DisplayName("joinRoom: online SCHEDULED patient auto-checks in, records presence, and broadcasts JOIN")
-    void joinRoom_OnlinePatient_AutoChecksInAndBroadcasts() {
+    @DisplayName("joinRoom: online SCHEDULED patient records presence and broadcasts JOIN")
+    void joinRoom_OnlinePatient_RecordsPresenceAndBroadcasts() {
         when(appointmentRepository.findByIdWithUsers(appointmentId)).thenReturn(Optional.of(onlineAppointment));
 
         ConsultationRoomDto room = consultationService.joinRoom(appointmentId, patientId, Role.PATIENT);
 
-        verify(appointmentService).checkInPatient(appointmentId, patientId);
+        verifyNoInteractions(appointmentService);
         verify(messagingTemplate).convertAndSend(eq("/topic/consultation." + appointmentId + ".signals"), any(SignalMessageDto.class));
         assertEquals(1, room.getActiveParticipants().size());
         assertEquals(patientId, room.getActiveParticipants().get(0).getUserId());

@@ -74,8 +74,8 @@ class PatientAccessGuardTest {
     }
 
     @Test
-    @DisplayName("Bác sĩ được phép xem bệnh án tiền khám khi bệnh nhân đã check-in (CHECKED_IN) tại phòng chờ")
-    void doctorWithCheckedInPatient_IsAllowedAndAudited() {
+    @DisplayName("Bác sĩ được phép xem bệnh án tiền khám khi bệnh nhân đang trong ca khám (IN_PROGRESS)")
+    void doctorWithInProgressPatient_IsAllowedAndAudited() {
         when(appointmentRepository.existsByDoctorIdAndPatientIdAndStatusIn(doctorId, patientId,
                 PatientAccessGuard.CARE_RELATIONSHIP_STATUSES))
                 .thenReturn(true);
