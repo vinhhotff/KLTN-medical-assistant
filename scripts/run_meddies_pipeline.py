@@ -112,8 +112,8 @@ Thực nghiệm trên {pii_metrics.get('total_docs', 0)} tài liệu bệnh vi�
 
 def main():
     parser = argparse.ArgumentParser(description="MediAssist-AI Master Clinical Vector Pipeline")
-    parser.add_argument("--samples", type=int, default=500, help="Number of clinical persona samples")
-    parser.add_argument("--fetch", action="store_true", help="Download new samples from Hugging Face")
+    parser.add_argument("--samples", type=int, default=150000, help="Number of clinical persona samples (default: 150000 full Parquet)")
+    parser.add_argument("--fetch", action="store_true", help="Download full Parquet shards from Hugging Face")
     parser.add_argument("--train", action="store_true", help="Train and enrich doctor profiles")
     parser.add_argument("--benchmark", action="store_true", help="Run pgvector HNSW benchmark")
     parser.add_argument("--pii", action="store_true", help="Evaluate PII guardrail")
@@ -124,23 +124,26 @@ def main():
     run_all = args.full or (not args.fetch and not args.train and not args.benchmark and not args.pii)
 
     print("="*70)
-    print("🏥 MEDIASSIST-AI CLINICAL VECTOR & PII TRAINING PIPELINE")
+    print("🏥 MEDIASSIST-AI CLINICAL VECTOR & PII TRAINING PIPELINE (FULL 150K PARQUET)")
     print("="*70)
 
+    full_jsonl_file = "data/meddies/persona_full_150k_vietnamese.jsonl"
     benchmark_file = "data/meddies/persona_benchmark_vietnamese.json"
 
     # Step 1: Ingestion
     if run_all or args.fetch:
-        if not os.path.exists(benchmark_file) or args.fetch:
-            print("\n[BƯỚC 1/4] Tải và chuẩn bị dữ liệu lâm sàng từ Hugging Face Meddies...")
+        if not os.path.exists(full_jsonl_file) or args.fetch:
+            print("\n[BƯỚC 1/4] Tải & đọc trọn vẹn 150.000 ca Parquet từ Hugging Face Meddies...")
             download_meddies_data(target_samples=args.samples)
         else:
-            print(f"\n[BƯỚC 1/4] Sử dụng tập dữ liệu đã tải sẵn tại {benchmark_file}")
+            print(f"\n[BƯỚC 1/4] Sử dụng tập 150k dữ liệu đã tải sẵn tại {full_jsonl_file}")
+
+    source_for_training = full_jsonl_file if os.path.exists(full_jsonl_file) else benchmark_file
 
     # Step 2: Training & Enrichment
     if run_all or args.train:
-        print("\n[BƯỚC 2/4] Huấn luyện & Làm giàu hồ sơ bác sĩ bằng chùm triệu chứng Meddies...")
-        augment_doctor_profiles_in_db(benchmark_file=benchmark_file)
+        print("\n[BƯỚC 2/4] Huấn luyện & Làm giàu hồ sơ bác sĩ bằng toàn bộ 150.000 ca Meddies...")
+        augment_doctor_profiles_in_db(benchmark_file=source_for_training)
 
     # Step 3: HNSW Benchmark
     benchmark_results = {}

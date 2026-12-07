@@ -45,7 +45,31 @@ public class DocumentAnalysisResponse {
     private boolean multiPatientDetected;
     private List<DocumentPatientAnalysisDto> patientAnalyses = new java.util.ArrayList<>();
 
+    // Laboratory Panic Value Alert Flag & 3-tier Clinical Urgency Level (CRITICAL_PANIC / URGENT / ROUTINE)
+    private boolean isCriticalPanic;
+    private String clinicalUrgencyLevel = "ROUTINE";
+    private String urgentClinicalAlertTitle;
+    private String urgentClinicalAlertMessage;
+
     public DocumentAnalysisResponse() {}
+
+    @com.fasterxml.jackson.annotation.JsonProperty("isCriticalPanic")
+    public boolean isCriticalPanic() { return isCriticalPanic; }
+
+    @com.fasterxml.jackson.annotation.JsonProperty("isCriticalPanic")
+    public void setCriticalPanic(boolean criticalPanic) { this.isCriticalPanic = criticalPanic; }
+
+    @com.fasterxml.jackson.annotation.JsonProperty("criticalPanic")
+    public boolean getCriticalPanic() { return isCriticalPanic; }
+
+    public String getClinicalUrgencyLevel() { return clinicalUrgencyLevel; }
+    public void setClinicalUrgencyLevel(String clinicalUrgencyLevel) { this.clinicalUrgencyLevel = clinicalUrgencyLevel; }
+
+    public String getUrgentClinicalAlertTitle() { return urgentClinicalAlertTitle; }
+    public void setUrgentClinicalAlertTitle(String urgentClinicalAlertTitle) { this.urgentClinicalAlertTitle = urgentClinicalAlertTitle; }
+
+    public String getUrgentClinicalAlertMessage() { return urgentClinicalAlertMessage; }
+    public void setUrgentClinicalAlertMessage(String urgentClinicalAlertMessage) { this.urgentClinicalAlertMessage = urgentClinicalAlertMessage; }
 
     public boolean isMultiPatientDetected() { return multiPatientDetected; }
     public void setMultiPatientDetected(boolean multiPatientDetected) { this.multiPatientDetected = multiPatientDetected; }

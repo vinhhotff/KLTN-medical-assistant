@@ -35,6 +35,7 @@ export const DOCTORS = [
     id: '44444444-4444-4444-4444-444444444444', profileId: 'dp-1', fullName: 'BS. Nguyễn Văn Tâm', email: 'tam@mediassist.local',
     phone: '0900000001', bio: 'Bác sĩ tim mạch', licenseNumber: 'CCHN-001', consultationFee: 250000, yearsOfExperience: 12,
     isVerified: true, specialties: ['Tim mạch'], academicTitle: 'ThS.BS', hospitalAffiliation: 'BV Tim Tâm Đức',
+    clinicAddress: '04 Nguyễn Lương Bằng, Tân Phú, Quận 7, TP. Hồ Chí Minh',
     department: 'Khoa Tim mạch', licenseIssuedBy: 'Sở Y Tế', rating: 4.6, totalConsultations: 87, reviewCount: 14,
     userStatus: 'ACTIVE', createdAt: atToday(8, 0, -100),
   },
@@ -43,6 +44,7 @@ export const DOCTORS = [
     id: '55555555-5555-5555-5555-555555555555', profileId: 'dp-2', fullName: 'BS. Phạm Thu Hà', email: 'ha@mediassist.local',
     phone: null, bio: null, licenseNumber: 'CCHN-002', consultationFee: null, yearsOfExperience: 0,
     isVerified: true, specialties: ['Tiêu hóa'], academicTitle: null, hospitalAffiliation: null,
+    clinicAddress: null,
     department: null, licenseIssuedBy: null, rating: null, totalConsultations: 0, reviewCount: 0,
     userStatus: 'ACTIVE', createdAt: atToday(8, 0, -10),
   },
@@ -50,12 +52,12 @@ export const DOCTORS = [
 
 const baseAppointment = {
   patientEmail: USERS.PATIENT.email, patientPhone: '0912345678', doctorEmail: USERS.DOCTOR.email,
-  feeAmount: 250000, paymentStatus: 'UNPAID', consultationNotes: null, cancellationReason: null, queueNumber: null,
+  feeAmount: 250000, paymentStatus: 'UNPAID', consultationNotes: null, cancellationReason: null,
   clinicRoom: null, clinicFloor: null, clinicBuilding: null, clinicAddress: null, clinicMapUrl: null,
-  qrCodeData: null, sttNumber: null, preVisitInstructions: [], chiefComplaint: null, vitalSignsJson: null,
-  icd10Code: null, icd10Name: null, prescriptionJson: null, treatmentPlan: null, followUpDate: null,
+  qrCodeData: null, preVisitInstructions: [], chiefComplaint: null,
+  icd10Code: null, icd10Name: null, treatmentPlan: null, followUpDate: null,
   medicalDocumentId: null, medicalDocumentFileName: null, triageSessionId: null, triageSbarSummary: null,
-  triageUrgencyLevel: null, checkedInAt: null,
+  triageUrgencyLevel: null,
 };
 
 export const APPOINTMENTS = [
@@ -67,16 +69,16 @@ export const APPOINTMENTS = [
   {
     ...baseAppointment, id: 'ap-2', appointmentCode: 'APT-0002', patientId: USERS.PATIENT.id, patientName: 'Võ Văn Bình',
     doctorId: USERS.DOCTOR.id, doctorName: USERS.DOCTOR.fullName, scheduledStart: atToday(10), scheduledEnd: atToday(10, 30),
-    status: 'CHECKED_IN', checkedInAt: atToday(9, 50), paymentStatus: 'PAID', createdAt: atToday(7, 0, -1),
+    status: 'SCHEDULED', paymentStatus: 'PAID', createdAt: atToday(7, 0, -1),
     triageSessionId: 'tr-1', triageSbarSummary: 'S: Đau thượng vị. B: Tiền sử viêm dạ dày. A: Nghi GERD. R: Khám tiêu hóa.', triageUrgencyLevel: 'ROUTINE',
   },
   {
     ...baseAppointment, id: 'ap-3', appointmentCode: 'APT-0003', patientId: USERS.PATIENT.id, patientName: USERS.PATIENT.fullName,
     doctorId: USERS.DOCTOR.id, doctorName: USERS.DOCTOR.fullName, scheduledStart: atToday(8, 0, -7), scheduledEnd: atToday(8, 30, -7),
     status: 'COMPLETED', paymentStatus: 'PAID', chiefComplaint: 'Hồi hộp, mệt',
-    // Partial vitals: only blood pressure measured — everything else must render as "Chưa đo"
-    vitalSignsJson: '{"bloodPressure":"135/85"}', icd10Code: 'I10', icd10Name: 'Tăng huyết áp vô căn',
-    prescriptionJson: '[{"drugName":"Amlodipin 5mg","activeIngredient":"Amlodipine","dosage":"1 viên sáng","quantity":30,"unit":"viên","days":30}]',
+    icd10Code: 'I10', icd10Name: 'Tăng huyết áp vô căn',
+    consultationNotes: 'Huyết áp ổn định, tiếp tục theo dõi định kỳ.',
+    treatmentPlan: 'Hạn chế ăn mặn, tập thể dục nhẹ nhàng 30 phút mỗi ngày.',
     createdAt: atToday(7, 0, -9),
   },
   {
@@ -114,13 +116,39 @@ export const AI_MODE_ONLINE = {
   forcedOfflineSimulation: false, onlineNeuralActive: true,
   activeEngineDescription: 'Mạng Nơ-ron Transformer Trực Tuyến (openai/text-embedding-3-small 1536-d)',
   vectorDimensions: 1536, modelName: 'openai/text-embedding-3-small', statusLabel: 'Neural AI Trực Tuyến (Online Mode)',
+  llmMode: 'ONLINE', forceOfflineLlm: false, geminiConfigured: true, geminiEnabled: true, geminiActive: true,
+  geminiModel: 'gemini-3-flash-preview', openRouterConfigured: true, openRouterEnabled: true, openRouterActive: true,
+  openRouterModels: ['openrouter/free', 'google/gemma-4-26b-a4b-it:free'],
 };
 export const AI_MODE_OFFLINE = {
   forcedOfflineSimulation: true, onlineNeuralActive: false,
   activeEngineDescription: 'Giả Lập Tắt API Key (Unsupervised Character N-gram Hashing 1536-d)',
   vectorDimensions: 1536, modelName: 'unsupervised-feature-hashing', statusLabel: 'Chế Độ Test Offline (Tắt API Key)',
+  llmMode: 'OFFLINE', forceOfflineLlm: true, geminiConfigured: true, geminiEnabled: true, geminiActive: false,
+  geminiModel: 'gemini-3-flash-preview', openRouterConfigured: true, openRouterEnabled: true, openRouterActive: false,
+  openRouterModels: ['openrouter/free', 'google/gemma-4-26b-a4b-it:free'],
   message: 'Đã giả lập TẮT API Key thành công! Hệ thống chuyển sang Unsupervised Feature Hashing (Không phụ thuộc mạng).',
 };
+
+export const AI_TRACES_DEFAULT = [
+  {
+    id: 'trace-e2e-1', serviceType: 'TRIAGE', modelName: 'gemini-3-flash-preview',
+    promptTokens: 310, completionTokens: 195, totalTokens: 505, tokenSource: 'PROVIDER_API',
+    costUsd: 0.001363, requestStatus: 'SUCCESS', fallbackUsed: false, latencyMs: 1250,
+    rotationTrace: 'gemini-3-flash-preview [OK]', errorMessage: null,
+    promptPreview: 'Đau ngực âm ỉ khi leo cầu thang 2 tuần', userEmail: 'patient@mediassist.local',
+    createdAt: atToday(9, 15, 0),
+  },
+  {
+    id: 'trace-e2e-2', serviceType: 'DOCUMENT_ANALYSIS', modelName: 'google/gemma-4-26b-a4b-it:free',
+    promptTokens: 450, completionTokens: 280, totalTokens: 730, tokenSource: 'PROVIDER_API',
+    costUsd: 0, requestStatus: 'FALLBACK', fallbackUsed: true, latencyMs: 3410,
+    rotationTrace: 'gemini-3-flash-preview [429] → google/gemma-4-26b-a4b-it:free [OK]',
+    errorMessage: 'gemini-3-flash-preview: HTTP 429 Too Many Requests',
+    promptPreview: 'Phiếu xét nghiệm Glucose 7.8 mmol/L [MASKED_NAME]', userEmail: 'patient@mediassist.local',
+    createdAt: atToday(8, 30, 0),
+  },
+];
 
 export const PAYMENT_PACKAGES = [
   { code: 'BASIC_5', name: 'Gói Quét Cơ Bản (+5 Lượt)', description: 'Bổ sung 5 lượt phân tích hồ sơ cận lâm sàng chất lượng cao', priceVnd: 29000.0, scans: 5, durationDays: 30, unlimitedScans: false },
@@ -145,8 +173,10 @@ export const DEFAULT_DATA: Record<string, unknown> = {
     totalRequests: 40, totalTokens: 52000, totalCostUsd: 0.42, totalCostVnd: 10689, errorRatePercent: 2.5,
     exchangeRate: 25450, dailyStats: [], serviceStats: [],
   },
+  'GET /admin/ai-traces': AI_TRACES_DEFAULT,
   'GET /system/ai-mode': AI_MODE_ONLINE,
   'POST /system/ai-mode/toggle': AI_MODE_OFFLINE,
+  'POST /system/ai-mode/sync-vectors': { ...AI_MODE_ONLINE, message: 'Đã đồng bộ hóa vector thành công cho toàn bộ bác sĩ từ CSDL.' },
   'GET /notifications/unread-count': { count: 0 },
   // Mirrors PaymentController#getPricingPackages (954071f). NB: checkout in PaymentService still charges 99k/149k for VIP.
   'GET /payments/packages': PAYMENT_PACKAGES,
@@ -169,7 +199,7 @@ export interface MockOptions {
   calls?: Array<{ method: string; path: string; body: unknown }>;
 }
 
-function resolveDefault(method: string, path: string, role: Role | null, query: URLSearchParams): unknown {
+function resolveDefault(method: string, path: string, role: Role | null, query: URLSearchParams, body?: unknown): unknown {
   const key = `${method} ${path}`;
   if (key in DEFAULT_DATA) return DEFAULT_DATA[key];
 
@@ -180,23 +210,84 @@ function resolveDefault(method: string, path: string, role: Role | null, query: 
     if (path === '/admin/doctors/pending') return [];
     if (/^\/doctors\/[^/]+\/slots$/.test(path)) return slotsFor(query.get('date') || localDate(today));
     if (/^\/doctors\/[^/]+\/reviews$/.test(path)) return [];
-    if (/^\/doctors\/[^/]+$/.test(path) && path !== '/doctors/me') return { ...DOCTORS[0], id: USERS.DOCTOR.id, fullName: USERS.DOCTOR.fullName };
+    if (path === '/doctors/me/profile') return { ...DOCTORS[0], id: USERS.DOCTOR.id, fullName: USERS.DOCTOR.fullName };
+    if (/^\/doctors\/[^/]+$/.test(path) && path !== '/doctors/me') {
+      const targetId = path.split('/')[2];
+      const match = DOCTORS.find((d) => d.id === targetId || d.profileId === targetId);
+      if (match) return match;
+      return { ...DOCTORS[0], id: targetId || USERS.DOCTOR.id, fullName: USERS.DOCTOR.fullName };
+    }
     if (path === '/appointments/my') {
       return role === 'DOCTOR' ? APPOINTMENTS : APPOINTMENTS.filter((a) => a.patientId === USERS.PATIENT.id);
     }
     if (/^\/appointments\/patient\//.test(path)) return APPOINTMENTS.filter((a) => a.status === 'COMPLETED');
-    if (/^\/appointments\/[^/]+\/ticket$/.test(path)) return APPOINTMENTS[0];
     if (/^\/appointments\/[^/]+\/review$/.test(path)) return null;
     if (path === '/patient/profile' || /^\/patient\/profile\/by-user\//.test(path)) return PATIENT_PROFILE;
     if (path === '/triage/history' || /^\/triage\/patient\//.test(path)) return TRIAGE_HISTORY;
     if (path === '/admin/appointments') return APPOINTMENTS;
     if (path === '/admin/users') return Object.values(USERS).map((u) => ({ ...u, phone: null, avatarUrl: null, createdAt: atToday(8, 0, -20) }));
     if (path === '/admin/triage-sessions') return TRIAGE_HISTORY.map((t) => ({ ...t, userId: USERS.PATIENT.id, patientEmail: USERS.PATIENT.email }));
-    if (path === '/doctors/me/schedules') return [];
+    if (path === '/doctors/me/schedules') {
+      return [
+        { dayOfWeek: 'MONDAY', dayOfWeekIndex: 1, startTime: '08:00:00', endTime: '12:00:00', slotDurationMinutes: 30, bufferTimeMinutes: 0, active: true },
+        { dayOfWeek: 'TUESDAY', dayOfWeekIndex: 2, startTime: '08:00:00', endTime: '12:00:00', slotDurationMinutes: 30, bufferTimeMinutes: 0, active: true },
+      ];
+    }
+    if (path === '/doctors/me/schedule-config') {
+      return {
+        slotDurationMinutes: 30,
+        bufferTimeMinutes: 0,
+        weeklySlots: [
+          { dayOfWeek: 'MONDAY', dayOfWeekIndex: 1, startTime: '08:00:00', endTime: '12:00:00', slotDurationMinutes: 30, bufferTimeMinutes: 0, active: true },
+          { dayOfWeek: 'TUESDAY', dayOfWeekIndex: 2, startTime: '08:00:00', endTime: '12:00:00', slotDurationMinutes: 30, bufferTimeMinutes: 0, active: true },
+        ],
+        exceptions: [],
+        warnings: [],
+      };
+    }
+    if (path === '/doctors/me/schedules/exceptions') return [];
     if (path === '/doctors/me/patients') return [];
     return [];
   }
 
+  if (method === 'PUT' && path === '/doctors/me/schedule-config') {
+    const req = (body as { slots?: unknown[]; slotDurationMinutes?: number; bufferTimeMinutes?: number } | null) || {};
+    return {
+      slotDurationMinutes: req.slotDurationMinutes ?? 30,
+      bufferTimeMinutes: req.bufferTimeMinutes ?? 0,
+      weeklySlots: req.slots ?? [],
+      exceptions: [],
+      warnings: [],
+    };
+  }
+  if (method === 'POST' && path === '/doctors/me/schedules/exceptions') {
+    const req = (body as Record<string, unknown> | null) || {};
+    return {
+      id: `ex-${Date.now()}`,
+      exceptionDate: req.exceptionDate,
+      dayOff: Boolean(req.dayOff),
+      customShifts: Array.isArray(req.customShifts) ? req.customShifts : [],
+      reason: req.reason ?? null,
+    };
+  }
+  if (method === 'DELETE' && path.startsWith('/doctors/me/schedules/exceptions/')) return null;
+
+  if (method === 'POST' && path === '/system/ai-mode/control') {
+    const req = (body as Record<string, boolean> | null) || {};
+    const nextOffline = typeof req.allOffline === 'boolean' ? req.allOffline : Boolean(req.forceOfflineLlm);
+    const geminiEnabled = typeof req.geminiEnabled === 'boolean' ? req.geminiEnabled : true;
+    const openRouterEnabled = typeof req.openRouterEnabled === 'boolean' ? req.openRouterEnabled : true;
+    const base = nextOffline ? AI_MODE_OFFLINE : AI_MODE_ONLINE;
+    return {
+      ...base,
+      geminiEnabled,
+      geminiActive: !nextOffline && geminiEnabled,
+      openRouterEnabled,
+      openRouterActive: !nextOffline && openRouterEnabled,
+      llmMode: nextOffline || (!geminiEnabled && !openRouterEnabled) ? 'OFFLINE' : (geminiEnabled && openRouterEnabled ? 'ONLINE' : 'DEGRADED'),
+      message: 'Đã cập nhật cấu hình vận hành AI thành công.',
+    };
+  }
   if (method === 'POST' && path === '/auth/login') return null; // handled in route (needs body)
   if (method === 'POST' && path === '/auth/forgot-password') return null;
   return {};
@@ -240,8 +331,15 @@ export async function installMockApi(page: Page, opts: MockOptions = {}) {
     }
 
     if (method === 'POST' && path === '/auth/login') {
-      const email = (body as { email?: string } | null)?.email || '';
-      const found = Object.values(USERS).find((u) => u.email === email);
+      const email = ((body as { email?: string } | null)?.email || '').toLowerCase();
+      const aliasRole: Record<string, Role> = {
+        'nguyenminhthu.bn@gmail.com': 'PATIENT',
+        'tranhoangnam.bn@gmail.com': 'PATIENT',
+        'bs.nguyenvanan.timmach@gmail.com': 'DOCTOR',
+        'bs.nguyenthimai.taimuihong.qn@gmail.com': 'DOCTOR',
+      };
+      const found = Object.values(USERS).find((u) => u.email.toLowerCase() === email)
+        || (aliasRole[email] ? USERS[aliasRole[email]] : undefined);
       if (!found) {
         return route.fulfill({ status: 401, contentType: 'application/json', body: JSON.stringify(fail('INVALID_CREDENTIALS', 'Email hoặc mật khẩu không đúng')) });
       }
@@ -254,7 +352,7 @@ export async function installMockApi(page: Page, opts: MockOptions = {}) {
       });
     }
 
-    const data = resolveDefault(method, path, role, url.searchParams);
+    const data = resolveDefault(method, path, role, url.searchParams, body);
     return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(ok(data)) });
   });
 }

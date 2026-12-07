@@ -1,6 +1,7 @@
 package com.mediassist.ai;
 
 import com.mediassist.dto.AbnormalIndicatorDto;
+import com.mediassist.dto.clinical.ClinicalKnowledgeChunkDto;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -42,7 +43,25 @@ public class ClinicalAiResult {
     // Clinical Scope / Relevance Guard
     private boolean medicalRelated = true;
 
+    // Strict Vector-RAG Verified Knowledge Evidence
+    private List<ClinicalKnowledgeChunkDto> evidenceSources = new ArrayList<>();
+
+    // AI Execution & FinOps Telemetry (populated by providers, router, and RAG service)
+    private Integer promptTokens;
+    private Integer completionTokens;
+    private String tokenSource;
+    private Long latencyMs;
+    private String rotationTrace;
+    private String errorMessage;
+    private boolean fallbackUsed;
+    private String promptPreview;
+
     public ClinicalAiResult() {}
+
+    public List<ClinicalKnowledgeChunkDto> getEvidenceSources() { return evidenceSources; }
+    public void setEvidenceSources(List<ClinicalKnowledgeChunkDto> evidenceSources) {
+        this.evidenceSources = evidenceSources != null ? evidenceSources : new ArrayList<>();
+    }
 
     public boolean isMedicalRelated() { return medicalRelated; }
     public void setMedicalRelated(boolean medicalRelated) { this.medicalRelated = medicalRelated; }
@@ -124,4 +143,28 @@ public class ClinicalAiResult {
 
     public String getDeviceModel() { return deviceModel; }
     public void setDeviceModel(String deviceModel) { this.deviceModel = deviceModel; }
+
+    public Integer getPromptTokens() { return promptTokens; }
+    public void setPromptTokens(Integer promptTokens) { this.promptTokens = promptTokens; }
+
+    public Integer getCompletionTokens() { return completionTokens; }
+    public void setCompletionTokens(Integer completionTokens) { this.completionTokens = completionTokens; }
+
+    public String getTokenSource() { return tokenSource; }
+    public void setTokenSource(String tokenSource) { this.tokenSource = tokenSource; }
+
+    public Long getLatencyMs() { return latencyMs; }
+    public void setLatencyMs(Long latencyMs) { this.latencyMs = latencyMs; }
+
+    public String getRotationTrace() { return rotationTrace; }
+    public void setRotationTrace(String rotationTrace) { this.rotationTrace = rotationTrace; }
+
+    public String getErrorMessage() { return errorMessage; }
+    public void setErrorMessage(String errorMessage) { this.errorMessage = errorMessage; }
+
+    public boolean isFallbackUsed() { return fallbackUsed; }
+    public void setFallbackUsed(boolean fallbackUsed) { this.fallbackUsed = fallbackUsed; }
+
+    public String getPromptPreview() { return promptPreview; }
+    public void setPromptPreview(String promptPreview) { this.promptPreview = promptPreview; }
 }

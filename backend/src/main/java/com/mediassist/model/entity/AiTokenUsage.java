@@ -22,6 +22,7 @@ public class AiTokenUsage {
 
     public enum RequestStatus {
         SUCCESS,
+        FALLBACK,
         ERROR,
         TIMEOUT
     }
@@ -64,6 +65,24 @@ public class AiTokenUsage {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "appointment_id")
     private Appointment appointment;
+
+    @Column(name = "latency_ms")
+    private Long latencyMs;
+
+    @Column(name = "token_source", length = 30)
+    private String tokenSource = "ESTIMATED";
+
+    @Column(name = "rotation_trace", columnDefinition = "TEXT")
+    private String rotationTrace;
+
+    @Column(name = "error_message", columnDefinition = "TEXT")
+    private String errorMessage;
+
+    @Column(name = "prompt_preview", length = 300)
+    private String promptPreview;
+
+    @Column(name = "fallback_used", nullable = false)
+    private Boolean fallbackUsed = false;
 
     public AiTokenUsage() {}
 
@@ -153,5 +172,53 @@ public class AiTokenUsage {
 
     public void setAppointment(Appointment appointment) {
         this.appointment = appointment;
+    }
+
+    public Long getLatencyMs() {
+        return latencyMs;
+    }
+
+    public void setLatencyMs(Long latencyMs) {
+        this.latencyMs = latencyMs;
+    }
+
+    public String getTokenSource() {
+        return tokenSource;
+    }
+
+    public void setTokenSource(String tokenSource) {
+        this.tokenSource = tokenSource;
+    }
+
+    public String getRotationTrace() {
+        return rotationTrace;
+    }
+
+    public void setRotationTrace(String rotationTrace) {
+        this.rotationTrace = rotationTrace;
+    }
+
+    public String getErrorMessage() {
+        return errorMessage;
+    }
+
+    public void setErrorMessage(String errorMessage) {
+        this.errorMessage = errorMessage;
+    }
+
+    public String getPromptPreview() {
+        return promptPreview;
+    }
+
+    public void setPromptPreview(String promptPreview) {
+        this.promptPreview = promptPreview;
+    }
+
+    public Boolean getFallbackUsed() {
+        return fallbackUsed;
+    }
+
+    public void setFallbackUsed(Boolean fallbackUsed) {
+        this.fallbackUsed = fallbackUsed != null ? fallbackUsed : false;
     }
 }

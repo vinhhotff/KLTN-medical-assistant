@@ -1,6 +1,9 @@
 package com.mediassist.repository;
 
 import com.mediassist.model.entity.AiTokenUsage;
+import com.mediassist.model.entity.AiTokenUsage.RequestStatus;
+import com.mediassist.model.entity.AiTokenUsage.ServiceType;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -33,4 +36,20 @@ public interface AiTokenUsageRepository extends JpaRepository<AiTokenUsage, UUID
     @Query("SELECT a.requestStatus, COUNT(a) FROM AiTokenUsage a " +
            "WHERE a.createdAt >= :from GROUP BY a.requestStatus")
     List<Object[]> findErrorRateStats(@Param("from") LocalDateTime from);
+
+    // Recent execution traces with optional status/service/rotation filters
+    @Query("SELECT a FROM AiTokenUsage a LEFT JOIN FETCH a.user " +
+           "WHERE a.createdAt >= :from " +
+           "AND (:status IS NULL OR a.requestStatus = :status) " +
+           "AND (:serviceType IS NULL OR a.serviceType = :serviceType) " +
+           "AND (:onlyRotated = FALSE OR a.fallbackUsed = TRUE " +
+           "     OR a.requestStatus IN (com.mediassist.model.entity.AiTokenUsage.RequestStatus.FALLBACK, " +
+           "                            com.mediassist.model.entity.AiTokenUsage.RequestStatus.ERROR, " +
+           "                            com.mediassist.model.entity.AiTokenUsage.RequestStatus.TIMEOUT)) " +
+           "ORDER BY a.createdAt DESC")
+    List<AiTokenUsage> findRecentTraces(@Param("from") LocalDateTime from,
+                                        @Param("status") RequestStatus status,
+                                        @Param("serviceType") ServiceType serviceType,
+                                        @Param("onlyRotated") boolean onlyRotated,
+                                        Pageable pageable);
 }

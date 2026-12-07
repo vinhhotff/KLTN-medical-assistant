@@ -37,7 +37,7 @@ def get_content():
 #### 4.1.3 Software Interfaces
 - **SI-01 Database Management System:** PostgreSQL 16 LTS with the `pgvector` extension enabled. Managed via Spring Data JPA and Hibernate 6 with connection pooling via HikariCP (Max pool size: 20).
 - **SI-02 Distributed Cache & Rate Limiting:** Redis 7 LTS interfaced via Spring Data Redis. Stores distributed session tokens, sliding rate-limiting buckets, and query caches.
-- **SI-03 Object Storage Service:** Supabase S3-compatible cloud storage. Stores patient avatars and private medical documents. External access mediated via HMAC-SHA256 signed URLs with a 15-minute TTL.
+- **SI-03 Object Storage Service:** MinIO S3-compatible cloud storage. Stores patient avatars and private medical documents. External access mediated via HMAC-SHA256 signed URLs with a 15-minute TTL.
 - **SI-04 Multimodal Vision AI Gateway:** Google Gemini 1.5 Flash Vision API (`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent`) for PDF/Image OCR and biomarker extraction.
 - **SI-05 Dense Vector Embedding API:** OpenAI API (`https://api.openai.com/v1/embeddings`) with model `text-embedding-3-small` producing 1536-dimensional continuous vectors. Fallback: Local Unsupervised Feature Hashing (FNV-1a Character N-gram).
 - **SI-06 Payment Processing Gateway:** VNPay National Payment Gateway API (HMAC-SHA512) for online banking and VietQR processing, alongside MediAssist Mock Payment Gateway for development and testing.
@@ -72,16 +72,16 @@ def get_content():
 - **NFR-SEC-01 Credential Hashing:** All user passwords shall be hashed using the Bcrypt algorithm with an adaptive cost factor of 12 (approx. 250ms hashing calculation per attempt), providing cryptographic resistance against brute-force attacks.
 - **NFR-SEC-02 Stateless Dual-Transport Authentication:** System shall implement stateless JWT dual-transport: HttpOnly, Secure, SameSite=Lax cookies for browser sessions combined with JSON response bodies for mobile Bearer authorization headers.
 - **NFR-SEC-03 Broken Object Level Authorization (BOLA/IDOR) Defense:** All access to patient medical documents, lab reports, and clinical records shall be strictly mediated by `PatientAccessGuard`. Doctors are granted access ONLY if an active care relationship exists (`SCHEDULED`, `IN_PROGRESS`, or `COMPLETED` appointment with that patient). All access events are recorded in `audit_logs` (`VIEW_PATIENT_RECORD`).
-- **NFR-SEC-04 Private Cloud Storage Lockdown:** Medical document files shall reside exclusively in private Supabase S3 buckets. Direct public URLs are strictly forbidden (Security Fix V20). Authorized access is issued strictly via temporary 15-minute HMAC-SHA256 signed URLs.
+- **NFR-SEC-04 Private Cloud Storage Lockdown:** Medical document files shall reside exclusively in private MinIO S3 buckets. Direct public URLs are strictly forbidden (Security Fix V20). Authorized access is issued strictly via temporary 15-minute HMAC-SHA256 signed URLs.
 - **NFR-SEC-05 Mock Payment Production Lockdown:** The mock payment gateway shall be permanently disabled in production environments (`app.payment.mock.enabled = false`), ensuring zero financial bypass risks (Security Audit BE-10).
 - **NFR-SEC-06 PII Payload Guardrails:** The public de-identification endpoint shall enforce an input size limit of 20,000 characters (`@Size(max = 20000)`), mitigating ReDoS and CPU exhaustion attacks (Security Audit BE-12).
 - **NFR-SEC-07 Regulatory Compliance:** The data processing pipeline shall comply with Vietnam Government Decree 13/2023/NĐ-CP on Personal Data Protection and the international HIPAA Safe Harbor de-identification standard.
 - **NFR-SEC-08 Transport Layer Security:** All client-server and inter-service communications shall be strictly encrypted using TLS 1.3 over HTTPS, with HTTP Strict Transport Security (HSTS) headers enforced.
 
 #### 4.2.5 Maintainability & Observability (NFR-MAINT)
-- **NFR-MAINT-01 Comprehensive Automated Testing Baseline:** The backend codebase shall maintain a 100% pass rate across **306 automated unit and integration tests** (`mvn test` executing JUnit 5, Mockito, and Spring Boot slice tests).
-- **NFR-MAINT-02 Strict TypeScript Compilation:** The frontend codebase shall compile with zero TypeScript errors under strict mode (`npm run build` compiling 2307+ modules).
-- **NFR-MAINT-03 Deterministic Database Migrations:** Database schema evolution shall be managed exclusively through sequential Flyway migrations (`V1` through `V22`), ensuring 100% reproducible environments across development, staging, and production.
+- **NFR-MAINT-01 Comprehensive Automated Testing Baseline:** The backend codebase shall maintain a 100% pass rate across **395 automated unit and integration tests over 47 Test Classes** (`mvn -f backend/pom.xml clean test` executing JUnit 5, Mockito, and AssertJ).
+- **NFR-MAINT-02 Strict TypeScript Compilation:** The frontend codebase shall compile with zero TypeScript errors under strict mode (`npm --prefix frontend run build` compiling 2,357 modules + Playwright E2E `68 passed`).
+- **NFR-MAINT-03 Deterministic Database Migrations:** Database schema evolution shall be managed exclusively through sequential Flyway migrations (`V1` through `V32`), ensuring 100% reproducible environments across development, staging, and production.
 - **NFR-MAINT-04 Centralized Application Logging:** Application events shall be logged using SLF4J and Logback with structured JSON formatting.
 - **NFR-MAINT-05 Metric Observability:** System shall expose Spring Boot Actuator health and metrics endpoints (`/actuator/health`, `/actuator/metrics`) for continuous infrastructure monitoring.
 
@@ -219,56 +219,56 @@ def get_content():
 
 ### 5.5 Requirements Traceability Matrix (RTM)
 
-The Requirements Traceability Matrix maps every Functional Requirement (FR) to its corresponding Use Case, Flyway Database Migration, and Automated Test Case within the **306/306 passing test baseline**:
+The Requirements Traceability Matrix maps every Functional Requirement (FR) to its corresponding Use Case, Flyway Database Migration, and Automated Test Suite within the **395/395 passing test baseline (47 Test Classes)**:
 
 | Functional Req ID | Core Feature / Capability | Use Case Specification | Flyway DB Migration | Automated Verification Test Case | Pass Rate |
 | :--- | :--- | :--- | :--- | :--- | :---: |
-| **FR-AUTH-01** | Bcrypt Authentication | UC-COMM-01 | V1, V2 | `AuthServiceTest.testLogin_Success` | 100% PASS |
-| **FR-AUTH-02** | Google OAuth2 SSO | UC-COMM-01 | V8 (`google_id`) | `OAuth2AuthenticationSuccessHandlerTest` | 100% PASS |
-| **FR-AUTH-03** | Dual-Transport JWT | UC-COMM-01 | V1 | `JwtTokenProviderTest.testTokenGeneration` | 100% PASS |
-| **FR-AUTH-04** | Email Verification Gate | UC-COMM-06 | V22 (`email_verified`) | `EmailVerificationGuardTest.testGateEnforcement` | 100% PASS |
-| **FR-AUTH-05** | SHA-256 Token Hash Reset | UC-COMM-05 | V21 (`token_hash`) | `AuthServiceTest.testResetPassword_Success` | 100% PASS |
-| **FR-AUTH-06** | Brute-force Rate Limiting | UC-COMM-01 | V1 | `SecurityRateLimiterServiceTest.testLockout` | 100% PASS |
-| **FR-TRG-01** | Multi-Turn AI Triage | UC-PAT-01 | V1, V15 | `TriageServiceTest.testAssess_Success` | 100% PASS |
-| **FR-TRG-02** | Red-Flag 115 Interception | UC-PAT-02 | In-memory | `ClinicalQueryDefenseEngineTest.testRedFlagInterception` | 100% PASS |
-| **FR-TRG-03** | Vietnamese Slang Normalization | UC-PAT-02 | In-memory | `ClinicalQueryDefenseEngineTest.testSlangNormalization` | 100% PASS |
-| **FR-TRG-04** | Vietnamese NegEx Splitting | UC-PAT-02 | In-memory | `ClinicalQueryDefenseEngineTest.testNegExSplitting` | 100% PASS |
-| **FR-TRG-05** | SBAR Structured Reporting | UC-PAT-01 | V15 | `TriageServiceTest.testSbarJsonSchema` | 100% PASS |
-| **FR-VEC-01** | 1536-d Continuous Embeddings | UC-PAT-03 | V3, V11 | `EmbeddingServiceTest.testDimension1536` | 100% PASS |
-| **FR-VEC-02** | PostgreSQL HNSW Indexing | UC-PAT-03 | V11 (`m=24, ef=128`) | `DoctorSemanticSearchServiceTest.testHnswIndexScan` | 100% PASS |
-| **FR-VEC-03** | Session-Level HNSW Tuning | UC-PAT-03 | V11 | `DoctorSemanticSearchServiceTest.testSessionTuning` | 100% PASS |
-| **FR-VEC-04** | WHRF-SOTA Re-ranking Engine | UC-PAT-03 | In-memory | `DoctorSemanticSearchServiceTest.testWhrfReRanking` | 100% PASS |
-| **FR-VEC-05** | Doctor Vetting Constraint | UC-PAT-03 | V2, V14 | `DoctorServiceTest.testVerifiedDoctorsOnly` | 100% PASS |
-| **FR-VEC-06** | WHO ICD-10 Autocomplete | UC-DOC-06 | In-memory / V18 | `ClinicalOntologyServiceTest.testSearchIcd10` | 100% PASS |
-| **FR-VEC-07** | LOINC Lab Autocomplete | UC-DOC-07 | In-memory / V19 | `ClinicalOntologyServiceTest.testSearchLoinc` | 100% PASS |
-| **FR-VEC-08** | Top-K Min-Heap Selection | UC-PAT-03 | In-memory | `DoctorSemanticSearchServiceTest.testTopKSelection` | 100% PASS |
-| **FR-DOC-01** | Multimodal File Ingestion | UC-PAT-05 | V5 | `MedicalDocumentValidatorTest.testUploadPDFAndImage` | 100% PASS |
-| **FR-DOC-02** | SHA-256 Deduplication | UC-PAT-05 | V5 (`file_hash`) | `MedicalDocumentAnalysisServiceTest.testDeduplication`| 100% PASS |
-| **FR-DOC-03** | Private S3 Storage Path | UC-PAT-05 | V20 (`storage_path`) | `SupabaseStorageServiceTest.testPrivateBucketStorage` | 100% PASS |
-| **FR-DOC-04** | 15-Minute Signed URLs | UC-PAT-07 | V20 | `SupabaseStorageServiceTest.testSignedUrlTTL` | 100% PASS |
-| **FR-DOC-05** | Vision AI Biomarker OCR | UC-PAT-06 | V1, V5 | `MedicalDocumentAnalysisServiceTest.testBiomarkers` | 100% PASS |
-| **FR-DOC-06** | Layperson Translation | UC-PAT-06 | V1, V5 | `MedicalDocumentAnalysisServiceTest.testLayperson` | 100% PASS |
-| **FR-BOK-01** | Hospital Hours Validation | UC-PAT-09 | V4 | `AppointmentServiceTest.testClinicOperatingHours` | 100% PASS |
-| **FR-BOK-02** | Slot Concurrency Lock | UC-PAT-09 | V4 | `AppointmentServiceTest.testDoubleBookingLock` | 100% PASS |
-| **FR-BOK-03** | Sequential STT Allocation | UC-PAT-09 | V19 (`queue_number`) | `AppointmentServiceTest.testSequentialQueueNumber` | 100% PASS |
-| **FR-BOK-04** | Electronic Admission Slip | UC-PAT-11 | V19 | `AppointmentServiceTest.testGetTicket` | 100% PASS |
-| **FR-BOK-05** | Patient Arrival Check-In | UC-PAT-13 | V1 | `AppointmentServiceTest.testCheckIn` | 100% PASS |
-| **FR-BOK-06** | 2-Hour Reschedule Window | UC-PAT-14 | V4 | `AppointmentServiceTest.testReschedulePolicy` | 100% PASS |
-| **FR-BOK-07** | Automated Policy Refund | UC-PAT-15 | V7, V13 | `AppointmentRefundServiceTest.testRefundTiers` | 100% PASS |
-| **FR-CLIN-01** | Doctor Queue & Call Next | UC-DOC-03 | V4, V19 | `DoctorServiceTest.testCallNextPatient` | 100% PASS |
-| **FR-CLIN-02** | Split-Screen Pre-Check | UC-DOC-04 | V5, V20 | `MedicalDocumentFileAccessServiceTest.testAccess` | 100% PASS |
-| **FR-CLIN-03** | BOLA IDOR Defense Guard | UC-DOC-05 | V1 | `PatientAccessGuardTest.testCareRelationshipEnforcement` | 100% PASS |
-| **FR-CLIN-04** | Vital Signs Recording | UC-DOC-08 | V18 (`vital_signs_json`) | `AppointmentServiceTest.testCompleteClinical_Vitals` | 100% PASS |
-| **FR-CLIN-05** | Mandatory ICD-10 Finalize | UC-DOC-08 | V18 (`icd10_code`) | `AppointmentServiceTest.testCompleteClinical_Icd10` | 100% PASS |
-| **FR-CLIN-06** | Outpatient Prescriptions | UC-DOC-08 | V9 (`prescription_json`) | `AppointmentServiceTest.testCompleteClinical_Rx` | 100% PASS |
-| **FR-CLIN-07** | EMR Legal Immutability | UC-DOC-08 | V1 | `AppointmentServiceTest.testCompleteClinical_Status` | 100% PASS |
-| **FR-CLIN-08** | Encounter Summary PDF | UC-DOC-13 | In-memory | `MeddiesPdfGeneratorServiceTest.testGeneratePdf` | 100% PASS |
-| **FR-ADM-01** | Executive Telemetry | UC-ADM-01 | V1, V13 | `AdminControllerTest.testGetStats` | 100% PASS |
-| **FR-ADM-02** | Doctor Credential Vetting | UC-ADM-05 | V14 (`is_verified`) | `AdminVettingServiceTest.testVetDoctor` | 100% PASS |
-| **FR-ADM-03** | AI FinOps Token Monitor | UC-ADM-02 | V1, V12 | `AiUsageAnalyticsServiceTest.testGetUsage` | 100% PASS |
-| **FR-ADM-04** | AI Provider Failover Mode | UC-ADM-03 | In-memory | `SystemConfigControllerTest.testToggleAiMode` | 100% PASS |
-| **FR-ADM-05** | Immutable Audit Trail | UC-ADM-11 | V1 (`audit_logs`) | `PatientAccessGuardTest.testAuditLogRecording` | 100% PASS |
-| **FR-ADM-06** | Flyway Migration Baseline | Infr | V1 - V22 | `FlywayMigrationTest.testMigrationsBaseline` | 100% PASS |
+| **FR-AUTH-01** | Bcrypt Authentication | UC-COMM-01 | V1, V2 | `SecurityHardeningTest.testSuccessfulLogin_ResetsLockoutCounter` | 100% PASS |
+| **FR-AUTH-02** | Google OAuth2 SSO | UC-COMM-01 | V8 (`google_id`) | `OAuth2SecurityTest.testOnAuthenticationSuccess_ValidUser_SetsCookieAndRedirects` | 100% PASS |
+| **FR-AUTH-03** | Dual-Transport JWT | UC-COMM-01 | V1 | `SecurityHardeningTest.testJwtFilter_PassesActiveUser` | 100% PASS |
+| **FR-AUTH-04** | Email Verification Gate | UC-COMM-06 | V22 (`email_verified`) | `AuthServiceEmailVerificationTest.guardOnlyBlocksUnverifiedPatients` | 100% PASS |
+| **FR-AUTH-05** | SHA-256 Token Hash Reset | UC-COMM-05 | V21 (`token_hash`) | `AuthServicePasswordResetTest.tokenIsStoredHashed` | 100% PASS |
+| **FR-AUTH-06** | Brute-force Rate Limiting | UC-COMM-01 | V1, V3 | `SecurityHardeningTest.testAccountLockout_AfterFiveAttempts` | 100% PASS |
+| **FR-TRG-01** | Multi-Turn AI Triage & Strict RAG | UC-PAT-01 | V1, V15, V31 | `TriageServiceTest` & `ClinicalKnowledgeRagServiceTest` | 100% PASS |
+| **FR-TRG-02** | Red-Flag 115 Interception | UC-PAT-02 | In-memory | `RedFlagServiceTest` & `ClinicalQueryDefenseEngineTest.testRedFlagEmergency_TriggeredOnAcuteSymptoms` | 100% PASS |
+| **FR-TRG-03** | Vietnamese Slang Normalization | UC-PAT-02 | In-memory | `ClinicalQueryDefenseEngineTest.testSlangAndTypoNormalization` | 100% PASS |
+| **FR-TRG-04** | Vietnamese NegEx Splitting | UC-PAT-02 | In-memory | `ClinicalQueryDefenseEngineTest.testVietnameseNegEx_FiltersNegatedSymptoms` | 100% PASS |
+| **FR-TRG-05** | SBAR & Zero-Prescription Safety | UC-PAT-01 | V15 | `TriageServiceTest` & `ClinicalSafetyGuardrailServiceTest` | 100% PASS |
+| **FR-VEC-01** | 1536-d Continuous Embeddings | UC-PAT-03 | V3, V10, V31 | `EmbeddingServiceTest` | 100% PASS |
+| **FR-VEC-02** | PostgreSQL HNSW Indexing | UC-PAT-03 | V10, V19 (`m=24, ef=128`) | `DoctorSemanticSearchServiceTest` | 100% PASS |
+| **FR-VEC-03** | Boot Incremental & Batch Sync | UC-PAT-03 | V10, V19 | `DoctorSemanticSearchServiceTest.testSyncMissingDoctorEmbeddings_SyncsOnlyMissingDoctors` | 100% PASS |
+| **FR-VEC-04** | WHRF & GPS Proximity Re-ranking | UC-PAT-03 | V30 (`latitude, longitude`) | `DoctorSemanticSearchServiceTest.testClinicalFirstProximityRanking_NearbyMatchingFirst_FartherMatchingSecond_MismatchLast` | 100% PASS |
+| **FR-VEC-05** | Doctor Vetting Constraint | UC-PAT-03 | V2, V9, V25 | `DoctorServiceTest.testGetVerifiedDoctors_CacheMiss` | 100% PASS |
+| **FR-VEC-06** | WHO ICD-10 Autocomplete (60 codes) | UC-DOC-06 | V23, V31 | `ClinicalOntologyServiceTest.testSearchIcd10_ByCodeAndName` | 100% PASS |
+| **FR-VEC-07** | LOINC Lab Autocomplete (30 codes) | UC-DOC-07 | V31 | `ClinicalOntologyServiceTest.testSearchLabIndicators` | 100% PASS |
+| **FR-VEC-08** | Top-K Selection & Contrastive Rank | UC-PAT-03 | In-memory | `DoctorSemanticSearchServiceTest.testContrastiveSpecialtyRanking_SharpSeparationBetweenNeurologyAndUnrelatedSpecialties` | 100% PASS |
+| **FR-DOC-01** | Multimodal File Ingestion | UC-PAT-05 | V4, V5 | `MedicalDocumentValidatorTest` | 100% PASS |
+| **FR-DOC-02** | SHA-256 Deduplication | UC-PAT-05 | V5 (`file_hash`) | `MedicalDocumentAnalysisServiceTest` | 100% PASS |
+| **FR-DOC-03** | Private MinIO S3 Storage Path | UC-PAT-05 | V20, V32 (`storage_path`) | `MinioStorageServiceTest.uploadDocument_AutoCreatesBucketAndReturnsObjectKey` | 100% PASS |
+| **FR-DOC-04** | 15-Minute Signed URLs | UC-PAT-07 | V20, V32 | `MinioStorageServiceTest.createSignedUrl_GeneratesPresignedUrlWithDisposition` | 100% PASS |
+| **FR-DOC-05** | Vision AI Biomarker OCR | UC-PAT-06 | V1, V5, V31 | `MedicalDocumentAnalysisServiceTest` & `ClinicalRagServiceTest` | 100% PASS |
+| **FR-DOC-06** | Layperson Translation | UC-PAT-06 | V1, V5 | `MedicalDocumentAnalysisServiceTest` | 100% PASS |
+| **FR-BOK-01** | Schedule & Exception Validation | UC-PAT-09 | V1, V26 | `DoctorScheduleManagementTest.scheduleExceptionCustomShiftsOverridesWeekly` | 100% PASS |
+| **FR-BOK-02** | Slot Concurrency Lock | UC-PAT-09 | V7 (`unique_slot_booking`) | `AppointmentServiceTest.testBookAppointment_ConcurrentSlotCollision_DataIntegrityViolation_ThrowsSlotConflict` | 100% PASS |
+| **FR-BOK-03** | Sequential STT Allocation | UC-PAT-09 | V19 (`queue_number`) | `AppointmentServiceTest.testGetAppointmentTicket_Success` | 100% PASS |
+| **FR-BOK-04** | Electronic Admission Slip | UC-PAT-11 | V19 | `AppointmentServiceTest.testGetAppointmentTicket_Success` | 100% PASS |
+| **FR-BOK-05** | Patient Arrival Check-In | UC-PAT-13 | V1 | `AppointmentServiceTest.testCheckInPatient_Success` | 100% PASS |
+| **FR-BOK-06** | 2-Hour Reschedule Window | UC-PAT-14 | V7 | `AppointmentServiceTest.testRescheduleAppointment_LeadTimeLessThan2Hours_ThrowsPastDate` | 100% PASS |
+| **FR-BOK-07** | Automated Policy Refund | UC-PAT-15 | V15, V28 | `AppointmentRefundServiceTest.patientCancel_Between2And24Hours_Refunds80Percent` | 100% PASS |
+| **FR-CLIN-01** | Doctor Queue & Call Next | UC-DOC-03 | V1 | `DoctorServiceTest.testCallNextPatient_PrioritizesCheckedInOverScheduled` | 100% PASS |
+| **FR-CLIN-02** | Split-Screen Pre-Check | UC-DOC-04 | V5, V20, V32 | `MedicalDocumentFileAccessServiceTest` & `ConsultationServiceTest` | 100% PASS |
+| **FR-CLIN-03** | BOLA IDOR Defense Guard | UC-DOC-05 | V1, V6 | `PatientAccessGuardTest.doctorWithoutCareRelationship_IsForbidden` | 100% PASS |
+| **FR-CLIN-04** | Vital Signs Recording | UC-DOC-08 | V18 (`vital_signs_json`) | `AppointmentServiceTest.testCompleteClinicalEncounter_Success` | 100% PASS |
+| **FR-CLIN-05** | Mandatory ICD-10 Finalize | UC-DOC-08 | V18, V23 (`icd_code`) | `AppointmentServiceTest.testCompleteClinicalEncounter_InvalidStatus_ThrowsException` | 100% PASS |
+| **FR-CLIN-06** | Outpatient Prescriptions | UC-DOC-08 | V1 (`prescription_json`) | `AppointmentServiceTest.testCompleteClinicalEncounter_Success` | 100% PASS |
+| **FR-CLIN-07** | EMR Legal Immutability | UC-DOC-08 | V1 | `AppointmentServiceTest.testUpdateStatus_InvalidTransition_ThrowsException` | 100% PASS |
+| **FR-CLIN-08** | Encounter Summary PDF | UC-DOC-13 | In-memory | `MeddiesPdfGeneratorServiceTest` | 100% PASS |
+| **FR-ADM-01** | Executive Telemetry & Vetting | UC-ADM-01 | V1, V12 | `AdminVettingServiceTest` | 100% PASS |
+| **FR-ADM-02** | Doctor Credential Vetting | UC-ADM-05 | V9, V25 (`MINIO_SIGNED`) | `AdminVettingServiceTest` | 100% PASS |
+| **FR-ADM-03** | AI FinOps Token Monitor | UC-ADM-02 | V18 (`ai_token_usage`) | `AiUsageAnalyticsServiceTest` | 100% PASS |
+| **FR-ADM-04** | AI Provider Failover Mode | UC-ADM-03 | In-memory | `SystemConfigControllerTest.testToggleAiMode` & `AiModelRouterTest` | 100% PASS |
+| **FR-ADM-05** | Immutable Audit Trail | UC-ADM-11 | V6 (`audit_logs`) | `PatientAccessGuardTest.doctorWithCareRelationship_IsAllowedAndAudited` | 100% PASS |
+| **FR-ADM-06** | Flyway & Schema Integrity | Infr | V1 – V32 | `OAuth2SecurityTest.newGoogleUser_IsVerified` & Clean Flyway Boot (`32` scripts) | 100% PASS |
 
 ---
 

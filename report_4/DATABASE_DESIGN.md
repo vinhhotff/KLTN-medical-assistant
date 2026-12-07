@@ -121,6 +121,7 @@ erDiagram
     doctor_profiles ||--o{ doctor_specialties : "has specialties"
     specialties ||--o{ doctor_specialties : "categorizes"
     doctor_profiles ||--o{ doctor_schedule_slots : "schedules slots"
+    doctor_profiles ||--o{ doctor_schedule_exceptions : "has date overrides"
     doctor_profiles ||--o{ doctor_reviews : "evaluated by"
 
     doctor_profiles {
@@ -132,8 +133,11 @@ erDiagram
         INT years_of_experience
         VARCHAR academic_title "GS, PGS, TS, BSCKII"
         VARCHAR hospital_affiliation
+        VARCHAR clinic_address "V27"
         DOUBLE_PRECISION rating
         INT review_count
+        INT slot_duration_minutes "V26"
+        INT buffer_time_minutes "V26"
         BOOLEAN is_verified
         vector bio_embedding "HNSW (1536-dim)"
     }
@@ -155,6 +159,15 @@ erDiagram
         TIME end_time
         INT slot_duration_minutes
         BOOLEAN is_active
+        TIMESTAMPTZ updated_at
+    }
+    doctor_schedule_exceptions {
+        UUID id PK
+        UUID doctor_profile_id FK
+        DATE exception_date UK
+        BOOLEAN is_day_off
+        TEXT custom_shifts_json
+        VARCHAR reason
     }
     doctor_reviews {
         UUID id PK
@@ -191,7 +204,7 @@ erDiagram
         TEXT vital_signs_json "BP, HR, SpO2, Temp, BMI"
         VARCHAR icd_code "WHO ICD Code (I10, E11.9) [V23]"
         VARCHAR icd_version "DEFAULT ICD-10 [V23]"
-        VARCHAR icd10_name "Tên bệnh chuẩn Bộ Y Tế"
+        VARCHAR icd_name "Tên bệnh chuẩn Bộ Y Tế"
         TEXT prescription_json "Đơn thuốc điện tử"
         TEXT treatment_plan
         DATE follow_up_date
@@ -315,6 +328,7 @@ CREATE TABLE users (
     failed_login_attempts INT NOT NULL DEFAULT 0,
     locked_until TIMESTAMPTZ,
     last_login_at TIMESTAMPTZ,
+    version BIGINT NOT NULL DEFAULT 0,            -- [V24] Optimistic locking JPA (@Version)
     created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
@@ -383,17 +397,30 @@ CREATE TABLE doctor_profiles (
     user_id UUID NOT NULL UNIQUE REFERENCES users(id) ON DELETE CASCADE,
     bio TEXT,                                    -- Tiểu sử, kinh nghiệm và thế mạnh lâm sàng
     license_number VARCHAR(255) UNIQUE,          -- Số CCHN y tế (Ví dụ: 008921/BYT-CCHN)
-    license_document_url VARCHAR(255),           -- Ảnh/PDF chứng chỉ hành nghề
+    license_document_url VARCHAR(255),           -- URL truy cập tạm thời hoặc endpoint view bản scan CCHN
+    license_document_storage_path TEXT,          -- [V25/V32] Object key nội bộ trong bucket MinIO S3 PRIVATE (doctor-licenses/{doctorId}/...)
+    license_issued_date DATE,                    -- [V25] Ngày cấp chứng chỉ hành nghề theo quyết định của Bộ Y Tế / Sở Y Tế
+    scope_of_practice TEXT,                      -- [V25] Phạm vi hoạt động chuyên môn theo CCHN được cấp phép
+    verification_status VARCHAR(30) DEFAULT 'UNSUBMITTED', -- [V25] Trạng thái thẩm định: UNSUBMITTED, PENDING_VERIFICATION, APPROVED, REJECTED
+    rejection_reason TEXT,                       -- [V25] Lý do từ chối thẩm định từ Hội đồng y khoa / Admin
+    rejection_at TIMESTAMPTZ,                    -- [V25] Thời điểm từ chối thẩm định
     consultation_fee NUMERIC(10, 2) DEFAULT 0.00,-- Phí khám tư vấn (VND)
     years_of_experience INT DEFAULT 0,           -- Số năm kinh nghiệm
     academic_title VARCHAR(50),                  -- Chức danh học thuật: GS.TS, PGS.TS, TS.BS, BS.CKII, BS.CKI
     hospital_affiliation VARCHAR(150),           -- Bệnh viện công tác: BV Đại Học Y Dược, BV Chợ Rẫy
     department VARCHAR(150),                     -- Khoa chuyên môn trực thuộc: Khoa Tim Mạch Can Thiệp
-    license_issued_by VARCHAR(150),              -- Đơn vị cấp CCHN: Cục Quản lý Khám chữa bệnh - Bộ Y Tế
+    clinic_address VARCHAR(300),                 -- [V27] Địa chỉ phòng khám / cơ sở tiếp đón bệnh nhân trực tiếp
+    city VARCHAR(100),                           -- [V30] Tỉnh/Thành phố (TP. Quy Nhơn, TP. Hồ Chí Minh, Hà Nội...)
+    district VARCHAR(100),                       -- [V30] Quận/Huyện/Tỉnh
+    latitude DOUBLE PRECISION,                   -- [V30] Vĩ độ GPS phục vụ xếp hạng bác sĩ theo khoảng cách Haversine
+    longitude DOUBLE PRECISION,                  -- [V30] Kinh độ GPS phục vụ xếp hạng bác sĩ theo khoảng cách Haversine
+    license_issued_by VARCHAR(150),              -- Đơn vị cấp CCHN: Cục Quản lý Khám chữa bệnh - Bộ Y Tế / Sở Y Tế
     rating DOUBLE PRECISION DEFAULT 4.9,         -- Điểm đánh giá hài lòng người bệnh (1.0 - 5.0)
     review_count INT NOT NULL DEFAULT 0,         -- [V17] Tổng số lượt đánh giá thực tế của người bệnh
+    slot_duration_minutes INT NOT NULL DEFAULT 30, -- [V26] Thời lượng mỗi ca khám mặc định của bác sĩ (15/20/30/45/60 phút)
+    buffer_time_minutes INT NOT NULL DEFAULT 0,    -- [V26] Thời gian nghỉ chuyển tiếp giữa 2 ca khám (0/5/10/15/20/30 phút)
     total_consultations INT DEFAULT 1250,        -- Tổng số ca khám lâm sàng đã hoàn thành
-    is_verified BOOLEAN NOT NULL DEFAULT FALSE,  -- Trạng thái phê duyệt của Admin
+    is_verified BOOLEAN NOT NULL DEFAULT FALSE,  -- Trạng thái phê duyệt của Admin (đồng bộ với verification_status = 'APPROVED')
     verified_at TIMESTAMPTZ,
     bio_embedding vector(1536),                  -- Vector nhúng 1536 chiều từ Bio + Chuyên khoa
     created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -405,6 +432,7 @@ CREATE INDEX idx_doctor_bio_hnsw ON doctor_profiles
 USING hnsw (bio_embedding vector_cosine_ops);
 
 CREATE INDEX idx_doctor_verified ON doctor_profiles(is_verified);
+CREATE INDEX idx_doctor_verification_status ON doctor_profiles(verification_status);
 
 -- [V10 Migration] Tối ưu hóa truy vấn pgvector với Partial Indexes:
 CREATE INDEX idx_doctor_verified_has_embedding ON doctor_profiles(is_verified) WHERE bio_embedding IS NOT NULL;
@@ -460,7 +488,7 @@ CREATE TABLE medical_documents (
     file_size_bytes BIGINT NOT NULL,
     content_type VARCHAR(100) NOT NULL,
     storage_path VARCHAR(500),                   -- Đường dẫn lưu trữ nội bộ
-    storage_url TEXT,                            -- Đường dẫn công khai / presigned Supabase Storage Cloud EMR
+    storage_url TEXT,                            -- Đường dẫn nội bộ / signed URL MinIO S3 Private Storage (fallback local /uploads/...)
     file_hash VARCHAR(64),                       -- Mã băm SHA-256 chống trùng lặp và lãng phí token
     is_valid_medical BOOLEAN NOT NULL DEFAULT TRUE, -- Cờ xác thực tài liệu y khoa từ Gatekeeper Sieve
     status VARCHAR(50) NOT NULL DEFAULT 'PROCESSED', -- PENDING, PROCESSING, PROCESSED, FAILED
@@ -511,7 +539,7 @@ CREATE TABLE appointments (
     vital_signs_json TEXT,                       -- JSON chỉ số sinh hiệu (Huyết áp, Mạch, Thân nhiệt, Nhịp thở, SpO2, Chiều cao, Cân nặng, BMI)
     icd_code VARCHAR(20),                        -- [V23] Mã chẩn đoán quốc tế ICD chuẩn hóa (Đổi tên từ icd10_code; VD: I10, I20.9, K21.0, E78.0)
     icd_version VARCHAR(10) NOT NULL DEFAULT 'ICD-10', -- [V23] Phiên bản danh mục phân loại bệnh quốc tế (Mặc định 'ICD-10', sẵn sàng cho 'ICD-11')
-    icd10_name VARCHAR(255),                     -- Tên bệnh danh ICD tiếng Việt
+    icd_name VARCHAR(255),                       -- [V23] Tên bệnh danh ICD tiếng Việt chuẩn hóa (Đổi tên từ icd10_name)
     prescription_json TEXT,                      -- JSON đơn thuốc điện tử (Tên thuốc, hàm lượng, cách dùng, liều dùng, số lượng, lưu ý)
     treatment_plan TEXT,                         -- Kế hoạch điều trị & Dặn dò y lệnh của Bác sĩ
     follow_up_date DATE,                         -- Ngày hẹn tái khám
@@ -522,6 +550,15 @@ CREATE TABLE appointments (
     fee_amount NUMERIC(12, 2) NOT NULL,
     payment_status VARCHAR(30) NOT NULL DEFAULT 'UNPAID'
         CHECK (payment_status IN ('UNPAID', 'PAID', 'REFUNDED')),
+    refund_amount NUMERIC(12, 2),                -- [V28] Số tiền thực tế hoàn lại cho bệnh nhân khi hủy lịch
+    refund_percentage INT,                       -- [V28] Tỉ lệ phần trăm hoàn tiền (100, 80 hoặc 0) theo chính sách
+    refunded_at TIMESTAMP,                       -- [V28] Thời điểm kích hoạt hoàn tiền tự động qua cổng thanh toán
+    refund_policy_note VARCHAR(300),             -- [V28] Ghi chú lý do / điều kiện áp dụng hoàn tiền
+    consultation_type VARCHAR(20) NOT NULL DEFAULT 'IN_PERSON'
+        CHECK (consultation_type IN ('IN_PERSON', 'ONLINE')), -- [V29] Hình thức khám trực tiếp hoặc trực tuyến Video Call
+    meeting_room_code VARCHAR(100),              -- [V29] Mã phòng Video Call (VD: ROOM-YYYYMMDD-XXXXXX)
+    meeting_url VARCHAR(500),                    -- [V29] Đường dẫn vào phòng khám trực tuyến (/consultation/{id})
+    checked_in_at TIMESTAMPTZ,                   -- [V29] Thời điểm bệnh nhân check-in trực tuyến/tại quầy
     version BIGINT NOT NULL DEFAULT 0,           -- Optimistic Locking chống đặt trùng slot
     created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -535,6 +572,28 @@ WHERE status NOT IN ('CANCELLED');
 
 CREATE INDEX idx_appointments_patient ON appointments(patient_id);
 CREATE INDEX idx_appointments_doctor ON appointments(doctor_id);
+CREATE INDEX idx_appointments_consultation_type ON appointments(consultation_type);
+CREATE INDEX idx_appointments_meeting_room_code ON appointments(meeting_room_code) WHERE meeting_room_code IS NOT NULL;
+
+#### Bảng `consultation_messages` [V29]
+Lưu trữ tin nhắn tư vấn thời gian thực giữa Bác sĩ và Bệnh nhân trong phiên khám Telehealth (WebSocket/STOMP).
+
+```sql
+CREATE TABLE consultation_messages (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    appointment_id UUID NOT NULL REFERENCES appointments(id) ON DELETE CASCADE,
+    sender_id UUID NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+    sender_role VARCHAR(30) NOT NULL CHECK (sender_role IN ('PATIENT', 'DOCTOR', 'ADMIN')),
+    sender_name VARCHAR(150) NOT NULL,
+    message_type VARCHAR(30) NOT NULL DEFAULT 'TEXT'
+        CHECK (message_type IN ('TEXT', 'IMAGE', 'PRESCRIPTION_NOTE')),
+    content TEXT,
+    attachment_url TEXT,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX idx_consultation_messages_appt_created ON consultation_messages(appointment_id, created_at ASC);
+```
 CREATE INDEX idx_appointments_status ON appointments(status);
 CREATE INDEX idx_appointments_medical_document_id ON appointments(medical_document_id);
 CREATE INDEX idx_appointments_icd_code ON appointments(icd_code) WHERE icd_code IS NOT NULL;
@@ -542,7 +601,7 @@ CREATE INDEX idx_appointments_icd_version_code ON appointments(icd_version, icd_
 ```
 
 #### Bảng `doctor_schedule_slots`
-Lưu trữ cấu hình khung giờ làm việc và tiếp nhận bệnh nhân định kỳ của bác sĩ theo các thứ trong tuần.
+Lưu trữ cấu hình khung giờ làm việc và tiếp nhận bệnh nhân định kỳ của bác sĩ theo các thứ trong tuần (`WeeklySchedule`, hỗ trợ nhiều ca sáng/chiều/tối trong cùng một ngày).
 
 ```sql
 CREATE TABLE doctor_schedule_slots (
@@ -553,11 +612,35 @@ CREATE TABLE doctor_schedule_slots (
     end_time TIME NOT NULL,
     slot_duration_minutes INT NOT NULL DEFAULT 30,
     is_active BOOLEAN NOT NULL DEFAULT TRUE,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP -- [V26]
 );
 
 CREATE INDEX idx_doctor_schedule_lookup 
 ON doctor_schedule_slots(doctor_profile_id, day_of_week, is_active);
+
+CREATE INDEX idx_doctor_schedule_profile_active
+ON doctor_schedule_slots(doctor_profile_id, is_active, day_of_week, start_time); -- [V26]
+```
+
+#### Bảng `doctor_schedule_exceptions` [V26]
+Lưu trữ ngày nghỉ đột xuất hoặc cấu hình khung giờ làm việc riêng theo từng ngày cụ thể (`ScheduleException`). Bản ghi trong bảng này luôn được ưu tiên ghi đè lịch tuần `doctor_schedule_slots` khi thuật toán `getAvailableSlots(doctorId, date)` sinh khung giờ trống.
+
+```sql
+CREATE TABLE doctor_schedule_exceptions (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    doctor_profile_id UUID NOT NULL REFERENCES doctor_profiles(id) ON DELETE CASCADE,
+    exception_date DATE NOT NULL,
+    is_day_off BOOLEAN NOT NULL DEFAULT TRUE,
+    custom_shifts_json TEXT NOT NULL DEFAULT '[]', -- Mảng JSON [{"startTime":"08:00","endTime":"12:00"}] khi is_day_off = FALSE
+    reason VARCHAR(255),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT uq_doctor_schedule_exception_date UNIQUE (doctor_profile_id, exception_date)
+);
+
+CREATE INDEX idx_doctor_schedule_exceptions_lookup
+ON doctor_schedule_exceptions(doctor_profile_id, exception_date);
 ```
 
 #### Bảng `doctor_reviews` [V17]
@@ -639,7 +722,7 @@ CREATE INDEX idx_audit_created ON audit_logs(created_at DESC);
 
 > **Action email & xác thực tài khoản (WORK_LOG #083, UC-24/UC-29):** `PASSWORD_RESET_REQUESTED` (chỉ khi email tồn tại; metadata ghi có gửi mail hay không), `PASSWORD_RESET_COMPLETED`, `EMAIL_VERIFIED`, `ACCOUNT_GOOGLE_LINKED_PASSWORD_CLEARED` (liên kết Google vào tài khoản chưa xác thực → xóa mật khẩu). Kèm IP, User-Agent; không bao giờ lưu token hay liên kết.
 >
-> **Action `DOCUMENT_SIGNED_URL_ISSUED` (UC-28, V20):** Được ghi mỗi khi backend cấp liên kết xem / tải tệp y tế gốc (`GET /documents/{id}/signed-url` hoặc redirect 302 của `GET /documents/{id}/file`) cho **MỌI role**, kể cả bệnh nhân tự xem. Chỉ ghi **sau khi** đã ký được URL (Supabase lỗi 404/503 thì không ghi). Các cột: `user_id` (người xem), `resource` = `medical_documents/{id}`, `ip_address`, `user_agent`, `metadata` = `Role: PATIENT, PatientId: {uuid}, Download: false, TtlSeconds: 900, Storage: SUPABASE|LOCAL`. Không bao giờ lưu signed URL/token. Với DOCTOR/ADMIN, một lần xem tệp sinh 2 dòng: `VIEW_PATIENT_RECORD` (mở hồ sơ) + `DOCUMENT_SIGNED_URL_ISSUED` (cấp link tệp).
+> **Action `DOCUMENT_SIGNED_URL_ISSUED` (UC-28, V20):** Được ghi mỗi khi backend cấp liên kết xem / tải tệp y tế gốc (`GET /documents/{id}/signed-url` hoặc redirect 302 của `GET /documents/{id}/file`) cho **MỌI role**, kể cả bệnh nhân tự xem. Chỉ ghi **sau khi** đã ký được URL (MinIO S3 / Storage lỗi 404/503 thì không ghi). Các cột: `user_id` (người xem), `resource` = `medical_documents/{id}`, `ip_address`, `user_agent`, `metadata` = `Role: PATIENT, PatientId: {uuid}, Download: false, TtlSeconds: 900, Storage: MINIO|LOCAL`. Không bao giờ lưu signed URL/token. Với DOCTOR/ADMIN, một lần xem tệp sinh 2 dòng: `VIEW_PATIENT_RECORD` (mở hồ sơ) + `DOCUMENT_SIGNED_URL_ISSUED` (cấp link tệp).
 >
 > **Action `VIEW_PATIENT_RECORD` (UC-27):** Được ghi mỗi khi `DOCTOR`/`ADMIN` được `PatientAccessGuard` cấp quyền mở hồ sơ bệnh nhân. Các cột sử dụng: `user_id` (người xem), `resource` (ví dụ `medical_documents/{id}/file`, `triage_sessions/patient/{patientId}`), `ip_address`, `user_agent`, `metadata` (`Role: DOCTOR, PatientId: {uuid}`). Không thay đổi schema.
 >
@@ -732,6 +815,8 @@ spring.flyway.table=flyway_schema_history
 | **22** | `21` | `V21__password_reset_token_hash.sql` | SQL | Tăng cường an ninh xác thực mật khẩu (BE-5): Chuyển đổi cột `token` thành `token_hash` (VARCHAR(64)), thanh lọc toàn bộ token dạng plaintext và chỉ lưu trữ mã băm SHA-256 đơn dụng có hạn 15 phút. | **SUCCESS** |
 | **23** | `22` | `V22__email_verification.sql` | SQL | Thiết lập cổng xác thực email bắt buộc (Email Verification Gate): Chuẩn hóa cột `email_verified`, backfill `TRUE` cho tài khoản hiện hữu, và tạo bảng `email_verification_tokens` kích hoạt tài khoản. | **SUCCESS** |
 | **24** | `23` | `V23__refactor_icd_code_and_version.sql` | SQL | Chuẩn hóa lược đồ phân loại bệnh quốc tế đa phiên bản (ICD-10 / ICD-11): Đổi tên cột `icd10_code` (hoặc `"icd-10"` / `icd10`) thành `icd_code VARCHAR(20)`, bổ sung cột `icd_version VARCHAR(10) NOT NULL DEFAULT 'ICD-10'`, và tạo Partial B-Tree Index `idx_appointments_icd_code` phục vụ truy vấn dịch tễ học tốc độ cao. | **SUCCESS** |
+| **25** | `24` | `V24__fix_users_version_not_null.sql` | SQL | Khắc phục triệt để `NullPointerException` ở Hibernate `@Version` khi Admin khóa/cập nhật tài khoản: Backfill `users.version = 0 WHERE version IS NULL` và áp đặt ràng buộc `DEFAULT 0 NOT NULL` cho `users.version`. | **SUCCESS** |
+| **26** | `25` | `V25__enhance_doctor_vetting_and_credentials.sql` | SQL | Chuẩn hóa thẩm định CCHN & Onboarding Bác sĩ theo Luật Khám bệnh, chữa bệnh 2023: Bổ sung các cột trạng thái thẩm định `verification_status` (`UNSUBMITTED`, `PENDING_VERIFICATION`, `APPROVED`, `REJECTED`), `rejection_reason`, `rejection_at`, `license_issued_date`, `scope_of_practice`, `license_document_storage_path` (MinIO S3 Private Storage key) và B-Tree Index `idx_doctor_verification_status`. | **SUCCESS** |
 
 ### 6.3. Chi Tiết Tập Dữ Liệu Bệnh Viện Mẫu (Enterprise Hospital Seed Data)
 1. **12 Chuyên Khoa Toàn Diện:** Tim mạch, Thần kinh, Tiêu hóa - Gan mật, Da liễu, Nhi khoa, Nội tổng quát, Hô hấp & Phổi, Cơ Xương Khớp, Thận & Tiết niệu, Sản Phụ Khoa, Nội tiết & Đái tháo đường, Tai Mũi Họng.
@@ -746,24 +831,23 @@ spring.flyway.table=flyway_schema_history
 
 ---
 
-## 7. Kiến Trúc Dual-Tier Supabase Cloud Database & Storage
+## 7. Kiến Trúc Cơ Sở Dữ Liệu PostgreSQL 16 (pgvector) & Lưu Trữ Đối Tượng MinIO S3
 
-Để đáp ứng cả hai mô hình triển khai: **On-Premise / Local Development** (PostgreSQL 16 Docker tại `localhost:5433`) và **Cloud Enterprise Production** (Supabase Managed PostgreSQL & Supabase Cloud Storage), hệ thống tích hợp cơ chế Dual-Tier linh hoạt:
+Hệ thống vận hành hoàn toàn tự chủ hạ tầng qua Docker Compose gồm **PostgreSQL 16 (`pgvector/pgvector:pg16`, host port `5433`)** và **MinIO S3 Object Storage (`cgr.dev/chainguard/minio:latest`, API `:9000`, Console `:9001`)**:
 
-### 7.1. Cấu Hình Supabase Database Pooler (`application-supabase.properties`)
-Supabase cung cấp PostgreSQL 16 tích hợp sẵn `pgvector`. Do mạng IPv4/IPv6 chuyển tiếp, hệ thống sử dụng **Supabase Connection Pooler** (cổng `6543`, chế độ Session Pooling):
-* **JDBC URL:** `jdbc:postgresql://aws-0-ap-southeast-1.pooler.supabase.com:6543/postgres?sslmode=require`
+### 7.1. Cấu Hình PostgreSQL 16 + HikariCP (`application-dev.properties` / `application-prod.properties`)
+PostgreSQL 16 tích hợp sẵn phần mở rộng `pgvector` cho tìm kiếm ngữ nghĩa HNSW và khóa bi quan `PESSIMISTIC_WRITE` cho giao dịch đặt lịch:
+* **JDBC URL (Dev Docker):** `jdbc:postgresql://localhost:5433/mediassist_db`
+* **JDBC URL (Prod Container Network):** `jdbc:postgresql://postgres:5432/mediassist_db`
 * **Driver:** `org.postgresql.Driver`
-* **Username Format:** `postgres.wakgzrzchmqdqyrgxlaq` (Project ref định danh rõ tenant).
-* **HikariCP Pool Sizing:** Tối ưu `maximum-pool-size: 10`, `minimum-idle: 3` nhằm tương thích giới hạn connection của Supabase Free/Pro tier mà không gây nghẽn socket.
+* **HikariCP Pool Sizing:** `maximum-pool-size: 20` (`dev`) / `25` (`prod`), `minimum-idle: 5`, hỗ trợ thông lượng tải cao cùng Java 21 Virtual Threads.
 
-### 7.2. Supabase Cloud Storage Bucket (`medical-documents`)
-Tài liệu y tế (đơn thuốc, hình ảnh triệu chứng, phiếu xét nghiệm PDF, ảnh đại diện bác sĩ) được upload đa tầng:
-1. **Cloud Tier:** Supabase Storage Bucket `medical-documents`.
-   - **Endpoint:** `https://wakgzrzchmqdqyrgxlaq.supabase.co/storage/v1/object/medical-documents/`
-   - **Public Access URL:** `https://wakgzrzchmqdqyrgxlaq.supabase.co/storage/v1/object/public/medical-documents/{filename}`
-   - **Chính sách phân quyền RLS / Bucket:** Public Read cho bệnh nhân và bác sĩ xem ảnh đơn thuốc/xét nghiệm; Authenticated Write cho backend service upload.
-2. **Local Fallback Tier:** Khi `supabase.enabled=false` hoặc khi bucket chưa khởi tạo / mạng cloud timeout, `SupabaseStorageService` tự động chuyển tiếp an toàn sang lưu trữ cục bộ tại `backend/uploads/medical_documents/` kèm log hướng dẫn quản trị viên khởi tạo bucket mà không làm gián đoạn trải nghiệm người dùng hay làm sập giao diện.
+### 7.2. Self-Hosted MinIO S3 Private Bucket (`medical-documents`)
+Tài liệu y tế (đơn thuốc, phiếu xét nghiệm PDF/ảnh, bản scan CCHN bác sĩ, ảnh đại diện) được lưu trữ an toàn theo kiến trúc 2 tầng:
+1. **Primary S3 Tier (`MinioStorageService`):** MinIO Private S3 Bucket `medical-documents`.
+   - **Internal / Public Endpoint:** `http://localhost:9000` (Docker Compose `mediassist_minio`), quản trị qua Console `:9001`.
+   - **Truy cập kiểm soát:** Không công khai URL trực tiếp; mọi lượt xem tệp đều đi qua kiểm tra quyền (`PatientAccessGuard` / Admin Vetting RBAC), ghi `audit_logs`, và chỉ phát hành **Presigned GET URL HMAC có thời hạn 900 giây (15 phút)**.
+2. **Local Fallback Tier:** Khi `minio.enabled=false` hoặc dịch vụ MinIO tạm gián đoạn trong lúc phát triển local, `MinioStorageService` tự động fallback lưu trữ tại thư mục nội bộ `/uploads/...` và cấp phát qua endpoint bảo vệ `/api/v1/.../file`.
 
 ### 7.3. Phân Trang Limit / Offset Tránh Quá Tải Bộ Nhớ (Zero Layout Shift Pagination)
 Hệ thống chuẩn hóa DTO `PageResponse<T>` và tích hợp phân trang limit/offset ở tất cả các danh sách:
@@ -1152,4 +1236,56 @@ email_verification_tokens (
 - Các luồng đặt `email_verified = true`: liên kết xác thực, đặt lại mật khẩu thành công, tài khoản Google mới, liên kết Google (kèm xóa mật khẩu nếu chưa xác thực), bác sĩ do admin tạo, `DataInitializer`.
 
 ### 14.3. Kiểm chứng V21 + V22
-Chạy trên **PostgreSQL 16.4 embedded (scratch, không đụng DB dev)** với bảng tối giản mô phỏng đúng cột liên quan của V1/V16, 3 kịch bản: (A) schema gốc (có `is_email_verified`, `token` UNIQUE + `idx_prt_token`); (B) chạy V21 + V22 **hai lần**; (C) không có `is_email_verified`, có thêm UNIQUE do Hibernate sinh với tên ngẫu nhiên. Cả 3 cho cùng kết quả: `password_reset_tokens` còn 0 dòng, cột `token_hash VARCHAR NOT NULL`, chỉ còn khóa chính + khóa ngoại + `idx_prt_token_hash` UNIQUE + `idx_prt_user_id`; `users.email_verified BOOLEAN NOT NULL DEFAULT false`; user cũ `email_verified = t` và có `email_verified_at`; user chèn sau migration `email_verified = f`; chèn trùng `token_hash` bị từ chối. Kiểm chứng trên DB dev thật bằng Docker: xem WORK_LOG #083.
+Chạy trên **PostgreSQL 16.4 embedded (scratch, không đụng DB dev)** với bảng tối giản mô phỏng đúng cột liên quan của V1/V16, 3 kịch bản: (A) schema gốc (có `is_email_verified`, `token` UNIQUE + `idx_prt_token`); (B) chạy V21 + V22 **hai lần**; (C) không có `is_email_verified`, có thêm UNIQUE do Hibernate sinh với tên ngẫu nhiên. Cả 3 cho cùng kết quả: `password_reset_tokens` còn 0 dòng, cột `token_hash VARCHAR NOT NULL`, chỉ còn khóa chính + khóa ngoại + `idx_prt_token_hash` UNIQUE + `idx_prt_user_id`; `users.email_verified BOOLEAN NOT NULL DEFAULT false`; user cũ `email_verified = t` và có `email_verified_at`; user chèn sau migration `email_verified = f`; chèn trùng `token_hash` bị từ từ chối. Kiểm chứng trên DB dev thật bằng Docker: xem WORK_LOG #083.
+
+---
+
+## 17. Vá Lỗi Null `@Version` Trên Bảng `users` (Flyway V24)
+
+Bản di trú `V24__fix_users_version_not_null.sql` xử lý lỗi `NullPointerException` tại Hibernate `LongJavaType.next()` khi Admin cập nhật trạng thái (`PATCH /api/v1/admin/users/{id}/status`) đối với các tài khoản seed trước đó có cột `users.version IS NULL`:
+
+```sql
+UPDATE users SET version = 0 WHERE version IS NULL;
+ALTER TABLE users ALTER COLUMN version SET DEFAULT 0;
+ALTER TABLE users ALTER COLUMN version SET NOT NULL;
+```
+
+Song song ở tầng JPA Entity (`User.java`, `Appointment.java`, `PaymentTransaction.java`), cột `version` được đánh dấu `@Column(name = "version", nullable = false)` kèm getter/setter phòng vệ null (`return version != null ? version : 0L;` và fallback `0L` khi gán `null`).
+
+---
+
+## 18. Kho Tri Thức Y Khoa Chuẩn Hóa & Vector Hóa Strict Vector-RAG (Flyway V31)
+
+Bản di trú [`V31__clinical_knowledge_vector_kb.sql`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/backend/src/main/resources/db/migration/V31__clinical_knowledge_vector_kb.sql) tạo bảng **`clinical_knowledge_chunks`** lưu trữ toàn bộ tri thức y khoa đã xác thực (`WHO ICD-10`, `LOINC v2.76 / QĐ 3280/QĐ-BYT`, và `12 Phác đồ Phân luồng Bộ Y Tế`) ở dạng vector nhúng **1536 chiều (`pgvector`)** phục vụ kiến trúc **Strict Vector-RAG**:
+
+```sql
+CREATE TABLE IF NOT EXISTS clinical_knowledge_chunks (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    chunk_code VARCHAR(80) NOT NULL UNIQUE,
+    chunk_type VARCHAR(30) NOT NULL CHECK (chunk_type IN ('ICD10_DISEASE', 'LOINC_LAB', 'TRIAGE_GUIDELINE')),
+    code_ref VARCHAR(50),
+    title VARCHAR(255) NOT NULL,
+    specialty_slug VARCHAR(100),
+    specialty_name VARCHAR(150),
+    urgency_hint VARCHAR(30),
+    content TEXT NOT NULL,
+    source_authority VARCHAR(255) NOT NULL,
+    embedding vector(1536),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_clinical_knowledge_hnsw_cosine
+    ON clinical_knowledge_chunks
+    USING hnsw (embedding vector_cosine_ops)
+    WITH (m = 16, ef_construction = 64);
+```
+
+- **Tự động đồng bộ & vector hóa khi khởi động (`ClinicalKnowledgeRagService`):** Khi Spring Boot khởi chạy (`ApplicationReadyEvent`), service tự động upsert toàn bộ danh mục từ `icd10_vietnam_standard.json` (**`60`** bệnh lý trên 12 chuyên khoa kèm đầy đủ trường `urgencyHint` `EMERGENCY`/`URGENT`/`ROUTINE` và `initialGuidance` an toàn không dùng thuốc), `lab_indicators_loinc_byt.json` (**`30`** chỉ số xét nghiệm) và **`12`** phác đồ phân luồng chuẩn theo chuyên khoa (tổng **`102`** khối tri thức), đồng thời reset embedding thành `NULL` khi nội dung thay đổi để tự động tái nhúng vector `1536` chiều qua `EmbeddingService`.
+- **Bảo mật & Chiến lược truy xuất:** Kho tri thức `clinical_knowledge_chunks` vận hành **hoàn toàn nội bộ phía Backend (Zero Public Exposure)**; `TriageService` sử dụng chỉ mục **HNSW (`hnsw.ef_search = 100`)** kết hợp chấm điểm lai (`0.65 * cosine + 0.35 * lexical_precision`) truy xuất chứng cứ trước khi gọi LLM biên tập câu trả lời và ghép nối bác sĩ, không trả nguyên văn dữ liệu chunk thô ra giao diện công khai.
+
+---
+
+## 19. Chuẩn Hóa Catalog Comment Sang MinIO S3 (Flyway V32)
+
+Bản di trú [`V32__update_storage_comments_to_minio.sql`](../backend/src/main/resources/db/migration/V32__update_storage_comments_to_minio.sql) cập nhật trực tiếp metadata `COMMENT ON COLUMN` trong PostgreSQL cho `medical_documents.storage_path` và `doctor_profiles.license_document_storage_path` sang chuẩn **MinIO S3 PRIVATE Bucket**, đồng thời giữ nguyên tính bất biến checksum đối với các bản di trú lịch sử `V20` và `V25` khi `spring.flyway.validate-on-migrate=true`.

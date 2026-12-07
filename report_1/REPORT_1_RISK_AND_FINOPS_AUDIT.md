@@ -22,7 +22,7 @@ Trong các hệ thống y tế hiện đại tích hợp AI, việc gọi các m
 | :--- | :--- | :--- | :---: |
 | **Backend & Web Server** | DigitalOcean Droplet (4 vCPU, 8GB RAM, 160GB SSD) | Chạy Spring Boot 3.4 (Project Loom), Nginx Reverse Proxy, Redis 7 | $48.00 |
 | **Database Server** | PostgreSQL 16 LTS Dedicated Node (2 vCPU, 4GB RAM) | Lưu trữ quan hệ 3NF và chỉ mục đồ thị vector `pgvector` HNSW | $30.00 |
-| **Object Storage** | Supabase Storage (S3-compatible, Private Bucket) | Lưu trữ đơn thuốc, ảnh xét nghiệm, cấp URL ký số 15 phút | $12.00 |
+| **Object Storage** | Self-Hosted MinIO S3 (S3-compatible, Private Bucket) | Lưu trữ đơn thuốc, ảnh xét nghiệm, cấp URL ký số 15 phút | $12.00 |
 | **OpenAI Embeddings API** | Model `text-embedding-3-small` (1536-d) | Sinh vector triệu chứng và vector tiểu sử bác sĩ | $10.00 |
 | **Gemini Vision API** | Google Gemini 1.5 Flash Multimodal OCR | Bóc tách chỉ số sinh hóa phiếu xét nghiệm cận lâm sàng | $15.00 |
 | **Transactional Email** | Brevo SMTP Gateway | Gửi mã xác thực tài khoản, liên kết reset mật khẩu bảo mật | $5.00 |
@@ -54,7 +54,7 @@ Trong các hệ thống y tế hiện đại tích hợp AI, việc gọi các m
 * **Hiệu quả:**
   - Độ trễ trả về: **$0\text{ms}$** (Không cần gọi API Vision).
   - Chi phí token tiêu thụ: **$0\text{ USD}$**.
-  - Không sinh thêm file trùng lặp trên Supabase S3 (Zero Storage Waste).
+  - Không sinh thêm file trùng lặp trên MinIO S3 (Zero Storage Waste).
 
 ---
 

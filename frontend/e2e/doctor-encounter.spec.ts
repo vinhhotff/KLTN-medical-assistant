@@ -2,19 +2,20 @@ import { test, expect } from '@playwright/test';
 import { installMockApi } from './fixtures/mockApi';
 
 test.describe('UC-CLIN: Doctor clinical encounter sign-off', () => {
-  test('never fabricates vitals and only enables signing when the record is valid', async ({ page }) => {
+  test('only enables signing when Chief Complaint and ICD-10 diagnosis are valid (no vitals or prescriptions)', async ({ page }) => {
     const calls: Array<{ method: string; path: string; body: unknown }> = [];
     await installMockApi(page, { role: 'DOCTOR', calls });
     await page.goto('/doctor');
 
-    // APT-0002 is CHECKED_IN and has no recorded vitals
+    // APT-0002 is SCHEDULED with an AI Triage SBAR summary
     const card = page.locator('div.rounded-2xl', { hasText: 'APT-0002' }).filter({ has: page.getByRole('button', { name: /Bắt Đầu Khám/ }) }).last();
     await card.getByRole('button', { name: /Bắt Đầu Khám/ }).click();
 
-    // Vitals start empty — no "120/80", "75", "36.8"…
-    for (const id of ['vs-bp-sys', 'vs-bp-dia', 'vs-hr', 'vs-temp', 'vs-spo2', 'vs-height', 'vs-weight', 'vs-rr']) {
-      await expect(page.locator(`#${id}`)).toHaveValue('');
-    }
+    // Vital Signs, NEWS-2, and E-Prescription controls are removed from the encounter form
+    await expect(page.locator('#vs-bp-sys')).toHaveCount(0);
+    await expect(page.locator('#vs-hr')).toHaveCount(0);
+    await expect(page.getByTestId('news2-badge')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /Thêm Thuốc/ })).toHaveCount(0);
     await expect(page.locator('#emr-room')).toHaveValue('');
 
     // SBAR + urgency arrive via the appointment's triageSessionId (AppointmentDto), not via notes
@@ -28,23 +29,10 @@ test.describe('UC-CLIN: Doctor clinical encounter sign-off', () => {
     await expect(blockers).toContainText('Chưa có chẩn đoán');
 
     await page.locator('#emr-chief').fill('Đau thượng vị sau ăn');
+    await page.getByPlaceholder('Tình trạng tri giác, tim phổi, bụng...').fill('Bụng mềm, ấn tức nhẹ vùng thượng vị');
     await page.getByPlaceholder('I10').fill('K21.0');
-
-    // Out-of-range vital blocks signing and shows an inline error
-    await page.locator('#vs-hr').fill('500');
-    await expect(page.locator('#vs-hr-error')).toContainText('30–220');
-    await expect(signButton).toBeDisabled();
-    await page.locator('#vs-hr').fill('88');
-
-    // Only one half of the blood pressure is not allowed
-    await page.locator('#vs-bp-sys').fill('130');
-    await expect(signButton).toBeDisabled();
-    await page.locator('#vs-bp-dia').fill('85');
-
-    // An empty prescription row blocks signing until removed or completed
-    await page.getByRole('button', { name: /Thêm Thuốc/ }).click();
-    await expect(signButton).toBeDisabled();
-    await page.getByRole('button', { name: 'Xóa dòng thuốc 1' }).click();
+    await page.getByPlaceholder('Nhập tên bệnh hoặc triệu chứng...').fill('Trào ngược dạ dày - thực quản');
+    await page.getByPlaceholder('Chế độ ăn, nghỉ ngơi, theo dõi huyết áp...').fill('Tránh ăn chua cay, không nằm ngay sau ăn 2 giờ');
 
     // Follow-up date cannot be in the past
     const min = await page.locator('#emr-followup-date').getAttribute('min');
@@ -56,10 +44,14 @@ test.describe('UC-CLIN: Doctor clinical encounter sign-off', () => {
     const submit = calls.find((c) => c.path === '/appointments/ap-2/complete-clinical');
     expect(submit).toBeTruthy();
     const body = submit!.body as Record<string, unknown>;
-    expect(JSON.parse(body.vitalSignsJson as string)).toEqual({ bloodPressure: '130/85', heartRate: 88 });
-    expect(body.clinicRoom).toBeNull();
-    expect(body.prescriptionJson).toBeNull();
     expect(body.chiefComplaint).toBe('Đau thượng vị sau ăn');
+    expect(body.icd10Code).toBe('K21.0');
+    expect(body.icd10Name).toBe('Trào ngược dạ dày - thực quản');
+    expect(body.consultationNotes).toBe('Bụng mềm, ấn tức nhẹ vùng thượng vị');
+    expect(body.treatmentPlan).toBe('Tránh ăn chua cay, không nằm ngay sau ăn 2 giờ');
+    expect(body.clinicRoom).toBeNull();
+    expect(body).not.toHaveProperty('vitalSignsJson');
+    expect(body).not.toHaveProperty('prescriptionJson');
   });
 
   test('cancel requires a reason of at least 10 characters (no window.prompt)', async ({ page }) => {
@@ -80,14 +72,19 @@ test.describe('UC-CLIN: Doctor clinical encounter sign-off', () => {
     expect(calls.some((c) => c.method === 'PATCH' && /\/status$/.test(c.path) && (c.body as { status: string }).status === 'CANCELLED')).toBe(true);
   });
 
-  test('completed record shows "Chưa đo" instead of fake vitals', async ({ page }) => {
+  test('completed record shows ICD-10 diagnosis, consultation notes, and treatment plan without vitals or prescriptions', async ({ page }) => {
     await installMockApi(page, { role: 'DOCTOR' });
     await page.goto('/doctor');
     await page.getByRole('button', { name: 'Tất Cả Ngày' }).click();
     await page.getByRole('button', { name: /Xem chi tiết hồ sơ bệnh án/ }).first().click();
-    await expect(page.getByText('135/85')).toBeVisible();
-    await expect(page.getByText('Chưa đo').first()).toBeVisible();
+    await expect(page.getByText('Hồi hộp, mệt').first()).toBeVisible();
+    await expect(page.getByText('I10').first()).toBeVisible();
+    await expect(page.getByText('Tăng huyết áp vô căn').first()).toBeVisible();
+    await expect(page.getByText('Huyết áp ổn định, tiếp tục theo dõi định kỳ.').first()).toBeVisible();
+    await expect(page.getByText('Hạn chế ăn mặn, tập thể dục nhẹ nhàng 30 phút mỗi ngày.').first()).toBeVisible();
+    await expect(page.getByText('135/85')).toHaveCount(0);
     await expect(page.getByText('120/80')).toHaveCount(0);
-    await expect(page.getByText(/^72/)).toHaveCount(0);
+    await expect(page.getByText('Amlodipin')).toHaveCount(0);
+    await expect(page.getByText('Dấu Hiệu Sinh Tồn')).toHaveCount(0);
   });
 });

@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react';
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { ErrorBoundary } from './components/common/ErrorBoundary';
 import { ToastProvider } from './components/ui';
 import { ProtectedRoute } from './components/common/ProtectedRoute';
@@ -21,21 +21,37 @@ const UserManagementPage = lazy(() => import('./pages/admin/UserManagementPage')
 const SpecialtyManagementPage = lazy(() => import('./pages/admin/SpecialtyManagementPage').then((m) => ({ default: m.SpecialtyManagementPage })));
 const AppointmentSupervisionPage = lazy(() => import('./pages/admin/AppointmentSupervisionPage').then((m) => ({ default: m.AppointmentSupervisionPage })));
 const TriageSupervisionPage = lazy(() => import('./pages/admin/TriageSupervisionPage').then((m) => ({ default: m.TriageSupervisionPage })));
+const AiCostPage = lazy(() => import('./pages/admin/AiCostPage').then((m) => ({ default: m.AiCostPage })));
 const AuditLogPage = lazy(() => import('./pages/admin/AuditLogPage').then((m) => ({ default: m.AuditLogPage })));
 const DoctorDashboard = lazy(() => import('./pages/doctor/DoctorDashboard').then((m) => ({ default: m.DoctorDashboard })));
 const DoctorProfilePage = lazy(() => import('./pages/doctor/DoctorProfilePage').then((m) => ({ default: m.DoctorProfilePage })));
 const DoctorPatientRecordsPage = lazy(() => import('./pages/doctor/DoctorPatientRecordsPage').then((m) => ({ default: m.DoctorPatientRecordsPage })));
+const DoctorSchedulePage = lazy(() => import('./pages/doctor/DoctorSchedulePage').then((m) => ({ default: m.DoctorSchedulePage })));
+const DoctorAppointmentDetailPage = lazy(() => import('./pages/doctor/DoctorAppointmentDetailPage').then((m) => ({ default: m.DoctorAppointmentDetailPage })));
 const PatientDashboard = lazy(() => import('./pages/patient/PatientDashboard').then((m) => ({ default: m.PatientDashboard })));
 const DoctorSearchPage = lazy(() => import('./pages/patient/DoctorSearchPage').then((m) => ({ default: m.DoctorSearchPage })));
+const DoctorPublicProfilePage = lazy(() => import('./pages/patient/DoctorPublicProfilePage').then((m) => ({ default: m.DoctorPublicProfilePage })));
 const DocumentSummarizerPage = lazy(() => import('./pages/patient/DocumentSummarizerPage').then((m) => ({ default: m.DocumentSummarizerPage })));
 const SymptomTriagePage = lazy(() => import('./pages/patient/SymptomTriagePage').then((m) => ({ default: m.SymptomTriagePage })));
+const PatientProfilePage = lazy(() => import('./pages/patient/PatientProfilePage').then((m) => ({ default: m.PatientProfilePage })));
+const HealthHistoryPage = lazy(() => import('./pages/patient/HealthHistoryPage').then((m) => ({ default: m.HealthHistoryPage })));
+const AppointmentDetailPage = lazy(() => import('./pages/patient/AppointmentDetailPage').then((m) => ({ default: m.AppointmentDetailPage })));
 const PaymentSuccessPage = lazy(() => import('./pages/patient/PaymentSuccessPage').then((m) => ({ default: m.PaymentSuccessPage })));
+const StripeCheckoutPage = lazy(() => import('./pages/patient/StripeCheckoutPage').then((m) => ({ default: m.StripeCheckoutPage })));
+const ConsultationPage = lazy(() => import('./components/telehealth/ConsultationPage').then((m) => ({ default: m.ConsultationPage })));
 
 const RouteFallback = () => (
   <div className="min-h-[50vh] flex items-center justify-center" role="status" aria-label="Đang tải trang">
     <div className="w-8 h-8 rounded-full border-4 border-teal-200 border-t-teal-600 animate-spin" />
   </div>
 );
+
+const PaymentCancelRedirect = () => {
+  const location = useLocation();
+  const params = new URLSearchParams(location.search);
+  params.set('cancelled', '1');
+  return <Navigate to={`/payment/success?${params.toString()}`} replace />;
+};
 
 export function App() {
   return (
@@ -47,6 +63,7 @@ export function App() {
           {/* Public Routes */}
           <Route path="/" element={<LandingPage />} />
           <Route path="/landing" element={<LandingPage />} />
+          <Route path="/doctors/:doctorId" element={<DoctorPublicProfilePage />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/forgot-password" element={<ForgotPasswordPage />} />
           <Route path="/reset-password" element={<ResetPasswordPage />} />
@@ -56,8 +73,9 @@ export function App() {
           <Route path="/oauth2/callback" element={<OAuth2CallbackPage />} />
 
           {/* Payment Callback & Receipt Verification */}
+          <Route path="/payment/stripe-checkout" element={<StripeCheckoutPage />} />
           <Route path="/payment/success" element={<PaymentSuccessPage />} />
-          <Route path="/payment/cancel" element={<Navigate to="/patient/documents" replace />} />
+          <Route path="/payment/cancel" element={<PaymentCancelRedirect />} />
 
           {/* Admin Protected Routes */}
           <Route element={<ProtectedRoute allowedRoles={['ADMIN']} />}>
@@ -69,6 +87,8 @@ export function App() {
               <Route path="users" element={<UserManagementPage />} />
               <Route path="specialties" element={<SpecialtyManagementPage />} />
               <Route path="audit-logs" element={<AuditLogPage />} />
+              <Route path="ai-stats" element={<Navigate to="/admin/ai-cost" replace />} />
+              <Route path="ai-cost" element={<AiCostPage />} />
             </Route>
           </Route>
 
@@ -78,6 +98,8 @@ export function App() {
               <Route index element={<DoctorDashboard />} />
               <Route path="patients" element={<DoctorPatientRecordsPage />} />
               <Route path="profile" element={<DoctorProfilePage />} />
+              <Route path="schedule" element={<DoctorSchedulePage />} />
+              <Route path="appointments/:id" element={<DoctorAppointmentDetailPage />} />
             </Route>
           </Route>
 
@@ -88,7 +110,16 @@ export function App() {
               <Route path="triage" element={<SymptomTriagePage />} />
               <Route path="documents" element={<DocumentSummarizerPage />} />
               <Route path="doctors" element={<DoctorSearchPage />} />
+              <Route path="doctors/:doctorId" element={<DoctorPublicProfilePage />} />
+              <Route path="history" element={<HealthHistoryPage />} />
+              <Route path="profile" element={<PatientProfilePage />} />
+              <Route path="appointments/:id" element={<AppointmentDetailPage />} />
             </Route>
+          </Route>
+
+          {/* Hybrid Telehealth Video Consultation Room */}
+          <Route element={<ProtectedRoute allowedRoles={['PATIENT', 'DOCTOR', 'ADMIN']} />}>
+            <Route path="/consultation/:id" element={<ConsultationPage />} />
           </Route>
 
           {/* Fallback */}

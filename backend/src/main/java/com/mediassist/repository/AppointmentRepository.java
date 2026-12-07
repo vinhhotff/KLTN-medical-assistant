@@ -46,6 +46,19 @@ public interface AppointmentRepository extends JpaRepository<Appointment, UUID> 
             @Param("end") LocalDateTime end
     );
 
+    @Query("SELECT a FROM Appointment a JOIN FETCH a.patient WHERE a.doctor.id = :doctorId AND a.scheduledStart >= :from AND a.status IN (com.mediassist.model.entity.AppointmentStatus.SCHEDULED, com.mediassist.model.entity.AppointmentStatus.IN_PROGRESS) ORDER BY a.scheduledStart ASC")
+    List<Appointment> findUpcomingActiveAppointmentsByDoctor(
+            @Param("doctorId") UUID doctorId,
+            @Param("from") LocalDateTime from
+    );
+
+    @Query("SELECT a FROM Appointment a JOIN FETCH a.patient WHERE a.doctor.id = :doctorId AND a.scheduledStart >= :start AND a.scheduledStart <= :end AND a.status IN (com.mediassist.model.entity.AppointmentStatus.SCHEDULED, com.mediassist.model.entity.AppointmentStatus.IN_PROGRESS) ORDER BY a.scheduledStart ASC")
+    List<Appointment> findActiveAppointmentsByDoctorWithPatientInRange(
+            @Param("doctorId") UUID doctorId,
+            @Param("start") LocalDateTime start,
+            @Param("end") LocalDateTime end
+    );
+
     @Query("SELECT COUNT(a) > 0 FROM Appointment a WHERE a.doctor.id = :doctorId AND a.scheduledStart = :scheduledStart AND a.status != com.mediassist.model.entity.AppointmentStatus.CANCELLED")
     boolean existsConflict(
             @Param("doctorId") UUID doctorId,
@@ -100,25 +113,6 @@ public interface AppointmentRepository extends JpaRepository<Appointment, UUID> 
     List<Appointment> findScheduledBetween(
             @Param("start") LocalDateTime start,
             @Param("end") LocalDateTime end
-    );
-
-    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
-    @Query("SELECT a FROM Appointment a JOIN FETCH a.patient JOIN FETCH a.doctor WHERE a.doctor.id = :doctorId AND a.status = com.mediassist.model.entity.AppointmentStatus.SCHEDULED AND a.scheduledStart BETWEEN :start AND :end ORDER BY a.scheduledStart ASC")
-    List<Appointment> findNextScheduledWithLock(
-            @Param("doctorId") UUID doctorId,
-            @Param("start") LocalDateTime start,
-            @Param("end") LocalDateTime end,
-            org.springframework.data.domain.Pageable pageable
-    );
-
-    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
-    @Query("SELECT a FROM Appointment a JOIN FETCH a.patient JOIN FETCH a.doctor WHERE a.doctor.id = :doctorId AND a.status = :status AND a.scheduledStart BETWEEN :start AND :end ORDER BY a.scheduledStart ASC")
-    List<Appointment> findNextByStatusWithLock(
-            @Param("doctorId") UUID doctorId,
-            @Param("status") AppointmentStatus status,
-            @Param("start") LocalDateTime start,
-            @Param("end") LocalDateTime end,
-            org.springframework.data.domain.Pageable pageable
     );
 
     boolean existsByDoctorIdAndPatientIdAndStatusIn(UUID doctorId, UUID patientId, java.util.Collection<AppointmentStatus> statuses);

@@ -13,10 +13,12 @@ Architecture:
 
 import ctypes
 import math
+import os
 import re
 import unicodedata
 from typing import List, Optional
 import numpy as np
+import requests
 
 EMBEDDING_DIM = 1536
 DIACRITICS_REGEX = re.compile(r"[\u0300-\u036f]")
@@ -42,11 +44,38 @@ def fnv1a64(text: str, seed: int) -> int:
 
 
 class VectorEmbeddingEngine:
-    """Clinical Embedding Engine producing 1536-dimensional L2-normalized vectors."""
+    """
+    Clinical Embedding Engine producing 1536-dimensional L2-normalized vectors.
+    Automatically matches Java EmbeddingService.java: uses remote neural embeddings
+    (OpenRouter / OpenAI text-embedding-3-small) when configured, falling back cleanly
+    to deterministic FNV-1a Feature Hashing when offline.
+    """
 
-    def __init__(self, api_key: Optional[str] = None, base_url: Optional[str] = None):
-        self.api_key = api_key
-        self.base_url = base_url
+    def __init__(self, api_key: Optional[str] = None, base_url: Optional[str] = None, model: str = "openai/text-embedding-3-small"):
+        self.api_key = api_key or self._load_api_key_from_env()
+        self.base_url = (base_url or "https://openrouter.ai/api/v1").rstrip("/")
+        self.model = model
+        self._cache: dict[str, np.ndarray] = {}
+
+    @staticmethod
+    def _load_api_key_from_env() -> Optional[str]:
+        for env_path in ("backend/.env", ".env"):
+            if os.path.exists(env_path):
+                with open(env_path, "r", encoding="utf-8") as f:
+                    for line in f:
+                        line = line.strip()
+                        if not line or line.startswith("#") or "=" not in line:
+                            continue
+                        k, v = line.split("=", 1)
+                        k = k.strip()
+                        v = v.strip().strip('"').strip("'")
+                        if k in ("OPENROUTER_API_KEY", "OPENAI_API_KEY") and v:
+                            return v
+        for key_name in ("OPENROUTER_API_KEY", "OPENAI_API_KEY"):
+            val = os.environ.get(key_name)
+            if val and val.strip():
+                return val.strip()
+        return None
 
     def generate_hashing_embedding(self, text: Optional[str]) -> np.ndarray:
         """
@@ -92,8 +121,59 @@ class VectorEmbeddingEngine:
 
         return vector
 
+    def is_neural_active(self) -> bool:
+        return bool(self.api_key)
+
+    def generate_neural_embeddings_batch(self, texts: List[str], chunk_size: int = 64) -> List[np.ndarray]:
+        """Batch-generates 1536-d L2-normalized neural embeddings matching Java EmbeddingService."""
+        if not self.api_key or not texts:
+            return [self.generate_hashing_embedding(t) for t in texts]
+
+        results: List[Optional[np.ndarray]] = [self._cache.get(t) for t in texts]
+        missing_indices = [i for i, vec in enumerate(results) if vec is None]
+
+        for start in range(0, len(missing_indices), chunk_size):
+            batch_idx = missing_indices[start:start + chunk_size]
+            batch_inputs = [
+                (texts[i][:2000] if texts[i] and texts[i].strip() else "symptom")
+                for i in batch_idx
+            ]
+            try:
+                resp = requests.post(
+                    f"{self.base_url}/embeddings",
+                    headers={
+                        "Authorization": f"Bearer {self.api_key}",
+                        "Content-Type": "application/json",
+                    },
+                    json={"model": self.model, "input": batch_inputs},
+                    timeout=30,
+                )
+                resp.raise_for_status()
+                data_rows = resp.json().get("data", [])
+                for pos, item in enumerate(data_rows):
+                    orig_i = batch_idx[pos]
+                    raw_vec = item.get("embedding", [])
+                    if len(raw_vec) == EMBEDDING_DIM:
+                        arr = np.array(raw_vec, dtype=np.float32)
+                        norm = np.linalg.norm(arr)
+                        if norm > 1e-6:
+                            arr /= norm
+                        results[orig_i] = arr
+                        self._cache[texts[orig_i]] = arr
+            except Exception as exc:
+                print(f"   ⚠️ Neural batch embedding fallback ({type(exc).__name__}): {exc}")
+
+        return [
+            results[i] if results[i] is not None else self.generate_hashing_embedding(texts[i])
+            for i in range(len(texts))
+        ]
+
     def generate_embedding(self, text: Optional[str]) -> np.ndarray:
-        """Main embedding generator (defaults to the zero-dependency feature hashing engine)."""
+        """Main embedding generator: matches Java EmbeddingService (neural if key available, else hashing)."""
+        if text and text in self._cache:
+            return self._cache[text]
+        if self.api_key and text and text.strip():
+            return self.generate_neural_embeddings_batch([text])[0]
         return self.generate_hashing_embedding(text)
 
     @staticmethod

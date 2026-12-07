@@ -7,9 +7,11 @@
 
 | Tên Tệp Tin | Định Dạng | Mô Tả Vai Trò & Hướng Dẫn Sử Dụng |
 | :--- | :---: | :--- |
-| **`REPORT_5_TEST_REPORT_AND_VERIFICATION.md`** | Markdown | **Văn bản Báo cáo Khóa luận Chính thức (Report 5):** Chuẩn kép IEEE Std 829-2008 & ISO/IEC/IEEE 29119, bao gồm chiến lược kim tự tháp kiểm thử 4 tầng, chi tiết 306 bài test tự động qua 37 Test Classes, kiểm thử tải cao k6 (500 VUs - 0% lỗi), thực nghiệm benchmark đồ thị HNSW trên 150.000 ca bệnh Meddies, ma trận kiểm thử thâm nhập bảo mật OWASP BOLA/IDOR và nhật ký khiếm khuyết Defect Log BE-1 – BE-16 đã giải quyết 100%. |
-| **`REPORT_5_EXECUTIVE_SUMMARY.md`** | Markdown | **Bản Tóm Tắt Quản Trị Dành Cho Hội Đồng (2 trang):** Bảng số liệu đo đạc thực nghiệm đanh thép (306 tests, k6 500 VUs, Meddies 150k HNSW Top-1 23.2%), phân bổ 306 bài test trên 8 miền lâm sàng và kịch bản trả lời 5 câu hỏi phản biện then chốt của Thầy Cô về kiểm thử. |
+| **`REPORT_5_TEST_REPORT_AND_VERIFICATION.md`** | Markdown | **Văn bản Báo cáo Khóa luận Chính thức (Report 5):** Chuẩn kép IEEE Std 829-2008 & ISO/IEC/IEEE 29119, bao gồm chiến lược kim tự tháp kiểm thử 4 tầng, chi tiết **457 bài test tự động qua 48 Test Classes**, Playwright Chromium E2E (**74 PASS**), kiểm thử tải cao k6 (500 VUs - 0% lỗi), thực nghiệm benchmark đồ thị Neural HNSW trên 150.000 ca bệnh Meddies (**2.355 ca phân tầng**), ma trận kiểm thử thâm nhập bảo mật OWASP BOLA/IDOR và nhật ký khiếm khuyết Defect Log BE-1 – BE-16 đã giải quyết 100%. |
+| **`REPORT_5_EXECUTIVE_SUMMARY.md`** | Markdown | **Bản Tóm Tắt Quản Trị Dành Cho Hội Đồng (2 trang):** Bảng số liệu đo đạc thực nghiệm đanh thép (457 tests / 48 classes, Playwright 74 PASS, k6 500 VUs, Meddies 150k/2.355 HNSW), phân bổ 457 bài test trên 8 miền lâm sàng và kịch bản trả lời 5 câu hỏi phản biện then chốt của Thầy Cô về kiểm thử. |
 | **`index.html`** | HTML5 / JS | **Trình Xem Tương Tác & Xuất PDF Trực Quan (Interactive Viewer):** Tự động render biểu đồ Mermaid sắc nét, hỗ trợ responsive, thanh điều hướng sidebar mục lục và nút **Print / Save PDF** chuẩn in ấn A4. |
+| **`Report5_Test_Report.xlsx`** | Excel (`.xlsx`) | **Bảng Tính Báo Cáo Kiểm Thử Tổng Thể (`v3.1`):** Gồm **29 Scenario Sheets (`SC01..SC29`)** với **126 Test Cases (Round 3 100% PASS)**, Playwright E2E **74 PASS**, đã gỡ sạch tham chiếu Supabase, bổ sung kiểm thử MinIO/Schedule V2/WHO/Admin FinOps & Vector-RAG, và đóng `DEF-E2E-01` / `DEF-E2E-02`. |
+| **`Report5_Unit_Test.xlsx`** | Excel (`.xlsx`) | **Bảng Tính Chi Tiết Kiểm Thử Đơn Vị (`v3.1`):** Khớp 1:1 kết quả `mvn -f backend/pom.xml clean test` với **48 Unit Test Classes (`UT01..UT48`)** và **457 Unit Tests (`N=231, A=144, B=82`)**, 0 lỗi. |
 | **`README.md`** | Markdown | Tệp hướng dẫn tổng quan danh mục tài liệu (tệp này). |
 
 ---
@@ -39,6 +41,6 @@
 * **Report 2:** `report_2/REPORT_2_REQUIREMENTS_ANALYSIS_AND_DOMAIN_MODEL.md` (ISO 29148 & DDD)
 * **Report 3:** `report_3/REPORT_3_SRS_SOFTWARE_REQUIREMENTS_SPECIFICATION.md` (IEEE 830 - 49 Use Cases)
 * **Report 4:** `report_4/REPORT_4_SDD_SOFTWARE_DESIGN_DOCUMENT.md` (IEEE 1016 - 88 Diagrams)
-* **Report 5:** `report_5/REPORT_5_TEST_REPORT_AND_VERIFICATION.md` (Tệp này - IEEE 829 - 306 Tests)
+* **Report 5:** `report_5/REPORT_5_TEST_REPORT_AND_VERIFICATION.md` (Tệp này - IEEE 829 - 457/457 Passing Tests trên 48 Test Classes)
 * **Slide Bảo Vệ:** `docs/CAPSTONE_PRESENTATION_SLIDES.md` (24 Slides)
 * **Hỏi Đáp Hội Đồng:** `docs/CAPSTONE_DEFENSE.md` (Top 25 Q&A)

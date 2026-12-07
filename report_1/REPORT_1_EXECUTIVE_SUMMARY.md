@@ -31,11 +31,11 @@
 
 | Tiêu Chí Kỹ Thuật | Phương Pháp / Công Cụ Đo Đạc | Kết Quả Thực Nghiệm Đạt Được | Ý Nghĩa Trước Hội Đồng |
 | :--- | :--- | :--- | :--- |
-| **Kiểm thử tự động** | Maven Surefire (37 Test Classes) | **306 / 306 Tests PASS (100%)** | Mã nguồn Backend hoạt động hoàn hảo, 0 lỗi logic. |
-| **Biên dịch Frontend** | TypeScript Strict Mode + Vite | **2.307 Modules - 0 Error, 0 Warning** | Giao diện React 18 sạch 100%, không có lỗi type. |
+| **Kiểm thử tự động** | Maven Clean Test (`48 Test Classes`) | **457 / 457 Tests & 126/126 TCs PASS (100%)** | Mã nguồn Backend hoạt động hoàn hảo, 0 lỗi logic (`20.221s`). |
+| **Biên dịch & E2E Frontend** | TypeScript Strict + Vite + Playwright | **2,357 Modules - 0 TS Error, 74/74 E2E PASS** | Giao diện React 18 sạch 100%, luồng nghiệp vụ thông suốt. |
 | **Kiểm thử chịu tải** | k6 Load Testing (5 phút liên tục) | **500 VUs - 0.00% Error Rate** | Hệ thống chịu tải cao ổn định, P95 $< 18\text{ms}$. |
-| **Độ chính xác AI HNSW** | 500 ca mẫu vàng Meddies 150k | **Top-1: 23.2% (Tăng gấp 3.9 lần)** | Giải quyết triệt để lệch ngữ nghĩa lâm sàng. |
-| **Độ trễ truy vấn vector** | PostgreSQL 16 pgvector HNSW | **0.72 mili-giây (P95: 0.88ms)** | Đáp ứng chuẩn thời gian thực (Real-time). |
+| **Độ chính xác AI HNSW** | 2,355 ca phân tầng trên 150k ca Meddies | **V31 KB Recall@5: 57.62% (Top-1: 28.79%)** | Giải quyết lệch ngữ nghĩa lâm sàng; Doctors R@5 **42.08%**. |
+| **Độ trễ truy vấn vector** | PostgreSQL 16 pgvector HNSW | **2.87 ms** (mẫu 2,355 ca; 0.72ms trên mẫu 500 ca) | Đáp ứng chuẩn thời gian thực (Real-time). |
 | **Khử định danh PII** | 100 tài liệu Meddies PII | **82.72% Precision toàn diện** | Tuân thủ Nghị định 13/2023/NĐ-CP & HIPAA. |
 
 ---
@@ -43,7 +43,7 @@
 ### 🛡️ 4. BẢNG PHẢN BIỆN NHANH 5 CÂU HỎI THƯỜNG GẶP CỦA HỘI ĐỒNG
 
 #### ❓ Câu 1: Đề tài này là Software Engineering hay Data Science/AI?
-> **Trả lời:** *"Dạ thưa Thầy Cô, đây là **đề tài Kỹ thuật Phần mềm (Software Engineering) hoàn chỉnh**. Nền tảng cốt lõi là hệ thống phân tầng Clean Layered Architecture, quy trình kiểm thử 306 tests, CSDL chuẩn hóa 3NF với 22 bản di trú Flyway và kiểm soát tương tranh. AI đóng vai trò là **lớp tăng cường thông minh (Intelligence Augmentation)** giải quyết bài toán phân luồng và giải nghĩa xét nghiệm, không phải là phần mềm trang trí."*
+> **Trả lời:** *"Dạ thưa Thầy Cô, đây là **đề tài Kỹ thuật Phần mềm (Software Engineering) hoàn chỉnh**. Nền tảng cốt lõi là hệ thống phân tầng Clean Layered Architecture, quy trình kiểm thử **457 tests / 48 classes** (kèm **126 TCs**), CSDL chuẩn hóa 3NF với **32 bản di trú Flyway (`V1–V32`)** và kiểm soát tương tranh. AI đóng vai trò là **lớp tăng cường thông minh (Intelligence Augmentation)** giải quyết bài toán phân luồng và giải nghĩa xét nghiệm, không phải là phần mềm trang trí."*
 
 #### ❓ Câu 2: Dùng API ngoài thì có rủi ro gì và nhóm giải quyết thế nào?
 > **Trả lời:** *"Dạ thưa Thầy Cô, nhóm đã nhận diện rõ 3 rủi ro khi dùng API:  
@@ -63,6 +63,6 @@
 
 #### ❓ Câu 5: Bằng chứng kiểm thử của nhóm ở đâu?
 > **Trả lời:** *"Dạ thưa Thầy Cô, bằng chứng được ghi nhận đầy đủ trong Báo cáo Kiểm thử **Report 5**:  
-> - Báo cáo thực thi tự động **Surefire XML cho 306/306 bài test Backend** chạy trong 15.14s.  
-> - Log biên dịch Frontend **2.307 modules sạch 100%**.  
+> - Báo cáo thực thi tự động **48 tệp Surefire XML cho 457/457 bài test Backend** chạy sạch (`20.221s` suite / `35.798s` Maven clean test) & **126/126 System TCs**.  
+> - Log biên dịch Frontend **2,357 modules sạch 100%** và Playwright Chromium E2E **74/74 PASS**.  
 > - File cấu hình và báo cáo HTML kết quả kiểm thử tải **k6 với 500 Virtual Users** đạt 0.00% lỗi."*

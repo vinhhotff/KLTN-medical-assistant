@@ -66,7 +66,7 @@
     * [3.15 Doctor Clinical Encounter & EMR Documentation](#315-doctor-clinical-encounter--emr-documentation)
     * [3.16 Doctor Workstation Queue Supervision](#316-doctor-workstation-queue-supervision)
     * [3.17 Patient Review & Doctor Rating Submission](#317-patient-review--doctor-rating-submission)
-    * [3.18 Medical Document Upload & Private Supabase S3 Storage](#318-medical-document-upload--private-supabase-s3-storage)
+    * [3.18 Medical Document Upload & Private MinIO S3 Storage](#318-medical-document-upload--private-minio-s3-storage)
     * [3.19 Document AI OCR & Clinical Summarization](#319-document-ai-ocr--clinical-summarization)
     * [3.20 Broken Object Level Authorization (BOLA/IDOR) Defense](#320-broken-object-level-authorization-boidor-defense)
     * [3.21 VNPay Payment Gateway Initialization & Cryptographic Checksum](#321-vnpay-payment-gateway-initialization--cryptographic-checksum)
@@ -94,6 +94,10 @@
 | **17/10/2026** | M | VinhHT | Nâng cấp bảo mật mã hóa SHA-256 cho Password Reset Token (`token_hash` 64 hex) chống lộ lọt dữ liệu (V21). |
 | **17/10/2026** | M | VinhHT | Thiết lập cổng kích hoạt tài khoản Email Verification Gate với bảng `email_verification_tokens` (V22) và cột `email_verified` trên `users`. |
 | **18/10/2026** | M | VinhHT | Hoàn thiện toàn diện tài liệu SDD Report 4 theo chuẩn FPT University Capstone, tích hợp 88 biểu đồ Mermaid Class & Sequence diagrams kèm bảng đặc tả phương thức, bảng luồng sự kiện chi tiết và ma trận mã lỗi xử lý ngoại lệ cho 28 quy trình nghiệp vụ cốt lõi. |
+| **06/11/2026** | M | VinhHT & KhuongH | Chuẩn hóa đa phiên bản chẩn đoán quốc tế Flyway V23: Đổi tên cột `icd10_code` thành `icd_code VARCHAR(20)`, bổ sung `icd_version VARCHAR(10) DEFAULT 'ICD-10'` và Partial Index `idx_appointments_icd_code`. |
+| **15/11/2026** | M | KhuongH & VinhHT | Nâng cấp cơ chế chống xung đột đồng thời Optimistic Locking (`@Version`) Flyway V24 (`version BIGINT NOT NULL DEFAULT 0` trên `users`, `appointments`, `payment_transactions`) và quy trình Onboarding Bác sĩ 2 bước. |
+| **18/11/2026** | M | KhuongH & VinhHT | Review lần 2 (Tuần thứ 8) – Đồng bộ hóa SDD với kiến trúc thực tế: React 18.3 SPA (Vite 6.2, TypeScript 5.8), bộ định tuyến AI 3 tầng (`Gemini 2.5 Flash -> OpenRouter Pool -> Offline Deterministic FNV-1a`), và kiến trúc bảo vệ biến môi trường 3 lớp (`spring.profiles.group.dev=local` + User-Home Secret Vault + Git Hooks). |
+| **23/11/2026** | M | VinhHT | Nâng cấp toàn diện luồng Onboarding & Kiểm định Bác sĩ theo Luật Khám bệnh, chữa bệnh 2023 (Flyway V25): Tích hợp MinIO S3 Object Storage Private Bucket lưu tệp scan CCHN, cấp Signed URL 15 phút an toàn, quản lý vòng đời 4 trạng thái `verification_status` (`UNSUBMITTED`, `PENDING_VERIFICATION`, `APPROVED`, `REJECTED`), lưu vết lý do từ chối `rejection_reason`/`rejection_at`, chỉ mục B-Tree `idx_doctor_verification_status`, và tự động đồng bộ vector pgvector HNSW sau khi duyệt. |
 
 *(*) Ghi chú: **A** - Added (Thêm mới), **M** - Modified (Chỉnh sửa/Cập nhật), **D** - Deleted (Xóa).*
 
@@ -124,54 +128,50 @@ Hệ thống **MediAssist-AI** được kiến trúc theo mô hình **Tiered Mic
 4. **Bảo mật dữ liệu y tế đa lớp theo chuẩn HIPAA & Nghị định 13/2023/NĐ-CP:**
    - **Dual-Transport Stateless Authentication:** Access Token truyền qua Header `Authorization: Bearer` phục vụ ứng dụng di động/REST Client; Refresh Token truyền qua Cookie `HttpOnly, Secure, SameSite=Lax` giúp triệt tiêu hoàn toàn nguy cơ rò rỉ token qua tấn công Cross-Site Scripting (XSS).
    - **Rào chắn BOLA/IDOR `PatientAccessGuard`:** Kiểm tra bắt buộc quan hệ chăm sóc y tế (`CARE_RELATIONSHIP`: lịch hẹn `SCHEDULED`, `IN_PROGRESS`, hoặc `COMPLETED`) trước khi cho phép bác sĩ truy cập hồ sơ bệnh án hoặc tệp tin xét nghiệm của người bệnh.
-   - **Private Cloud Storage:** Tệp tin bệnh án tải lên kho Supabase S3 được lưu trữ riêng tư, không công khai URL, chỉ cho phép truy cập thông qua URL ký số HMAC-SHA256 với thời hạn giới hạn nghiêm ngặt **15 phút**.
+   - **Private Cloud Storage:** Tệp tin bệnh án tải lên kho MinIO S3 được lưu trữ riêng tư, không công khai URL, chỉ cho phép truy cập thông qua URL ký số HMAC-SHA256 với thời hạn giới hạn nghiêm ngặt **15 phút**.
 
 ---
 
 ##### 1.1.2 System Architecture Diagram
 
 ```mermaid
-flowchart TB
-    subgraph Tier1["1. Client Presentation Tier (React 18 SPA)"]
-        UI["Patient Portal & Doctor Workstation | Admin Operations Console"]
+flowchart LR
+    subgraph Tier1["1. Client SPA (React 18 + Vite 6)"]
+        T1_UI["TypeScript 5 · Tailwind · Zustand"]
+        T1_Roles["3 Role Portals (31 Pages)"]
+        T1_Tele["Telehealth: WebRTC P2P + STOMP"]
     end
 
-    subgraph Tier2["2. Edge Ingress & Security Filter"]
-        Sec["Nginx Reverse Proxy 1.25+ (SSL/TLS 1.3 & Rate Limiting)<br/>Spring Security 6 (Stateless JWT) & PatientAccessGuard (BOLA/IDOR)"]
+    subgraph Tier2["2. Edge Gateway"]
+        T2_Nginx["Nginx Reverse Proxy<br/>HTTPS / TLS 1.3 · Rate Limit · HSTS"]
     end
 
-    subgraph Tier3["3. Core Application Services (Spring Boot 3.4 Loom)"]
-        direction TB
-        subgraph SubAI["Clinical AI Engine"]
-            Svc_Triage["5-Stage Symptom Triage & NegEx"]
-            Svc_Search["Doctor Semantic Search (pgvector WHRF)"]
-        end
-        subgraph SubClinical["Telehealth & Encounter"]
-            Svc_Booking["Slot Booking & Daily Queue STT"]
-            Svc_EMR["Doctor EMR (WHO ICD-10 & LOINC)"]
-        end
-        subgraph SubOps["Diagnostics & Finance"]
-            Svc_OCR["Medical Document OCR (Gemini Flash)"]
-            Svc_Pay["VNPay Gateway & Async Mail Engine"]
-        end
+    subgraph Tier3["3. Spring Boot 3.4 / Java 21"]
+        T3_Sec["Spring Security 6 (JWT · Cookie · BOLA)"]
+        T3_AI["AI Triage & Safety (5-Stage NegEx · Zero-Rx · SBAR)"]
+        T3_RAG["Vector-RAG & OCR (V31 pgvector · Vision · LOINC)"]
+        T3_Book["Telehealth & Booking (STOMP · Schedule V2 · GPS)"]
+        T3_EMR["EMR, NEWS-2 & Billing (ICD-10 · DDI · V28 Refunds)"]
+        T3_L1["In-Memory L1 Cache (Caffeine < 1 ms · XFetch)"]
     end
 
-    subgraph Tier4["4. Persistence, Cache & Cloud Storage"]
-        DB[("PostgreSQL 16 LTS<br/>+ pgvector HNSW")]
-        Cache[("Redis 7 L2 Cache<br/>+ Caffeine L1")]
-        S3[("Supabase S3<br/>Private 15m HMAC")]
+    subgraph Tier4["4. Data & Storage (Docker)"]
+        DB[("PostgreSQL 16<br/>20 Tables · V1–V32 · pgvector HNSW")]
+        Cache[("Redis 7<br/>L2 Cache · Rate Limit · Penalty Guard")]
+        S3[("MinIO S3 Storage<br/>Private Bucket · 15-min Signed URL")]
     end
 
-    subgraph Tier5["5. External Cloud Integration"]
-        AI_Ext["OpenAI & Gemini 1.5 Flash"]
-        Pay_Ext["VNPay National Gateway"]
-        Mail_Ext["SMTP Transactional Mail"]
+    subgraph Tier5["5. External APIs"]
+        AI_Ext["AI Model Router<br/>Gemini 3 Flash Preview · OpenRouter · Offline"]
+        Pay_Ext["Stripe & VietQR<br/>Checkout · Webhooks · V28 Audit"]
+        Mail_Ext["Google SSO & SMTP<br/>OAuth2 / OIDC · Mailpit / STARTTLS"]
     end
 
-    Tier1 --> Tier2
-    Tier2 --> Tier3
+    Tier1 -->|"HTTPS / TLS 1.3"| Tier2
+    Tier2 -->|"HTTP / 5001"| Tier3
     Tier3 --> Tier4
-    Tier3 --> Tier5
+    Tier3 -->|"HTTPS Outbound"| Tier5
+    Tier1 -.->|"Signed GET URL / 15-min TTL"| S3
 ```
 
 ##### Figure 1.1. MediAssist-AI Tiered Micro-Modular Monolith System Architecture
@@ -186,20 +186,20 @@ flowchart TB
 
 | No | Package / Component | Technology Stack & Version | Configuration Parameters & Protocols | Detailed Responsibility & Architectural Role |
 | :---: | :--- | :--- | :--- | :--- |
-| **1** | **React 18 SPA Client** | React 18.3, TypeScript 5.6, Vite 6.0, Tailwind CSS 3.4 | Single Page Application, Code-Splitting qua `React.lazy()` | Giao diện người dùng đĩa đơn phản hồi nhanh, phục vụ 4 vai trò (Guest, Patient, Doctor, Admin). Tải lười các phân hệ nặng (Bàn làm việc bác sĩ, 3D Landing, Bảng điều khiển admin), đạt chỉ số FCP < 0.8s. |
-| **2** | **Nginx Edge Ingress** | Nginx 1.25+ Alpine Linux | SSL/TLS 1.3, HTTP/2, Gzip, Rate Limiting 100 req/min | Cổng biên bảo mật tiếp nhận lưu lượng mạng: Kết thúc mã hóa SSL, giải nén tài nguyên tĩnh, giới hạn tần suất truy cập theo địa chỉ IP chống DoS, và định tuyến sang cổng nội bộ 8080. |
-| **3** | **Spring Boot 3.4 Core** | Java 21 LTS, Spring Boot 3.4.0, Project Loom | `spring.threads.virtual.enabled=true` | Tầng xử lý nghiệp vụ trung tâm. Khai thác luồng ảo Virtual Threads của Java 21, xử lý hàng ngàn tác vụ I/O đồng thời mà không bị nghẽn luồng hay tốn bộ nhớ hệ điều hành. |
+| **1** | **React 18.3 SPA Client** | React 18.3.1, TypeScript 5.8, Vite 6.2, Tailwind CSS 3.4 | Single Page Application, Code-Splitting qua `React.lazy()` | Giao diện người dùng đơn trang phản hồi nhanh, phục vụ 4 vai trò (Guest, Patient, Doctor, Admin). Tải lười các phân hệ nặng (Bàn làm việc bác sĩ, 3D Landing, Bảng điều khiển admin), đạt chỉ số FCP < 0.8s. |
+| **2** | **Nginx Edge Ingress** | Nginx Alpine Linux | SSL/TLS 1.3, HTTP/2, Gzip, Rate Limiting (`auth_limit 5r/m`, `api_limit 50r/s`) | Cổng biên bảo mật tiếp nhận lưu lượng mạng: Kết thúc mã hóa SSL, giải nén tài nguyên tĩnh, giới hạn tần suất truy cập theo địa chỉ IP chống DoS, và định tuyến sang cổng nội bộ `5001`. |
+| **3** | **Spring Boot 3.4 Core** | Java 21 LTS, Spring Boot 3.4.3, Project Loom | `spring.threads.virtual.enabled=true` | Tầng xử lý nghiệp vụ trung tâm. Khai thác luồng ảo Virtual Threads của Java 21, xử lý hàng ngàn tác vụ I/O đồng thời mà không bị nghẽn luồng hay tốn bộ nhớ hệ điều hành. |
 | **4** | **Dual-Transport Security** | Spring Security 6.x, JJWT 0.12.x | Bearer Header + HttpOnly Secure Cookie | Cơ chế xác thực phi trạng thái kép: Access Token (JWT, hạn 60 phút) truyền qua Header `Authorization: Bearer` cho API Client; Refresh Token (JWT, hạn 7 ngày) bọc trong Cookie `HttpOnly, Secure, SameSite=Lax` chống XSS. |
 | **5** | **PatientAccessGuard** | Aspect-Oriented Security Component | `@Component`, Spring AOP | Rào chắn phân quyền đối tượng BOLA/IDOR chuyên biệt cho y tế. Ngăn chặn bác sĩ hoặc người dùng truy cập trái phép bệnh án, xét nghiệm nếu không có quan hệ khám chữa bệnh (`CARE_RELATIONSHIP`). |
 | **6** | **WHRF SOTA Search Engine** | Vector Retrieval + Priority Queue Min-Heap | HNSW Cosine + Sigmoid Contrastive Sharpening | Động cơ tìm kiếm bác sĩ ngữ nghĩa đa tiêu chí: Kết hợp khoảng cách Cosine trên đồ thị HNSW với hàm làm sắc nét Sigmoid, điểm thưởng chuyên khoa, độ tin cậy đánh giá logarithm và phụ phí khám bệnh. |
 | **7** | **5-Stage Triage Pipeline** | Regex Engine + Vietnamese NegEx | 5 Stages: Hotline 115, Teen-code, NegEx, OOD, SBAR | Động cơ phân luồng triệu chứng 5 tầng: Phát hiện cấp cứu 115 (Stage 1), chuẩn hóa teen-code (Stage 2), bóc tách mệnh đề phủ định NegEx (Stage 3), chặn câu hỏi hành chính OOD (Stage 4), phân rã triệu chứng phức (Stage 5). |
 | **8** | **Clinical EMR Service** | JSONB + WHO ICD-10 & LOINC Standards | QĐ 7603/BYT (ICD-10) & QĐ 3280/BYT (LOINC) | Dịch vụ hồ sơ bệnh án điện tử hỗ trợ gợi ý chẩn đoán tự động theo danh mục ICD-10 quốc tế và chỉ số xét nghiệm LOINC của Bộ Y Tế Việt Nam, lưu trữ cấu trúc JSON trên bảng `appointments`. |
-| **9** | **Document OCR & Vision** | Google Gemini 1.5 Flash Vision + Apache Tika | Multimodal LLM, Max 5 files/batch, 10MB/file | Trích xuất ký tự quang học (OCR) từ ảnh chụp đơn thuốc, phiếu xét nghiệm, giải nghĩa các chỉ số bất thường và tự động loại bỏ thông tin định danh cá nhân (PII De-identification). |
+| **9** | **Document OCR & Vision** | Google Gemini 3 Flash Preview (+ OpenRouter Fallback) & Apache PDFBox | Multimodal LLM, Max 10 pages/PDF, 10MB/file | Trích xuất ký tự quang học (OCR) từ ảnh chụp đơn thuốc, phiếu xét nghiệm, đối soát Vector-RAG V31, giải nghĩa chỉ số LOINC/CRITICAL_PANIC và tự động loại bỏ thông tin định danh cá nhân (PII De-identification). |
 | **10** | **Medical PII Privacy Shield** | Regex Classifier + Meddies-PII Schema | Nghị định 13/2023/NĐ-CP & HIPAA Privacy Rule | Dịch vụ khử định danh dữ liệu y tế nhạy cảm: Tự động phát hiện và che giấu (masking) tên bệnh nhân, số CMND/CCCD, mã BHYT, số điện thoại trước khi đưa vào mô hình AI. |
 | **11** | **Hybrid Caching Tier** | Caffeine Cache 3.x (L1) + Redis 7.x (L2) | TTL 60m (L1), TTL 24h (L2) | Kiến trúc Cache 2 tầng: Tầng L1 cục bộ trong JVM lưu trữ danh mục tra cứu tĩnh (ICD-10, chuyên khoa), tầng L2 Redis phân tán lưu trữ token đen và phân bổ slot lịch khám thời gian thực. |
 | **12** | **PostgreSQL 16 + pgvector** | PostgreSQL 16.x LTS, pgvector 0.7.x | HNSW Index: `m=24`, `ef_construction=128`, Cosine | Hệ quản trị cơ sở dữ liệu quan hệ chuẩn 3NF. Tích hợp chỉ mục HNSW vector 1536 chiều, kết hợp Full-Text Search tiếng Việt (`pg_trgm`) và hỗ trợ tính toán giao dịch ACID. |
-| **13** | **Private Supabase S3** | AWS S3 SDK v2, Supabase Storage | AES-256 at Rest, 15-Min HMAC-SHA256 Presigned | Kho lưu trữ tài liệu y tế bảo mật cấp ngân hàng. Tệp tin được mã hóa tĩnh (AES-256), khóa truy cập công khai và chỉ cho phép tải về thông qua URL ký số HMAC-SHA256 có hạn sử dụng 15 phút. |
-| **14** | **VNPay Gateway Adapter** | VNPay Sandbox / Production API | HMAC-SHA512 Checksum, IPN Webhook Idempotent | Tích hợp cổng thanh toán trực tuyến quốc gia qua giao thức HMAC-SHA512. Tự động xử lý thông báo biến động số dư tức thời (IPN Webhook) với khóa chống trùng lặp giao dịch (Idempotency Lock). |
+| **13** | **Private MinIO S3** | MinIO Java SDK (`cgr.dev/chainguard/minio`), Private Bucket | S3 Private Bucket (`medical-documents`), 15-Min Presigned URL | Kho lưu trữ tài liệu y tế tự chủ hạ tầng (`:9000/:9001`). Tệp tin khóa truy cập công khai và chỉ cho phép xem/tải thông qua Presigned GET URL có thời hạn 15 phút (900 giây). |
+| **14** | **Stripe & VietQR Gateway** | Stripe Checkout Sandbox & Mock VietQR API | Webhook Signature + V28 Refund Audit Trail | Tích hợp cổng thanh toán trực tuyến qua `PaymentGatewayRouter`. Tự động xử lý trạng thái thanh toán, đối soát hoàn tiền V28 và chống trùng lặp giao dịch. |
 | **15** | **Async Email Engine** | Spring Mail, Project Loom TaskExecutor | `@Async("mailExecutor")`, Email Outbox Table | Động cơ phát tán thư điện tử giao dịch (Kích hoạt tài khoản, mã OTP, xác nhận lịch khám, hoàn tiền) chạy nền không chặn, tự động ghi nhận vào hộp thư chờ (Email Outbox) nếu mạng gặp sự cố. |
 | **16** | **Audit Trail Logging** | Spring AOP, Event Listeners | HIPAA Security Rule & Nghị định 13/2023/NĐ-CP | Hệ thống ghi vết kiểm toán an ninh bất biến, tự động lưu lại định danh người thực hiện, hành động, tài nguyên tác động, địa chỉ IP và dấu thời gian cho mọi thao tác y tế. |
 
@@ -237,7 +237,7 @@ flowchart TB
   - *Lợi ích:* 
     1. Virtual Threads tự động unmount khỏi OS Carrier Threads khi gặp I/O chặn (Database query, Cloud AI call), giúp 1 máy chủ duy nhất xử lý hơn 10.000 kết nối đồng thời với RAM tiêu thụ $< 512\text{MB}$, triệt tiêu $100\%$ lỗi Thread Pool Starvation.
     2. Toàn bộ 17 bảng CSDL nằm trong một Transactional Boundary ACID duy nhất, loại bỏ hoàn toàn rủi ro sai lệch dữ liệu tài chính/lịch hẹn.
-    3. Quy trình CI/CD cực kỳ tinh gọn: 1 lệnh đóng gói Docker duy nhất, thời gian kiểm thử tự động 306 bài test trên GitHub Actions hoàn tất chỉ trong $15.14\text{s}$.
+    3. Quy trình CI/CD cực kỳ tinh gọn: 1 lệnh đóng gói Docker duy nhất, thời gian kiểm thử tự động toàn bộ **48 Test Classes / 457 tests** (`mvn -f backend/pom.xml clean test`) hoàn tất suite JUnit/Mockito chỉ trong **$16.404\text{s}$** (`35.798s` tổng build sạch).
   - *Hạn chế (Trade-off):* Không thể scale độc lập một module cụ thể. Tuy nhiên, đo đạc tải thực tế cho thấy CPU của Droplet chỉ tải tối đa $28\%$ khi chạy 500 Virtual Users k6.
 * **Cơ chế xác thực (Verification):** Kịch bản k6 Load Test với 500 VUs đồng thời đạt tỷ lệ lỗi **$0.00\%$** và thông lượng $> 500\text{ req/s}$.
 
@@ -325,7 +325,7 @@ flowchart TB
   - Tình trạng này làm nghẽn luồng xử lý phân luồng cấp cứu, ảnh hưởng trực tiếp đến an toàn tính mạng của người bệnh.
 * **Quyết định kiến trúc (Decision):**
   - Triển khai mô hình **Hedged Requests kết hợp Speculative Failover**:
-    - Khi một yêu cầu phân luồng được gửi đi, nếu sau mốc $P95 = 1.2\text{s}$ mà máy chủ chính (Google Gemini 1.5 Flash) chưa phản hồi, hệ thống lập tức kích hoạt một luồng suy luận thứ hai song song tới cụm dự phòng (OpenRouter Inference Cluster).
+    - Khi một yêu cầu phân luồng được gửi đi, nếu sau mốc $P95 = 1.2\text{s}$ mà máy chủ chính (Google Gemini 2.5 Flash) chưa phản hồi, hệ thống lập tức kích hoạt một luồng suy luận thứ hai song song tới cụm dự phòng (OpenRouter Inference Cluster).
     - Phản hồi từ luồng nào về trước sẽ được nạp ngay cho người dùng; luồng chậm hơn sẽ bị hủy bỏ (cancel) ngay lập tức.
   - Trong tình huống mất hoàn toàn kết nối Internet quốc tế, hệ thống tự động suy thoái êm dịu (Graceful Degradation) sang thuật toán **Unsupervised Feature Hashing (FNV-1a 1536-dim)** chạy offline $100\%$ trên CPU máy chủ cục bộ.
 * **Phân tích đánh đổi & Hệ quả (Consequences & Trade-offs):**
@@ -335,7 +335,7 @@ flowchart TB
 
 ---
 
-###### ADR-006: Chính Sách Khử Định Danh PII Tự Động Đa Tầng (Nghị Định 13/2023/NĐ-CP) Và Lưu Trữ Supabase S3 Private Bucket Với Presigned URL 15 Phút
+###### ADR-006: Chính Sách Khử Định Danh PII Tự Động Đa Tầng (Nghị Định 13/2023/NĐ-CP) Và Lưu Trữ MinIO S3 Private Bucket Với Presigned URL 15 Phút
 
 * **Mã định danh:** `ADR-006`
 * **Tiêu đề:** Multi-Tier Medical PII De-Identification Pipeline and Private S3 Bucket with 15-Minute HMAC-SHA256 Presigned URLs.
@@ -346,14 +346,14 @@ flowchart TB
 * **Quyết định kiến trúc (Decision):**
   - Xây dựng quy trình xử lý an toàn dữ liệu khép kín:
     1. **Khử định danh PII ở tầng ứng dụng (`MedicalPiiService`):** Tự động phát hiện và che mờ (masking) 6 trường thông tin nhạy cảm trước khi gửi prompt phân tích OCR tới Cloud AI. Danh tính chỉ được hoàn nguyên cục bộ trên bộ nhớ RAM của máy chủ nội bộ. Giới hạn payload chuỗi đầu vào nghiêm ngặt $\le 20.000\text{ ký tự}$ chống tấn công tràn bộ đệm PII.
-    2. **Lưu trữ bảo mật S3 Private Bucket:** Chuyển đổi Supabase Storage sang trạng thái **Private $100\%$** (Flyway V20). Bảng CSDL `medical_documents` chỉ lưu trữ đường dẫn logic `storage_path` (ví dụ: `patient_docs/uuid/encrypted_lab.pdf`), tuyệt đối không lưu URL công khai.
+    2. **Lưu trữ bảo mật S3 Private Bucket:** Chuyển đổi MinIO S3 Storage sang trạng thái **Private $100\%$** (Flyway V20). Bảng CSDL `medical_documents` chỉ lưu trữ đường dẫn logic `storage_path` (ví dụ: `patient_docs/uuid/encrypted_lab.pdf`), tuyệt đối không lưu URL công khai.
     3. **Cấp phát URL ký số giới hạn thời gian:** Khi bác sĩ hoặc bệnh nhân hợp lệ cần xem tệp, hệ thống mới sinh ra một Presigned URL có chữ ký số HMAC-SHA256 với thời hạn tự hủy nghiêm ngặt **15 phút**.
 * **Phân tích đánh đổi & Hệ quả (Consequences & Trade-offs):**
   - *Lợi ích:* 
     1. Bảo vệ trọn vẹn quyền riêng tư của người bệnh, tuân thủ tuyệt đối quy định của pháp luật Việt Nam và quốc tế.
     2. Kẻ xấu dù có được liên kết tệp tin cũng không thể tải về sau khi hết hạn 15 phút.
   - *Hạn chế (Trade-off):* Không thể cache tệp tin trên CDN công khai (phù hợp tuyệt đối với bản chất dữ liệu y tế cá nhân).
-* **Cơ chế xác thực (Verification):** Kiểm tra an ninh tự động `SupabaseStorageServiceTest` xác nhận không có bất kỳ tệp tin nào có thể truy cập được thông qua HTTP GET công khai khi không có chữ ký số hợp lệ.
+* **Cơ chế xác thực (Verification):** Kiểm tra an ninh tự động `MinioStorageServiceTest` xác nhận không có bất kỳ tệp tin nào có thể truy cập được thông qua HTTP GET công khai khi không có chữ ký số hợp lệ.
 
 ---
 
@@ -461,10 +461,10 @@ graph TD
     subgraph Infrastructure_Tier["4. Infrastructure & Persistence Layer"]
         Repositories["Spring Data JPA Repositories (Native Queries + pgvector HNSW)"]
         Cache["TwoLayerCacheService (Caffeine L1 + Redis L2)"]
-        Storage["SupabaseStorageService (Private S3 Bucket + 15-min HMAC Signed URLs)"]
+        Storage["MinioStorageService (Private S3 Bucket + 15-min HMAC Signed URLs)"]
         Mail["EmailService (@Async mailExecutor + Email Outbox)"]
         RateLimit["SecurityRateLimiterService, TriageRateLimiterService"]
-        FlywayEngine["Flyway Database Migration Engine (V1 - V23)"]
+        FlywayEngine["Flyway Database Migration Engine (V1 - V24)"]
     end
 
     Presentation_Tier --> Application_Tier
@@ -487,7 +487,7 @@ graph TD
 | **6** | `com.mediassist.service.ai` | `DoctorSemanticSearchService`, `EmbeddingService` | Động cơ tìm kiếm bác sĩ ngữ nghĩa: Tích hợp mô hình `openai/text-embedding-3-small`, thuật toán Sigmoid Contrastive Sharpening, bộ giảm chấn đánh giá và tìm kiếm dự phòng cục bộ. |
 | **7** | `com.mediassist.service.triage` | `TriageService`, `RedFlagService`, `ClinicalQueryDefenseEngine`, `NegationEngine` | Động cơ phân luồng triệu chứng 5 tầng: Phát hiện cấp cứu 115, chuẩn hóa teen-code, bóc tách phủ định Vietnamese NegEx, lọc câu hỏi hành chính OOD và tóm tắt SBAR. |
 | **8** | `com.mediassist.service.clinical` | `ClinicalOntologyService`, `MeddiesPdfGeneratorService` | Bản thể luận y khoa: Tra cứu chẩn đoán WHO ICD-10 (QĐ 7603/BYT), chỉ số xét nghiệm LOINC (QĐ 3280/BYT), và bộ tạo tệp PDF phiếu xét nghiệm ngẫu nhiên từ kho 150.000 hồ sơ Meddies. |
-| **9** | `com.mediassist.service.document` | `MedicalDocumentAnalysisService`, `MedicalDocumentFileAccessService` | Dịch vụ hồ sơ xét nghiệm: Bóc tách chỉ số xét nghiệm quang học (OCR) qua Google Gemini 1.5 Flash Vision, và cấp quyền tải tệp qua URL ký số HMAC-SHA256 15 phút. |
+| **9** | `com.mediassist.service.document` | `MedicalDocumentAnalysisService`, `MedicalDocumentFileAccessService` | Dịch vụ hồ sơ xét nghiệm: Bóc tách chỉ số xét nghiệm quang học (OCR) qua Google Gemini 2.5 Flash (3-Tier AI Router) Vision, và cấp quyền tải tệp qua URL ký số HMAC-SHA256 15 phút. |
 | **10** | `com.mediassist.service.pii` | `MedicalPiiService` | Lá chắn bảo vệ dữ liệu y tế nhạy cảm: Tự động phát hiện và khử định danh thông tin cá nhân (Tên, CCCD, BHYT, Điện thoại) theo chuẩn Nghị định 13/2023/NĐ-CP và HIPAA. |
 | **11** | `com.mediassist.service.appointment` | `AppointmentRefundService` | Thuật toán hoàn tiền tự động phân tầng: Tính toán tỷ lệ hoàn phí ($>24\text{h} = 100\%$, $2\text{h}-24\text{h} = 80\%$, $<2\text{h} = 0\%$, Bác sĩ hủy $= 100\%$) và kích hoạt hoàn tiền qua VNPay. |
 | **12** | `com.mediassist.service.review` | `DoctorReviewService` | Dịch vụ đánh giá bác sĩ: Tiếp nhận nhận xét từ bệnh nhân sau ca khám `COMPLETED`, tính toán lại điểm số trung bình và cập nhật số lượng đánh giá tích lũy. |
@@ -501,7 +501,7 @@ graph TD
 | **20** | `com.mediassist.model.dto` | `LoginRequest`, `RegisterRequest`, `AppointmentDto`, `CreateAppointmentRequest`, `ClinicalEncounterRequest`, `TriageRequest`, `TriageResponse`, `DocumentAnalysisResponse`, `DoctorDetailDto`, `CreatePaymentRequest`, `UserDto` | Các đối tượng vận chuyển dữ liệu (DTOs): Tách biệt mô hình hiển thị khỏi thực thể CSDL, tích hợp ràng buộc Jakarta Validation (`@NotBlank`, `@Email`, `@Size(max=20000)`). |
 | **21** | `com.mediassist.model.enums` | `Role`, `AppointmentStatus`, `PaymentStatus`, `OrderType`, `TriageUrgencyLevel`, `UserStatus` (6 Enums nghiệp vụ) | Hệ thống kiểu liệt kê nghiệp vụ chuẩn hóa toàn hệ thống. |
 | **22** | `com.mediassist.exception` | `GlobalExceptionHandler`, `AppException`, `ErrorCode` | Xử lý ngoại lệ tập trung: Đón bắt toàn bộ lỗi hệ thống, đóng gói thành phản hồi JSON `ApiResponse.error()` với mã lỗi chuẩn y tế (`SLOT_CONFLICT`, `FORBIDDEN_CARE_RELATIONSHIP`). |
-| **23** | `com.mediassist.storage` | `SupabaseStorageService`, `StorageService` | Tầng giao tiếp lưu trữ đám mây: Quản lý kết nối S3 với Supabase, thực thi ký số URL HMAC-SHA256 (hạn 15 phút), quản lý đường dẫn lưu trữ nội bộ riêng tư. |
+| **23** | `com.mediassist.storage` | `MinioStorageService`, `StorageService` | Tầng giao tiếp lưu trữ đám mây: Quản lý kết nối S3 với MinIO S3, thực thi ký số URL HMAC-SHA256 (hạn 15 phút), quản lý đường dẫn lưu trữ nội bộ riêng tư. |
 | **24** | `com.mediassist.mail` | `EmailService`, `MailOutbox` | Động cơ phát tán thư điện tử giao dịch: Khai thác luồng ảo Loom (`@Async("mailExecutor")`), tạo nội dung HTML và cơ chế lưu trữ thư chờ phát lại khi mạng gặp sự cố. |
 
 ### 2. Database Design
@@ -625,6 +625,12 @@ erDiagram
         UUID user_id FK, UK
         TEXT bio
         VARCHAR license_number UK
+        VARCHAR license_document_storage_path "MinIO S3 Object Key [V25]"
+        DATE license_issued_date "Ngày cấp CCHN [V25]"
+        TEXT scope_of_practice "Phạm vi chuyên môn [V25]"
+        VARCHAR verification_status "UNSUBMITTED, PENDING_VERIFICATION, APPROVED, REJECTED [V25]"
+        TEXT rejection_reason "Lý do từ chối [V25]"
+        TIMESTAMPTZ rejection_at "Thời điểm từ chối [V25]"
         NUMERIC consultation_fee
         INT years_of_experience
         VARCHAR academic_title "GS, PGS, TS, BSCKII"
@@ -686,13 +692,15 @@ erDiagram
         VARCHAR queue_number "STT 01, STT 02..."
         VARCHAR clinic_room
         TEXT vital_signs_json "BP, HR, SpO2, Temp, BMI"
-        VARCHAR icd10_code "WHO ICD-10 (I10, E11.9)"
-        VARCHAR icd10_name "Tên bệnh chuẩn Bộ Y Tế"
+        VARCHAR icd_code "WHO ICD (I10, E11.9) [V23]"
+        VARCHAR icd_version "ICD-10 / ICD-11 [V23]"
+        VARCHAR icd_name "Tên bệnh chuẩn Bộ Y Tế"
         TEXT prescription_json "Đơn thuốc điện tử"
         TEXT treatment_plan
         DATE follow_up_date
         NUMERIC refund_amount
         TIMESTAMPTZ checked_in_at
+        BIGINT version "Optimistic Lock @Version"
     }
     patient_profiles {
         UUID id PK
@@ -811,7 +819,7 @@ erDiagram
 | **6** | `patient_profiles` | Hồ sơ hành chính y tế | `id` (UUID) | `user_id` -> `users(id)` | 50.000+ dòng | Hộ chiếu y tế EMR: Mã người bệnh, số CCCD/CMND, mã thẻ BHYT, nhóm máu, tiền sử bệnh mạn tính, dị ứng thuốc và liên hệ khẩn cấp. |
 | **7** | `appointments` | Lịch hẹn & Bệnh án EMR | `id` (UUID) | `patient_id`, `doctor_id`, `medical_document_id`, `triage_session_id` | 200.000+ dòng | Thực thể cốt lõi quản lý vòng đời lịch khám và lưu trữ hồ sơ bệnh án điện tử: Sinh hiệu, mã WHO ICD-10, LOINC, đơn thuốc và kế hoạch điều trị. |
 | **8** | `triage_sessions` | Phiên phân luồng triệu chứng | `id` (UUID) | `user_id` -> `users(id)` | 500.000+ dòng | Nhật ký các phiên phân luồng triệu chứng AI: Mô tả bệnh, phát hiện cấp cứu 115, mức độ khẩn cấp (Routine, Urgent, Emergency), và tóm tắt SBAR. |
-| **9** | `medical_documents` | Tài liệu y tế lưu trữ | `id` (UUID) | `user_id` -> `users(id)` | 100.000+ dòng | Lưu trữ siêu dữ liệu tài liệu y tế (đơn thuốc, phiếu xét nghiệm), trỏ tới khóa lưu trữ nội bộ riêng tư `storage_path` trên Supabase S3 Private Bucket. |
+| **9** | `medical_documents` | Tài liệu y tế lưu trữ | `id` (UUID) | `user_id` -> `users(id)` | 100.000+ dòng | Lưu trữ siêu dữ liệu tài liệu y tế (đơn thuốc, phiếu xét nghiệm), trỏ tới khóa lưu trữ nội bộ riêng tư `storage_path` trên MinIO S3 Private Bucket. |
 | **10** | `document_analyses` | Kết quả giải nghĩa OCR | `id` (UUID) | `document_id` -> `medical_documents(id)` | 100.000+ dòng | Kết quả bóc tách chỉ số cận lâm sàng và giải nghĩa y khoa thông minh của Gemini: Tóm tắt lâm sàng, bảng chỉ số bất thường và khuyến nghị chuyên khoa. |
 | **11** | `payment_transactions` | Sổ cái giao dịch tài chính | `id` (UUID) | `user_id` -> `users(id)` | 200.000+ dòng | Sổ cái giao dịch tài chính bất biến: Ghi nhận giao dịch nạp tiền, thanh toán viện phí VNPay/Mock, trạng thái hoàn tiền và mã giao dịch ngân hàng. |
 | **12** | `password_reset_tokens`| Token đặt lại mật khẩu | `id` (UUID) | `user_id` -> `users(id)` | 50.000+ dòng | Quản lý token đặt lại mật khẩu an toàn, chỉ lưu trữ mã băm một chiều SHA-256 (`token_hash`), thời hạn 15 phút chống lộ lọt dữ liệu. |
@@ -828,7 +836,7 @@ erDiagram
 ---
 
 ##### 2.3.1 users Table
-Bảng quản lý tài khoản định danh người dùng trong toàn hệ sinh thái MediAssist-AI. Tích hợp cơ chế bảo vệ chống vét cạn (Lockout sau 5 lần sai mật khẩu) và cổng kích hoạt email bắt buộc theo bản di trú Flyway V1, V3, V6, V8, V22.
+Bảng quản lý tài khoản định danh người dùng trong toàn hệ sinh thái MediAssist-AI. Tích hợp cơ chế bảo vệ chống vét cạn (Lockout sau 5 lần sai mật khẩu), cổng kích hoạt email bắt buộc và khóa lạc quan Optimistic Locking (`@Version`) theo bản di trú Flyway V1, V3, V6, V8, V22, V24.
 
 ###### Table 2.3.1.A: users Column Specifications
 | No | Column Name | Data Type | Not Null | Key | Constraints & Default | Detailed Functional Description |
@@ -847,8 +855,9 @@ Bảng quản lý tài khoản định danh người dùng trong toàn hệ sinh
 | 12 | `failed_login_attempts` | `INT` | True | - | `0` | Số lần đăng nhập sai mật khẩu liên tiếp, tự động khóa khi đạt ngưỡng 5 lần (Flyway V3). |
 | 13 | `locked_until` | `TIMESTAMPTZ` | False | - | - | Thời điểm tài khoản hết hạn bị khóa tạm thời do nhập sai quá số lần (15 phút). |
 | 14 | `last_login_at` | `TIMESTAMPTZ` | False | - | - | Dấu thời gian ghi nhận lần đăng nhập thành công gần nhất. |
-| 15 | `created_at` | `TIMESTAMPTZ` | True | - | `CURRENT_TIMESTAMP` | Thời điểm khởi tạo bản ghi người dùng trong cơ sở dữ liệu. |
-| 16 | `updated_at` | `TIMESTAMPTZ` | True | - | `CURRENT_TIMESTAMP` | Thời điểm cập nhật thông tin người dùng gần nhất. |
+| 15 | `version` | `BIGINT` | True | - | `0` | Số hiệu phiên bản phục vụ cơ chế khóa lạc quan JPA (`@Version` — Flyway V24 chống NPE trên bản ghi seed). |
+| 16 | `created_at` | `TIMESTAMPTZ` | True | - | `CURRENT_TIMESTAMP` | Thời điểm khởi tạo bản ghi người dùng trong cơ sở dữ liệu. |
+| 17 | `updated_at` | `TIMESTAMPTZ` | True | - | `CURRENT_TIMESTAMP` | Thời điểm cập nhật thông tin người dùng gần nhất. |
 
 ###### Table 2.3.1.B: users Physical Indexes & Optimization
 | Index Name | Index Type | Columns / Expressions | Performance & Architectural Purpose |
@@ -885,7 +894,7 @@ Danh mục các chuyên khoa y tế phục vụ phân loại bác sĩ và phân 
 ---
 
 ##### 2.3.3 doctor_profiles Table
-Hồ sơ học thuật, chứng chỉ hành nghề và vector đặc trưng ngữ nghĩa của bác sĩ (Flyway V1, V10, V17, V19).
+Hồ sơ học thuật, chứng chỉ hành nghề, trạng thái thẩm định CCHN và vector đặc trưng ngữ nghĩa của bác sĩ (Flyway V1, V10, V17, V19, V25).
 
 ###### Table 2.3.3.A: doctor_profiles Column Specifications
 | No | Column Name | Data Type | Not Null | Key | Constraints & Default | Detailed Functional Description |
@@ -894,21 +903,27 @@ Hồ sơ học thuật, chứng chỉ hành nghề và vector đặc trưng ng�
 | 2 | `user_id` | `UUID` | True | FK | UNIQUE, REFERENCES `users(id)` | Khóa ngoại tham chiếu đến tài khoản người dùng tương ứng của bác sĩ. |
 | 3 | `bio` | `TEXT` | False | - | - | Tiểu sử chuyên môn, đề tài nghiên cứu, thành tựu lâm sàng và thế mạnh điều trị. |
 | 4 | `license_number` | `VARCHAR(255)` | False | UNIQUE | - | Số chứng chỉ hành nghề khám chữa bệnh do Bộ Y Tế hoặc Sở Y Tế cấp. |
-| 5 | `license_document_url` | `VARCHAR(255)` | False | - | - | Đường dẫn tệp ảnh/PDF chứng chỉ hành nghề phục vụ xác minh phê duyệt. |
-| 6 | `consultation_fee` | `NUMERIC(10, 2)` | False | - | `0.00` | Mức viện phí khám bệnh cơ sở (VND) cho một lượt khám 30 phút. |
-| 7 | `years_of_experience` | `INT` | False | - | `0` | Số năm kinh nghiệm công tác lâm sàng thực tế trong ngành y tế. |
-| 8 | `academic_title` | `VARCHAR(50)` | False | - | - | Học vị, học hàm y khoa: ThS.BS, BSCKI, BSCKII, TS.BS, PGS.TS.BS, GS.TS.BS. |
-| 9 | `hospital_affiliation` | `VARCHAR(150)` | False | - | - | Bệnh viện hoặc cơ sở y tế nơi bác sĩ đang công tác chính thức. |
-| 10 | `department` | `VARCHAR(150)` | False | - | - | Khoa phòng trực thuộc tại bệnh viện công tác (ví dụ: Khoa Tim mạch can thiệp). |
-| 11 | `license_issued_by` | `VARCHAR(150)` | False | - | - | Cơ quan có thẩm quyền cấp chứng chỉ hành nghề (Bộ Y Tế / Sở Y Tế tỉnh/thành). |
-| 12 | `rating` | `DOUBLE PRECISION`| False | - | `4.9` | Điểm đánh giá trung bình tích lũy từ các bệnh nhân (thang điểm 1.0 đến 5.0). |
-| 13 | `total_consultations` | `INT` | False | - | `1250` | Tổng số lượt ca khám lâm sàng bác sĩ đã thực hiện trong sự nghiệp. |
-| 14 | `review_count` | `INT` | True | - | `0` | Tổng số lượt bệnh nhân thực tế đã để lại đánh giá nhận xét sau ca khám (Flyway V17). |
-| 15 | `is_verified` | `BOOLEAN` | True | - | `FALSE` | Cờ xác nhận hồ sơ và chứng chỉ đã được Admin phê duyệt hợp lệ. |
-| 16 | `verified_at` | `TIMESTAMPTZ` | False | - | - | Dấu thời gian khi Quản trị viên thực hiện phê duyệt hồ sơ bác sĩ. |
-| 17 | `bio_embedding` | `vector(1536)` | False | - | HNSW (m=24, ef_construction=128) | Vector đặc trưng ngữ nghĩa 1536 chiều của tiểu sử bác sĩ sinh bởi OpenAI (Flyway V19). |
-| 18 | `created_at` | `TIMESTAMPTZ` | True | - | `CURRENT_TIMESTAMP` | Thời điểm đăng ký hồ sơ bác sĩ vào hệ thống. |
-| 19 | `updated_at` | `TIMESTAMPTZ` | True | - | `CURRENT_TIMESTAMP` | Thời điểm cập nhật hồ sơ bác sĩ gần nhất. |
+| 5 | `license_document_url` | `VARCHAR(255)` | False | - | - | Đường dẫn tương thích ngược xem bản scan CCHN. |
+| 6 | `license_document_storage_path` | `TEXT` | False | - | - | [V25] Object key nội bộ trong bucket MinIO S3 Storage private (`doctor-licenses/{doctorId}/...`). |
+| 7 | `license_issued_date` | `DATE` | False | - | - | [V25] Ngày cấp chứng chỉ hành nghề theo quyết định của Bộ Y Tế / Sở Y Tế. |
+| 8 | `scope_of_practice` | `TEXT` | False | - | - | [V25] Phạm vi hoạt động chuyên môn theo CCHN được cơ quan y tế cấp phép. |
+| 9 | `verification_status` | `VARCHAR(30)` | False | - | `'UNSUBMITTED'` | [V25] Trạng thái thẩm định 4 mức: `UNSUBMITTED`, `PENDING_VERIFICATION`, `APPROVED`, `REJECTED`. |
+| 10 | `rejection_reason` | `TEXT` | False | - | - | [V25] Lý do từ chối thẩm định chi tiết từ Quản trị viên/Hội đồng y tế phản hồi cho bác sĩ. |
+| 11 | `rejection_at` | `TIMESTAMPTZ` | False | - | - | [V25] Dấu thời gian khi Quản trị viên từ chối hồ sơ thẩm định. |
+| 12 | `consultation_fee` | `NUMERIC(10, 2)` | False | - | `0.00` | Mức viện phí khám bệnh cơ sở (VND) cho một lượt khám 30 phút. |
+| 13 | `years_of_experience` | `INT` | False | - | `0` | Số năm kinh nghiệm công tác lâm sàng thực tế trong ngành y tế. |
+| 14 | `academic_title` | `VARCHAR(50)` | False | - | - | Học vị, học hàm y khoa: ThS.BS, BSCKI, BSCKII, TS.BS, PGS.TS.BS, GS.TS.BS. |
+| 15 | `hospital_affiliation` | `VARCHAR(150)` | False | - | - | Bệnh viện hoặc cơ sở y tế nơi bác sĩ đang công tác chính thức. |
+| 16 | `department` | `VARCHAR(150)` | False | - | - | Khoa phòng trực thuộc tại bệnh viện công tác (ví dụ: Khoa Tim mạch can thiệp). |
+| 17 | `license_issued_by` | `VARCHAR(150)` | False | - | - | Cơ quan có thẩm quyền cấp chứng chỉ hành nghề (Bộ Y Tế / Sở Y Tế tỉnh/thành). |
+| 18 | `rating` | `DOUBLE PRECISION`| False | - | `4.9` | Điểm đánh giá trung bình tích lũy từ các bệnh nhân (thang điểm 1.0 đến 5.0). |
+| 19 | `total_consultations` | `INT` | False | - | `1250` | Tổng số lượt ca khám lâm sàng bác sĩ đã thực hiện trong sự nghiệp. |
+| 20 | `review_count` | `INT` | True | - | `0` | Tổng số lượt bệnh nhân thực tế đã để lại đánh giá nhận xét sau ca khám (Flyway V17). |
+| 21 | `is_verified` | `BOOLEAN` | True | - | `FALSE` | Cờ xác nhận hồ sơ và chứng chỉ đã được Admin phê duyệt hợp lệ. |
+| 22 | `verified_at` | `TIMESTAMPTZ` | False | - | - | Dấu thời gian khi Quản trị viên thực hiện phê duyệt hồ sơ bác sĩ. |
+| 23 | `bio_embedding` | `vector(1536)` | False | - | HNSW (m=24, ef_construction=128) | Vector đặc trưng ngữ nghĩa 1536 chiều của tiểu sử bác sĩ sinh bởi OpenAI (Flyway V19). |
+| 24 | `created_at` | `TIMESTAMPTZ` | True | - | `CURRENT_TIMESTAMP` | Thời điểm đăng ký hồ sơ bác sĩ vào hệ thống. |
+| 25 | `updated_at` | `TIMESTAMPTZ` | True | - | `CURRENT_TIMESTAMP` | Thời điểm cập nhật hồ sơ bác sĩ gần nhất. |
 
 ###### Table 2.3.3.B: doctor_profiles Physical Indexes & Optimization
 | Index Name | Index Type | Columns / Expressions | Performance & Architectural Purpose |
@@ -916,6 +931,7 @@ Hồ sơ học thuật, chứng chỉ hành nghề và vector đặc trưng ng�
 | `doctor_profiles_pkey` | B-Tree (PK) | `id` | Khóa chính định danh hồ sơ bác sĩ. |
 | `doctor_profiles_user_id_key`| B-Tree (Unique) | `user_id` | Đảm bảo quan hệ 1:1 nghiêm ngặt giữa tài khoản người dùng và hồ sơ bác sĩ. |
 | `idx_doctor_verified` | B-Tree | `is_verified` | Lọc nhanh các bác sĩ đã được phê duyệt khi hiển thị ra cổng tìm kiếm người bệnh. |
+| `idx_doctor_verification_status` | B-Tree | `verification_status` | [V25] Tăng tốc độ lọc danh sách hồ sơ chờ duyệt `PENDING_VERIFICATION` trên hàng đợi Admin. |
 | `idx_doctor_license` | B-Tree (Unique) | `license_number` | Chống giả mạo và trùng lặp số chứng chỉ hành nghề y tế. |
 | `idx_doctor_bio_hnsw` | **HNSW (vector_cosine_ops)** | `bio_embedding` | **Chỉ mục đồ thị vector HNSW (m=24, ef_construction=128)** phục vụ tìm kiếm ngữ nghĩa Cosine Similarity với độ trễ < 1ms (Flyway V10, V19). |
 
@@ -1016,7 +1032,7 @@ Hồ sơ hành chính y tế và bệnh án điện tử cơ sở của bệnh n
 ---
 
 ##### 2.3.7 appointments Table
-Thực thể trung tâm lưu trữ toàn diện thông tin đặt lịch, viện phí và hồ sơ bệnh án điện tử (EMR) (Flyway V1, V7, V11, V12, V14, V15).
+Thực thể trung tâm lưu trữ toàn diện thông tin đặt lịch, viện phí và hồ sơ bệnh án điện tử (EMR) (Flyway V1, V7, V11, V12, V14, V15, V23, V24).
 
 ###### Table 2.3.7.A: appointments Column Specifications
 | No | Column Name | Data Type | Not Null | Key | Constraints & Default | Detailed Functional Description |
@@ -1034,22 +1050,23 @@ Thực thể trung tâm lưu trữ toàn diện thông tin đặt lịch, viện
 | 11 | `clinic_room` | `VARCHAR(100)`| False | - | - | Tên phòng khám vật lý hoặc phòng khám trực tuyến (ví dụ: `Phòng 302 - Tòa A`). |
 | 12 | `chief_complaint` | `TEXT` | False | - | - | Lý do đến khám chính và mô tả ngắn gọn về tình trạng của người bệnh. |
 | 13 | `vital_signs_json` | `TEXT` | False | - | - | Dữ liệu dấu hiệu sinh tồn dạng JSON: Huyết áp (BP), Mạch (HR), Nhiệt độ, SpO2, BMI. |
-| 14 | `icd10_code` | `VARCHAR(20)` | False | - | - | Mã chẩn đoán bệnh theo danh mục WHO ICD-10 (ví dụ: `I10`, `E11.9`, `J00`). |
-| 15 | `icd10_name` | `VARCHAR(255)`| False | - | - | Tên bệnh lý chuẩn hóa tiếng Việt đi kèm với mã ICD-10 (ví dụ: `Tăng huyết áp vô căn`). |
-| 16 | `prescription_json`| `TEXT` | False | - | - | Chi tiết đơn thuốc điện tử dạng JSON: Tên thuốc, hàm lượng, đường dùng, liều lượng. |
-| 17 | `treatment_plan` | `TEXT` | False | - | - | Phác đồ điều trị, lời khuyên chăm sóc sức khỏe và chế độ dinh dưỡng dặn dò. |
-| 18 | `follow_up_date` | `DATE` | False | - | - | Ngày hẹn tái khám định kỳ được chỉ định bởi bác sĩ khám. |
-| 19 | `cancellation_reason` | `TEXT` | False | - | - | Lý do hủy lịch khám từ phía bệnh nhân, bác sĩ hoặc hệ thống. |
-| 20 | `consultation_notes` | `TEXT` | False | - | - | Ghi chú bệnh sử chuyên sâu và nhận định lâm sàng nội bộ của bác sĩ. |
-| 21 | `telehealth_room_id` | `VARCHAR(100)`| False | - | - | Định danh phòng họp truyền thông trực tuyến an toàn phục vụ Telehealth. |
-| 22 | `checked_in_at` | `TIMESTAMPTZ` | False | - | - | Dấu thời gian khi bệnh nhân thực hiện thủ tục điểm danh vào phòng chờ khám. |
-| 23 | `medical_document_id`| `UUID` | False | FK | REFERENCES `medical_documents(id)` | Khóa ngoại tham chiếu tệp xét nghiệm đính kèm vào ca hẹn khám (Flyway V14). |
-| 24 | `triage_session_id` | `UUID` | False | FK | REFERENCES `triage_sessions(id)` | Khóa ngoại tham chiếu phiên phân luồng nguồn phát sinh lịch hẹn (Flyway V15). |
-| 25 | `refund_amount` | `NUMERIC(12, 2)`| False | - | - | Số tiền viện phí đã hoàn trả tự động cho bệnh nhân khi hủy hẹn (Flyway V15). |
-| 26 | `refunded_at` | `TIMESTAMPTZ` | False | - | - | Thời điểm lệnh hoàn tiền tự động được xác nhận thành công (Flyway V15). |
-| 27 | `version` | `BIGINT` | True | - | `0` | Số hiệu phiên bản phục vụ cơ chế khóa lạc quan (Optimistic Locking). |
-| 28 | `created_at` | `TIMESTAMPTZ` | True | - | `CURRENT_TIMESTAMP` | Thời điểm tạo lịch khám trong cơ sở dữ liệu. |
-| 29 | `updated_at` | `TIMESTAMPTZ` | True | - | `CURRENT_TIMESTAMP` | Thời điểm cập nhật trạng thái lịch khám gần nhất. |
+| 14 | `icd_code` | `VARCHAR(20)` | False | - | - | Mã chẩn đoán bệnh quốc tế chuẩn hóa WHO ICD-10 / ICD-11 (ví dụ: `I10`, `E11.9`, `J00`; đổi tên từ `icd10_code` tại Flyway V23). |
+| 15 | `icd_version` | `VARCHAR(10)` | True | - | `'ICD-10'` | Phiên bản danh mục phân loại bệnh quốc tế (Mặc định `'ICD-10'`, sẵn sàng nâng cấp `'ICD-11'` — Flyway V23). |
+| 16 | `icd10_name` | `VARCHAR(255)`| False | - | - | Tên bệnh lý chuẩn hóa tiếng Việt đi kèm với mã chẩn đoán (ví dụ: `Tăng huyết áp vô căn`). |
+| 17 | `prescription_json`| `TEXT` | False | - | - | Chi tiết đơn thuốc điện tử dạng JSON: Tên thuốc, hàm lượng, đường dùng, liều lượng. |
+| 18 | `treatment_plan` | `TEXT` | False | - | - | Phác đồ điều trị, lời khuyên chăm sóc sức khỏe và chế độ dinh dưỡng dặn dò. |
+| 19 | `follow_up_date` | `DATE` | False | - | - | Ngày hẹn tái khám định kỳ được chỉ định bởi bác sĩ khám. |
+| 20 | `cancellation_reason` | `TEXT` | False | - | - | Lý do hủy lịch khám từ phía bệnh nhân, bác sĩ hoặc hệ thống. |
+| 21 | `consultation_notes` | `TEXT` | False | - | - | Ghi chú bệnh sử chuyên sâu và nhận định lâm sàng nội bộ của bác sĩ. |
+| 22 | `telehealth_room_id` | `VARCHAR(100)`| False | - | - | Định danh phòng họp truyền thông trực tuyến an toàn phục vụ Telehealth. |
+| 23 | `checked_in_at` | `TIMESTAMPTZ` | False | - | - | Dấu thời gian khi bệnh nhân thực hiện thủ tục điểm danh vào phòng chờ khám. |
+| 24 | `medical_document_id`| `UUID` | False | FK | REFERENCES `medical_documents(id)` | Khóa ngoại tham chiếu tệp xét nghiệm đính kèm vào ca hẹn khám (Flyway V14). |
+| 25 | `triage_session_id` | `UUID` | False | FK | REFERENCES `triage_sessions(id)` | Khóa ngoại tham chiếu phiên phân luồng nguồn phát sinh lịch hẹn (Flyway V15). |
+| 26 | `refund_amount` | `NUMERIC(12, 2)`| False | - | - | Số tiền viện phí đã hoàn trả tự động cho bệnh nhân khi hủy hẹn (Flyway V15). |
+| 27 | `refunded_at` | `TIMESTAMPTZ` | False | - | - | Thời điểm lệnh hoàn tiền tự động được xác nhận thành công (Flyway V15). |
+| 28 | `version` | `BIGINT` | True | - | `0` | Số hiệu phiên bản phục vụ cơ chế khóa lạc quan (Optimistic Locking `@Version`, Flyway V24). |
+| 29 | `created_at` | `TIMESTAMPTZ` | True | - | `CURRENT_TIMESTAMP` | Thời điểm tạo lịch khám trong cơ sở dữ liệu. |
+| 30 | `updated_at` | `TIMESTAMPTZ` | True | - | `CURRENT_TIMESTAMP` | Thời điểm cập nhật trạng thái lịch khám gần nhất. |
 
 ###### Table 2.3.7.B: appointments Physical Indexes & Optimization
 | Index Name | Index Type | Columns / Expressions | Performance & Architectural Purpose |
@@ -1062,6 +1079,8 @@ Thực thể trung tâm lưu trữ toàn diện thông tin đặt lịch, viện
 | `idx_appointments_patient_schedule` | B-Tree | (`patient_id`, `scheduled_start DESC`) | Tối ưu hóa phân trang lịch sử khám của bệnh nhân (Flyway V11). |
 | `idx_appointments_doctor_schedule` | B-Tree | (`doctor_id`, `scheduled_start DESC`) | Tối ưu hóa hiển thị hàng đợi khám trong ngày của bác sĩ (Flyway V11). |
 | `idx_appointments_scheduled_start_desc`| B-Tree | `scheduled_start DESC` | Tăng tốc độ truy vấn giám sát toàn bệnh viện trên Admin Dashboard (Flyway V12). |
+| `idx_appointments_icd_code` | B-Tree (Partial) | `icd_code WHERE icd_code IS NOT NULL` | Tăng tốc tra cứu hồ sơ bệnh án theo mã chẩn đoán quốc tế (Flyway V23). |
+| `idx_appointments_icd_version_code` | B-Tree (Partial) | `(icd_version, icd_code) WHERE icd_code IS NOT NULL` | Tối ưu hóa thống kê dịch tễ đa phiên bản ICD-10 / ICD-11 (Flyway V23). |
 
 ###### Table 2.3.7.C: appointments Foreign Key Constraints
 | Constraint Name | Local Column | Referenced Table(Column) | On Delete | On Update | Architectural Impact |
@@ -1109,7 +1128,7 @@ Nhật ký các phiên phân luồng triệu chứng AI và cảnh báo khẩn c
 ---
 
 ##### 2.3.9 medical_documents Table
-Quản lý siêu dữ liệu các tệp tin hồ sơ bệnh án được lưu trữ riêng tư trên Supabase S3 (Flyway V1, V11, V20).
+Quản lý siêu dữ liệu các tệp tin hồ sơ bệnh án được lưu trữ riêng tư trên MinIO S3 (Flyway V1, V11, V20).
 
 ###### Table 2.3.9.A: medical_documents Column Specifications
 | No | Column Name | Data Type | Not Null | Key | Constraints & Default | Detailed Functional Description |
@@ -1119,7 +1138,7 @@ Quản lý siêu dữ liệu các tệp tin hồ sơ bệnh án được lưu tr
 | 3 | `file_name` | `VARCHAR(255)`| True | - | - | Tên gốc của tệp tin do người dùng tải lên (ví dụ: `ket_qua_xet_nghiem_mau.pdf`). |
 | 4 | `file_size_bytes` | `BIGINT` | True | - | - | Dung lượng tệp tin tính theo đơn vị Bytes (giới hạn tối đa 10MB per file). |
 | 5 | `content_type` | `VARCHAR(100)`| True | - | - | Kiểu định dạng MIME của tệp tin (`application/pdf`, `image/jpeg`, `image/png`). |
-| 6 | `storage_path` | `VARCHAR(500)`| False | - | - | Khóa lưu trữ nội bộ riêng tư trên Supabase S3 Bucket (Flyway V20). Loại bỏ hoàn toàn public URL. |
+| 6 | `storage_path` | `VARCHAR(500)`| False | - | - | Khóa lưu trữ nội bộ riêng tư trên MinIO S3 Bucket (Flyway V20). Loại bỏ hoàn toàn public URL. |
 | 7 | `status` | `VARCHAR(50)` | True | - | `'PROCESSED'` | Trạng thái xử lý của tệp tin: `UPLOADED`, `PROCESSING`, `PROCESSED`, `ERROR`. |
 | 8 | `created_at` | `TIMESTAMPTZ` | True | - | `CURRENT_TIMESTAMP` | Thời điểm tài liệu được tải lên hệ thống. |
 
@@ -2344,7 +2363,7 @@ sequenceDiagram
   2. **Stage 2 (Vietnamese Slang & Teen-code Normalization):** Chuẩn hóa phương ngữ và từ lóng tiếng Việt (ví dụ: "chong mat", "xot ruot", "met moi kinh khung").
   3. **Stage 3 (Vietnamese NegEx Negation Clause Splitting):** Phân tách mệnh đề phủ định ("nhưng không sốt", "chưa từng đau tim") để cách ly hoàn toàn triệu chứng bị loại trừ, tránh định tuyến nhầm chuyên khoa.
   4. **Stage 4 (Out-of-Domain Gating):** Chặn các câu hỏi phi lâm sàng (Hỏi giá tiền, thủ tục bảo hiểm, chào hỏi vu vơ).
-  5. **Stage 5 (Compound Multi-Symptom Decomposition & SBAR Summary):** Gọi mô hình Google Gemini 1.5 Flash sinh tóm tắt cấu trúc y khoa chuẩn SBAR (Situation, Background, Assessment, Recommendation).
+  5. **Stage 5 (Compound Multi-Symptom Decomposition & SBAR Summary):** Gọi mô hình Google Gemini 2.5 Flash sinh tóm tắt cấu trúc y khoa chuẩn SBAR (Situation, Background, Assessment, Recommendation).
 
 ##### 3.9.1. Class Diagram
 ```mermaid
@@ -2403,7 +2422,7 @@ sequenceDiagram
     participant Svc as TriageService
     participant RedFlag as RedFlagService (Stage 1)
     participant Defense as ClinicalQueryDefenseEngine (Stage 2-4)
-    participant AI as Google Gemini 1.5 Flash (Stage 5)
+    participant AI as Google Gemini 2.5 Flash (Stage 5)
     participant DB as PostgreSQL (triage_sessions)
 
     Patient->>UI: Nhập: "Tôi bị đau tức ngực âm ỉ 3 ngày, nhưng không khó thở, không sốt"
@@ -3393,7 +3412,7 @@ sequenceDiagram
 
 ---
 
-#### 3.18 Medical Document Upload & Private Supabase S3 Storage
+#### 3.18 Medical Document Upload & Private MinIO S3 Storage
 
 ##### Context & Design Scope
 * **Tác nhân:** Bệnh nhân (Authenticated Patient).
@@ -3431,8 +3450,8 @@ classDiagram
 | Component Name | Architectural Layer | Responsibilities | Key Attributes & Method Signatures |
 | :--- | :--- | :--- | :--- |
 | `MedicalDocumentController` | Presentation (REST) | Cung cấp endpoint `POST /api/v1/documents/analyze`, xác thực định dạng MIME và kiểm tra giới hạn tải tệp. | `+ analyzeDocument(MultipartFile, List<MultipartFile>, Authentication): ResponseEntity<ApiResponse<DocumentAnalysisResponse>>` |
-| `MedicalDocumentAnalysisService` | Application Service | Lưu trữ tệp vào Supabase S3 Private Bucket, tạo bản ghi siêu dữ liệu trong bảng `medical_documents` và kích hoạt OCR. | `+ analyzeDocuments(List<MultipartFile>, String): DocumentAnalysisResponse` |
-| `StorageService` | Infrastructure Layer | Giao tiếp với Supabase S3 SDK, tạo đường dẫn nội bộ riêng tư và đẩy dữ liệu nhị phân. | `+ store(MultipartFile file, String path): String` |
+| `MedicalDocumentAnalysisService` | Application Service | Lưu trữ tệp vào MinIO S3 Private Bucket, tạo bản ghi siêu dữ liệu trong bảng `medical_documents` và kích hoạt OCR. | `+ analyzeDocuments(List<MultipartFile>, String): DocumentAnalysisResponse` |
+| `StorageService` | Infrastructure Layer | Giao tiếp với MinIO S3 SDK, tạo đường dẫn nội bộ riêng tư và đẩy dữ liệu nhị phân. | `+ store(MultipartFile file, String path): String` |
 
 ##### 3.18.2. Sequence Diagram: Multipart Upload & Private Storage Key Persistence
 ```mermaid
@@ -3442,7 +3461,7 @@ sequenceDiagram
     participant UI as React 18 SPA (DocumentSummarizerPage)
     participant Ctrl as MedicalDocumentController
     participant Svc as MedicalDocumentAnalysisService
-    participant S3 as Supabase S3 Private Storage
+    participant S3 as MinIO S3 Private Storage
     participant DB as PostgreSQL (medical_documents)
 
     Patient->>UI: Kéo thả tệp tin phiếu xét nghiệm máu (xet_nghiem.pdf, 4.2 MB), nhấn "Phân tích hồ sơ"
@@ -3467,7 +3486,7 @@ sequenceDiagram
 | **3** | Controller | Nội bộ | `validateBatchConstraints()` | `resolvedFiles` | Thẩm định số lượng tệp $\le 5$ và dung lượng $\le 10\text{MB}$. |
 | **4** | Controller | `MedicalDocumentAnalysisService` | `analyzeDocuments()` | `files, userEmail` | Khởi động quy trình lưu trữ và bóc tách. |
 | **5** | Service | Nội bộ | Tạo đường dẫn riêng tư | `userId, UUID` | `storagePath = "patients/{userId}/docs/{uuid}.ext"`. |
-| **6-7** | Service | Supabase S3 Client | `putObject()` | `storagePath, bytes` | Lưu dữ liệu vào Private S3 Bucket với mã hóa AES-256. |
+| **6-7** | Service | MinIO S3 Client | `putObject()` | `storagePath, bytes` | Lưu dữ liệu vào Private S3 Bucket với mã hóa AES-256. |
 | **8** | Service | `MedicalDocumentRepository` | `save(doc)` | `MedicalDocument` | `INSERT INTO medical_documents (storage_path=..., status='PROCESSED')`. |
 | **9-10**| Controller | Bệnh nhân | `200 OK` | `DocumentAnalysisResponse` | Trả về kết quả phân tích cho người dùng. |
 
@@ -3504,7 +3523,7 @@ sequenceDiagram
 * **Quy trình xử lý AI đa phương thức (Multimodal OCR Pipeline):**
   1. Trích xuất hình ảnh hoặc văn bản từ tệp tin qua Apache Tika / PdfExtractionService.
   2. Kích hoạt lớp che mờ thông tin cá nhân (`MedicalPiiService`) theo Nghị định 13/2023/NĐ-CP và HIPAA.
-  3. Gửi payload ảnh đã khử định danh tới mô hình Google Gemini 1.5 Flash Vision.
+  3. Gửi payload ảnh đã khử định danh tới mô hình Google Gemini 2.5 Flash Vision.
   4. Chuẩn hóa chỉ số bất thường theo mã danh mục quốc tế **LOINC** (Logical Observation Identifiers Names and Codes).
   5. Đóng gói kết quả gồm: Bản tóm tắt chuyên môn lâm sàng cho bác sĩ, Bản giải nghĩa bằng ngôn ngữ phổ thông cho bệnh nhân, và Gợi ý câu hỏi khi gặp bác sĩ.
 
@@ -3546,7 +3565,7 @@ classDiagram
 | `MedicalPiiService` | Privacy Domain Service | Che giấu thông tin định danh cá nhân nhạy cảm theo Nghị định 13/2023/NĐ-CP. | `+ maskPii(String): DeidentificationResult` |
 | `DocumentAnalysisResponse` | DTO | Cấu trúc dữ liệu kết quả bóc tách chỉ số cận lâm sàng trả về cho người dùng. | `- clinicalSummary: String`<br/>`- abnormalIndicators: List<AbnormalIndicatorDto>`<br/>`- recommendedSpecialtyName: String` |
 
-##### 3.19.2. Sequence Diagram: Gemini 1.5 Flash Extraction, PII Masking & LOINC Mapping
+##### 3.19.2. Sequence Diagram: Gemini 2.5 Flash Extraction, PII Masking & LOINC Mapping
 ```mermaid
 sequenceDiagram
     autonumber
@@ -3555,7 +3574,7 @@ sequenceDiagram
     participant Ctrl as MedicalDocumentController
     participant Svc as MedicalDocumentAnalysisService
     participant PII as MedicalPiiService (Decree 13 Shield)
-    participant AI as Google Gemini 1.5 Flash Vision
+    participant AI as Google Gemini 2.5 Flash Vision
     participant Ontology as ClinicalOntologyService (LOINC)
     participant DB as PostgreSQL (document_analyses)
 
@@ -3584,7 +3603,7 @@ sequenceDiagram
 | **2** | React SPA | `MedicalDocumentController` | `GET /api/v1/documents/{id}/analysis` | `id` | Gửi yêu cầu qua REST API kèm Bearer Token. |
 | **3** | Controller | `MedicalDocumentAnalysisService` | `processDocumentOcr()` | `id` | Khởi động quy trình phân tích AI. |
 | **4-5** | Service | `MedicalPiiService` | `maskPii()` | `rawText` | Khử định danh PII theo Nghị định 13/2023/NĐ-CP. |
-| **6-7** | Service | Google Gemini 1.5 Flash | `analyzeLaboratoryDocument()` | `SanitizedPayload` | Gọi mô hình thị giác máy tính bóc tách chỉ số y khoa. |
+| **6-7** | Service | Google Gemini 2.5 Flash | `analyzeLaboratoryDocument()` | `SanitizedPayload` | Gọi mô hình thị giác máy tính bóc tách chỉ số y khoa. |
 | **8-9** | Service | `ClinicalOntologyService` | `matchLoincIndicator()` | `name, value` | Đối soát với danh mục LOINC và ngưỡng tham chiếu Bộ Y Tế (QĐ 3280). |
 | **10** | Service | `DocumentAnalysisRepository`| `save(analysis)` | `DocumentAnalysis` | `INSERT INTO document_analyses (...)`. |
 | **11-13**| Controller | Bệnh nhân | `200 OK` | `DocumentAnalysisResponse` | Hiển thị bảng chỉ số trực quan và giải thích dễ hiểu. |
@@ -3597,7 +3616,7 @@ sequenceDiagram
     participant UI as React 18 SPA
     participant Ctrl as MedicalDocumentController
     participant Svc as MedicalDocumentAnalysisService
-    participant AI as Google Gemini 1.5 Flash
+    participant AI as Google Gemini 2.5 Flash
 
     Patient->>UI: Tải lên ảnh chụp quá mờ, lóa đèn flash không đọc được chữ
     UI->>Ctrl: GET /api/v1/documents/{id}/analysis
@@ -3645,7 +3664,7 @@ classDiagram
     class MedicalDocumentFileAccessService {
         -MedicalDocumentRepository docRepo
         -PatientAccessGuard accessGuard
-        -SupabaseStorageService storageService
+        -MinioStorageService storageService
         +issueAccess(User actor, UUID documentId, boolean download) DocumentFileAccessDto
     }
 
@@ -3669,7 +3688,7 @@ sequenceDiagram
     participant Svc as MedicalDocumentFileAccessService
     participant Guard as PatientAccessGuard
     participant DB as PostgreSQL (appointments, audit_logs)
-    participant S3 as Supabase S3 Storage
+    participant S3 as MinIO S3 Storage
 
     Doctor->>UI: Bấm vào tệp xét nghiệm của bệnh nhân trong ca khám đang diễn ra
     UI->>Ctrl: GET /api/v1/documents/{id}/signed-url
@@ -3682,7 +3701,7 @@ sequenceDiagram
     Guard->>DB: INSERT INTO audit_logs (action='VIEW_PATIENT_RECORD', actor=doctorId, resource='medical_documents/'+id, ip_address=ip)
     Guard-->>Svc: Phân quyền Hợp lệ
     Svc->>S3: generatePresignedUrl(storagePath, Duration.ofMinutes(15))
-    S3-->>Svc: Presigned URL: "https://supabase.co/storage/v1/object/sign/medical-documents/...&token=HMAC_SHA256"
+    S3-->>Svc: Presigned URL: "http://localhost:9000/medical-documents/...?X-Amz-Algorithm=AWS4-HMAC-SHA256&token=HMAC_SHA256"
     Svc-->>Ctrl: DocumentFileAccessDto(signedUrl, expiresInSeconds=900)
     Ctrl-->>UI: 200 OK + DocumentFileAccessDto
     UI-->>Doctor: Tự động mở xem tệp PDF an toàn trong tab trình duyệt
@@ -3697,7 +3716,7 @@ sequenceDiagram
 | **4** | Service | `MedicalDocumentRepository` | `findById()` | `id` | Lấy siêu dữ liệu tài liệu và xác định chủ sở hữu `patientId`. |
 | **5-7** | Service | `PatientAccessGuard` | `assertCanAccessPatient()` | `doctorId, Role.DOCTOR, patientId` | `SELECT EXISTS(SELECT 1 FROM appointments WHERE doctor_id=? AND patient_id=? AND status IN (...))`. |
 | **8** | Guard | `AuditLogRepository` | `save(auditLog)` | `AuditLog` | `INSERT INTO audit_logs (action='VIEW_PATIENT_RECORD', ...)`. Tuân thủ HIPAA. |
-| **9-10**| Service | Supabase S3 Client | Sinh URL ký số HMAC | `storagePath, 15m` | Ký chuỗi URL với Access Secret Key, hạn sử dụng chính xác 900 giây. |
+| **9-10**| Service | MinIO S3 Client | Sinh URL ký số HMAC | `storagePath, 15m` | Ký chuỗi URL với Access Secret Key, hạn sử dụng chính xác 900 giây. |
 | **11-13**| Controller | Bác sĩ | `200 OK` | `DocumentFileAccessDto` | Trình duyệt mở xem tệp an toàn qua URL ký số. |
 
 ##### 3.20.3. Sequence Diagram: IDOR Breach Attempt Detection, Rejection & Audit Logging
@@ -4060,109 +4079,207 @@ sequenceDiagram
 
 ---
 
-#### 3.24 Doctor License Verification & Credential Approval (Admin)
+#### 3.24 Doctor License Verification, MinIO S3 Private Storage & Credential Vetting (Admin & Doctor Onboarding)
 
 ##### Context & Design Scope
-* **Tác nhân:** Quản trị viên hệ thống (Admin).
-* **Mục tiêu:** Thẩm định tính hợp pháp của Chứng chỉ hành nghề khám chữa bệnh (CCHN), hồ sơ năng lực của bác sĩ đăng ký mới trước khi cho phép xuất hiện trên cổng đặt lịch của người bệnh.
-* **Cơ chế đồng bộ Vector tự động:** Khi Admin nhấn **Phê duyệt (Verify)**, hệ thống tự động nạp tiểu sử chuyên môn `bio`, gọi OpenAI API sinh vector đặc trưng ngữ nghĩa 1536 chiều và lưu vào cột `bio_embedding` với chỉ mục HNSW để bác sĩ có thể được tìm kiếm ngay lập tức qua ngôn ngữ tự nhiên.
+* **Tác nhân:** Bác sĩ (`DOCTOR`) và Quản trị viên hệ thống (`ADMIN`).
+* **Mục tiêu:** Thiết lập quy trình thẩm định pháp lý y tế khép kín theo **Luật Khám bệnh, chữa bệnh 2023** và **Nghị định 13/2023/NĐ-CP**:
+  1. Bác sĩ hoàn tất Onboarding: Khai báo số CCHN, ngày cấp, phạm vi hoạt động chuyên môn, và tải tệp scan CCHN (PDF/ảnh) trực tiếp lên **MinIO S3 Object Storage (Private Bucket)**.
+  2. Quản trị viên đối soát hồ sơ qua **Document Inspector** bằng **Signed URL 15 phút (900s)** kèm bảng kiểm tra 4 tiêu chuẩn Bộ Y Tế.
+  3. Quản lý vòng đời thẩm định 4 trạng thái (`UNSUBMITTED`, `PENDING_VERIFICATION`, `APPROVED`, `REJECTED`), lưu vết lý do từ chối phản hồi cho bác sĩ nộp lại.
+* **Cơ chế đồng bộ Vector pgvector HNSW tự động:** Khi Admin nhấn **Phê duyệt (Approve)**, hệ thống tự động gọi `DoctorSemanticSearchService.updateDoctorVector(doctor)` nén thông tin chuyên môn thành vector 1536 chiều, nạp thẳng vào đồ thị HNSW của `pgvector` và xóa cache 2 tầng L1/L2 (`doctors:verified`) để bác sĩ xuất hiện tức thời trên công cụ tìm kiếm ngữ nghĩa của bệnh nhân.
 
 ##### 3.24.1. Class Diagram
 ```mermaid
 classDiagram
+    class VerificationStatus {
+        <<enumeration>>
+        UNSUBMITTED
+        PENDING_VERIFICATION
+        APPROVED
+        REJECTED
+    }
+
+    class DoctorController {
+        -DoctorService doctorService
+        +getMyProfile(UserPrincipal principal) ResponseEntity~ApiResponse~DoctorDetailDto~~
+        +uploadLicenseDocument(MultipartFile file, UserPrincipal principal) ResponseEntity~ApiResponse~DoctorLicenseUploadResponseDto~~
+        +getLicenseDocumentAccess(UserPrincipal principal) ResponseEntity~ApiResponse~DocumentFileAccessDto~~
+        +updateProfile(UpdateDoctorProfileRequest request, UserPrincipal principal) ResponseEntity~ApiResponse~DoctorDetailDto~~
+    }
+
     class AdminController {
         -AdminVettingService adminVettingService
-        +verifyDoctor(UUID doctorId, VetDoctorRequest request) ResponseEntity~ApiResponse~DoctorDetailDto~~
-        +rejectDoctor(UUID doctorId, String reason) ResponseEntity~ApiResponse~DoctorDetailDto~~
+        +getDoctorLicenseForAdmin(UUID id, UserPrincipal principal) ResponseEntity~ApiResponse~DocumentFileAccessDto~~
+        +verifyDoctor(UUID id, VetDoctorRequest request, UserPrincipal principal) ResponseEntity~ApiResponse~DoctorDetailDto~~
+        +syncDoctorVectors() ResponseEntity~ApiResponse~Void~~
     }
+
+    class DoctorService {
+        -DoctorProfileRepository doctorRepo
+        -StorageService storageService
+        -AuditLogService auditLogService
+        +uploadDoctorLicense(UUID doctorUserId, MultipartFile file) DoctorLicenseUploadResponseDto
+        +getDoctorLicenseAccess(UUID doctorUserId) DocumentFileAccessDto
+        +updateDoctorProfile(UUID doctorUserId, UpdateDoctorProfileRequest request) DoctorDetailDto
+    }
+
     class AdminVettingService {
         -DoctorProfileRepository doctorRepo
         -UserRepository userRepo
         -DoctorSemanticSearchService searchService
-        -EmailService emailService
+        -StorageService storageService
+        -NotificationService notificationService
         -AuditLogService auditLogService
-        +vetDoctor(UUID doctorProfileId, boolean approve, String notes) DoctorDetailDto
+        +getDoctorLicenseForAdmin(UUID doctorProfileId, UUID adminId) DocumentFileAccessDto
+        +vetDoctor(UUID doctorProfileId, VetDoctorRequest request, UUID adminId) DoctorDetailDto
     }
 
+    class StorageService {
+        <<interface>>
+        +uploadDoctorLicense(byte[] fileBytes, String fileName, String contentType, UUID doctorProfileId) String
+        +createSignedUrl(String storagePath, int expireSeconds) String
+    }
+
+    class MinioStorageService {
+        -RestTemplate restTemplate
+        -String minioUrl
+        -String serviceRoleKey
+        +uploadDoctorLicense(...) String
+        +createSignedUrl(...) String
+    }
+
+    class DoctorProfile {
+        -UUID id
+        -User user
+        -String licenseNumber
+        -String licenseDocumentStoragePath
+        -LocalDate licenseIssuedDate
+        -String scopeOfPractice
+        -VerificationStatus verificationStatus
+        -String rejectionReason
+        -Instant rejectionAt
+        -boolean isVerified
+        -float[] bioEmbedding
+    }
+
+    DoctorController --> DoctorService
     AdminController --> AdminVettingService
+    DoctorService --> StorageService
+    AdminVettingService --> StorageService
+    StorageService <|.. MinioStorageService
+    DoctorProfile --> VerificationStatus
 ```
 
-###### Table 3.24.1: Doctor Verification Class Specification
+###### Table 3.24.1: Doctor Onboarding & Verification Class Specification
 | Component Name | Architectural Layer | Responsibilities | Key Attributes & Method Signatures |
 | :--- | :--- | :--- | :--- |
-| `AdminController` | Presentation (REST) | Cung cấp endpoint `POST /api/v1/admin/doctors/{id}/vet`, bảo vệ quyền Admin `@PreAuthorize("hasRole('ADMIN')")`. | `+ verifyDoctor(@PathVariable UUID, @Valid @RequestBody VetDoctorRequest): ResponseEntity<ApiResponse<DoctorDetailDto>>` |
-| `AdminVettingService` | Application Service | Cập nhật cờ `is_verified = true`, kích hoạt sinh vector `bio_embedding`, kích hoạt tài khoản `status = 'ACTIVE'`, và gửi email chúc mừng. | `+ vetDoctor(UUID, boolean, String): DoctorDetailDto` |
+| `DoctorController` | Presentation (REST) | Cung cấp endpoints cho bác sĩ: Tải scan CCHN (`POST /me/license-document`), xin Signed URL xem lại CCHN (`GET /me/license-document/view`), nộp hồ sơ (`PUT /me/profile`). | `+ uploadLicenseDocument(MultipartFile, UserPrincipal): ResponseEntity`<br>`+ getLicenseDocumentAccess(UserPrincipal): ResponseEntity` |
+| `AdminController` | Presentation (REST) | Cung cấp endpoints cho Admin: Xem CCHN thanh tra (`GET /{id}/license-document/view`), phê duyệt/từ chối (`POST /{id}/vet`), đồng bộ batch vector (`POST /sync-vectors`). | `+ getDoctorLicenseForAdmin(UUID, UserPrincipal): ResponseEntity`<br>`+ verifyDoctor(UUID, VetDoctorRequest, UserPrincipal): ResponseEntity` |
+| `DoctorService` | Application Service | Kiểm tra kích thước ($\le 10\text{MB}$), MIME type, upload MinIO S3 Storage, lưu `license_document_storage_path`, ghi audit `UPLOAD_DOCTOR_LICENSE_DOCUMENT`. | `+ uploadDoctorLicense(UUID, MultipartFile): DoctorLicenseUploadResponseDto`<br>`+ getDoctorLicenseAccess(UUID): DocumentFileAccessDto` |
+| `AdminVettingService` | Application Service | Cấp Signed URL 15 phút cho Admin (audit `ADMIN_VIEW_DOCTOR_LICENSE`), xử lý Approve (`verificationStatus = APPROVED`, sync pgvector, evict cache) hoặc Reject (lưu `rejection_reason`, gửi thông báo in-app). | `+ vetDoctor(UUID, VetDoctorRequest, UUID): DoctorDetailDto`<br>`+ getDoctorLicenseForAdmin(UUID, UUID): DocumentFileAccessDto` |
+| `MinioStorageService` | Infrastructure (Cloud) | Tương tác với MinIO S3 Storage Private Bucket `medical-documents`: Upload tệp vào key `doctor-licenses/{doctorId}/{uuid}_{name}`, cấp URL ký số HMAC-SHA256 15 phút, fallback local. | `+ uploadDoctorLicense(byte[], String, String, UUID): String`<br>`+ createSignedUrl(String, int): String` |
 
-##### 3.24.2. Sequence Diagram: Admin Verification, Vector Bio-Embedding Generation & Approval
+##### 3.24.2. Sequence Diagram: Doctor CCHN Upload & Admin Verification Pipeline
 ```mermaid
 sequenceDiagram
     autonumber
-    actor Admin as Quản trị viên
-    participant UI as React 18 SPA (DoctorManagementPage)
-    participant Ctrl as AdminController
-    participant Svc as AdminVettingService
-    participant SearchSvc as DoctorSemanticSearchService
-    participant AI as OpenAI API (text-embedding-3-small)
-    participant DB as PostgreSQL (doctor_profiles, users, audit_logs)
-    participant Mail as EmailService (@Async Loom)
+    actor Doctor as Bác Sĩ (Doctor)
+    participant D_UI as React SPA (/doctor/profile)
+    actor Admin as Quản Trị Viên (Admin)
+    participant A_UI as React SPA (/admin/doctors)
+    participant Ctrl as Spring Boot API (Doctor & Admin Ctrl)
+    participant Svc as Doctor & AdminVetting Service
+    participant Storage as MinIO S3 Object Storage (Private Bucket)
+    participant Search as DoctorSemanticSearchService
+    participant DB as PostgreSQL 16 (doctor_profiles, audit_logs)
+    participant Notif as NotificationService
 
-    Admin->>UI: Kiểm tra ảnh chụp chứng chỉ CCHN, nhấn "Phê duyệt hồ sơ"
-    UI->>Ctrl: POST /api/v1/admin/doctors/{id}/vet (approve=true, notes="Chứng chỉ hợp lệ")
-    Ctrl->>Svc: vetDoctor(id, true, notes)
-    Svc->>DB: findByIdWithDetails(id)
-    DB-->>Svc: DoctorProfile (is_verified = false, bio = "Bác sĩ chuyên khoa Tim mạch...")
-    Svc->>SearchSvc: syncDoctorEmbedding(doctorProfile)
-    SearchSvc->>AI: POST /v1/embeddings (input: bioText)
-    AI-->>SearchSvc: Vector float[1536] (bioEmbedding)
-    Svc->>DB: UPDATE doctor_profiles SET is_verified = true, verified_at = NOW(), bio_embedding = bioEmbedding WHERE id = id
-    Svc->>DB: UPDATE users SET status = 'ACTIVE' WHERE id = doctorProfile.userId
-    Svc->>DB: INSERT INTO audit_logs (action='APPROVE_DOCTOR_LICENSE', actor='ADMIN', resource=id)
-    Svc->>Mail: sendDoctorAccountActivatedEmail(doctor.getEmail())
-    Svc-->>Ctrl: DoctorDetailDto (isVerified = true)
-    Ctrl-->>UI: 200 OK + DoctorDetailDto
-    UI-->>Admin: Cập nhật giao diện: Huy hiệu chuyển sang "Đã xác minh" (Màu xanh)
+    %% Giai đoạn 1: Bác sĩ tải CCHN lên MinIO S3 Storage
+    Doctor->>D_UI: Kéo-thả bản scan CCHN (PDF/ảnh < 10MB)
+    D_UI->>Ctrl: POST /api/v1/doctors/me/license-document (MultipartFile)
+    Ctrl->>Svc: uploadDoctorLicense(doctorUserId, file)
+    Svc->>Storage: uploadDoctorLicense(bytes, key: "doctor-licenses/...")
+    Storage-->>Svc: storagePath ("doctor-licenses/{id}/{uuid}.pdf")
+    Svc->>DB: UPDATE doctor_profiles SET license_document_storage_path = storagePath
+    Svc->>DB: INSERT INTO audit_logs (action='UPLOAD_DOCTOR_LICENSE_DOCUMENT')
+    Svc-->>Ctrl: DoctorLicenseUploadResponseDto
+    Ctrl-->>D_UI: 200 OK (Uploaded successfully)
+
+    Doctor->>D_UI: Khai báo ngày cấp, phạm vi chuyên môn & bấm "Gửi thẩm định"
+    D_UI->>Ctrl: PUT /api/v1/doctors/me/profile (submitForVerification=true)
+    Ctrl->>Svc: updateDoctorProfile()
+    Svc->>DB: UPDATE doctor_profiles SET verification_status='PENDING_VERIFICATION'
+    Ctrl-->>D_UI: 200 OK (Banner: Chờ thẩm định 24h)
+
+    %% Giai đoạn 2: Admin thanh tra & đối soát tài liệu qua Signed URL 15 phút
+    Admin->>A_UI: Mở hàng đợi duyệt CCHN, bấm "Xem bản scan CCHN"
+    A_UI->>Ctrl: GET /api/v1/admin/doctors/{id}/license-document/view
+    Ctrl->>Svc: getDoctorLicenseForAdmin(id, adminId)
+    Svc->>Storage: createSignedUrl(storagePath, expireSeconds=900)
+    Storage-->>Svc: signedUrl ("https://...minio.co/storage/v1/object/sign/...?token=...")
+    Svc->>DB: INSERT INTO audit_logs (action='ADMIN_VIEW_DOCTOR_LICENSE')
+    Svc-->>Ctrl: DocumentFileAccessDto(signedUrl, expiresAt)
+    Ctrl-->>A_UI: 200 OK
+    A_UI-->>Admin: Hiển thị Document Inspector Modal + Checklist 4 tiêu chuẩn Bộ Y Tế
+
+    %% Giai đoạn 3: Phê duyệt & Đồng bộ Vector
+    Admin->>A_UI: Xác nhận thông tin hợp lệ, bấm "Phê duyệt hồ sơ"
+    A_UI->>Ctrl: POST /api/v1/admin/doctors/{id}/vet (approved=true)
+    Ctrl->>Svc: vetDoctor(id, request, adminId)
+    Svc->>DB: UPDATE doctor_profiles SET verification_status='APPROVED', is_verified=true, rejection_reason=NULL
+    Svc->>DB: UPDATE users SET status='ACTIVE' WHERE id=user_id
+    Svc->>Search: updateDoctorVector(doctorProfile)
+    Search->>DB: UPDATE doctor_profiles SET bio_embedding = vector(1536) [HNSW]
+    Svc->>Notif: dispatchNotification(VETTING_APPROVED, "Hồ sơ của bạn đã được duyệt!")
+    Svc-->>Ctrl: DoctorDetailDto(status=APPROVED, isVerified=true)
+    Ctrl-->>A_UI: 200 OK + Toast chúc mừng
 ```
 
-###### Table 3.24.2: Step-by-Step Flow Specification (Doctor Approval)
+###### Table 3.24.2: Step-by-Step Flow Specification (Approval & Vector Sync)
 | Step (#) | Source | Target | Message / Method Call | Parameters / Payload | Database & System Action |
 | :---: | :--- | :--- | :--- | :--- | :--- |
-| **1** | Quản trị viên | React SPA | Nhấn Phê duyệt hồ sơ | `doctorId, notes` | Mở modal thẩm định `DoctorVettingModal`. |
-| **2** | React SPA | `AdminController` | `POST /api/v1/admin/doctors/{id}/vet` | `VetDoctorRequest` | Gửi yêu cầu phê duyệt kèm Admin Bearer Token. |
-| **3** | Controller | `AdminVettingService` | `vetDoctor()` | `id, approve, notes` | Bắt đầu quy trình kích hoạt và sinh vector. |
-| **4** | Service | `DoctorProfileRepository` | `findByIdWithDetails()` | `id` | `SELECT * FROM doctor_profiles JOIN users ... WHERE id = ?`. |
-| **5-7** | Service | `EmbeddingService` | Sinh vector ngữ nghĩa tiểu sử | `bioText` | Gọi OpenAI API chuyển hóa tiểu sử thành vector 1536 chiều. |
-| **8** | Service | `DoctorProfileRepository` | Cập nhật trạng thái duyệt & vector | `bioEmbedding` | `UPDATE doctor_profiles SET is_verified=true, bio_embedding=? WHERE id=?`. |
-| **9** | Service | `UserRepository` | Kích hoạt tài khoản | `ACTIVE` | `UPDATE users SET status='ACTIVE' WHERE id=?`. |
-| **10** | Service | `AuditLogRepository` | `save(auditLog)` | `AuditLog` | Ghi nhật ký kiểm toán hành vi quản trị viên. |
-| **11** | Service | `EmailService` | `sendWelcomeEmail()` | `doctorEmail` | Gửi email thông báo hồ sơ đã được phê duyệt. |
-| **12-13**| Controller | Quản trị viên | `200 OK` | `DoctorDetailDto` | Hiển thị thông báo Toast phê duyệt thành công. |
+| **1-3** | Bác sĩ | `DoctorController` | `POST /me/license-document` | `MultipartFile` (PDF/JPEG/PNG) | Gửi tệp scan CCHN có mộc đỏ lên máy chủ. |
+| **4-5** | Service | `MinioStorageService` | `uploadDoctorLicense()` | `byte[], key, contentType` | Lưu tệp vào bucket private `medical-documents/doctor-licenses/...`. |
+| **6-7** | Service | PostgreSQL | Cập nhật key & Ghi Audit | `storagePath` | `UPDATE doctor_profiles SET license_document_storage_path=?`, ghi `audit_logs`. |
+| **8-10**| Bác sĩ | `DoctorController` | `PUT /me/profile` | `submitForVerification=true` | Chuyển trạng thái sang `PENDING_VERIFICATION` và hiển thị banner chờ duyệt. |
+| **11-16**| Admin | `AdminController` | `GET /{id}/license-document/view` | `doctorProfileId` | Tạo Signed URL 15 phút (900s) từ MinIO S3, ghi audit `ADMIN_VIEW_DOCTOR_LICENSE`. |
+| **17-18**| Admin | Document Inspector | Đối soát 4 tiêu chí Bộ Y Tế | Mộc đỏ, số CCHN, ngày cấp | Đối chiếu Cổng thông tin Quản lý hành nghề y tế quốc gia. |
+| **19-21**| Admin | `AdminController` | `POST /{id}/vet` | `approved=true` | Bắt đầu quy trình kích hoạt và đồng bộ vector. |
+| **22** | Service | `DoctorProfileRepository` | Cập nhật trạng thái duyệt | `verification_status='APPROVED'` | `UPDATE doctor_profiles SET verification_status='APPROVED', is_verified=true`. |
+| **23-24**| Service | `DoctorSemanticSearchService` | `updateDoctorVector()` | `doctorProfile` | Gọi mô hình embedding sinh vector 1536 chiều nạp vào pgvector HNSW. |
+| **25** | Service | `NotificationService` | Gửi chuông thông báo In-App | `VETTING_APPROVED` | Bác sĩ nhận được thông báo hồ sơ đã được duyệt thành công. |
 
-##### 3.24.3. Sequence Diagram: Credential Rejection with Justification Feedback
+##### 3.24.3. Sequence Diagram: Rejection Flow with Actionable Reason Feedback
 ```mermaid
 sequenceDiagram
     autonumber
-    actor Admin as Quản trị viên
-    participant UI as React 18 SPA
+    actor Admin as Quản Trị Viên (Admin)
+    participant UI as React SPA (DoctorManagementPage)
     participant Ctrl as AdminController
     participant Svc as AdminVettingService
-    participant DB as PostgreSQL (doctor_profiles, users)
-    participant Mail as EmailService (@Async Loom)
+    participant DB as PostgreSQL 16
+    participant Notif as NotificationService
 
-    Admin->>UI: Nhập lý do từ chối: "Ảnh chụp chứng chỉ mờ, không rõ số hiệu CCHN", bấm "Từ chối"
-    UI->>Ctrl: POST /api/v1/admin/doctors/{id}/vet (approve=false, notes="...")
-    Ctrl->>Svc: vetDoctor(id, false, notes)
-    Svc->>DB: UPDATE users SET status = 'SUSPENDED' WHERE id = doctorProfile.userId
-    Svc->>Mail: sendDoctorApplicationRejectedEmail(doctor.getEmail(), notes)
-    Svc-->>Ctrl: DoctorDetailDto (isVerified = false)
-    Ctrl-->>UI: 200 OK
-    UI-->>Admin: Chuyển trạng thái bác sĩ sang "Bị từ chối" (Màu xám)
+    Admin->>UI: Bấm "Từ chối" & nhập lý do: "Bản scan CCHN mờ dấu mộc đỏ, yêu cầu nộp lại trang 2"
+    UI->>Ctrl: POST /api/v1/admin/doctors/{id}/vet (approved=false, rejectionReason="...")
+    Ctrl->>Svc: vetDoctor(id, request, adminId)
+    Svc->>DB: UPDATE doctor_profiles SET verification_status='REJECTED', is_verified=false, rejection_reason='...', rejection_at=NOW()
+    Svc->>DB: INSERT INTO audit_logs (action='REJECT_DOCTOR_LICENSE')
+    Svc->>Notif: dispatchNotification(VETTING_REJECTED, rejectionReason)
+    Svc-->>Ctrl: DoctorDetailDto(verificationStatus=REJECTED)
+    Ctrl-->>UI: 200 OK (Cập nhật huy hiệu REJECTED)
 ```
 
-###### Table 3.24.3: Error Handling & Exception Matrix (Doctor Approval)
+###### Table 3.24.3: Error Handling & Exception Matrix (Doctor Onboarding & Vetting)
 | Error Scenario | Trigger Condition | HTTP Status | ErrorCode | User Message & System Defense Action |
 | :--- | :--- | :---: | :---: | :--- |
-| **Hồ sơ bác sĩ không tồn tại** | `findById() == Optional.empty()` | `404 Not Found` | `DOCTOR_NOT_FOUND` | "Không tìm thấy hồ sơ bác sĩ yêu cầu." |
-| **Không có quyền Admin** | Người dùng không mang vai trò `ADMIN` | `403 Forbidden` | `FORBIDDEN` | "Chỉ Quản trị viên hệ thống mới có quyền phê duyệt hồ sơ bác sĩ." |
+| **Tệp CCHN vượt kích thước** | File size > 10MB | `400 Bad Request` | `FILE_TOO_LARGE` | "Kích thước tệp chứng chỉ không được vượt quá 10MB." |
+| **Sai định dạng MIME tệp** | Content-Type không thuộc PDF, PNG, JPG, WEBP | `400 Bad Request` | `INVALID_DOCUMENT_TYPE` | "Định dạng tệp không được hỗ trợ. Vui lòng tải lên tệp PDF, JPG, PNG hoặc WEBP." |
+| **Chưa tải bản scan CCHN** | Duyệt bác sĩ nhưng `license_document_storage_path` null | `400 Bad Request` | `DOCTOR_LICENSE_NOT_FOUND` | "Bác sĩ chưa tải lên bản scan chứng chỉ hành nghề (CCHN)." |
+| **Trùng lặp số CCHN** | Số CCHN đã tồn tại ở tài khoản khác | `409 Conflict` | `LICENSE_EXISTS` | "Số chứng chỉ hành nghề này đã được đăng ký bởi một bác sĩ khác." |
+| **Không có quyền Admin** | User không có vai trò `ROLE_ADMIN` gọi API duyệt | `403 Forbidden` | `FORBIDDEN` | "Chỉ Quản trị viên hệ thống mới có quyền phê duyệt hồ sơ bác sĩ." |
+| **MinIO S3 Storage lỗi** | Token hết hạn hoặc mạng gián đoạn | `503 Service Unavailable` | `STORAGE_SERVICE_UNAVAILABLE` | "Dịch vụ lưu trữ MinIO S3 Storage tạm thời gián đoạn. Kích hoạt fallback lưu trữ nội bộ." |
 
 ---
 

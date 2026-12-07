@@ -12,7 +12,6 @@ import {
   Clock, 
   CheckCircle2, 
   XCircle,
-  Pill,
   Activity,
   RefreshCw
 } from 'lucide-react';
@@ -38,18 +37,15 @@ interface AppointmentItem {
   patientEmail: string;
   scheduledStart: string;
   scheduledEnd: string;
-  status: 'SCHEDULED' | 'IN_PROGRESS' | 'COMPLETED' | 'CANCELLED' | 'NO_SHOW';
+  status: 'SCHEDULED' | 'IN_PROGRESS' | 'COMPLETED' | 'CANCELLED';
   feeAmount: number;
   paymentStatus: string;
   consultationNotes?: string;
   cancellationReason?: string;
-  queueNumber?: string;
   clinicRoom?: string;
   chiefComplaint?: string;
-  vitalSignsJson?: string;
   icd10Code?: string;
   icd10Name?: string;
-  prescriptionJson?: string;
   treatmentPlan?: string;
   followUpDate?: string;
 }
@@ -154,7 +150,7 @@ export const AppointmentSupervisionPage: React.FC = () => {
         );
       case 'IN_PROGRESS':
         return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 animate-pulse">
+          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-teal-50 text-teal-700 border border-teal-200 animate-pulse">
             <Activity className="w-3 h-3" /> Đang Khám
           </span>
         );
@@ -179,7 +175,7 @@ export const AppointmentSupervisionPage: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h2 className="text-2xl font-black text-slate-900 tracking-tight flex items-center gap-2.5">
-            <CalendarCheck className="w-6 h-6 text-indigo-600" />
+            <CalendarCheck className="w-6 h-6 text-teal-600" />
             Giám Sát Cuộc Hẹn Lâm Sàng Toàn Viện
           </h2>
           <p className="text-slate-500 text-sm mt-1">
@@ -197,11 +193,11 @@ export const AppointmentSupervisionPage: React.FC = () => {
             className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white border border-slate-200 text-slate-700 text-xs font-semibold rounded-xl hover:bg-slate-50 transition shadow-xs disabled:opacity-50"
             title="Làm mới danh sách lịch khám"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin text-indigo-600' : ''}`} />
+            <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin text-teal-600' : ''}`} />
             <span>Làm mới</span>
           </button>
           <span className="text-xs font-bold text-slate-600 bg-white px-3.5 py-2 rounded-xl border border-slate-200 shadow-xs">
-            Tổng cộng: <strong className="text-indigo-600">{appointments.length}</strong> ca khám
+            Tổng cộng: <strong className="text-teal-600">{appointments.length}</strong> ca khám
           </span>
         </div>
       </div>
@@ -215,7 +211,7 @@ export const AppointmentSupervisionPage: React.FC = () => {
             placeholder="Tìm theo mã ca, tên bác sĩ, bệnh nhân, ICD-10..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full pl-9 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition"
+            className="w-full pl-9 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 transition"
           />
         </div>
 
@@ -229,7 +225,7 @@ export const AppointmentSupervisionPage: React.FC = () => {
               onClick={() => setStatusFilter(st)}
               className={`px-3 py-1.5 rounded-lg text-xs font-bold transition whitespace-nowrap ${
                 statusFilter === st
-                  ? 'bg-indigo-600 text-white shadow-xs'
+                  ? 'bg-teal-600 text-white shadow-xs'
                   : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
               }`}
             >
@@ -260,7 +256,7 @@ export const AppointmentSupervisionPage: React.FC = () => {
                   <th className="py-3.5 px-4">Bác Sĩ Phụ Trách</th>
                   <th className="py-3.5 px-4">Bệnh Nhân</th>
                   <th className="py-3.5 px-4">Thời Gian Khám</th>
-                  <th className="py-3.5 px-4">Địa Điểm / STT</th>
+                  <th className="py-3.5 px-4">Phòng Khám</th>
                   <th className="py-3.5 px-4">Trạng Thái</th>
                   <th className="py-3.5 px-4 text-right">Thao Tác</th>
                 </tr>
@@ -268,12 +264,12 @@ export const AppointmentSupervisionPage: React.FC = () => {
               <tbody className="divide-y divide-slate-100 text-sm">
                 {paginatedAppointments.map((app) => (
                   <tr key={app.id} className="hover:bg-slate-50/70 transition">
-                    <td className="py-3.5 px-4 font-mono font-bold text-indigo-700 text-xs">
+                    <td className="py-3.5 px-4 font-mono font-bold text-teal-700 text-xs">
                       {app.appointmentCode}
                     </td>
                     <td className="py-3.5 px-4">
                       <div className="font-bold text-slate-900 text-xs flex items-center gap-1.5">
-                        <Stethoscope className="w-3.5 h-3.5 text-indigo-500" />
+                        <Stethoscope className="w-3.5 h-3.5 text-teal-500" />
                         {app.doctorName}
                       </div>
                       <div className="text-[11px] text-slate-500">{app.doctorSpecialty || app.doctorEmail}</div>
@@ -295,9 +291,6 @@ export const AppointmentSupervisionPage: React.FC = () => {
                       <div className="text-slate-800 font-medium flex items-center gap-1">
                         <MapPin className="w-3 h-3 text-slate-400" />
                         {app.clinicRoom || 'Chưa xếp phòng'}
-                      </div>
-                      <div className="text-[11px] text-indigo-600 font-bold font-mono">
-                        {app.queueNumber || 'N/A'}
                       </div>
                     </td>
                     <td className="py-3.5 px-4">
@@ -347,7 +340,7 @@ export const AppointmentSupervisionPage: React.FC = () => {
           <div className="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 shadow-2xl space-y-6">
             <div className="flex items-center justify-between pb-4 border-b border-slate-100">
               <div>
-                <span className="text-xs font-bold text-indigo-600 uppercase font-mono">
+                <span className="text-xs font-bold text-teal-600 uppercase font-mono">
                   {selectedAppointment.appointmentCode}
                 </span>
                 <h3 className="text-lg font-bold text-slate-900 mt-0.5">
@@ -388,13 +381,13 @@ export const AppointmentSupervisionPage: React.FC = () => {
               </div>
 
               {selectedAppointment.icd10Code && (
-                <div className="p-4 bg-indigo-50/60 rounded-xl border border-indigo-100 space-y-2">
+                <div className="p-4 bg-teal-50/60 rounded-xl border border-teal-100 space-y-2">
                   <div className="flex items-center gap-2">
-                    <Stethoscope className="w-4 h-4 text-indigo-600" />
-                    <span className="font-bold text-xs uppercase text-indigo-700">Chẩn Đoán Bệnh Án ICD-10</span>
+                    <Stethoscope className="w-4 h-4 text-teal-600" />
+                    <span className="font-bold text-xs uppercase text-teal-700">Chẩn Đoán Bệnh Án ICD-10</span>
                   </div>
                   <p className="text-sm font-bold text-slate-900">
-                    <span className="px-2 py-0.5 bg-indigo-600 text-white rounded font-mono mr-2 text-xs">
+                    <span className="px-2 py-0.5 bg-teal-600 text-white rounded font-mono mr-2 text-xs">
                       {selectedAppointment.icd10Code}
                     </span>
                     {selectedAppointment.icd10Name}
@@ -404,17 +397,6 @@ export const AppointmentSupervisionPage: React.FC = () => {
                       <strong>Phác đồ điều trị:</strong> {selectedAppointment.treatmentPlan}
                     </p>
                   )}
-                </div>
-              )}
-
-              {selectedAppointment.prescriptionJson && (
-                <div>
-                  <h4 className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-1 flex items-center gap-1.5">
-                    <Pill className="w-3.5 h-3.5 text-emerald-600" /> Đơn Thuốc Điện Tử
-                  </h4>
-                  <pre className="p-3 bg-slate-900 text-slate-100 rounded-xl text-xs overflow-x-auto font-mono">
-                    {selectedAppointment.prescriptionJson}
-                  </pre>
                 </div>
               )}
 

@@ -19,10 +19,12 @@ sequenceDiagram
     participant Val as MedicalDocumentValidator
     participant OCR as Apache PDFBox / Gemini Vision
     participant PII as MedicalPiiService (HIPAA Shield)
+    participant KB as ClinicalKnowledgeRagService (pgvector V31)
     participant Vec as DoctorSemanticSearch (pgvector)
     participant RAG as ClinicalRagService
-    participant Router as AiModelRouter (Gemini -> OpenRouter -> Regex)
-    participant Store as SupabaseStorageService (S3)
+    participant Guard as ClinicalSafetyGuardrailService
+    participant Router as AiModelRouter (Gemini -> OpenRouter -> Offline)
+    participant Store as MinioStorageService (S3)
     participant DB as PostgreSQL (medical_documents & document_analyses)
 
     Patient->>Ctrl: 1. POST /api/v1/documents/analyze (Multi-part files: PDF/PNG/JPG)
@@ -41,25 +43,28 @@ sequenceDiagram
     rect rgb(255, 250, 240)
         note over Svc,Val: GIAI ĐOẠN 2: THẨM ĐỊNH TỆP & TRÍCH XUẤT VĂN BẢN
         Svc->>Val: • Thẩm định Magic Bytes nhị phân (%PDF, \xFF\xD8\xFF, \x89PNG)<br>• Rây lọc từ khóa y khoa (Medical Keyword Sieve)
-        Svc->>OCR: • Trích xuất song song qua thread pool medicalOcrExecutor:<br>  - PDF số: Apache PDFBox 3.0.4<br>  - PDF scan / Hình ảnh PNG/JPG: Google Gemini 3.6 Flash Vision (HTTP/2 JdkClientHttpRequestFactory) -> OpenRouter Multi-Vision Pool<br>  - Rào chắn an toàn: Tự phát hiện ảnh ngoài y tế (KHONG_PHAI_TAI_LIEU_Y_TE) & hoàn trả quota tự động
+        Svc->>OCR: • Trích xuất song song qua thread pool medicalOcrExecutor:<br>  - PDF số: Apache PDFBox 3.0.4<br>  - PDF scan / Hình ảnh PNG/JPG: Google Gemini 3 Flash Vision -> OpenRouter Multi-Vision Pool<br>  - Rào chắn an toàn: Tự phát hiện ảnh ngoài y tế (KHONG_PHAI_TAI_LIEU_Y_TE) & hoàn trả quota tự động
         OCR-->>Svc: Trả về văn bản thô tổng hợp
     end
 
     rect rgb(245, 255, 245)
-        note over Svc,Router: GIAI ĐOẠN 3: XỬ LÝ LÂM SÀNG & RAG
-        Svc->>Svc: • Bóc tách Metadata hành chính (Bệnh viện, Khoa, Bác sĩ, SID, Ngày)<br>• Quét bảng chỉ số sinh hóa (Multi-pattern table parser)<br>• Chắt lọc ngữ cảnh y khoa (Smart Clinical Windowing)
+        note over Svc,Guard: GIAI ĐOẠN 3: STRICT VECTOR-RAG, CHỨNG CỨ LOINC & ZERO-PRESCRIPTION GUARDRAIL
+        Svc->>Svc: • Bóc tách Metadata hành chính (Bệnh viện, Khoa, Bác sĩ, SID, Ngày)<br>• Quét bảng chỉ số sinh hóa & chuẩn hóa BYT QĐ 3280/LOINC (enrichWithOntology)<br>• Chắt lọc ngữ cảnh y khoa (Smart Clinical Windowing)
+        Svc->>KB: • Truy xuất Top-4 verified chunks từ clinical_knowledge_chunks (V31 HNSW)
+        KB-->>Svc: Chứng cứ ICD-10 / LOINC / Hướng dẫn BYT
         Svc->>Vec: • Pre-RAG Semantic Search: Tìm top 4 bác sĩ qua pgvector 1536 chiều
         Vec-->>Svc: Danh sách ứng viên bác sĩ thực tế
         Svc->>PII: • Khử định danh PII (Nghị định 13/2023/NĐ-CP): Che tên, SĐT, CCCD
-        Svc->>RAG: • Lắp ráp Prompt JSON Schema có cấu trúc + Bơm hồ sơ Bác sĩ
-        RAG->>Router: • Gửi Prompt tới LLM (Gemini 1.5 Flash -> OpenRouter -> Fallback)
-        Router-->>RAG: Trả về JSON chẩn đoán, tóm tắt SBAR & Bác sĩ được chọn
+        Svc->>RAG: • Lắp ráp Prompt Strict Vector-RAG + isMedicalRelated Gate + Zero-Rx Policy + Bảng LOINC/BYT 5-arg (giữ nguyên kể cả khi KB rỗng)
+        RAG->>Router: • Gửi Prompt tới LLM (Gemini 3 Flash -> OpenRouter -> Offline Top-1 DB Engine)
+        Router-->>RAG: Trả về JSON (isMedicalRelated, indicators, summary, bác sĩ)
         RAG->>PII: • Hoàn nguyên danh tính (Unmask PII) cho phần giải thích
+        Svc->>Guard: • Hậu kiểm Layer-2 qua resolvePostRagOutcome:<br>  - Nếu isMedicalRelated=false -> ẩn chỉ số, chuyên khoa & bác sĩ<br>  - Lọc thuốc/liều lượng trên narrative & suggestedQuestions (giữ nguyên 100% indicators[] & đơn vị mmol/L, mg/dL, U/L)
     end
 
     rect rgb(255, 240, 245)
         note over Svc,DB: GIAI ĐOẠN 4: LƯU TRỮ AN TOÀN (PERSISTENCE)
-        Svc->>Store: • Lazy Cloud Upload: Tải tệp lên Supabase Storage (medical-documents)
+        Svc->>Store: • Lazy Cloud Upload: Tải tệp lên MinIO S3 Storage (medical-documents)
         Store-->>Svc: Trả về storage_url
         Svc->>DB: • INSERT vào medical_documents (file_name, file_hash, storage_url)<br>• INSERT vào document_analyses (metadata_json, indicators, summary)
     end
@@ -85,7 +90,7 @@ Kiến trúc áp dụng nguyên lý **Tách rời Tệp nhị phân và Dữ li�
 | `content_type` | `VARCHAR(255)` | `NOT NULL` | MIME type (`application/pdf`, `image/jpeg`,...). |
 | `status` | `VARCHAR(30)` | `NOT NULL` | Trạng thái: `PROCESSED`, `FAILED`, `PENDING`. |
 | `file_hash` | `VARCHAR(64)` | Index | **Mã băm SHA-256:** Chuỗi 64 ký tự hex. Nếu tệp gửi lên trùng mã băm của bệnh nhân, hệ thống trả cache ngay mà không tốn token AI. |
-| `storage_url` | `TEXT` | Nullable | **Đường dẫn Cloud Storage:** URL an toàn trên Supabase S3. Tệp nhị phân thực tế lưu trên S3, không lưu trong DB để chống phình dữ liệu. |
+| `storage_url` | `TEXT` | Nullable | **Đường dẫn Cloud Storage:** URL an toàn trên MinIO S3. Tệp nhị phân thực tế lưu trên S3, không lưu trong DB để chống phình dữ liệu. |
 | `is_valid_medical` | `BOOLEAN` | `DEFAULT TRUE` | Đánh dấu tài liệu hợp lệ qua bước sàng lọc y tế. |
 | `created_at` | `TIMESTAMP` | `NOT NULL` | Thời điểm tải lên hệ thống. |
 
@@ -123,7 +128,7 @@ Kiến trúc áp dụng nguyên lý **Tách rời Tệp nhị phân và Dữ li�
   * **Lượt quét:** Không bị trừ Quota.
 
 ### 3.2. Lazy Cloud Upload & Rào Chắn Thu Hồi File Mồ Côi (Zero Orphan Files)
-* Tệp PDF/Ảnh **KHÔNG** được upload lên Supabase Storage ngay khi nhận được.
+* Tệp PDF/Ảnh **KHÔNG** được upload lên MinIO S3 Storage ngay khi nhận được.
 * **Nguyên tắc Lazy:** Toàn bộ quá trình đọc, OCR, suy luận AI đều diễn ra trên RAM (mảng byte). Chỉ khi bước phân tích AI thành công 100%, tệp mới được đẩy lên Cloud.
 * Nếu lưu Database thất bại: Hệ thống kích hoạt **Compensating Rollback Hook** xóa ngay tệp trên Cloud Storage, bảo đảm không bao giờ để lại file rác/file mồ côi chiếm dụng dung lượng.
 
@@ -160,6 +165,6 @@ Khi anh cần tra cứu chi tiết từng dòng code:
 | **4. Lắp Ráp Prompt RAG** | [`ClinicalRagService.java`](../backend/src/main/java/com/mediassist/service/ClinicalRagService.java) | • `performDocumentRagAnalysis`: System Prompt, JSON Schema |
 | **5. Khử Định Danh PII** | [`MedicalPiiService.java`](../backend/src/main/java/com/mediassist/service/MedicalPiiService.java) | • `maskPii` và `reidentify` theo Nghị định 13 |
 | **6. Tìm Kiếm Bác Sĩ pgvector** | [`DoctorSemanticSearchService.java`](../backend/src/main/java/com/mediassist/service/DoctorSemanticSearchService.java) | • Thuật toán WHRF & Min-Heap Bounded PriorityQueue |
-| **7. Lưu Trữ Supabase** | [`SupabaseStorageService.java`](../backend/src/main/java/com/mediassist/service/SupabaseStorageService.java) | • `uploadDocument`, `deleteDocument` |
+| **7. Lưu Trữ MinIO S3** | [`MinioStorageService.java`](../backend/src/main/java/com/mediassist/service/MinioStorageService.java) | • `uploadDocument`, `deleteDocument` |
 | **8. Thực Thể Database** | [`MedicalDocument.java`](../backend/src/main/java/com/mediassist/model/entity/MedicalDocument.java)<br>[`DocumentAnalysis.java`](../backend/src/main/java/com/mediassist/model/entity/DocumentAnalysis.java) | • Các trường mapping bảng CSDL |
 | **9. Giao Diện Người Dùng** | [`DocumentSummarizerPage.tsx`](../frontend/src/pages/patient/DocumentSummarizerPage.tsx) | • Kéo thả đa tệp, hiển thị bảng chỉ số, xem PDF mẫu Meddies |

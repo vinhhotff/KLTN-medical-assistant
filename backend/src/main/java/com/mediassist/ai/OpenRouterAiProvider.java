@@ -13,6 +13,7 @@ import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.HttpServerErrorException;
 import org.springframework.web.client.RestClient;
 
+import java.nio.charset.StandardCharsets;
 import java.util.*;
 
 @Component
@@ -32,13 +33,19 @@ public class OpenRouterAiProvider implements AiProvider {
     @Value("${app.ai.openrouter.vision-models:inclusionai/ling-3.0-flash-vl:free,nex-agi/nex-n2.5-pro:free,nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free}")
     private String visionModelsConfig;
 
+    @Value("${app.client-base-url:http://localhost:5173}")
+    private String clientBaseUrl = "http://localhost:5173";
+
     private final ObjectMapper objectMapper;
     private final RestClient restClient;
 
     public OpenRouterAiProvider(ObjectMapper objectMapper) {
         this.objectMapper = objectMapper;
-        var requestFactory = new org.springframework.http.client.JdkClientHttpRequestFactory();
-        requestFactory.setReadTimeout(java.time.Duration.ofSeconds(35));
+        var httpClient = java.net.http.HttpClient.newBuilder()
+                .connectTimeout(java.time.Duration.ofSeconds(4))
+                .build();
+        var requestFactory = new org.springframework.http.client.JdkClientHttpRequestFactory(httpClient);
+        requestFactory.setReadTimeout(java.time.Duration.ofSeconds(6));
         this.restClient = RestClient.builder()
                 .requestFactory(requestFactory)
                 .build();
@@ -111,18 +118,19 @@ public class OpenRouterAiProvider implements AiProvider {
             requestBody.put("messages", messages);
 
             try {
-                String responseJson = restClient.post()
+                byte[] responseBytes = restClient.post()
                         .uri(baseUrl + "/chat/completions")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + apiKey.trim())
                         .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
-                        .header("HTTP-Referer", "http://localhost:5173")
+                        .header("HTTP-Referer", resolveReferer())
                         .header("X-Title", "MediAssist-AI Telehealth")
-                        .accept(MediaType.APPLICATION_JSON)
+                        .accept(MediaType.APPLICATION_JSON, MediaType.ALL)
                         .body(requestBody)
                         .retrieve()
-                        .body(String.class);
+                        .body(byte[].class);
 
-                if (responseJson != null && !responseJson.isBlank()) {
+                if (responseBytes != null && responseBytes.length > 0) {
+                    String responseJson = new String(responseBytes, StandardCharsets.UTF_8);
                     JsonNode root = objectMapper.readTree(responseJson);
                     JsonNode choices = root.path("choices");
                     if (choices.isArray() && !choices.isEmpty()) {
@@ -144,6 +152,12 @@ public class OpenRouterAiProvider implements AiProvider {
 
         log.error("❌ All vision models in fallback pool failed to extract text from image '{}'", fileName);
         return "";
+    }
+
+    private String resolveReferer() {
+        return (clientBaseUrl != null && !clientBaseUrl.isBlank())
+                ? clientBaseUrl.trim()
+                : "http://localhost:5173";
     }
 
     private List<String> parseVisionModels() {
@@ -174,20 +188,22 @@ public class OpenRouterAiProvider implements AiProvider {
         requestBody.put("messages", messages);
 
         try {
-            String responseJson = restClient.post()
+            byte[] responseBytes = restClient.post()
                     .uri(baseUrl + "/chat/completions")
                     .header(HttpHeaders.AUTHORIZATION, "Bearer " + apiKey.trim())
                     .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
-                    .header("HTTP-Referer", "http://localhost:5173")
+                    .header("HTTP-Referer", resolveReferer())
                     .header("X-Title", "MediAssist-AI Telehealth")
-                    .accept(MediaType.APPLICATION_JSON)
+                    .accept(MediaType.APPLICATION_JSON, MediaType.ALL)
                     .body(requestBody)
                     .retrieve()
-                    .body(String.class);
+                    .body(byte[].class);
 
-            if (responseJson == null || responseJson.isBlank()) {
+            if (responseBytes == null || responseBytes.length == 0) {
                 throw new AiProviderOverloadedException("OpenRouter", targetModel, 500, "Empty response from OpenRouter API");
             }
+
+            String responseJson = new String(responseBytes, StandardCharsets.UTF_8);
 
             JsonNode root = objectMapper.readTree(responseJson);
             JsonNode choices = root.path("choices");
@@ -198,7 +214,16 @@ public class OpenRouterAiProvider implements AiProvider {
             String content = choices.get(0).path("message").path("content").asText();
             log.info("Received response from model {} (length: {} chars)", targetModel, content.length());
 
-            return parseModelJsonOutput(content, targetModel, isTriage);
+            ClinicalAiResult parsed = parseModelJsonOutput(content, targetModel, isTriage);
+            JsonNode usageNode = root.path("usage");
+            int pTokens = usageNode.path("prompt_tokens").asInt(0);
+            int cTokens = usageNode.path("completion_tokens").asInt(0);
+            if (pTokens > 0 || cTokens > 0) {
+                parsed.setPromptTokens(pTokens);
+                parsed.setCompletionTokens(cTokens);
+                parsed.setTokenSource("PROVIDER_API");
+            }
+            return parsed;
 
         } catch (HttpClientErrorException.TooManyRequests e) {
             log.warn("Model {} returned 429 Too Many Requests. Rotating model.", targetModel);

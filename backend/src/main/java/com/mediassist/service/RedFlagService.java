@@ -51,9 +51,18 @@ public class RedFlagService {
             )
     );
 
+    private static final Pattern CLAUSE_SPLIT_PATTERN = Pattern.compile(
+            "[.;!?\\n,]+|\\b(?:nhung\\s+ma|nhung|tuy\\s+nhien|mac\\s+du|song)\\b"
+    );
+
+    private static final Pattern NEGATION_PATTERN = Pattern.compile(
+            "\\b(?:khong\\s+bi|khong\\s+co|khong\\s+he|khong\\s+thay|chua\\s+tung|khong|chang|het|loai\\s+tru|am\\s+tinh\\s+voi)\\b"
+    );
+
     /**
      * Scans patient input for emergency red flags.
-     * Normalizes text (removes accents, lowercase) for robust zero-latency pattern matching.
+     * Normalizes text (removes accents, lowercase) and checks NegEx negation prefixes
+     * inside each clause so negated denials (e.g. "khong dau nguc du doi") do not false-alarm 115.
      */
     public Optional<String> evaluateRedFlag(String text) {
         if (text == null || text.isBlank()) {
@@ -61,12 +70,24 @@ public class RedFlagService {
         }
 
         String normalized = stripAccents(text.toLowerCase());
+        String[] clauses = CLAUSE_SPLIT_PATTERN.split(normalized);
 
-        for (RedFlagRule rule : rules) {
-            for (String pattern : rule.patterns()) {
-                if (normalized.contains(pattern)) {
-                    log.warn("🚨 RED-FLAG EMERGENCY DETECTED: [{}] triggered by keyword '{}'", rule.name(), pattern);
-                    return Optional.of(rule.guidance());
+        for (String rawClause : clauses) {
+            String clause = rawClause.trim();
+            if (clause.isEmpty()) continue;
+
+            for (RedFlagRule rule : rules) {
+                for (String pattern : rule.patterns()) {
+                    int idx = clause.indexOf(pattern);
+                    if (idx >= 0) {
+                        String prefix = clause.substring(0, idx);
+                        if (NEGATION_PATTERN.matcher(prefix).find()) {
+                            log.info("ℹ️ [NEGEX RED-FLAG SUPPRESSED] Negated emergency phrase '{}' in clause '{}'", pattern, clause);
+                            continue;
+                        }
+                        log.warn("🚨 RED-FLAG EMERGENCY DETECTED: [{}] triggered by keyword '{}'", rule.name(), pattern);
+                        return Optional.of(rule.guidance());
+                    }
                 }
             }
         }

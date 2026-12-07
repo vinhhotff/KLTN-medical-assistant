@@ -50,7 +50,7 @@ public class OAuth2AuthenticationSuccessHandler extends SimpleUrlAuthenticationS
     @Value("${app.jwt.access-token-expiration-ms:900000}")
     private long accessTokenExpirationMs;
 
-    @Value("${app.auth.cookie.secure:false}")
+    @Value("${app.security.cookie-secure:${app.auth.cookie.secure:false}}")
     private boolean cookieSecure;
 
     public OAuth2AuthenticationSuccessHandler(JwtTokenProvider jwtTokenProvider,
@@ -110,9 +110,11 @@ public class OAuth2AuthenticationSuccessHandler extends SimpleUrlAuthenticationS
         String accessToken = jwtTokenProvider.generateAccessToken(principal);
 
         // Set HttpOnly Cookie qua ResponseCookie (tuong thich 100% voi AuthController)
+        boolean isSecure = cookieSecure || request.isSecure()
+                || "https".equalsIgnoreCase(request.getHeader("X-Forwarded-Proto"));
         ResponseCookie cookie = ResponseCookie.from("accessToken", accessToken)
                 .httpOnly(true)
-                .secure(cookieSecure)
+                .secure(isSecure)
                 .path("/")
                 .maxAge(Duration.ofMillis(accessTokenExpirationMs))
                 .sameSite("Lax")

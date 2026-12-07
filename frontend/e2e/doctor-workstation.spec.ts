@@ -10,29 +10,41 @@ test.describe('UC-CLIN-28: Doctor workstation', () => {
     await expect(page.getByRole('columnheader', { name: /Chủ Nhật/ })).toBeVisible();
   });
 
-  test('check-in moves a SCHEDULED patient to CHECKED_IN and blocks double clicks', async ({ page }) => {
-    const calls: Array<{ method: string; path: string; body: unknown }> = [];
-    await installMockApi(page, {
-      role: 'DOCTOR',
-      calls,
-      overrides: { 'PATCH /appointments/ap-1/check-in': { delay: 600, body: { success: true, data: { id: 'ap-1' } } } },
-    });
+  test('workstation does not render check-in, call-next, or no-show controls', async ({ page }) => {
+    await installMockApi(page, { role: 'DOCTOR' });
     await page.goto('/doctor');
-    const checkIn = page.getByRole('button', { name: 'Check-in' }).first();
-    await checkIn.dblclick();
-    await expect(page.getByTestId('toast-success')).toContainText('check-in');
-    expect(calls.filter((c) => c.path === '/appointments/ap-1/check-in')).toHaveLength(1);
+    await expect(page.getByText('APT-0001')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Check-in' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /Gọi bệnh nhân tiếp theo/i })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /Vắng Mặt/i })).toHaveCount(0);
   });
 
-  test('a SCHEDULED appointment opened in the workstation cannot be signed before check-in', async ({ page }) => {
-    await installMockApi(page, {
-      role: 'DOCTOR',
-      overrides: { 'PATCH /appointments/ap-1/status': { status: 400, body: { success: false, error: { code: 'INVALID_STATUS_TRANSITION', message: 'Không thể chuyển trạng thái.' } } } },
-    });
+  test('a SCHEDULED appointment transitions directly to IN_PROGRESS and can be signed without check-in', async ({ page }) => {
+    const calls: Array<{ method: string; path: string; body: unknown }> = [];
+    await installMockApi(page, { role: 'DOCTOR', calls });
     await page.goto('/doctor');
-    await page.getByRole('button', { name: /Bắt Đầu Khám Bệnh/ }).first().click();
-    await expect(page.getByTestId('toast-error')).toContainText('Không thể chuyển trạng thái');
-    await expect(page.getByTestId('sign-blockers')).toContainText('chưa check-in');
-    await expect(page.getByRole('button', { name: /Ký Duyệt & Hoàn Tất/ })).toBeDisabled();
+
+    const card = page.locator('div.rounded-2xl', { hasText: 'APT-0001' }).filter({ has: page.getByRole('button', { name: /Bắt Đầu Khám/ }) }).last();
+    await card.getByRole('button', { name: /Bắt Đầu Khám/ }).click();
+
+    await expect.poll(() =>
+      calls.some((c) => c.method === 'PATCH' && c.path === '/appointments/ap-1/status' && (c.body as { status?: string })?.status === 'IN_PROGRESS')
+    ).toBe(true);
+
+    const blockers = page.getByTestId('sign-blockers');
+    await expect(blockers).toBeVisible();
+    await expect(blockers).not.toContainText(/check-in/i);
+
+    await page.locator('#emr-chief').fill('Đau ngực khi gắng sức');
+    await page.getByPlaceholder('I10').fill('I10');
+    await page.getByPlaceholder('Nhập tên bệnh hoặc triệu chứng...').fill('Tăng huyết áp vô căn');
+
+    const signButton = page.getByRole('button', { name: /Ký Duyệt & Hoàn Tất/ });
+    await expect(signButton).toBeEnabled();
+    await signButton.click();
+
+    await expect.poll(() =>
+      calls.some((c) => c.method === 'POST' && c.path === '/appointments/ap-1/complete-clinical')
+    ).toBe(true);
   });
 });

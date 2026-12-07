@@ -17,10 +17,23 @@ public class UpdateDoctorProfileRequest {
 
     private String academicTitle;
     private String hospitalAffiliation;
+    private String clinicAddress;
     private String department;
     private String licenseIssuedBy;
+    private java.time.LocalDate licenseIssuedDate;
+    private String scopeOfPractice;
+    private Boolean submitForVerification;
 
     public UpdateDoctorProfileRequest() {}
+
+    public java.time.LocalDate getLicenseIssuedDate() { return licenseIssuedDate; }
+    public void setLicenseIssuedDate(java.time.LocalDate licenseIssuedDate) { this.licenseIssuedDate = licenseIssuedDate; }
+
+    public String getScopeOfPractice() { return scopeOfPractice; }
+    public void setScopeOfPractice(String scopeOfPractice) { this.scopeOfPractice = scopeOfPractice; }
+
+    public Boolean getSubmitForVerification() { return submitForVerification; }
+    public void setSubmitForVerification(Boolean submitForVerification) { this.submitForVerification = submitForVerification; }
 
     public String getFullName() { return fullName; }
     public void setFullName(String fullName) { this.fullName = fullName; }
@@ -54,6 +67,9 @@ public class UpdateDoctorProfileRequest {
 
     public String getHospitalAffiliation() { return hospitalAffiliation; }
     public void setHospitalAffiliation(String hospitalAffiliation) { this.hospitalAffiliation = hospitalAffiliation; }
+
+    public String getClinicAddress() { return clinicAddress; }
+    public void setClinicAddress(String clinicAddress) { this.clinicAddress = clinicAddress; }
 
     public String getDepartment() { return department; }
     public void setDepartment(String department) { this.department = department; }

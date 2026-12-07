@@ -140,3 +140,72 @@ test.describe('Smart Defense Bar (clinical query defense)', () => {
     await expect(bar).toHaveCount(0);
   });
 });
+
+test.describe('Facebook-style Doctor Public Profile & No-Auto-Booking', () => {
+  test('Appointment detail "Xem hồ sơ bác sĩ" opens profile page without auto-opening BookingModal', async ({ page }) => {
+    await installMockApi(page, { role: 'PATIENT' });
+    await page.goto('/patient/appointments/ap-4');
+
+    const profileLink = page.getByRole('link', { name: 'Xem hồ sơ bác sĩ' });
+    await expect(profileLink).toBeVisible();
+    await profileLink.click();
+
+    await expect(page).toHaveURL(/\/patient\/doctors\/44444444-4444-4444-4444-444444444444$/);
+    await expect(page.getByRole('heading', { level: 1, name: /Nguyễn Văn Tâm/ })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Giới thiệu' })).toBeVisible();
+    await expect(page.getByText('Quá trình công tác & kinh nghiệm lâm sàng')).toBeVisible();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+
+    // Switching Facebook-style tabs renders Credentials, Schedule preview & Reviews cleanly
+    await page.getByRole('button', { name: 'Chứng chỉ & Chuyên môn', exact: true }).click();
+    await expect(page.getByText('Thông tin hành nghề & Bằng cấp')).toBeVisible();
+    await expect(page.getByText('CCHN-001')).toBeVisible();
+
+    await page.getByRole('button', { name: /Đánh giá người bệnh/ }).click();
+    await expect(page.getByText(/Đánh giá xác thực sau ca khám/)).toBeVisible();
+
+    // BookingModal ONLY opens on explicit user click
+    await page.getByRole('button', { name: 'Đặt lịch khám' }).click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+  });
+
+  test('Legacy ?doctorId=... without book=1 opens profile instead of auto-booking; book=1 opens BookingModal', async ({ page }) => {
+    await installMockApi(page, { role: 'PATIENT' });
+    await page.goto('/patient/doctors?doctorId=44444444-4444-4444-4444-444444444444');
+    await expect(page).toHaveURL(/\/patient\/doctors\/44444444-4444-4444-4444-444444444444$/);
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+
+    await page.goto('/patient/doctors?doctorId=44444444-4444-4444-4444-444444444444&book=1');
+    await expect(page.getByRole('dialog')).toBeVisible();
+  });
+
+  test('Public /doctors/:doctorId parses structured clinical bio and loads without login', async ({ page }) => {
+    await installMockApi(page, {
+      role: null,
+      overrides: {
+        'GET /doctors/44444444-4444-4444-4444-444444444444': {
+          respond: () => ({
+            ...DOCTORS[0],
+            bio: [
+              '[HỒ SƠ BÁC SĨ CHUYÊN KHOA LÂM SÀNG]',
+              '• Bác sĩ: ThS.BS Nguyễn Văn Tâm',
+              '• Nơi công tác: BV Tim Tâm Đức - Khoa Tim mạch',
+              '• Kinh nghiệm lâm sàng: 12 năm chuyên sâu can thiệp mạch vành.',
+              '• Mã chẩn đoán ICD-10 thường gặp: I10, I25',
+              '• Triệu chứng lâm sàng tiếp nhận & xử trí: đau ngực, hồi hộp, khó thở',
+              '• Tóm tắt tiểu sử chuyên môn: Chuyên gia tim mạch với hơn 12 năm kinh nghiệm.',
+            ].join('\n'),
+          }),
+        },
+      },
+    });
+
+    await page.goto('/doctors/44444444-4444-4444-4444-444444444444');
+    await expect(page.getByRole('heading', { name: 'Giới thiệu' })).toBeVisible();
+    await expect(page.getByText('I10', { exact: true })).toBeVisible();
+    await expect(page.getByText('I25', { exact: true })).toBeVisible();
+    await expect(page.getByText('đau ngực', { exact: true })).toBeVisible();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+  });
+});
+

@@ -28,6 +28,11 @@ public class TriageResponse {
     // Clinical Scope / Relevance Guard
     private boolean medicalRelated = true;
 
+    // Patient Clinical Profile & Geo Context Metadata
+    private boolean profileContextUsed;
+    private List<String> profileContextItems;
+    private String appliedLocation;
+
     public TriageResponse() {}
 
     public boolean isMedicalRelated() { return medicalRelated; }
@@ -77,4 +82,13 @@ public class TriageResponse {
 
     public String getDoctorRecommendationReason() { return doctorRecommendationReason; }
     public void setDoctorRecommendationReason(String doctorRecommendationReason) { this.doctorRecommendationReason = doctorRecommendationReason; }
+
+    public boolean isProfileContextUsed() { return profileContextUsed; }
+    public void setProfileContextUsed(boolean profileContextUsed) { this.profileContextUsed = profileContextUsed; }
+
+    public List<String> getProfileContextItems() { return profileContextItems; }
+    public void setProfileContextItems(List<String> profileContextItems) { this.profileContextItems = profileContextItems; }
+
+    public String getAppliedLocation() { return appliedLocation; }
+    public void setAppliedLocation(String appliedLocation) { this.appliedLocation = appliedLocation; }
 }

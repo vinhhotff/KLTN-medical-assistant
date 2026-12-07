@@ -476,7 +476,7 @@ export const DocumentAnalysisModal: React.FC<DocumentAnalysisModalProps> = ({
                               <td className="py-2.5 px-3 font-bold text-slate-900">
                                 <div>{displayName}</div>
                                 {ind.loincCode && (
-                                  <span className="inline-flex items-center px-1.5 py-0.2 rounded text-[10px] font-mono bg-indigo-50 text-indigo-700 border border-indigo-200 mt-0.5">
+                                  <span className="inline-flex items-center px-1.5 py-0.2 rounded text-[10px] font-mono bg-teal-50 text-teal-700 border border-teal-200 mt-0.5">
                                     LOINC: {ind.loincCode}
                                   </span>
                                 )}

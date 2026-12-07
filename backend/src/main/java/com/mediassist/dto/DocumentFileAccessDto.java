@@ -4,7 +4,7 @@ import java.time.Instant;
 
 /**
  * Quyền xem tệp y tế gốc trong thời gian ngắn.
- * - Tệp trên Supabase: url là signed URL hết hạn sau expiresInSeconds giây.
+ * - Tệp trên MinIO: url là presigned URL hết hạn sau expiresInSeconds giây.
  * - Tệp local (fallback dev): url trỏ về /api/v1/documents/{id}/file (đi qua backend có kiểm tra quyền), expiresAt = null.
  */
 public class DocumentFileAccessDto {
@@ -15,6 +15,10 @@ public class DocumentFileAccessDto {
     private String contentType;
 
     public DocumentFileAccessDto() {}
+
+    public DocumentFileAccessDto(String url, Instant expiresAt, Integer expiresInSeconds, String fileName) {
+        this(url, expiresAt, expiresInSeconds, fileName, null);
+    }
 
     public DocumentFileAccessDto(String url, Instant expiresAt, Integer expiresInSeconds, String fileName, String contentType) {
         this.url = url;

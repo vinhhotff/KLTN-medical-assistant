@@ -3,6 +3,7 @@ package com.mediassist.dto;
 import com.mediassist.model.entity.Role;
 import com.mediassist.model.entity.User;
 import com.mediassist.model.entity.UserStatus;
+import com.mediassist.util.DoctorDisplayUtils;
 
 import java.util.UUID;
 
@@ -37,7 +38,7 @@ public class UserDto {
                 user.getFullName(),
                 user.getRole(),
                 user.getStatus(),
-                user.getAvatarUrl(),
+                DoctorDisplayUtils.sanitizeAvatarUrl(user.getAvatarUrl()),
                 user.getPhone(),
                 user.getCreatedAt()
         );

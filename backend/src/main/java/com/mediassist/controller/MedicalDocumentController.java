@@ -279,7 +279,7 @@ public class MedicalDocumentController {
 
     @GetMapping("/{id}/file")
     @org.springframework.security.access.prepost.PreAuthorize("isAuthenticated()")
-    @Operation(summary = "Xem hoặc tải về tệp gốc của tài liệu y tế: tệp Supabase → 302 tới signed URL mới; tệp local → stream trực tiếp")
+    @Operation(summary = "Xem hoặc tải về tệp gốc của tài liệu y tế: tệp MinIO → 302 tới signed URL mới; tệp local → stream trực tiếp")
     public ResponseEntity<byte[]> viewOrDownloadFile(
             @PathVariable("id") UUID id,
             @RequestParam(value = "download", defaultValue = "false") boolean download,
@@ -287,7 +287,7 @@ public class MedicalDocumentController {
         User actor = requireFileAccessActor(authentication);
         MedicalDocument doc = fileAccessService.loadAuthorizedDocument(actor, id, "medical_documents/" + id + "/file");
 
-        // 1. Tệp trên bucket Supabase PRIVATE → ghi audit và redirect 302 tới signed URL mới
+        // 1. Tệp trên bucket MinIO PRIVATE → ghi audit và redirect 302 tới signed URL mới
         if (!doc.isLocalFile()) {
             DocumentFileAccessDto access = fileAccessService.issueSignedAccess(actor, doc, download);
             return ResponseEntity.status(HttpStatus.FOUND)

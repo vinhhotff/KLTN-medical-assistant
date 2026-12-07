@@ -122,8 +122,9 @@
 | **1.0.0** | 2026-02-15 | SE-AI Capstone Team | Initial Project Charter and SRS draft based on IEEE 830 baseline. | Approved (Faculty) |
 | **1.5.0** | 2026-05-20 | SE-AI Capstone Team | Mid-term Defense Update: Integrated Google Gemini Vision OCR, pgvector HNSW indexing, and initial O2O appointment flow. | Approved (Milestone 4) |
 | **2.0.0** | 2026-08-30 | SE-AI Capstone Team | Pre-defense overhaul: Integrated 5-stage Clinical Defense Engine, WHRF-SOTA Re-ranking, and Doctor Workstation Split-Screen UI. | Approved (Milestone 6) |
-| **2.1.0** | 2026-10-05 | SE-AI Capstone Team | Enterprise Hardening: Fixed BOLA/IDOR vulnerability with `PatientAccessGuard`, private Supabase S3 bucket with 15-minute signed URLs, Bcrypt cost 12, PII de-identification limit (20k chars). | Approved (Internal Audit) |
-| **2.2.0** | 2026-10-18 | SE-AI Capstone Team | Final Capstone Defense Baseline: 1-to-1 IEEE 830 alignment with 108-page FPT Capstone structure. 49 full Use Cases, 18 Screen specs, WHO ICD-10 & LOINC MOH ontologies, Flyway V1–V22, and 306/306 test baseline. | Approved (Final Capstone) |
+| **2.1.0** | 2026-10-05 | SE-AI Capstone Team | Enterprise Hardening: Fixed BOLA/IDOR vulnerability with `PatientAccessGuard`, private MinIO S3 bucket with 15-minute signed URLs, Bcrypt cost 12, PII de-identification limit (20k chars). | Approved (Internal Audit) |
+| **2.2.0** | 2026-10-18 | SE-AI Capstone Team | Initial Capstone baseline: IEEE 830 alignment with FPT Capstone structure (superseded by live V1–V32 / 450-test verification below). | Historical Baseline |
+| **3.1.0** | 2026-11-30 | SE-AI Capstone Team | Current Production Baseline: 48 Test Classes (457/457 PASS), 126/126 System TCs (29 SC), 74/74 Playwright E2E, MinIO S3 Private Bucket, 102 Vector Chunks (60 ICD-10 + 30 LOINC + 12 BYT), Flyway V1–V32, Gemini 3 Flash Preview. | Approved (Final Defense) |
 
 ---
 
@@ -178,7 +179,7 @@ The MediAssist-AI platform encompasses five tightly coupled operational subsyste
 12. Chapman, W. W., et al. (2001). *A simple algorithm for identifying negated findings and diseases in discharge summaries (NegEx)*. Journal of Biomedical Informatics.
 
 ### 1.5 System Overview & High-Level Architecture
-MediAssist-AI follows an enterprise Modular Monolith architecture implemented with Spring Boot 3.4 (Java 21 LTS Project Loom Virtual Threads) and React 18 (TypeScript Vite SPA), integrated with PostgreSQL 16 `pgvector`, Redis distributed cache, Supabase S3 private storage, and AI inference gateways:
+MediAssist-AI follows an enterprise Modular Monolith architecture implemented with Spring Boot 3.4 (Java 21 LTS Project Loom Virtual Threads) and React 18 (TypeScript Vite SPA), integrated with PostgreSQL 16 `pgvector`, Redis distributed cache, MinIO S3 private storage, and AI inference gateways:
 
 ```mermaid
 flowchart TB
@@ -209,7 +210,7 @@ flowchart TB
     subgraph Tier4["4. Persistence, Cache & Cloud Storage"]
         DB[("PostgreSQL 16 LTS<br/>+ pgvector HNSW")]
         Cache[("Redis 7 L2 Cache<br/>+ Caffeine L1")]
-        S3[("Supabase S3<br/>Private 15m HMAC")]
+        S3[("MinIO S3<br/>Private 15m HMAC")]
     end
 
     subgraph Tier5["5. External Cloud Integration"]
@@ -432,9 +433,9 @@ flowchart LR
 | **UC-PAT-02** | 5-Stage Query Defense | Patient | `ClinicalQueryDefenseEngine.process` | Intercept 115 emergency red-flags, teen-code slang, Vietnamese NegEx negation, and OOD chatter. |
 | **UC-PAT-03** | Semantic Doctor Search | Patient | `TriageController.searchSemantic` | 1536-d pgvector HNSW search with WHRF-SOTA Min-Heap re-ranking. |
 | **UC-PAT-04** | View Doctor Details | Patient | `DoctorController.getDoctorById` | Review doctor bio, CCHN license number, consultation fee, rating, and available slots. |
-| **UC-PAT-05** | Upload Medical Document | Patient | `MedicalDocumentController.analyze` | Ingest lab scan (PDF/Image <= 10MB) with SHA-256 deduplication and private Supabase S3 storage. |
+| **UC-PAT-05** | Upload Medical Document | Patient | `MedicalDocumentController.analyze` | Ingest lab scan (PDF/Image <= 10MB) with SHA-256 deduplication and private MinIO S3 storage. |
 | **UC-PAT-06** | Inspect Biomarkers & LOINC | Patient | `MedicalDocumentController.getAnalysis` | View structured table of extracted biomarkers, LOINC codes, abnormal indicators, and layperson summary. |
-| **UC-PAT-07** | Download Document File | Patient, Doctor | `MedicalDocumentController.getFile` | Retrieve document source bytes via temporary 15-minute HMAC signed Supabase S3 URL. |
+| **UC-PAT-07** | Download Document File | Patient, Doctor | `MedicalDocumentController.getFile` | Retrieve document source bytes via temporary 15-minute HMAC signed MinIO S3 URL. |
 | **UC-PAT-08** | Purchase AI Quota | Patient | `MedicalDocumentController.purchaseQuota` | Purchase document analysis quota packages (QUOTA_PURCHASE order type). |
 | **UC-PAT-09** | Book In-Clinic Appointment | Patient | `AppointmentController.createAppointment` | Reserve 30-min slot (08:00–17:00), assign sequential STT queue number, and lock schedule. |
 | **UC-PAT-10** | Process Payment | Patient | `PaymentController.createPaymentUrl`, `handleVnpayIpn` | Pay appointment consultation fee via VNPay Online Payment Gateway (HMAC-SHA512) or Mock Sandbox. |
@@ -731,11 +732,11 @@ flowchart LR
 | **Created Date** | 15/02/2026 |
 | **Primary Actor** | Patient |
 | **Secondary Actor** | Google Gemini 1.5 Flash Vision, OpenAI text-embedding-3-small |
-| **Description** | MediAssist-AI Document Ingestion Subsystem — - SHA-256 checksum computed for deduplication.<br>- Document stored in private Supabase S3 bucket `medical-documents`.<br>- Record inserted in `medical_documents` with status `ANALYZED`.<br>- OCR extraction saved in `document_analyses` table (Flyway V1, V5, V20). |
+| **Description** | MediAssist-AI Document Ingestion Subsystem — - SHA-256 checksum computed for deduplication.<br>- Document stored in private MinIO S3 bucket `medical-documents`.<br>- Record inserted in `medical_documents` with status `ANALYZED`.<br>- OCR extraction saved in `document_analyses` table (Flyway V1, V5, V20). |
 | **Trigger** | Patient uploads a medical document file on `/patient/documents`. |
 | **Pre-conditions** | - Patient is authenticated.<br>- File format: PDF, PNG, or JPEG; size <= 10MB; PDF pages <= 10. |
-| **Post-conditions** | - SHA-256 checksum computed for deduplication.<br>- Document stored in private Supabase S3 bucket `medical-documents`.<br>- Record inserted in `medical_documents` with status `ANALYZED`.<br>- OCR extraction saved in `document_analyses` table (Flyway V1, V5, V20). |
-| **Normal Flow** | Step 1: Patient drops lab test file (blood test, urinalysis, ultrasound) onto upload zone.<br>Step 2: Frontend validates file size (<= 10MB) and MIME type.<br>Step 3: Frontend calls HTTP POST `/api/v1/documents/analyze` with multipart file.<br>Step 4: Backend `MedicalDocumentValidator` validates PDF page limit (<= 10 pages) and checks file signature.<br>Step 5: Backend computes SHA-256 hash (`file_hash`).<br>Step 6: Backend checks for duplicate upload in `medical_documents`.<br>Step 7: Backend streams file to Supabase S3 private bucket under path `documents/{patientId}/{uuid}.ext`.<br>Step 8: Backend calls Google Gemini 1.5 Flash Vision API to perform multimodal OCR and clinical extraction.<br>Step 9: Backend extracts biomarkers table, abnormal indicators, LOINC codes, and layperson summary.<br>Step 10: Backend saves metadata in `medical_documents` (`storage_path`) and extraction in `document_analyses`.<br>Step 11: Backend decrements user's remaining AI quota in `patient_profiles.remaining_ai_quota`.<br>Step 12: Backend returns HTTP 200 OK with `DocumentAnalysisResponse`.<br>Step 13: Frontend renders split-view modal with extracted indicators and plain-text summary. |
+| **Post-conditions** | - SHA-256 checksum computed for deduplication.<br>- Document stored in private MinIO S3 bucket `medical-documents`.<br>- Record inserted in `medical_documents` with status `ANALYZED`.<br>- OCR extraction saved in `document_analyses` table (Flyway V1, V5, V20). |
+| **Normal Flow** | Step 1: Patient drops lab test file (blood test, urinalysis, ultrasound) onto upload zone.<br>Step 2: Frontend validates file size (<= 10MB) and MIME type.<br>Step 3: Frontend calls HTTP POST `/api/v1/documents/analyze` with multipart file.<br>Step 4: Backend `MedicalDocumentValidator` validates PDF page limit (<= 10 pages) and checks file signature.<br>Step 5: Backend computes SHA-256 hash (`file_hash`).<br>Step 6: Backend checks for duplicate upload in `medical_documents`.<br>Step 7: Backend streams file to MinIO S3 private bucket under path `documents/{patientId}/{uuid}.ext`.<br>Step 8: Backend calls Google Gemini 1.5 Flash Vision API to perform multimodal OCR and clinical extraction.<br>Step 9: Backend extracts biomarkers table, abnormal indicators, LOINC codes, and layperson summary.<br>Step 10: Backend saves metadata in `medical_documents` (`storage_path`) and extraction in `document_analyses`.<br>Step 11: Backend decrements user's remaining AI quota in `patient_profiles.remaining_ai_quota`.<br>Step 12: Backend returns HTTP 200 OK with `DocumentAnalysisResponse`.<br>Step 13: Frontend renders split-view modal with extracted indicators and plain-text summary. |
 | **Alternative Flow** | - Alt Flow 11a: Identical Duplicate Document:<br>1. Backend finds existing document with matching SHA-256 hash for this patient.<br>2. Backend returns cached analysis without re-uploading or consuming AI quota. |
 | **Exceptions** | - Exc Flow 12a: File Too Large (> 10MB):<br>1. Backend throws `AppException(HttpStatus.BAD_REQUEST, "FILE_TOO_LARGE", ...)`.<br>- Exc Flow 12b: Quota Depleted:<br>1. Patient has 0 remaining AI quota.<br>2. Backend prompts patient to purchase additional analysis quota (UC-PAT-08). |
 | **Priority** | High (P0) |
@@ -781,9 +782,9 @@ flowchart LR
 | **Secondary Actor** | External Gateway |
 | **Description** | MediAssist-AI Storage Subsystem — 15-minute temporary signed URL generated; file stream returned. |
 | **Trigger** | User clicks "Tải Tệp Gốc" or previews source file. |
-| **Pre-conditions** | Document exists in private Supabase S3 bucket. |
+| **Pre-conditions** | Document exists in private MinIO S3 bucket. |
 | **Post-conditions** | 15-minute temporary signed URL generated; file stream returned. |
-| **Normal Flow** | Step 1: User clicks download/preview icon for document ID.<br>Step 2: Frontend calls HTTP GET `/api/v1/documents/{id}/file` or `/api/v1/documents/{id}/signed-url`.<br>Step 3: Backend verifies authorization via `PatientAccessGuard`.<br>Step 4: Backend retrieves `storage_path` from `medical_documents`.<br>Step 5: Backend invokes `SupabaseStorageService.createSignedUrl(storagePath, 900)` (TTL = 15 minutes / 900 seconds).<br>Step 6: Backend returns `DocumentFileAccessDto(signedUrl, expiresInSeconds=900)`.<br>Step 7: Browser opens secure preview or initiates direct download. |
+| **Normal Flow** | Step 1: User clicks download/preview icon for document ID.<br>Step 2: Frontend calls HTTP GET `/api/v1/documents/{id}/file` or `/api/v1/documents/{id}/signed-url`.<br>Step 3: Backend verifies authorization via `PatientAccessGuard`.<br>Step 4: Backend retrieves `storage_path` from `medical_documents`.<br>Step 5: Backend invokes `MinioStorageService.createSignedUrl(storagePath, 900)` (TTL = 15 minutes / 900 seconds).<br>Step 6: Backend returns `DocumentFileAccessDto(signedUrl, expiresInSeconds=900)`.<br>Step 7: Browser opens secure preview or initiates direct download. |
 | **Alternative Flow** | None. |
 | **Exceptions** | - Exc Flow 12a: File Missing from Storage:<br>1. Backend throws `AppException(HttpStatus.NOT_FOUND, "FILE_NOT_FOUND", ...)`. |
 | **Priority** | High (P1) |
@@ -1324,28 +1325,28 @@ flowchart LR
 | **User Interface Controls** | Rating distribution bar, review cards list. |
 
 
-##### 2.3.3.12 Update Doctor Profile & Biography (UC-DOC-12)
+##### 2.3.3.12 Update Doctor Profile & CCHN Credential Onboarding (UC-DOC-12)
 
 | Attribute | Specification Details |
 | :--- | :--- |
 | **Use Case ID** | `UC-DOC-12` |
-| **Use Case Name** | Update Doctor Profile & Biography |
+| **Use Case Name** | Update Doctor Profile & CCHN Credential Onboarding |
 | **Created By** | SE-AI Capstone Team |
-| **Created Date** | 15/02/2026 |
+| **Created Date** | 15/02/2026 (Updated 23/11/2026 - Flyway V25 & MinIO S3 Storage) |
 | **Primary Actor** | Doctor |
-| **Secondary Actor** | Clinical Ontology Registry (WHO ICD-10 & LOINC), PDF Scribe |
-| **Description** | MediAssist-AI Doctor Subsystem — - `doctor_profiles` updated.<br>- If bio changed, 1536-d vector embedding re-computed asynchronously. |
-| **Trigger** | Doctor updates bio, consultation fee, or clinic room. |
-| **Pre-conditions** | Doctor is authenticated. |
-| **Post-conditions** | - `doctor_profiles` updated.<br>- If bio changed, 1536-d vector embedding re-computed asynchronously. |
-| **Normal Flow** | Step 1: Doctor edits bio, fee, or clinic room on `/doctor/profile`.<br>Step 2: Frontend calls HTTP PUT `/api/v1/doctors/me/profile` with `UpdateDoctorProfileRequest`.<br>Step 3: Backend updates `doctor_profiles` table.<br>Step 4: If bio was modified, backend triggers asynchronous re-embedding via `EmbeddingService`.<br>Step 5: Backend updates `doctor_profiles.bio_embedding`.<br>Step 6: Backend invalidates doctor cache in Redis.<br>Step 7: Frontend displays success notification. |
-| **Alternative Flow** | None. |
-| **Exceptions** | None. |
-| **Priority** | Medium (P2) |
-| **Frequency of Use** | Medium (Periodic / Administrative) |
-| **Business Rules** | - BR-31: CCHN license number cannot be altered without admin re-vetting. |
-| **Data Entities Involved** | `doctor_profiles`. |
-| **User Interface Controls** | Bio textarea, fee input, clinic room input, save button. |
+| **Secondary Actor** | MinIO S3 Object Storage (Private Bucket), PostgreSQL pgvector, Audit Logger |
+| **Description** | Doctor completes Step 2 of onboarding: uploads medical practice certificate (CCHN) scan, inputs issuing date and scope of practice, and submits profile for administrative vetting. |
+| **Trigger** | Doctor accesses `/doctor/profile` to update professional credentials or submit application. |
+| **Pre-conditions** | Doctor is authenticated (`ROLE_DOCTOR`). |
+| **Post-conditions** | - `doctor_profiles` updated with `license_number`, `license_issued_date`, `scope_of_practice`, `license_document_storage_path`.<br>- Document scan uploaded safely to MinIO S3 Private Bucket `medical-documents/doctor-licenses/...`<br>- Status set to `PENDING_VERIFICATION` upon submission; doctor notified. |
+| **Normal Flow** | Step 1: Doctor navigates to `/doctor/profile`.<br>Step 2: Doctor drags and drops CCHN license scan file (PDF/JPEG/PNG/WEBP, $\le$ 10MB) into the Upload Zone.<br>Step 3: Frontend calls HTTP POST `/api/v1/doctors/me/license-document` with `MultipartFile`.<br>Step 4: Backend stores document in MinIO S3 Storage Private Bucket, updates `license_document_storage_path`, records `UPLOAD_DOCTOR_LICENSE_DOCUMENT` audit log.<br>Step 5: Doctor inputs `licenseNumber`, `licenseIssuedDate`, `scopeOfPractice`, bio, and consultation fee.<br>Step 6: Doctor clicks "Gửi hồ sơ thẩm định CCHN".<br>Step 7: Frontend calls HTTP PUT `/api/v1/doctors/me/profile` with `UpdateDoctorProfileRequest(submitForVerification=true)`.<br>Step 8: Backend updates profile, transitions `verification_status` to `PENDING_VERIFICATION`, evicts Redis cache.<br>Step 9: Frontend displays amber banner: "Hồ sơ của bạn đang được Ban quản trị thẩm định trong vòng 24h". |
+| **Alternative Flow** | - Alt Flow 12a: View Uploaded Document Scan:<br>1. Doctor clicks "Xem bản scan CCHN".<br>2. Frontend calls HTTP GET `/api/v1/doctors/me/license-document/view`.<br>3. Backend generates 15-minute HMAC-SHA256 Signed URL from MinIO S3 Storage.<br>4. Frontend displays document in modal (iframe/img).<br>- Alt Flow 12b: Re-submit after Rejection:<br>1. Doctor views rejection banner with specific `rejection_reason` from Admin.<br>2. Doctor rectifies CCHN document or information and resubmits (`verification_status` transitions from `REJECTED` $\rightarrow$ `PENDING_VERIFICATION`). |
+| **Exceptions** | - Exc 12a: File size > 10MB or unsupported MIME type $\rightarrow$ Backend returns `400 INVALID_DOCUMENT_TYPE`.<br>- Exc 12b: Duplicate license number $\rightarrow$ Backend returns `409 LICENSE_EXISTS`. |
+| **Priority** | High (P0 - Legal Compliance) |
+| **Frequency of Use** | Medium (Periodic / Onboarding) |
+| **Business Rules** | - BR-13: Unverified doctors cannot be searched or booked.<br>- BR-31: Approved CCHN license number cannot be altered without admin re-vetting.<br>- BR-35: Doctor verification adheres strictly to 4-state lifecycle (`UNSUBMITTED`, `PENDING_VERIFICATION`, `APPROVED`, `REJECTED`).<br>- BR-36: CCHN document scans must reside in private storage and are accessible strictly via 15-minute signed URLs. |
+| **Data Entities Involved** | `doctor_profiles`, `audit_logs`, `users`. |
+| **User Interface Controls** | File upload drag-and-drop zone, Document Badge preview modal, license input, date picker, scope of practice textarea, submit button. |
 
 
 ##### 2.3.3.13 Export Medical Record & Prescription PDF (UC-DOC-13)
@@ -1503,21 +1504,21 @@ flowchart LR
 | **Use Case ID** | `UC-ADM-05` |
 | **Use Case Name** | Vet & Approve Doctor CCHN License |
 | **Created By** | SE-AI Capstone Team |
-| **Created Date** | 15/02/2026 |
+| **Created Date** | 15/02/2026 (Updated 23/11/2026 - Flyway V25 & MinIO S3 Storage) |
 | **Primary Actor** | Admin |
-| **Secondary Actor** | PostgreSQL Audit Subsystem, Redis Telemetry Aggregator |
-| **Description** | MediAssist-AI Vetting Subsystem — Doctor verified (`is_verified = true`) and activated for public search. |
-| **Trigger** | Admin reviews pending doctor license applications. |
-| **Pre-conditions** | Doctor account exists with `is_verified = false`. |
-| **Post-conditions** | Doctor verified (`is_verified = true`) and activated for public search. |
-| **Normal Flow** | Step 1: Admin navigates to `/admin/doctors`.<br>Step 2: Frontend calls HTTP GET `/api/v1/admin/doctors/pending`.<br>Step 3: Backend returns doctors with `is_verified = false`.<br>Step 4: Admin inspects CCHN license number, issuing authority, and specialty credentials.<br>Step 5: Admin clicks "Phê Duyệt" (Approve).<br>Step 6: Frontend calls HTTP POST `/api/v1/admin/doctors/{id}/vet` with `VetDoctorRequest(approved=true)`.<br>Step 7: Backend sets `doctor_profiles.is_verified = true`.<br>Step 8: Backend triggers vector embedding generation if missing.<br>Step 9: Backend sends approval email to doctor.<br>Step 10: Frontend removes doctor from pending queue. |
-| **Alternative Flow** | - Alt Flow 11a: Reject Application:<br>1. Admin calls vetting endpoint with `approved = false` and rejection reason.<br>2. Backend sends rejection email prompting re-submission. |
-| **Exceptions** | None. |
+| **Secondary Actor** | MinIO S3 Object Storage, PostgreSQL pgvector HNSW, Notification Service, Audit Subsystem |
+| **Description** | MediAssist-AI Vetting Subsystem — Admin inspects doctor CCHN credentials, audits high-resolution scan via 15-minute Signed URL with Ministry of Health (MoH) checklist, and approves or rejects application. Upon approval, doctor vector embeddings are synchronized into `pgvector` HNSW index for instant public semantic search. |
+| **Trigger** | Admin reviews doctor applications with `verification_status = 'PENDING_VERIFICATION'` or manages active directory. |
+| **Pre-conditions** | Admin is authenticated (`ROLE_ADMIN`). Doctor application exists in `doctor_profiles`. |
+| **Post-conditions** | - If Approved: `verification_status = 'APPROVED'`, `is_verified = true`, `rejection_reason = NULL`, `bio_embedding` synchronized into `pgvector`, cache evicted, and in-app notification `VETTING_APPROVED` sent.<br>- If Rejected: `verification_status = 'REJECTED'`, `is_verified = false`, `rejection_reason` and `rejection_at` recorded, in-app notification `VETTING_REJECTED` sent. |
+| **Normal Flow (Approval)** | Step 1: Admin navigates to `/admin/doctors` (Vetting tab).<br>Step 2: Frontend calls HTTP GET `/api/v1/admin/doctors/pending`.<br>Step 3: Backend returns doctors with `verification_status = 'PENDING_VERIFICATION'`.<br>Step 4: Admin clicks "Xem Bản Scan CCHN" (Eye icon).<br>Step 5: Frontend calls HTTP GET `/api/v1/admin/doctors/{id}/license-document/view`.<br>Step 6: Backend issues 15-minute Signed URL from MinIO S3 Storage Private Bucket and records `ADMIN_VIEW_DOCTOR_LICENSE` audit log.<br>Step 7: Admin reviews CCHN scan in Document Inspector Modal against MoH 4-step checklist: (1) CCHN license number, (2) License issue date, (3) Scope of practice, (4) Red stamp & signature authenticity.<br>Step 8: Admin clicks "Phê Duyệt" (Approve).<br>Step 9: Frontend calls HTTP POST `/api/v1/admin/doctors/{id}/vet` with `VetDoctorRequest(approved=true)`.<br>Step 10: Backend sets `verification_status = 'APPROVED'`, `is_verified = true`, updates `users.status = 'ACTIVE'`.<br>Step 11: Backend calls `DoctorSemanticSearchService.updateDoctorVector(doctor)` to sync 1536-d embedding into pgvector HNSW.<br>Step 12: Backend evicts L1/L2 cache `doctors:verified`, sends in-app notification, and returns updated `DoctorDetailDto`. |
+| **Alternative Flow (Rejection)** | - Alt Flow 5a: Reject Application with Feedback:<br>1. In Document Inspector or table, Admin clicks "Từ Chối" (Reject).<br>2. Prompt modal requires Admin to input specific rejection reason (e.g., "Bản scan CCHN bị mờ dấu mộc đỏ, yêu cầu chụp lại trang 2").<br>3. Frontend calls HTTP POST `/api/v1/admin/doctors/{id}/vet` with `VetDoctorRequest(approved=false, rejectionReason="...")`.<br>4. Backend sets `verification_status = 'REJECTED'`, `is_verified = false`, stores `rejection_reason` and `rejection_at`.<br>5. Backend dispatches in-app notification `VETTING_REJECTED` to doctor with rejection reason.<br>6. Doctor is removed from pending queue and appears in directory as REJECTED with rejection badge. |
+| **Exceptions** | - Exc 5a: Doctor has no license document uploaded $\rightarrow$ Backend returns `400 BAD_REQUEST` ("Bác sĩ chưa tải lên bản scan chứng chỉ hành nghề").<br>- Exc 5b: MinIO S3 Storage unavailable $\rightarrow$ Backend returns 503 with fallback guidance. |
 | **Priority** | High (P0 - Legal Compliance) |
 | **Frequency of Use** | Medium (Periodic / Administrative) |
-| **Business Rules** | - BR-13: Unverified doctors are strictly excluded from public search and booking. |
-| **Data Entities Involved** | `doctor_profiles`, `audit_logs`. |
-| **User Interface Controls** | Pending doctors tab, "Phê Duyệt" button, "Từ Chối" button. |
+| **Business Rules** | - BR-13: Unverified doctors are strictly excluded from public search and booking.<br>- BR-31: Approved CCHN license number cannot be altered without admin re-vetting.<br>- BR-35: Doctor verification adheres strictly to 4-state lifecycle (`UNSUBMITTED`, `PENDING_VERIFICATION`, `APPROVED`, `REJECTED`).<br>- BR-36: CCHN document scans must reside in private storage and are accessible strictly via 15-minute signed URLs with mandatory audit trail. |
+| **Data Entities Involved** | `doctor_profiles`, `users`, `audit_logs`, `notifications`. |
+| **User Interface Controls** | Vetting queue table, "Xem Bản Scan CCHN" button, Document Inspector modal, MoH checklist card, "Phê Duyệt" button, "Từ Chối" button with reason prompt. |
 
 
 ##### 2.3.4.6 Manage Doctor Directory (UC-ADM-06)
@@ -2016,7 +2017,7 @@ Where:
 - Renders Split-Screen interface: Original scan viewer on left, structured biomarker table with LOINC codes on right.
 
 ##### 3.2.5.4 15-Minute HMAC Signed URLs via Private S3 Cloud Storage
-- In accordance with Flyway V20 security hardening: Medical documents are stored strictly under internal keys (`storage_path`) in private Supabase S3 bucket `medical-documents`.
+- In accordance with Flyway V20 security hardening: Medical documents are stored strictly under internal keys (`storage_path`) in private MinIO S3 bucket `medical-documents`.
 - External file access is issued strictly via temporary 15-minute HMAC-SHA256 signed URLs (`createSignedUrl(path, 900)`). Public URLs are permanently disabled.
 
 ##### 3.2.5.5 AI Analysis Quota Management & Package Purchase
@@ -2161,7 +2162,7 @@ public void assertCanAccessPatient(UUID actorUserId, Role role, UUID patientId, 
 #### 4.1.3 Software Interfaces
 - **SI-01 Database Management System:** PostgreSQL 16 LTS with the `pgvector` extension enabled. Managed via Spring Data JPA and Hibernate 6 with connection pooling via HikariCP (Max pool size: 20).
 - **SI-02 Distributed Cache & Rate Limiting:** Redis 7 LTS interfaced via Spring Data Redis. Stores distributed session tokens, sliding rate-limiting buckets, and query caches.
-- **SI-03 Object Storage Service:** Supabase S3-compatible cloud storage. Stores patient avatars and private medical documents. External access mediated via HMAC-SHA256 signed URLs with a 15-minute TTL.
+- **SI-03 Object Storage Service:** MinIO S3-compatible cloud storage. Stores patient avatars and private medical documents. External access mediated via HMAC-SHA256 signed URLs with a 15-minute TTL.
 - **SI-04 Multimodal Vision AI Gateway:** Google Gemini 1.5 Flash Vision API (`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent`) for PDF/Image OCR and biomarker extraction.
 - **SI-05 Dense Vector Embedding API:** OpenAI API (`https://api.openai.com/v1/embeddings`) with model `text-embedding-3-small` producing 1536-dimensional continuous vectors. Fallback: Local Unsupervised Feature Hashing (FNV-1a Character N-gram).
 - **SI-06 Payment Processing Gateway:** VNPay National Payment Gateway API (HMAC-SHA512) for online banking and VietQR processing, alongside MediAssist Mock Payment Gateway for development and testing.
@@ -2196,16 +2197,16 @@ public void assertCanAccessPatient(UUID actorUserId, Role role, UUID patientId, 
 - **NFR-SEC-01 Credential Hashing:** All user passwords shall be hashed using the Bcrypt algorithm with an adaptive cost factor of 12 (approx. 250ms hashing calculation per attempt), providing cryptographic resistance against brute-force attacks.
 - **NFR-SEC-02 Stateless Dual-Transport Authentication:** System shall implement stateless JWT dual-transport: HttpOnly, Secure, SameSite=Lax cookies for browser sessions combined with JSON response bodies for mobile Bearer authorization headers.
 - **NFR-SEC-03 Broken Object Level Authorization (BOLA/IDOR) Defense:** All access to patient medical documents, lab reports, and clinical records shall be strictly mediated by `PatientAccessGuard`. Doctors are granted access ONLY if an active care relationship exists (`SCHEDULED`, `IN_PROGRESS`, or `COMPLETED` appointment with that patient). All access events are recorded in `audit_logs` (`VIEW_PATIENT_RECORD`).
-- **NFR-SEC-04 Private Cloud Storage Lockdown:** Medical document files shall reside exclusively in private Supabase S3 buckets. Direct public URLs are strictly forbidden (Security Fix V20). Authorized access is issued strictly via temporary 15-minute HMAC-SHA256 signed URLs.
+- **NFR-SEC-04 Private Cloud Storage Lockdown:** Medical document files shall reside exclusively in private MinIO S3 buckets. Direct public URLs are strictly forbidden (Security Fix V20). Authorized access is issued strictly via temporary 15-minute HMAC-SHA256 signed URLs.
 - **NFR-SEC-05 Mock Payment Production Lockdown:** The mock payment gateway shall be permanently disabled in production environments (`app.payment.mock.enabled = false`), ensuring zero financial bypass risks (Security Audit BE-10).
 - **NFR-SEC-06 PII Payload Guardrails:** The public de-identification endpoint shall enforce an input size limit of 20,000 characters (`@Size(max = 20000)`), mitigating ReDoS and CPU exhaustion attacks (Security Audit BE-12).
 - **NFR-SEC-07 Regulatory Compliance:** The data processing pipeline shall comply with Vietnam Government Decree 13/2023/NĐ-CP on Personal Data Protection and the international HIPAA Safe Harbor de-identification standard.
 - **NFR-SEC-08 Transport Layer Security:** All client-server and inter-service communications shall be strictly encrypted using TLS 1.3 over HTTPS, with HTTP Strict Transport Security (HSTS) headers enforced.
 
 #### 4.2.5 Maintainability & Observability (NFR-MAINT)
-- **NFR-MAINT-01 Comprehensive Automated Testing Baseline:** The backend codebase shall maintain a 100% pass rate across **306 automated unit and integration tests** (`mvn test` executing JUnit 5, Mockito, and Spring Boot slice tests).
-- **NFR-MAINT-02 Strict TypeScript Compilation:** The frontend codebase shall compile with zero TypeScript errors under strict mode (`npm run build` compiling 2307+ modules).
-- **NFR-MAINT-03 Deterministic Database Migrations:** Database schema evolution shall be managed exclusively through sequential Flyway migrations (`V1` through `V22`), ensuring 100% reproducible environments across development, staging, and production.
+- **NFR-MAINT-01 Comprehensive Automated Testing Baseline:** The backend codebase shall maintain a 100% pass rate across **457 automated unit and integration tests over 48 Test Classes** (`N=231, A=144, B=82` via `mvn -f backend/pom.xml clean test` executing JUnit 5, Mockito, and AssertJ).
+- **NFR-MAINT-02 Strict TypeScript Compilation:** The frontend codebase shall compile with zero TypeScript errors under strict mode (`npm --prefix frontend run build` compiling 2,357 modules + Playwright E2E `73 passed`).
+- **NFR-MAINT-03 Deterministic Database Migrations:** Database schema evolution shall be managed exclusively through sequential Flyway migrations (`V1` through `V32`), ensuring 100% reproducible environments across development, staging, and production.
 - **NFR-MAINT-04 Centralized Application Logging:** Application events shall be logged using SLF4J and Logback with structured JSON formatting.
 - **NFR-MAINT-05 Metric Observability:** System shall expose Spring Boot Actuator health and metrics endpoints (`/actuator/health`, `/actuator/metrics`) for continuous infrastructure monitoring.
 
@@ -2251,6 +2252,8 @@ public void assertCanAccessPatient(UUID actorUserId, Role role, UUID patientId, 
 | **BR-32** | Administrative Lockout | Locking a user account immediately invalidates all active authentication tokens and terminates web sessions. | Admin Governance |
 | **BR-33** | AI Mode Administration | System-wide AI inference provider switching is strictly restricted to authenticated users with `ADMIN` role (Security Fix BE-1). | System Configuration |
 | **BR-34** | Audit Log Immutability | Audit log entries are strictly append-only. Deletion or modification of audit records is programmatically blocked. | Audit Subsystem |
+| **BR-35** | Doctor Vetting 4-State Lifecycle | Doctor verification must adhere to a strict 4-state finite state machine: `UNSUBMITTED` $\rightarrow$ `PENDING_VERIFICATION` $\rightarrow$ `APPROVED` or `REJECTED`. Only `APPROVED` doctors appear in public directory and semantic search. | Admin Governance / V25 |
+| **BR-36** | Private Storage & Audit for Credentials | All CCHN license document scans must reside in private storage buckets. Viewing access is strictly regulated via 15-minute signed URLs and generates an immutable audit record (`ADMIN_VIEW_DOCTOR_LICENSE`). | Storage & Security / V25 |
 
 ---
 
@@ -2343,56 +2346,56 @@ public void assertCanAccessPatient(UUID actorUserId, Role role, UUID patientId, 
 
 ### 5.5 Requirements Traceability Matrix (RTM)
 
-The Requirements Traceability Matrix maps every Functional Requirement (FR) to its corresponding Use Case, Flyway Database Migration, and Automated Test Case within the **308/308 passing test baseline**:
+The Requirements Traceability Matrix maps every Functional Requirement (FR) to its corresponding Use Case, Flyway Database Migration, and Automated Test Suite within the **457/457 passing test baseline (48 Test Classes)**:
 
 | Functional Req ID | Core Feature / Capability | Use Case Specification | Flyway DB Migration | Automated Verification Test Case | Pass Rate |
 | :--- | :--- | :--- | :--- | :--- | :---: |
-| **FR-AUTH-01** | Bcrypt Authentication | UC-COMM-01 | V1, V2 | `AuthServiceTest.testLogin_Success` | 100% PASS |
-| **FR-AUTH-02** | Google OAuth2 SSO | UC-COMM-01 | V8 (`google_id`) | `OAuth2AuthenticationSuccessHandlerTest` | 100% PASS |
-| **FR-AUTH-03** | Dual-Transport JWT | UC-COMM-01 | V1 | `JwtTokenProviderTest.testTokenGeneration` | 100% PASS |
-| **FR-AUTH-04** | Email Verification Gate | UC-COMM-06 | V22 (`email_verified`) | `EmailVerificationGuardTest.testGateEnforcement` | 100% PASS |
-| **FR-AUTH-05** | SHA-256 Token Hash Reset | UC-COMM-05 | V21 (`token_hash`) | `AuthServiceTest.testResetPassword_Success` | 100% PASS |
-| **FR-AUTH-06** | Brute-force Rate Limiting | UC-COMM-01 | V1 | `SecurityRateLimiterServiceTest.testLockout` | 100% PASS |
-| **FR-TRG-01** | Multi-Turn AI Triage | UC-PAT-01 | V1, V15 | `TriageServiceTest.testAssess_Success` | 100% PASS |
-| **FR-TRG-02** | Red-Flag 115 Interception | UC-PAT-02 | In-memory | `ClinicalQueryDefenseEngineTest.testRedFlagInterception` | 100% PASS |
-| **FR-TRG-03** | Vietnamese Slang Normalization | UC-PAT-02 | In-memory | `ClinicalQueryDefenseEngineTest.testSlangNormalization` | 100% PASS |
-| **FR-TRG-04** | Vietnamese NegEx Splitting | UC-PAT-02 | In-memory | `ClinicalQueryDefenseEngineTest.testNegExSplitting` | 100% PASS |
-| **FR-TRG-05** | SBAR Structured Reporting | UC-PAT-01 | V15 | `TriageServiceTest.testSbarJsonSchema` | 100% PASS |
-| **FR-VEC-01** | 1536-d Continuous Embeddings | UC-PAT-03 | V3, V11 | `EmbeddingServiceTest.testDimension1536` | 100% PASS |
-| **FR-VEC-02** | PostgreSQL HNSW Indexing | UC-PAT-03 | V11 (`m=24, ef=128`) | `DoctorSemanticSearchServiceTest.testHnswIndexScan` | 100% PASS |
-| **FR-VEC-03** | Session-Level HNSW Tuning | UC-PAT-03 | V11 | `DoctorSemanticSearchServiceTest.testSessionTuning` | 100% PASS |
-| **FR-VEC-04** | WHRF-SOTA Re-ranking Engine | UC-PAT-03 | In-memory | `DoctorSemanticSearchServiceTest.testWhrfReRanking` | 100% PASS |
-| **FR-VEC-05** | Doctor Vetting Constraint | UC-PAT-03 | V2, V14 | `DoctorServiceTest.testVerifiedDoctorsOnly` | 100% PASS |
-| **FR-VEC-06** | WHO ICD-10 Autocomplete | UC-DOC-06 | In-memory / V23 | `ClinicalOntologyServiceTest.testSearchIcd10` | 100% PASS |
-| **FR-VEC-07** | LOINC Lab Autocomplete | UC-DOC-07 | In-memory / V19 | `ClinicalOntologyServiceTest.testSearchLoinc` | 100% PASS |
-| **FR-VEC-08** | Top-K Min-Heap Selection | UC-PAT-03 | In-memory | `DoctorSemanticSearchServiceTest.testTopKSelection` | 100% PASS |
-| **FR-DOC-01** | Multimodal File Ingestion | UC-PAT-05 | V5 | `MedicalDocumentValidatorTest.testUploadPDFAndImage` | 100% PASS |
-| **FR-DOC-02** | SHA-256 Deduplication | UC-PAT-05 | V5 (`file_hash`) | `MedicalDocumentAnalysisServiceTest.testDeduplication`| 100% PASS |
-| **FR-DOC-03** | Private S3 Storage Path | UC-PAT-05 | V20 (`storage_path`) | `SupabaseStorageServiceTest.testPrivateBucketStorage` | 100% PASS |
-| **FR-DOC-04** | 15-Minute Signed URLs | UC-PAT-07 | V20 | `SupabaseStorageServiceTest.testSignedUrlTTL` | 100% PASS |
-| **FR-DOC-05** | Vision AI Biomarker OCR | UC-PAT-06 | V1, V5 | `MedicalDocumentAnalysisServiceTest.testBiomarkers` | 100% PASS |
-| **FR-DOC-06** | Layperson Translation | UC-PAT-06 | V1, V5 | `MedicalDocumentAnalysisServiceTest.testLayperson` | 100% PASS |
-| **FR-BOK-01** | Hospital Hours Validation | UC-PAT-09 | V4 | `AppointmentServiceTest.testClinicOperatingHours` | 100% PASS |
-| **FR-BOK-02** | Slot Concurrency Lock | UC-PAT-09 | V4 | `AppointmentServiceTest.testDoubleBookingLock` | 100% PASS |
-| **FR-BOK-03** | Sequential STT Allocation | UC-PAT-09 | V19 (`queue_number`) | `AppointmentServiceTest.testSequentialQueueNumber` | 100% PASS |
-| **FR-BOK-04** | Electronic Admission Slip | UC-PAT-11 | V19 | `AppointmentServiceTest.testGetTicket` | 100% PASS |
-| **FR-BOK-05** | Patient Arrival Check-In | UC-PAT-13 | V1 | `AppointmentServiceTest.testCheckIn` | 100% PASS |
-| **FR-BOK-06** | 2-Hour Reschedule Window | UC-PAT-14 | V4 | `AppointmentServiceTest.testReschedulePolicy` | 100% PASS |
-| **FR-BOK-07** | Automated Policy Refund | UC-PAT-15 | V7, V13 | `AppointmentRefundServiceTest.testRefundTiers` | 100% PASS |
-| **FR-CLIN-01** | Doctor Queue & Call Next | UC-DOC-03 | V4, V19 | `DoctorServiceTest.testCallNextPatient` | 100% PASS |
-| **FR-CLIN-02** | Split-Screen Pre-Check | UC-DOC-04 | V5, V20 | `MedicalDocumentFileAccessServiceTest.testAccess` | 100% PASS |
-| **FR-CLIN-03** | BOLA IDOR Defense Guard | UC-DOC-05 | V1 | `PatientAccessGuardTest.testCareRelationshipEnforcement` | 100% PASS |
-| **FR-CLIN-04** | Vital Signs Recording | UC-DOC-08 | V18 (`vital_signs_json`) | `AppointmentServiceTest.testCompleteClinical_Vitals` | 100% PASS |
-| **FR-CLIN-05** | Mandatory ICD-10 Finalize | UC-DOC-08 | V18 (`icd10_code`) | `AppointmentServiceTest.testCompleteClinical_Icd10` | 100% PASS |
-| **FR-CLIN-06** | Outpatient Prescriptions | UC-DOC-08 | V9 (`prescription_json`) | `AppointmentServiceTest.testCompleteClinical_Rx` | 100% PASS |
-| **FR-CLIN-07** | EMR Legal Immutability | UC-DOC-08 | V1 | `AppointmentServiceTest.testCompleteClinical_Status` | 100% PASS |
-| **FR-CLIN-08** | Encounter Summary PDF | UC-DOC-13 | In-memory | `MeddiesPdfGeneratorServiceTest.testGeneratePdf` | 100% PASS |
-| **FR-ADM-01** | Executive Telemetry | UC-ADM-01 | V1, V13 | `AdminControllerTest.testGetStats` | 100% PASS |
-| **FR-ADM-02** | Doctor Credential Vetting | UC-ADM-05 | V14 (`is_verified`) | `AdminVettingServiceTest.testVetDoctor` | 100% PASS |
-| **FR-ADM-03** | AI FinOps Token Monitor | UC-ADM-02 | V1, V12 | `AiUsageAnalyticsServiceTest.testGetUsage` | 100% PASS |
-| **FR-ADM-04** | AI Provider Failover Mode | UC-ADM-03 | In-memory | `SystemConfigControllerTest.testToggleAiMode` | 100% PASS |
-| **FR-ADM-05** | Immutable Audit Trail | UC-ADM-11 | V1 (`audit_logs`) | `PatientAccessGuardTest.testAuditLogRecording` | 100% PASS |
-| **FR-ADM-06** | Flyway Migration Baseline | Infr | V1 - V22 | `FlywayMigrationTest.testMigrationsBaseline` | 100% PASS |
+| **FR-AUTH-01** | Bcrypt Authentication | UC-COMM-01 | V1, V2 | `SecurityHardeningTest.testSuccessfulLogin_ResetsLockoutCounter` | 100% PASS |
+| **FR-AUTH-02** | Google OAuth2 SSO | UC-COMM-01 | V8 (`google_id`) | `OAuth2SecurityTest.testOnAuthenticationSuccess_ValidUser_SetsCookieAndRedirects` | 100% PASS |
+| **FR-AUTH-03** | Dual-Transport JWT | UC-COMM-01 | V1 | `SecurityHardeningTest.testJwtFilter_PassesActiveUser` | 100% PASS |
+| **FR-AUTH-04** | Email Verification Gate | UC-COMM-06 | V22 (`email_verified`) | `AuthServiceEmailVerificationTest.guardOnlyBlocksUnverifiedPatients` | 100% PASS |
+| **FR-AUTH-05** | SHA-256 Token Hash Reset | UC-COMM-05 | V21 (`token_hash`) | `AuthServicePasswordResetTest.tokenIsStoredHashed` | 100% PASS |
+| **FR-AUTH-06** | Brute-force Rate Limiting | UC-COMM-01 | V1, V3 | `SecurityHardeningTest.testAccountLockout_AfterFiveAttempts` | 100% PASS |
+| **FR-TRG-01** | Multi-Turn AI Triage & Strict RAG | UC-PAT-01 | V1, V15, V31 | `TriageServiceTest` & `ClinicalKnowledgeRagServiceTest` | 100% PASS |
+| **FR-TRG-02** | Red-Flag 115 Interception | UC-PAT-02 | In-memory | `RedFlagServiceTest` & `ClinicalQueryDefenseEngineTest.testRedFlagEmergency_TriggeredOnAcuteSymptoms` | 100% PASS |
+| **FR-TRG-03** | Vietnamese Slang Normalization | UC-PAT-02 | In-memory | `ClinicalQueryDefenseEngineTest.testSlangAndTypoNormalization` | 100% PASS |
+| **FR-TRG-04** | Vietnamese NegEx Splitting | UC-PAT-02 | In-memory | `ClinicalQueryDefenseEngineTest.testVietnameseNegEx_FiltersNegatedSymptoms` | 100% PASS |
+| **FR-TRG-05** | SBAR & Zero-Prescription Safety | UC-PAT-01 | V15 | `TriageServiceTest` & `ClinicalSafetyGuardrailServiceTest` | 100% PASS |
+| **FR-VEC-01** | 1536-d Continuous Embeddings | UC-PAT-03 | V3, V10, V31 | `EmbeddingServiceTest` | 100% PASS |
+| **FR-VEC-02** | PostgreSQL HNSW Indexing | UC-PAT-03 | V10, V19 (`m=24, ef=128`) | `DoctorSemanticSearchServiceTest` | 100% PASS |
+| **FR-VEC-03** | Boot Incremental & Batch Sync | UC-PAT-03 | V10, V19 | `DoctorSemanticSearchServiceTest.testSyncMissingDoctorEmbeddings_SyncsOnlyMissingDoctors` | 100% PASS |
+| **FR-VEC-04** | WHRF & GPS Proximity Re-ranking | UC-PAT-03 | V30 (`latitude, longitude`) | `DoctorSemanticSearchServiceTest.testClinicalFirstProximityRanking_NearbyMatchingFirst_FartherMatchingSecond_MismatchLast` | 100% PASS |
+| **FR-VEC-05** | Doctor Vetting Constraint | UC-PAT-03 | V2, V9, V25 | `DoctorServiceTest.testGetVerifiedDoctors_CacheMiss` | 100% PASS |
+| **FR-VEC-06** | WHO ICD-10 Autocomplete (60 codes) | UC-DOC-06 | V23, V31 | `ClinicalOntologyServiceTest.testSearchIcd10_ByCodeAndName` | 100% PASS |
+| **FR-VEC-07** | LOINC Lab Autocomplete (30 codes) | UC-DOC-07 | V31 | `ClinicalOntologyServiceTest.testSearchLabIndicators` | 100% PASS |
+| **FR-VEC-08** | Top-K Selection & Contrastive Rank | UC-PAT-03 | In-memory | `DoctorSemanticSearchServiceTest.testContrastiveSpecialtyRanking_SharpSeparationBetweenNeurologyAndUnrelatedSpecialties` | 100% PASS |
+| **FR-DOC-01** | Multimodal File Ingestion | UC-PAT-05 | V4, V5 | `MedicalDocumentValidatorTest` | 100% PASS |
+| **FR-DOC-02** | SHA-256 Deduplication | UC-PAT-05 | V5 (`file_hash`) | `MedicalDocumentAnalysisServiceTest` | 100% PASS |
+| **FR-DOC-03** | Private MinIO S3 Storage Path | UC-PAT-05 | V20, V32 (`storage_path`) | `MinioStorageServiceTest.uploadDocument_AutoCreatesBucketAndReturnsObjectKey` | 100% PASS |
+| **FR-DOC-04** | 15-Minute Signed URLs | UC-PAT-07 | V20, V32 | `MinioStorageServiceTest.createSignedUrl_GeneratesPresignedUrlWithDisposition` | 100% PASS |
+| **FR-DOC-05** | Vision AI Biomarker OCR | UC-PAT-06 | V1, V5, V31 | `MedicalDocumentAnalysisServiceTest` & `ClinicalRagServiceTest` | 100% PASS |
+| **FR-DOC-06** | Layperson Translation | UC-PAT-06 | V1, V5 | `MedicalDocumentAnalysisServiceTest` | 100% PASS |
+| **FR-BOK-01** | Schedule & Exception Validation | UC-PAT-09 | V1, V26 | `DoctorScheduleManagementTest.scheduleExceptionCustomShiftsOverridesWeekly` | 100% PASS |
+| **FR-BOK-02** | Slot Concurrency Lock | UC-PAT-09 | V7 (`unique_slot_booking`) | `AppointmentServiceTest.testBookAppointment_ConcurrentSlotCollision_DataIntegrityViolation_ThrowsSlotConflict` | 100% PASS |
+| **FR-BOK-03** | Sequential STT Allocation | UC-PAT-09 | V19 (`queue_number`) | `AppointmentServiceTest.testGetAppointmentTicket_Success` | 100% PASS |
+| **FR-BOK-04** | Electronic Admission Slip | UC-PAT-11 | V19 | `AppointmentServiceTest.testGetAppointmentTicket_Success` | 100% PASS |
+| **FR-BOK-05** | Patient Arrival Check-In | UC-PAT-13 | V1 | `AppointmentServiceTest.testCheckInPatient_Success` | 100% PASS |
+| **FR-BOK-06** | 2-Hour Reschedule Window | UC-PAT-14 | V7 | `AppointmentServiceTest.testRescheduleAppointment_LeadTimeLessThan2Hours_ThrowsPastDate` | 100% PASS |
+| **FR-BOK-07** | Automated Policy Refund | UC-PAT-15 | V15, V28 | `AppointmentRefundServiceTest.patientCancel_Between2And24Hours_Refunds80Percent` | 100% PASS |
+| **FR-CLIN-01** | Doctor Queue & Call Next | UC-DOC-03 | V1 | `DoctorServiceTest.testCallNextPatient_PrioritizesCheckedInOverScheduled` | 100% PASS |
+| **FR-CLIN-02** | Split-Screen Pre-Check | UC-DOC-04 | V5, V20, V32 | `MedicalDocumentFileAccessServiceTest` & `ConsultationServiceTest` | 100% PASS |
+| **FR-CLIN-03** | BOLA IDOR Defense Guard | UC-DOC-05 | V1, V6 | `PatientAccessGuardTest.doctorWithoutCareRelationship_IsForbidden` | 100% PASS |
+| **FR-CLIN-04** | Vital Signs Recording | UC-DOC-08 | V18 (`vital_signs_json`) | `AppointmentServiceTest.testCompleteClinicalEncounter_Success` | 100% PASS |
+| **FR-CLIN-05** | Mandatory ICD-10 Finalize | UC-DOC-08 | V18, V23 (`icd_code`) | `AppointmentServiceTest.testCompleteClinicalEncounter_InvalidStatus_ThrowsException` | 100% PASS |
+| **FR-CLIN-06** | Outpatient Prescriptions | UC-DOC-08 | V1 (`prescription_json`) | `AppointmentServiceTest.testCompleteClinicalEncounter_Success` | 100% PASS |
+| **FR-CLIN-07** | EMR Legal Immutability | UC-DOC-08 | V1 | `AppointmentServiceTest.testUpdateStatus_InvalidTransition_ThrowsException` | 100% PASS |
+| **FR-CLIN-08** | Encounter Summary PDF | UC-DOC-13 | In-memory | `MeddiesPdfGeneratorServiceTest` | 100% PASS |
+| **FR-ADM-01** | Executive Telemetry & Vetting | UC-ADM-01 | V1, V12 | `AdminVettingServiceTest` | 100% PASS |
+| **FR-ADM-02** | Doctor Credential Vetting | UC-ADM-05 | V9, V25 (`MINIO_SIGNED`) | `AdminVettingServiceTest` | 100% PASS |
+| **FR-ADM-03** | AI FinOps Token Monitor | UC-ADM-02 | V18 (`ai_token_usage`) | `AiUsageAnalyticsServiceTest` | 100% PASS |
+| **FR-ADM-04** | AI Provider Failover Mode | UC-ADM-03 | In-memory | `SystemConfigControllerTest.testToggleAiMode` & `AiModelRouterTest` | 100% PASS |
+| **FR-ADM-05** | Immutable Audit Trail | UC-ADM-11 | V6 (`audit_logs`) | `PatientAccessGuardTest.doctorWithCareRelationship_IsAllowedAndAudited` | 100% PASS |
+| **FR-ADM-06** | Flyway & Schema Integrity | Infr | V1 – V32 | `OAuth2SecurityTest.newGoogleUser_IsVerified` & Clean Flyway Boot (`32` scripts) | 100% PASS |
 
 ---
 

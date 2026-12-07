@@ -29,12 +29,19 @@ class ClinicalOntologyServiceTest {
         List<Icd10DiagnosisDto> icdList = ontologyService.searchIcd10(null, null);
         assertNotNull(icdList);
         assertFalse(icdList.isEmpty(), "ICD-10 ontology should contain standard diagnoses");
-        assertTrue(icdList.size() >= 30, "Should contain at least 30 diagnoses");
+        assertEquals(120, icdList.size(), "Should contain exactly 120 standard outpatient ICD-10 diagnoses across 12 specialties");
+        assertFalse(ontologyService.searchIcd10(null, "pediatrics").isEmpty(), "Pediatrics specialty must be populated in ICD-10 ontology");
+        assertTrue(icdList.stream().allMatch(d -> d.getUrgencyHint() != null && !d.getUrgencyHint().isBlank()
+                && d.getInitialGuidance() != null && !d.getInitialGuidance().isBlank()),
+                "Every ICD-10 record must provide urgencyHint and initialGuidance for Strict Vector-RAG");
+        assertEquals("EMERGENCY", ontologyService.getIcd10ByCode("I21.9").orElseThrow().getUrgencyHint());
+        assertEquals("URGENT", ontologyService.getIcd10ByCode("B08.4").orElseThrow().getUrgencyHint());
+        assertEquals("ROUTINE", ontologyService.getIcd10ByCode("K29.7").orElseThrow().getUrgencyHint());
 
         List<LabIndicatorDto> labList = ontologyService.searchLabIndicators(null, null);
         assertNotNull(labList);
         assertFalse(labList.isEmpty(), "LOINC lab indicator ontology should contain standard tests");
-        assertTrue(labList.size() >= 20, "Should contain at least 20 lab indicators");
+        assertEquals(45, labList.size(), "Should contain 45 standard LOINC lab indicators");
     }
 
     @Test
@@ -167,6 +174,47 @@ class ClinicalOntologyServiceTest {
 
         List<LabIndicatorDto> all = ontologyService.getAllLabIndicators();
         assertNotNull(all);
-        assertEquals(23, all.size());
+        assertEquals(45, all.size(), "Should contain 45 standard LOINC lab indicators including SODIUM and extended thyroid/hepatitis/cardiac panels");
+    }
+
+    @Test
+    @DisplayName("Should evaluate lab indicator panic values and standard ranges correctly")
+    void testEvaluateIndicatorStatus_PanicAndRanges() {
+        // 1. Potassium: min 3.5, max 5.0, critLow 2.8, critHigh 6.2
+        assertEquals("NORMAL", ontologyService.evaluateIndicatorStatus("POTASSIUM", 4.2));
+        assertEquals("ELEVATED", ontologyService.evaluateIndicatorStatus("POTASSIUM", 5.5));
+        assertEquals("LOW", ontologyService.evaluateIndicatorStatus("POTASSIUM", 3.2));
+        assertEquals("CRITICAL_PANIC", ontologyService.evaluateIndicatorStatus("POTASSIUM", 2.5));
+        assertEquals("CRITICAL_PANIC", ontologyService.evaluateIndicatorStatus("POTASSIUM", 6.8));
+
+        // 2. Glucose: min 3.9, max 6.4, critLow 2.2, critHigh 25.0
+        assertEquals("NORMAL", ontologyService.evaluateIndicatorStatus("GLUCOSE_FASTING", 5.2));
+        assertEquals("ELEVATED", ontologyService.evaluateIndicatorStatus("GLUCOSE_FASTING", 12.0));
+        assertEquals("LOW", ontologyService.evaluateIndicatorStatus("GLUCOSE_FASTING", 3.0));
+        assertEquals("CRITICAL_PANIC", ontologyService.evaluateIndicatorStatus("GLUCOSE_FASTING", 1.9));
+        assertEquals("CRITICAL_PANIC", ontologyService.evaluateIndicatorStatus("GLUCOSE_FASTING", 28.5));
+
+        // 3. Sodium: min 135.0, max 145.0, critLow 120.0, critHigh 160.0
+        assertEquals("NORMAL", ontologyService.evaluateIndicatorStatus("SODIUM", 138.0));
+        assertEquals("LOW", ontologyService.evaluateIndicatorStatus("SODIUM", 128.0));
+        assertEquals("ELEVATED", ontologyService.evaluateIndicatorStatus("SODIUM", 152.0));
+        assertEquals("CRITICAL_PANIC", ontologyService.evaluateIndicatorStatus("SODIUM", 115.0));
+        assertEquals("CRITICAL_PANIC", ontologyService.evaluateIndicatorStatus("SODIUM", 168.0));
+
+        // 4. Platelets: min 150.0, max 450.0, critLow 30.0
+        assertEquals("NORMAL", ontologyService.evaluateIndicatorStatus("PLATELETS", 220.0));
+        assertEquals("LOW", ontologyService.evaluateIndicatorStatus("PLATELETS", 80.0));
+        assertEquals("CRITICAL_PANIC", ontologyService.evaluateIndicatorStatus("PLATELETS", 18.0));
+
+        // 5. Troponin T hs: max 0.014, critHigh 0.05
+        assertEquals("NORMAL", ontologyService.evaluateIndicatorStatus("TROPONIN_T_HS", 0.008));
+        assertEquals("ELEVATED", ontologyService.evaluateIndicatorStatus("TROPONIN_T_HS", 0.030));
+        assertEquals("CRITICAL_PANIC", ontologyService.evaluateIndicatorStatus("TROPONIN_T_HS", 0.095));
+
+        // Evaluation by LOINC code and fuzzy match
+        assertEquals("CRITICAL_PANIC", ontologyService.evaluateIndicatorStatus("2823-3", 2.1));
+        assertEquals("CRITICAL_PANIC", ontologyService.evaluateIndicatorStatus("Đường huyết mao mạch", 32.0));
+        assertEquals("UNKNOWN", ontologyService.evaluateIndicatorStatus("NON_EXISTING_INDICATOR", 5.0));
+        assertEquals("UNKNOWN", ontologyService.evaluateIndicatorStatus("POTASSIUM", null));
     }
 }
