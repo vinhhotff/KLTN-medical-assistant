@@ -6,9 +6,9 @@
 > **Trạng thái:** Hoàn chỉnh & Đã phê duyệt (Capstone Baseline)  
 > **Các tác nhân chính (Actors):**
 > 1. **Patient (Bệnh nhân / Người dùng cuối):** Tìm kiếm bác sĩ, trò chuyện triage triệu chứng, tải lên hồ sơ xét nghiệm, đặt lịch khám, đánh giá bác sĩ.
-> 2. **Doctor (Bác sĩ chuyên khoa):** Quản lý hồ sơ CCHN, xem tóm tắt lâm sàng AI, điều phối hàng đợi khám bệnh, kê đơn thuốc điện tử ICD-10.
+> 2. **Doctor (Bác sĩ chuyên khoa):** Quản lý hồ sơ CCHN, xem tóm tắt lâm sàng AI, điều phối hàng đợi khám bệnh, chẩn đoán ICD-10 & lập kế hoạch điều trị.
 > 3. **Admin (Quản trị viên hệ thống):** Thẩm định bác sĩ, kiểm soát người dùng, giám sát vận hành toàn viện, FinOps AI Token, cấu hình chuyên khoa.
-> 4. **AI Gateway (Tác nhân bên ngoài):** Google Gemini 1.5 Pro / Flash, OpenAI text-embedding-3-small, OpenRouter & Local Hash Fallback.
+> 4. **AI Gateway (Tác nhân bên ngoài):** Google Gemini 3 Flash Preview (`gemini-3-flash-preview`), OpenAI text-embedding-3-small, OpenRouter & Local Hash Fallback.
 
 ---
 
@@ -45,11 +45,11 @@ graph TD
     subgraph "Doctor Subsystem (14 Use Cases)"
         D01[UC-DOC-01: Bàn Làm Việc Lâm Sàng & KPIs]
         D02[UC-DOC-02: Cấu Hình Lịch Trực Khám]
-        D03[UC-DOC-03: Hàng Đợi Bệnh Nhân & Gọi Số STT]
+        D03[UC-DOC-03: Danh Sách Lịch Khám & Bắt Đầu Phiên Khám]
         D04[UC-DOC-04: Khảo Sát Lâm Sàng Chia Đôi Màn Hình]
         D05[UC-DOC-05: Xem Bệnh Án Qua PatientAccessGuard]
         D06[UC-DOC-06: Gợi Ý Mã Bệnh WHO ICD-10]
-        D08[UC-DOC-08: Khám Bệnh, Sinh Hiệu & Toa Thuốc]
+        D08[UC-DOC-08: Khám Lâm Sàng, Chẩn Đoán ICD-10 & Kế Hoạch Điều Trị]
         D13[UC-DOC-13: Xuất Phiếu Khám Bệnh PDF]
     end
 
@@ -122,7 +122,7 @@ graph TD
 > - **Frontend Tuyến & Giao Diện:** Tuyến `Tất cả layouts (AdminLayout, DoctorLayout, PatientLayout)` $\rightarrow$ Màn hình `Navbar / Sidebar Logout Button`
 > - **Cơ Sở Dữ Liệu & Di Trú Flyway:** Bảng `users` $\rightarrow$ Bản di trú `V1__initial_schema.sql`
 > - **Tầng Dịch Vụ & Kho Dữ Liệu:** `AuthService` $\rightarrow$ `UserRepository`
-> - **Kiểm Thử Tự Động (Unit / Integration Test):** `AuthServiceTest.java` (**100% PASS**)
+> - **Kiểm Thử Tự Động (Unit / Integration Test):** `SecurityHardeningTest.java`, `OAuth2SecurityTest.java` (**100% PASS**)
 
 | Attribute | Specification Details |
 | :--- | :--- |
@@ -291,9 +291,9 @@ graph TD
 > **ÁNH XẠ KỸ THUẬT 1-TO-1 (TECHNICAL TRACEABILITY MAPPING)**
 > - **Backend Controller & Endpoint:** `TriageController` $\rightarrow$ `POST /api/v1/triage/assess` (Quyền: `PUBLIC / AUTH_DEFAULT`)
 > - **Frontend Tuyến & Giao Diện:** Tuyến `/patient/triage, /` $\rightarrow$ Màn hình `SymptomTriagePage.tsx, LandingPage.tsx (Live Triage Simulator)`
-> - **Cơ Sở Dữ Liệu & Di Trú Flyway:** Bảng `triage_sessions, specialties, doctor_profiles` $\rightarrow$ Bản di trú `V1__initial_schema.sql, V15__add_triage_session_and_refund_to_appointments.sql, V19__optimize_clinical_pgvector_hnsw_and_hybrid_gin.sql`
-> - **Tầng Dịch Vụ & Kho Dữ Liệu:** `TriageService, RedFlagService, ClinicalRagService, ClinicalOntologyService, TriageRateLimiterService` $\rightarrow$ `TriageSessionRepository, SpecialtyRepository, DoctorProfileRepository`
-> - **Kiểm Thử Tự Động (Unit / Integration Test):** `TriageServiceTest.java, RedFlagServiceTest.java` (**100% PASS**)
+> - **Cơ Sở Dữ Liệu & Di Trú Flyway:** Bảng `triage_sessions, specialties, doctor_profiles, clinical_knowledge_chunks` $\rightarrow$ Bản di trú `V1__initial_schema.sql, V15__add_triage_session_and_refund_to_appointments.sql, V19__optimize_clinical_pgvector_hnsw_and_hybrid_gin.sql, V31__clinical_knowledge_vector_kb.sql`
+> - **Tầng Dịch Vụ & Kho Dữ Liệu:** `TriageService, PatientClinicalContextBuilder, RedFlagService, ClinicalKnowledgeRagService, ClinicalRagService, ClinicalOntologyService, TriageRateLimiterService` $\rightarrow$ `TriageSessionRepository, PatientProfileRepository, SpecialtyRepository, DoctorProfileRepository`
+> - **Kiểm Thử Tự Động (Unit / Integration Test):** `TriageServiceTest.java, PatientClinicalContextBuilderTest.java, ClinicalKnowledgeRagServiceTest.java, RedFlagServiceTest.java` (**100% PASS**)
 
 | Attribute | Specification Details |
 | :--- | :--- |
@@ -302,12 +302,12 @@ graph TD
 | **Created By** | SE-AI Capstone Team |
 | **Created Date** | 15/02/2026 |
 | **Primary Actor** | Patient |
-| **Secondary Actor** | Google Gemini 1.5 Flash Vision, OpenAI text-embedding-3-small |
+| **Secondary Actor** | Google Gemini 3 Flash Preview Vision (`gemini-3-flash-preview`), OpenRouter Fallback, OpenAI text-embedding-3-small |
 | **Description** | MediAssist-AI Clinical Triage Subsystem — - Symptom input processed by 5-Stage Defense Engine.<br>- AI generates structured SBAR clinical report (Situation, Background, Assessment, Recommendation).<br>- Clinical urgency level (`ROUTINE`, `URGENT`, `EMERGENCY`) and recommended specialty determined.<br>- Triage record persisted in `triage_sessions` table (Flyway V1, V15).<br>- Matching specialist doctors retrieved via pgvector semantic search. |
 | **Trigger** | Patient sends symptom description on `/patient/triage`. |
-| **Pre-conditions** | - Patient is authenticated (or accessing guest preview).<br>- AI Inference Gateway (Gemini 1.5 Flash / OpenRouter) is operational. |
+| **Pre-conditions** | - Patient is authenticated (or accessing guest preview).<br>- AI Inference Gateway (Gemini 3 Flash Preview / OpenRouter) is operational. |
 | **Post-conditions** | - Symptom input processed by 5-Stage Defense Engine.<br>- AI generates structured SBAR clinical report (Situation, Background, Assessment, Recommendation).<br>- Clinical urgency level (`ROUTINE`, `URGENT`, `EMERGENCY`) and recommended specialty determined.<br>- Triage record persisted in `triage_sessions` table (Flyway V1, V15).<br>- Matching specialist doctors retrieved via pgvector semantic search. |
-| **Normal Flow** | Step 1: Patient enters symptom query into chat box on `/patient/triage` (e.g., "Tôi bị sốt cao 39 độ, ho có đờm xanh và tức ngực 3 ngày nay").<br>Step 2: Frontend sends HTTP POST to `/api/v1/triage/assess` with `TriageRequest(symptoms, conversationHistory, age, gender)`.<br>Step 3: Backend passes input through `ClinicalQueryDefenseEngine` (UC-PAT-02).<br>Step 4: System verifies non-emergency clinical symptom description.<br>Step 5: Backend constructs clinical prompt with SBAR format directives and clinical safety boundaries:<br>- Prohibit definitive diagnosis and medication prescriptions.<br>- Instruct model to suggest clarifying questions if clinical details are ambiguous.<br>Step 6: Backend dispatches prompt to Google Gemini 1.5 Flash API (Priority 1) or OpenRouter (Priority 2).<br>Step 7: AI inference returns structured `ClinicalAiResult` containing:<br>- `sbarSummary`: Situation, Background, Assessment, Recommendation.<br>- `urgencyLevel`: `ROUTINE` or `URGENT`.<br>- `recommendedSpecialtyId`: UUID of matched medical specialty.<br>- `clarifyingQuestions`: 1-2 follow-up questions to refine presentation.<br>Step 8: Backend calls `DoctorSemanticSearchService` to match top 3 specialist doctors for the recommended specialty.<br>Step 9: Backend saves session record into `triage_sessions` table (`sbar_summary`, `urgency_level`, `recommended_specialty_id`).<br>Step 10: Backend returns HTTP 200 OK with `TriageResponse` DTO.<br>Step 11: Frontend renders conversational response bubble, SBAR assessment card, and matched specialist doctor cards. |
+| **Normal Flow** | Step 1: Patient enters symptom query into chat box on `/patient/triage` (e.g., "Tôi bị sốt cao 39 độ, ho có đờm xanh và tức ngực 3 ngày nay"). When logged in, `SymptomTriagePage` fetches `GET /api/v1/patient/profile` once on mount, displays active clinical context tags (age, gender, blood group, allergies, medical history) and lets the patient toggle between `"Theo hồ sơ (<city>)"` and `"Dùng GPS hiện tại"`.<br>Step 2: Frontend sends HTTP POST to `/api/v1/triage/assess` with `TriageRequest(symptoms, conversationHistory, location | latitude/longitude)`.<br>Step 3: Backend resolves `PatientClinicalContextBuilder.fromProfile(profile)` (strictly PII-free: strips name, phone, email, citizenId, BHYT, street address, and placeholder strings) and determines `effectiveLocation` (`request.getLocation()` if non-blank, else `ctx.profileLocation()` when GPS coordinates are omitted), then passes input through `ClinicalQueryDefenseEngine` (UC-PAT-02) and retrieves Top-5 verified clinical knowledge chunks via `ClinicalKnowledgeRagService` (`pgvector` HNSW).<br>Step 4: System verifies non-emergency clinical symptom description.<br>Step 5: Backend constructs Strict Vector-RAG clinical prompt via 6-arg `ClinicalRagService.performTriageRagAnalysis(...)` including `[HỒ SƠ SỨC KHỎE NỀN CỦA BỆNH NHÂN (ĐÃ KHỬ ĐỊNH DANH PII)]`, recent `conversationHistory` (last 6 entries), SBAR format directives, and Zero-Prescription safety boundaries:<br>- Prohibit definitive diagnosis and medication prescriptions.<br>- Instruct model to factor age, gender, chronic medical history, and allergies into urgency assessment, SBAR Background, `aiAdvice`, and `clarifyingQuestions`.<br>Step 6: Backend dispatches prompt to Google Gemini Flash (`thinkingBudget=0`, 15s timeout) or OpenRouter free pool (Priority 2).<br>Step 7: AI inference returns structured `ClinicalAiResult` containing `sbarSummary`, `urgencyLevel`, `recommendedSpecialtyId`, and `clarifyingQuestions`.<br>Step 8: Backend calls `DoctorSemanticSearchService` with `effectiveLocation`/GPS to match top specialist doctors (geo-ranking local doctors e.g. Quy Nhơn/Bình Định above distant cities), enforces the Specialty-Tier Rank Guard, and enforces the V31 clinical guideline urgency floor.<br>Step 9: Backend saves session record into `triage_sessions` table (`sbar_summary`, `urgency_level`, `recommended_specialty_id`).<br>Step 10: Backend returns HTTP 200 OK with `TriageResponse` DTO including `profileContextUsed`, `profileContextItems`, `appliedLocation`, and doctor `city`/`distanceKm` (internal DB evidence stripped from HTTP response).<br>Step 11: Frontend renders conversational response bubble, confirmation badge (`Đã đối soát: ... · Khu vực: ...`), SBAR assessment card, and matched specialist doctor cards with city/distance badges. |
 | **Alternative Flow** | - Alt Flow 11a: Acute Red-Flag Emergency Detected:<br>1. Defense Engine flags acute emergency condition (FAST stroke, acute myocardial infarction, severe anaphylaxis).<br>2. Normal flow interrupted immediately (Divert to UC-PAT-02 Alt Flow 10a).<br>- Alt Flow 11b: AI Gateway Overloaded / Rate Limited:<br>1. Gemini API throws `AiProviderOverloadedException` (HTTP 429).<br>2. Router falls back to OpenRouter pool or `DeterministicFallbackAiProvider` (local keyword heuristics). |
 | **Exceptions** | - Exc Flow 12a: Empty or Too Short Input:<br>1. Symptoms text is under 3 characters.<br>2. Backend throws `AppException(HttpStatus.BAD_REQUEST, "INPUT_TOO_SHORT", "Vui lòng mô tả triệu chứng cụ thể hơn (tối thiểu 3 ký tự).")`.<br>- Exc Flow 12b: Input Exceeds Maximum Length:<br>1. Symptoms text exceeds 2,000 characters.<br>2. Backend throws `AppException(HttpStatus.BAD_REQUEST, "INPUT_TOO_LONG", "Mô tả triệu chứng không được vượt quá 2000 ký tự.")`. |
 | **Priority** | High (P0 - Core Differentiator) |
@@ -357,9 +357,9 @@ graph TD
 > **ÁNH XẠ KỸ THUẬT 1-TO-1 (TECHNICAL TRACEABILITY MAPPING)**
 > - **Backend Controller & Endpoint:** `TriageController, DoctorController` $\rightarrow$ `GET /api/v1/triage/search/semantic, GET /api/v1/doctors` (Quyền: `PUBLIC / AUTH_DEFAULT`)
 > - **Frontend Tuyến & Giao Diện:** Tuyến `/patient/doctors` $\rightarrow$ Màn hình `DoctorSearchPage.tsx`
-> - **Cơ Sở Dữ Liệu & Di Trú Flyway:** Bảng `doctor_profiles, doctor_specialties, specialties, users` $\rightarrow$ Bản di trú `V1__initial_schema.sql, V10__optimize_doctor_hnsw_index.sql, V11__add_composite_performance_indexes.sql, V19__optimize_clinical_pgvector_hnsw_and_hybrid_gin.sql`
-> - **Tầng Dịch Vụ & Kho Dữ Liệu:** `DoctorSemanticSearchService, EmbeddingService, DoctorService, TwoLayerCacheService` $\rightarrow$ `DoctorProfileRepository, SpecialtyRepository`
-> - **Kiểm Thử Tự Động (Unit / Integration Test):** `DoctorSemanticSearchServiceTest.java, EmbeddingServiceTest.java, DoctorServiceTest.java, TwoLayerCacheServiceTest.java` (**100% PASS**)
+> - **Cơ Sở Dữ Liệu & Di Trú Flyway:** Bảng `doctor_profiles, doctor_specialties, specialties, users` $\rightarrow$ Bản di trú `V1__initial_schema.sql, V10__optimize_doctor_hnsw_index.sql, V11__add_composite_performance_indexes.sql, V19__optimize_clinical_pgvector_hnsw_and_hybrid_gin.sql, V27__add_clinic_address_to_doctor_profiles.sql`
+> - **Tầng Dịch Vụ & Kho Dữ Liệu:** `DoctorSemanticSearchService, PatientClinicalContextBuilder, EmbeddingService, DoctorService, TwoLayerCacheService` $\rightarrow$ `DoctorProfileRepository, SpecialtyRepository`
+> - **Kiểm Thử Tự Động (Unit / Integration Test):** `DoctorSemanticSearchServiceTest.java, PatientClinicalContextBuilderTest.java, EmbeddingServiceTest.java, DoctorServiceTest.java, TwoLayerCacheServiceTest.java` (**100% PASS**)
 
 | Attribute | Specification Details |
 | :--- | :--- |
@@ -373,7 +373,7 @@ graph TD
 | **Trigger** | Patient enters symptoms into search bar on `/patient/doctors`. |
 | **Pre-conditions** | - Verified doctor profiles have pre-computed 1536-d embeddings in `doctor_profiles.bio_embedding`.<br>- PostgreSQL 16 HNSW index `idx_doctor_bio_hnsw_verified` is active (Flyway V11). |
 | **Post-conditions** | - System executes session-tuned vector similarity query.<br>- Candidates re-ranked using Weighted Hybrid Re-Ranking Formula (WHRF) in a bounded min-heap.<br>- Ranked list of qualified specialist doctors returned with match compatibility scores. |
-| **Normal Flow** | Step 1: Patient types symptoms on `/patient/doctors` (e.g., "đau dạ dày ợ chua trào ngược").<br>Step 2: Frontend dispatches HTTP GET to `/api/v1/triage/search/semantic?query=...&limit=5`.<br>Step 3: Backend passes query through `ClinicalQueryDefenseEngine`.<br>Step 4: Backend calls `EmbeddingService` to compute 1536-d dense vector using `openai/text-embedding-3-small`.<br>Step 5: Backend applies PostgreSQL session tuning:<br>- `SET LOCAL hnsw.ef_search = 120;`<br>- `SET LOCAL enable_seqscan = off;`<br>- `SET LOCAL work_mem = '64MB';`<br>Step 6: Backend executes vector similarity query against `doctor_profiles`:<br>`SELECT d.*, 1 - (d.bio_embedding <=> :queryEmbedding) AS cosine_sim FROM doctor_profiles d WHERE d.is_verified = true ...`<br>Step 7: Candidates processed through Bounded Min-Heap executing WHRF Re-ranking:<br>- Sigmoid Contrastive Sharpening: $S_{dense} = \frac{1}{1 + e^{-8.0(cosine\_sim - 0.65)}}$<br>- Sparse lexical overlap bonus<br>- Specialty Match Boost: $+0.12$<br>- Divergence Penalty: $-0.10$<br>- Credibility Damper: $\log_{10}(\text{review\_count} + 1) / \log_{10}(100)$<br>Step 8: Top $K=5$ doctors serialized into `DoctorMatchDto` list.<br>Step 9: Frontend renders doctor cards with match percentage, specialty badge, rating, fee, and available slots. |
+| **Normal Flow** | Step 1: When `user.role === 'PATIENT'`, `DoctorSearchPage` fetches `GET /api/v1/patient/profile` once on mount and auto-selects `locationCity` from `profile.address` (accent-insensitive matching across 17+ Vietnamese cities/provinces including `TP. Quy Nhơn`, `TP. Hồ Chí Minh`, `Hà Nội`, `Đà Nẵng`, etc.) with a `"Theo địa chỉ hồ sơ"` badge and `"Xem tất cả khu vực"` reset button. Patient types symptoms on `/patient/doctors` (e.g., "đau dạ dày ợ chua trào ngược").<br>Step 2: Frontend dispatches HTTP GET to `/api/v1/triage/search/semantic?query=...&limit=5&location=...` and applies accent/prefix-normalized city filtering (`normalizeGeoText`) against `city`, `clinicAddress`, and `hospitalAffiliation`.<br>Step 3: Backend normalizes geo text (`Normalizer.Form.NFD` + `đ/Đ -> d/D`) via `inferVietnamCityCoordinates(...)` (supporting Quy Nhơn/Bình Định `{13.7829, 109.2197}` and 16 other cities/provinces + 7 hospital shortcuts) and passes query through `ClinicalQueryDefenseEngine`.<br>Step 4: Backend calls `EmbeddingService` to compute 1536-d dense vector using `openai/text-embedding-3-small`.<br>Step 5: Backend applies PostgreSQL session tuning:<br>- `SET LOCAL hnsw.ef_search = 120;`<br>- `SET LOCAL enable_seqscan = off;`<br>- `SET LOCAL work_mem = '64MB';`<br>Step 6: Backend executes vector similarity query against `doctor_profiles`:<br>`SELECT d.*, 1 - (d.bio_embedding <=> :queryEmbedding) AS cosine_sim FROM doctor_profiles d WHERE d.is_verified = true ...`<br>Step 7: Candidates processed through Bounded Min-Heap executing WHRF Re-ranking:<br>- Sigmoid Contrastive Sharpening: $S_{dense} = \frac{1}{1 + e^{-8.0(cosine\_sim - 0.65)}}$<br>- Sparse lexical overlap bonus<br>- Specialty Match Boost: $+0.12$<br>- Divergence Penalty: $-0.10$<br>- Credibility Damper: $\log_{10}(\text{review\_count} + 1) / \log_{10}(100)$<br>Step 8: Top $K=5$ doctors serialized into `DoctorMatchDto` list.<br>Step 9: Frontend renders doctor cards with match percentage, specialty badge, `clinicAddress` + Google Maps directions link, rating, fee, and available slots. |
 | **Alternative Flow** | - Alt Flow 11a: Embedding Service Offline:<br>1. Backend falls back to local Unsupervised Feature Hashing (Character N-gram FNV-1a).<br>2. Search completes with degraded semantic precision. |
 | **Exceptions** | None. |
 | **Priority** | High (P0 - Core Differentiator) |
@@ -388,26 +388,26 @@ graph TD
 
 > [!IMPORTANT]
 > **ÁNH XẠ KỸ THUẬT 1-TO-1 (TECHNICAL TRACEABILITY MAPPING)**
-> - **Backend Controller & Endpoint:** `DoctorController` $\rightarrow$ `GET /api/v1/doctors/{id}, GET /api/v1/doctors/{id}/slots` (Quyền: `PUBLIC / AUTH_DEFAULT`)
-> - **Frontend Tuyến & Giao Diện:** Tuyến `/patient/doctors` $\rightarrow$ Màn hình `DoctorSearchPage.tsx, SlotPicker.tsx`
-> - **Cơ Sở Dữ Liệu & Di Trú Flyway:** Bảng `doctor_profiles, doctor_schedule_slots, specialties` $\rightarrow$ Bản di trú `V1__initial_schema.sql, V2__seed_rich_hospital_data.sql`
-> - **Tầng Dịch Vụ & Kho Dữ Liệu:** `DoctorService, TwoLayerCacheService` $\rightarrow$ `DoctorProfileRepository, DoctorScheduleSlotRepository`
-> - **Kiểm Thử Tự Động (Unit / Integration Test):** `DoctorServiceTest.java` (**100% PASS**)
+> - **Backend Controller & Endpoint:** `DoctorController, DoctorReviewController` $\rightarrow$ `GET /api/v1/doctors/{id}, GET /api/v1/doctors/{id}/slots, GET /api/v1/doctors/{id}/reviews` (Quyền: `PUBLIC / AUTH_DEFAULT`)
+> - **Frontend Tuyến & Giao Diện:** Tuyến `/patient/doctors/:doctorId` và `/doctors/:doctorId` (tách biệt với `/patient/doctors?doctorId=...&book=1`) $\rightarrow$ Màn hình `DoctorPublicProfilePage.tsx`, `DoctorSearchPage.tsx`, `SlotPicker.tsx`
+> - **Cơ Sở Dữ Liệu & Di Trú Flyway:** Bảng `doctor_profiles, doctor_schedule_slots, doctor_reviews, specialties` $\rightarrow$ Bản di trú `V1__initial_schema.sql, V2__seed_rich_hospital_data.sql, V17__create_doctor_reviews_and_rating_system.sql, V33__cleanup_legacy_avatars_and_dedup_titles.sql`
+> - **Tầng Dịch Vụ & Kho Dữ Liệu:** `DoctorService, DoctorReviewService, TwoLayerCacheService` $\rightarrow$ `DoctorProfileRepository, DoctorScheduleSlotRepository, DoctorReviewRepository`
+> - **Kiểm Thử Tự Động (Unit / Integration Test):** `DoctorServiceTest.java`, `doctor-search.spec.ts` (**100% PASS**)
 
 | Attribute | Specification Details |
 | :--- | :--- |
 | **Use Case ID** | `UC-PAT-04` |
-| **Use Case Name** | View Doctor Details & Available Slots |
+| **Use Case Name** | View Doctor Public Profile, Experience Timeline & Available Slots |
 | **Created By** | SE-AI Capstone Team |
 | **Created Date** | 15/02/2026 |
-| **Primary Actor** | Patient |
+| **Primary Actor** | Patient / Guest Visitor |
 | **Secondary Actor** | External Gateway |
-| **Description** | MediAssist-AI Doctor Directory Subsystem — Doctor bio, credentials, CCHN number, and 30-min consultation slots rendered. |
-| **Trigger** | Patient selects doctor card to view schedule and credentials. |
-| **Pre-conditions** | Doctor account exists and is verified. |
-| **Post-conditions** | Doctor bio, credentials, CCHN number, and 30-min consultation slots rendered. |
-| **Normal Flow** | Step 1: Patient clicks doctor card on `/patient/doctors`.<br>Step 2: Frontend calls HTTP GET `/api/v1/doctors/{id}` to fetch `DoctorDetailDto`.<br>Step 3: Frontend calls HTTP GET `/api/v1/doctors/{id}/slots?date=YYYY-MM-DD` to fetch available slots.<br>Step 4: Backend retrieves `doctor_schedule_slots` and filters out existing bookings from `appointments`.<br>Step 5: Backend returns list of `DoctorSlotDto` (startTime, endTime, isAvailable).<br>Step 6: Frontend renders doctor profile header, CCHN license badge, bio, fee, and slot grid. |
-| **Alternative Flow** | None. |
+| **Description** | MediAssist-AI Doctor Directory Subsystem — Renders Facebook-style doctor profile cover header, left clinical intro card, right clinical experience/ICD-10/symptom timeline feed, credentials tab, live available slots preview, and verified reviews without auto-opening booking modal. |
+| **Trigger** | Patient clicks `"Xem hồ sơ bác sĩ"` (từ chi tiết lịch hẹn `/patient/appointments/:id`, dashboard `/patient`, trợ lý AI hoặc trang tìm bác sĩ `/patient/doctors`) hoặc khách nhấn vào thẻ bác sĩ trên Landing Page. |
+| **Pre-conditions** | Doctor account exists (`id` hoặc `profileId` hợp lệ). |
+| **Post-conditions** | Facebook-style profile page (`/patient/doctors/:doctorId` hoặc `/doctors/:doctorId`) hiển thị đầy đủ ảnh bìa lâm sàng, avatar cục bộ, khung Giới thiệu, dòng thời gian kinh nghiệm, chứng chỉ CCHN, lịch trống và đánh giá; `BookingModal` chỉ mở khi người dùng bấm nút `"Đặt lịch khám"` hoặc `"Tư vấn Online"`. |
+| **Normal Flow** | Step 1: User navigates to `/patient/doctors/:doctorId` (hoặc `/doctors/:doctorId`, hoặc URL cũ `/patient/doctors?doctorId=...` không kèm `book=1`).<br>Step 2: Frontend executes parallel HTTP GET `/api/v1/doctors/{id}` (`DoctorDetailDto`) và `/api/v1/doctors/{id}/reviews` (`DoctorReviewDto[]`).<br>Step 3: Frontend renders Facebook-style Profile Header Card + 4 tabs (`Hồ sơ & Kinh nghiệm`, `Chứng chỉ & Chuyên môn`, `Lịch khám còn trống`, `Đánh giá người bệnh`), parsing real clinical bio sections (`parseDoctorClinicalBio`) into ICD-10 badges, symptom chips, and experience timeline.<br>Step 4: If user selects `"Lịch khám còn trống"`, `SlotPicker` calls `/api/v1/doctors/{id}/slots?date=YYYY-MM-DD` to preview real slots.<br>Step 5: Booking modal opens ONLY when user explicitly clicks `"Đặt lịch khám"` or `"Tư vấn Online"` (or arrives via explicit CTA with `?doctorId=...&book=1`). |
+| **Alternative Flow** | - Alt Flow 1a: Unauthenticated guest visits `/doctors/:doctorId` and clicks `"Đặt lịch khám"` $\rightarrow$ redirects to `/login`. |
 | **Exceptions** | - Exc Flow 12a: Doctor Not Found:<br>1. Backend throws HTTP 404 Not Found. |
 | **Priority** | Medium (P1) |
 | **Frequency of Use** | High (Frequent operational use) |
@@ -424,8 +424,8 @@ graph TD
 > - **Backend Controller & Endpoint:** `MedicalDocumentController` $\rightarrow$ `POST /api/v1/documents/analyze, POST /api/v1/documents/analyze-preview` (Quyền: `PUBLIC / AUTH_DEFAULT`)
 > - **Frontend Tuyến & Giao Diện:** Tuyến `/patient/documents` $\rightarrow$ Màn hình `DocumentSummarizerPage.tsx, DocumentAnalysisModal.tsx`
 > - **Cơ Sở Dữ Liệu & Di Trú Flyway:** Bảng `medical_documents, document_analyses, users` $\rightarrow$ Bản di trú `V4__cloud_storage_and_quota_management.sql, V5__add_document_analysis_metadata.sql, V20__private_document_storage_path.sql`
-> - **Tầng Dịch Vụ & Kho Dữ Liệu:** `MedicalDocumentAnalysisService, MedicalDocumentValidator, PdfExtractionService, SupabaseStorageService, StorageService` $\rightarrow$ `MedicalDocumentRepository, DocumentAnalysisRepository, UserRepository`
-> - **Kiểm Thử Tự Động (Unit / Integration Test):** `MedicalDocumentAnalysisServiceTest.java, MedicalDocumentValidatorTest.java, SupabaseStorageServiceTest.java` (**100% PASS**)
+> - **Tầng Dịch Vụ & Kho Dữ Liệu:** `MedicalDocumentAnalysisService, PatientClinicalContextBuilder, MedicalDocumentValidator, PdfExtractionService, ClinicalKnowledgeRagService, ClinicalRagService, ClinicalOntologyService, ClinicalSafetyGuardrailService, MinioStorageService, StorageService` $\rightarrow$ `MedicalDocumentRepository, DocumentAnalysisRepository, PatientProfileRepository, UserRepository`
+> - **Kiểm Thử Tự Động (Unit / Integration Test):** `MedicalDocumentAnalysisServiceTest.java, ClinicalRagServiceTest.java, ClinicalSafetyGuardrailServiceTest.java, MedicalDocumentValidatorTest.java, MinioStorageServiceTest.java` (**100% PASS**)
 
 | Attribute | Specification Details |
 | :--- | :--- |
@@ -434,13 +434,13 @@ graph TD
 | **Created By** | SE-AI Capstone Team |
 | **Created Date** | 15/02/2026 |
 | **Primary Actor** | Patient |
-| **Secondary Actor** | Google Gemini 1.5 Flash Vision, OpenAI text-embedding-3-small |
-| **Description** | MediAssist-AI Document Ingestion Subsystem — - SHA-256 checksum computed for deduplication.<br>- Document stored in private Supabase S3 bucket `medical-documents`.<br>- Record inserted in `medical_documents` with status `ANALYZED`.<br>- OCR extraction saved in `document_analyses` table (Flyway V1, V5, V20). |
+| **Secondary Actor** | Google Gemini 3 Flash Preview Vision (`gemini-3-flash-preview`), OpenRouter Fallback, OpenAI text-embedding-3-small |
+| **Description** | MediAssist-AI Document Ingestion & Strict Vector-RAG Subsystem — - SHA-256 checksum computed for deduplication.<br>- Document stored in private MinIO S3 bucket `medical-documents`.<br>- Top-4 verified chunks retrieved from `clinical_knowledge_chunks` (`pgvector`) + LOINC/QĐ 3280/QĐ-BYT evidence table injected into 5-arg clinical RAG reasoning (preserved even when KB returns empty, with Offline Top-1 DB fallback).<br>- Layer-2 Zero-Prescription guardrail sanitizes narratives/questions while preserving exact lab units (`mmol/L`, `mg/dL`, `U/L`), and non-medical documents (`isMedicalRelated=false`) suppress indicators, specialty & doctor CTA.<br>- Record inserted in `medical_documents` with status `ANALYZED`.<br>- OCR extraction saved in `document_analyses` table (Flyway V1, V5, V20, V31). |
 | **Trigger** | Patient uploads a medical document file on `/patient/documents`. |
 | **Pre-conditions** | - Patient is authenticated.<br>- File format: PDF, PNG, or JPEG; size <= 10MB; PDF pages <= 10. |
-| **Post-conditions** | - SHA-256 checksum computed for deduplication.<br>- Document stored in private Supabase S3 bucket `medical-documents`.<br>- Record inserted in `medical_documents` with status `ANALYZED`.<br>- OCR extraction saved in `document_analyses` table (Flyway V1, V5, V20). |
-| **Normal Flow** | Step 1: Patient drops lab test file (blood test, urinalysis, ultrasound) onto upload zone.<br>Step 2: Frontend validates file size (<= 10MB) and MIME type.<br>Step 3: Frontend calls HTTP POST `/api/v1/documents/analyze` with multipart file.<br>Step 4: Backend `MedicalDocumentValidator` validates PDF page limit (<= 10 pages) and checks file signature.<br>Step 5: Backend computes SHA-256 hash (`file_hash`).<br>Step 6: Backend checks for duplicate upload in `medical_documents`.<br>Step 7: Backend streams file to Supabase S3 private bucket under path `documents/{patientId}/{uuid}.ext`.<br>Step 8: Backend calls Google Gemini 1.5 Flash Vision API to perform multimodal OCR and clinical extraction.<br>Step 9: Backend extracts biomarkers table, abnormal indicators, LOINC codes, and layperson summary.<br>Step 10: Backend saves metadata in `medical_documents` (`storage_path`) and extraction in `document_analyses`.<br>Step 11: Backend decrements user's remaining AI quota in `patient_profiles.remaining_ai_quota`.<br>Step 12: Backend returns HTTP 200 OK with `DocumentAnalysisResponse`.<br>Step 13: Frontend renders split-view modal with extracted indicators and plain-text summary. |
-| **Alternative Flow** | - Alt Flow 11a: Identical Duplicate Document:<br>1. Backend finds existing document with matching SHA-256 hash for this patient.<br>2. Backend returns cached analysis without re-uploading or consuming AI quota. |
+| **Post-conditions** | - SHA-256 checksum computed for deduplication.<br>- Document stored in private MinIO S3 bucket `medical-documents`.<br>- Record inserted in `medical_documents` with status `ANALYZED`.<br>- OCR extraction saved in `document_analyses` table (Flyway V1, V5, V20, V31). |
+| **Normal Flow** | Step 1: Patient drops lab test file (blood test, urinalysis, ultrasound) onto upload zone.<br>Step 2: Frontend validates file size (<= 10MB) and MIME type.<br>Step 3: Frontend calls HTTP POST `/api/v1/documents/analyze` with multipart file.<br>Step 4: Backend `MedicalDocumentValidator` validates PDF page limit (<= 10 pages) and checks file signature.<br>Step 5: Backend computes SHA-256 hash (`file_hash`).<br>Step 6: Backend checks for duplicate upload in `medical_documents`.<br>Step 7: Backend streams file to MinIO S3 private bucket under path `documents/{patientId}/{uuid}.ext`.<br>Step 8: Backend calls Google Gemini 3 Flash Preview Vision API (`thinkingBudget=0`, 15s timeout, OpenRouter fallback) to perform multimodal OCR and clinical extraction.<br>Step 9: Backend parses biomarkers, matches against WHO LOINC & QĐ 3280/QĐ-BYT ontology, resolves `PatientClinicalContextBuilder.fromProfile(profile)` (strictly PII-free clinical background + `profileLocation` for geo-matched specialists), retrieves Top-4 `clinical_knowledge_chunks` via `ClinicalKnowledgeRagService` (`pgvector`), runs Strict Vector-RAG 6-arg reasoning via `ClinicalRagService.performDocumentRagAnalysis(...)` (including Offline Top-1 DB fallback & `isMedicalRelated` gate, without exposing raw DB chunks to HTTP JSON), and sanitizes patient-facing narratives via `ClinicalSafetyGuardrailService.sanitizeDocumentAdvice(...)`.<br>Step 10: Backend saves metadata in `medical_documents` (`storage_path`) and extraction in `document_analyses`.<br>Step 11: Backend decrements user's remaining AI quota in `patient_profiles.remaining_ai_quota`.<br>Step 12: Backend returns HTTP 200 OK with `DocumentAnalysisResponse`.<br>Step 13: Frontend renders split-view modal with extracted indicators and plain-text summary (hiding booking CTA & doctor cards when `recommendedSpecialtySlug` is `null` on blank or non-medical uploads). |
+| **Alternative Flow** | - Alt Flow 11a: Identical Duplicate Document:<br>1. Backend finds existing document with matching SHA-256 hash for this patient.<br>2. Backend returns cached analysis without re-uploading or consuming AI quota.<br>- Alt Flow 11b: Non-Medical Upload (`isMedicalRelated=false`):<br>1. `ClinicalRagService` & `resolvePostRagOutcome(...)` clear indicators, set `recommendedSpecialtySlug=null` (`"Không thuộc phạm vi y tế"`), suppress doctor cards, and return safe non-medical guidance. |
 | **Exceptions** | - Exc Flow 12a: File Too Large (> 10MB):<br>1. Backend throws `AppException(HttpStatus.BAD_REQUEST, "FILE_TOO_LARGE", ...)`.<br>- Exc Flow 12b: Quota Depleted:<br>1. Patient has 0 remaining AI quota.<br>2. Backend prompts patient to purchase additional analysis quota (UC-PAT-08). |
 | **Priority** | High (P0) |
 | **Frequency of Use** | High (Frequent operational use) |
@@ -457,8 +457,8 @@ graph TD
 > - **Backend Controller & Endpoint:** `MedicalDocumentController` $\rightarrow$ `GET /api/v1/documents/{id}/analysis, GET /api/v1/documents/my` (Quyền: `PUBLIC / AUTH_DEFAULT`)
 > - **Frontend Tuyến & Giao Diện:** Tuyến `/patient/documents` $\rightarrow$ Màn hình `DocumentSummarizerPage.tsx, DocumentAnalysisModal.tsx`
 > - **Cơ Sở Dữ Liệu & Di Trú Flyway:** Bảng `medical_documents, document_analyses` $\rightarrow$ Bản di trú `V4__cloud_storage_and_quota_management.sql, V5__add_document_analysis_metadata.sql`
-> - **Tầng Dịch Vụ & Kho Dữ Liệu:** `MedicalDocumentAnalysisService, ClinicalOntologyService` $\rightarrow$ `MedicalDocumentRepository, DocumentAnalysisRepository`
-> - **Kiểm Thử Tự Động (Unit / Integration Test):** `MedicalDocumentAnalysisServiceTest.java, ClinicalOntologyServiceTest.java` (**100% PASS**)
+> - **Tầng Dịch Vụ & Kho Dữ Liệu:** `MedicalDocumentAnalysisService, DoctorSemanticSearchService, ClinicalOntologyService` $\rightarrow$ `MedicalDocumentRepository, DocumentAnalysisRepository`
+> - **Kiểm Thử Tự Động (Unit / Integration Test):** `MedicalDocumentAnalysisServiceTest.java, ClinicalOntologyServiceTest.java, document-scan.spec.ts` (**100% PASS**)
 
 | Attribute | Specification Details |
 | :--- | :--- |
@@ -468,11 +468,11 @@ graph TD
 | **Created Date** | 15/02/2026 |
 | **Primary Actor** | Patient, Attending Doctor |
 | **Secondary Actor** | Google Gemini 1.5 Flash Vision, OpenAI text-embedding-3-small |
-| **Description** | MediAssist-AI Clinical Analysis Subsystem — Structured biomarker table and layperson summary displayed. |
-| **Trigger** | User clicks "Xem Phân Tích" on an uploaded medical document. |
+| **Description** | MediAssist-AI Clinical Analysis Subsystem — Structured biomarker table, layperson summary, and matched specialist doctors displayed when reopening saved scans. |
+| **Trigger** | User clicks "Xem Phân Tích" or selects an item from "Tài liệu gần đây" (`/patient/documents?focusId={id}`). |
 | **Pre-conditions** | Document has been analyzed (`document_analyses` record exists). |
-| **Post-conditions** | Structured biomarker table and layperson summary displayed. |
-| **Normal Flow** | Step 1: User selects document from document list on `/patient/documents`.<br>Step 2: Frontend calls HTTP GET `/api/v1/documents/{id}/analysis`.<br>Step 3: Backend enforces `PatientAccessGuard` verifying patient ownership or doctor care relationship.<br>Step 4: Backend retrieves `document_analyses` record joined with `medical_documents`.<br>Step 5: Backend returns payload containing:<br>- Table of biomarkers: Test name, measured value, unit, reference range, status (`NORMAL`, `ELEVATED`, `LOW`, `CRITICAL_PANIC`).<br>- Standardized LOINC codes.<br>- `isCriticalPanic` flag (true when indicators breach extreme life-threatening thresholds: K+ > 6.2 or < 2.8, Glucose > 25.0 or < 2.2, Na+ > 160 or < 120, PLT < 30, Troponin > 0.05).<br>- Layperson clinical summary in plain Vietnamese (with prepended ⚠️ CẢNH BÁO NGUY KỊCH banner when panic indicators are detected).<br>- Recommended medical specialty.<br>Step 6: Frontend renders interactive table with abnormal rows highlighted in red or amber, renders pulsating red alarm badges for `CRITICAL_PANIC` items, and if `isCriticalPanic` is true, displays a prominent Red Emergency Panic Value Alert banner at the top of results with direct action to call Emergency 115. |
+| **Post-conditions** | Structured biomarker table, layperson summary, and live pgvector-matched doctors (unless blank/non-medical) are displayed. |
+| **Normal Flow** | Step 1: User selects document from document list on `/patient/documents` (`Tài liệu gần đây`), `HealthHistoryPage`, or `PatientDashboard`.<br>Step 2: Frontend calls HTTP GET `/api/v1/documents/{id}/analysis`.<br>Step 3: Backend enforces `PatientAccessGuard` verifying patient ownership or doctor care relationship.<br>Step 4: Backend retrieves `document_analyses` record joined with `medical_documents` and invokes `hydrateSavedAnalysisResponse(...)`.<br>Step 5: Backend returns payload containing:<br>- Table of biomarkers: Test name, measured value, unit, reference range, status (`NORMAL`, `ELEVATED`, `HIGH`, `LOW`, `CRITICAL_PANIC`).<br>- Standardized LOINC codes.<br>- 3-tier clinical urgency classification (`clinicalUrgencyLevel`: `CRITICAL_PANIC` / `URGENT` / `ROUTINE`), `isCriticalPanic` flag (unit-normalized e.g. Troponin `> 0.05 ng/mL` or `> 50 ng/L`, K+ `> 6.2` or `< 2.8`, Glucose `> 25.0` or `< 2.2`, Na+ `> 160` or `< 120`, PLT `< 30`), and `urgentClinicalAlertTitle` / `urgentClinicalAlertMessage` (NegEx-aware detection of high-risk cardiac/neurological symptoms or `>= 3` abnormal markers needing early specialist follow-up).<br>- Layperson clinical summary in plain Vietnamese (with prepended ⚠️ CẢNH BÁO NGUY KỊCH banner when panic indicators are detected).<br>- Recommended medical specialty, `matchedDoctors` hydrated dynamically from `DoctorSemanticSearchService` (`pgvector` HNSW, preserving saved `recommendedDoctorId` only when aligned with target specialty, suppressing blank/non-medical uploads), `doctorRecommendationReason`, and `multiPatientDetected` / `patientAnalyses` when applicable.<br>Step 6: Frontend renders interactive table with abnormal rows highlighted in red or amber, renders pulsating red alarm badges for `CRITICAL_PANIC` items, renders matched specialist cards with links to `/patient/doctors/:doctorId` and booking actions, displays the Red Emergency Panic Alert banner (115) when `isCriticalPanic` is true, or displays an Amber `URGENT` Clinical Warning Banner prompting early specialist consultation (with 115 escalation guidance) when `clinicalUrgencyLevel === 'URGENT'`. |
 | **Alternative Flow** | None. |
 | **Exceptions** | - Exc Flow 12a: Unauthorized Access (IDOR Attempt):<br>1. Backend throws `AppException(HttpStatus.FORBIDDEN, "FORBIDDEN_PATIENT_ACCESS", ...)`. |
 | **Priority** | High (P0) |
@@ -490,7 +490,7 @@ graph TD
 > - **Backend Controller & Endpoint:** `MedicalDocumentController` $\rightarrow$ `GET /api/v1/documents/{id}/signed-url, GET /api/v1/documents/{id}/file` (Quyền: `PUBLIC / AUTH_DEFAULT`)
 > - **Frontend Tuyến & Giao Diện:** Tuyến `/patient/documents, /doctor/patients` $\rightarrow$ Màn hình `DocumentSummarizerPage.tsx, DoctorPatientRecordsPage.tsx`
 > - **Cơ Sở Dữ Liệu & Di Trú Flyway:** Bảng `medical_documents, audit_logs` $\rightarrow$ Bản di trú `V20__private_document_storage_path.sql, V1__initial_schema.sql`
-> - **Tầng Dịch Vụ & Kho Dữ Liệu:** `MedicalDocumentFileAccessService, SupabaseStorageService, PatientAccessGuard` $\rightarrow$ `MedicalDocumentRepository, AuditLogRepository`
+> - **Tầng Dịch Vụ & Kho Dữ Liệu:** `MedicalDocumentFileAccessService, MinioStorageService, PatientAccessGuard` $\rightarrow$ `MedicalDocumentRepository, AuditLogRepository`
 > - **Kiểm Thử Tự Động (Unit / Integration Test):** `MedicalDocumentFileAccessServiceTest.java, MedicalDocumentFileEndpointTest.java, PatientAccessGuardTest.java` (**100% PASS**)
 
 | Attribute | Specification Details |
@@ -503,9 +503,9 @@ graph TD
 | **Secondary Actor** | External Gateway |
 | **Description** | MediAssist-AI Storage Subsystem — 15-minute temporary signed URL generated; file stream returned. |
 | **Trigger** | User clicks "Tải Tệp Gốc" or previews source file. |
-| **Pre-conditions** | Document exists in private Supabase S3 bucket. |
+| **Pre-conditions** | Document exists in private MinIO S3 bucket. |
 | **Post-conditions** | 15-minute temporary signed URL generated; file stream returned. |
-| **Normal Flow** | Step 1: User clicks download/preview icon for document ID.<br>Step 2: Frontend calls HTTP GET `/api/v1/documents/{id}/file` or `/api/v1/documents/{id}/signed-url`.<br>Step 3: Backend verifies authorization via `PatientAccessGuard`.<br>Step 4: Backend retrieves `storage_path` from `medical_documents`.<br>Step 5: Backend invokes `SupabaseStorageService.createSignedUrl(storagePath, 900)` (TTL = 15 minutes / 900 seconds).<br>Step 6: Backend returns `DocumentFileAccessDto(signedUrl, expiresInSeconds=900)`.<br>Step 7: Browser opens secure preview or initiates direct download. |
+| **Normal Flow** | Step 1: User clicks download/preview icon for document ID.<br>Step 2: Frontend calls HTTP GET `/api/v1/documents/{id}/file` or `/api/v1/documents/{id}/signed-url`.<br>Step 3: Backend verifies authorization via `PatientAccessGuard`.<br>Step 4: Backend retrieves `storage_path` from `medical_documents`.<br>Step 5: Backend invokes `MinioStorageService.createSignedUrl(storagePath, 900)` (TTL = 15 minutes / 900 seconds).<br>Step 6: Backend returns `DocumentFileAccessDto(signedUrl, expiresInSeconds=900)`.<br>Step 7: Browser opens secure preview or initiates direct download. |
 | **Alternative Flow** | None. |
 | **Exceptions** | - Exc Flow 12a: File Missing from Storage:<br>1. Backend throws `AppException(HttpStatus.NOT_FOUND, "FILE_NOT_FOUND", ...)`. |
 | **Priority** | High (P1) |
@@ -549,7 +549,7 @@ graph TD
 
 ---
 
-#### UC-PAT-09: Đặt Lịch Khám Trực Tiếp, Chống Race Condition & Cấp Số STT (Book In-Clinic Appointment & Slot Reservation)
+#### UC-PAT-09: Đặt Lịch Khám & Chống Race Condition Đặt Trùng Slot (Book Appointment & Slot Reservation)
 
 > [!IMPORTANT]
 > **ÁNH XẠ KỸ THUẬT 1-TO-1 (TECHNICAL TRACEABILITY MAPPING)**
@@ -567,16 +567,16 @@ graph TD
 | **Created Date** | 15/02/2026 |
 | **Primary Actor** | Patient |
 | **Secondary Actor** | External Gateway |
-| **Description** | MediAssist-AI Clinical Scheduling Subsystem — - Appointment record created with status `SCHEDULED` and payment status `UNPAID`.<br>- Sequential daily STT queue number assigned (`queue_number = 'STT 01'`).<br>- Clinic room assigned from doctor profile. |
+| **Description** | MediAssist-AI Clinical Scheduling Subsystem — - Appointment record created with status `SCHEDULED` and payment status `UNPAID`.<br>- Clinic room & address populated from doctor profile (`populateClinicInfo`). |
 | **Trigger** | Patient opens `BookingModal` and confirms slot selection. |
 | **Pre-conditions** | - Patient is authenticated with verified email (`email_verified = true`); if unverified, `BookingModal` renders `<EmailNotVerifiedHint />` early above `<SlotPicker>` and locks confirmation (`EMAIL_NOT_VERIFIED_TOOLTIP`).<br>- Doctor is verified (`is_verified = true`) and active (`is_active = true`). |
-| **Post-conditions** | - Appointment record created with status `SCHEDULED` and payment status `UNPAID`.<br>- Sequential daily STT queue number assigned (`queue_number = 'STT 01'`).<br>- Clinic room assigned from doctor profile. |
-| **Normal Flow** | Step 1: Patient selects doctor and 30-min slot on `/patient/doctors` (e.g., 2026-10-20 09:00:00 to 09:30:00).<br>Step 2: Patient opens `BookingModal`; `useEmailVerification()` verifies email status early, showing `<EmailNotVerifiedHint />` and disabling submit if unverified; verified patient enters chief complaint and optionally selects an uploaded `medicalDocumentId`.<br>Step 3: Frontend calls HTTP POST `/api/v1/appointments` with `CreateAppointmentRequest`.<br>Step 4: Backend checks doctor status (`DOCTOR_NOT_ACTIVE`, `DOCTOR_NOT_VERIFIED`) and email verification.<br>Step 5: Backend checks clinic hours: Monday–Saturday, 08:00–12:00 & 13:30–17:00 (Sundays blocked).<br>Step 6: Backend verifies slot vacancy:<br>`SELECT COUNT(*) FROM appointments WHERE doctor_id = :d AND scheduled_start = :s AND status NOT IN ('CANCELLED')`<br>Step 7: Backend calculates next daily sequential queue number:<br>`queue_number = String.format("STT %02d", countToday + 1)`.<br>Step 8: Backend generates unique `appointment_code` (e.g., `AP-20261020-XXXX`).<br>Step 9: Backend sets `clinic_room = doctorProfile.getClinicRoom()`.<br>Step 10: Backend inserts record into `appointments` with status `SCHEDULED`.<br>Step 11: Backend returns HTTP 201 Created with `AppointmentDto`.<br>Step 12: Frontend opens payment modal or redirects to checkout. |
+| **Post-conditions** | - Appointment record created with status `SCHEDULED` and payment status `UNPAID`.<br>- Clinic room & address populated from doctor profile. |
+| **Normal Flow** | Step 1: Patient selects doctor and 30-min slot on `/patient/doctors` (e.g., 2026-10-20 09:00:00 to 09:30:00).<br>Step 2: Patient opens `BookingModal` displaying the doctor's `clinicAddress` (+ Google Maps link); `useEmailVerification()` verifies email status early, showing `<EmailNotVerifiedHint />` and disabling submit if unverified; verified patient enters chief complaint and optionally selects an uploaded `medicalDocumentId`.<br>Step 3: Frontend calls HTTP POST `/api/v1/appointments` with `CreateAppointmentRequest`.<br>Step 4: Backend checks doctor status (`DOCTOR_NOT_ACTIVE`, `DOCTOR_NOT_VERIFIED`) and email verification.<br>Step 5: Backend checks clinic hours: Monday–Saturday, 08:00–12:00 & 13:30–17:00 (Sundays blocked).<br>Step 6: Backend verifies slot vacancy under `REPEATABLE_READ` + Partial Unique Index (`idx_appointment_unique_active_slot`):<br>`SELECT COUNT(*) FROM appointments WHERE doctor_id = :d AND scheduled_start = :s AND status NOT IN ('CANCELLED')`.<br>Step 7: Backend generates unique `appointment_code` (e.g., `AP-20261020-XXXX`).<br>Step 8: Backend sets `clinic_room = doctorProfile.getClinicRoom()` and attaches `clinicAddress` / `hospitalAffiliation` / `department` via `populateClinicInfo`.<br>Step 9: Backend inserts record into `appointments` with status `SCHEDULED`.<br>Step 10: Backend returns HTTP 201 Created with `AppointmentDto`.<br>Step 11: Frontend opens payment modal or renders confirmation view with clinic address for arrival. |
 | **Alternative Flow** | - Alt Flow 11a: Concurrent Slot Collision:<br>1. Another patient booked the same slot milliseconds earlier.<br>2. Backend detects conflict and throws `AppException(HttpStatus.CONFLICT, "SLOT_CONFLICT", "Khung giờ này đã có bệnh nhân khác nhanh tay đặt trước. Vui lòng chọn khung giờ khác.")`.<br>3. Frontend refreshes slot picker. |
 | **Exceptions** | - Exc Flow 12a: Sunday Booking Attempt:<br>1. Backend throws `AppException(HttpStatus.BAD_REQUEST, "INVALID_SLOT_DAY", "Bệnh viện không tiếp nhận lịch hẹn vào Chủ Nhật.")`.<br>- Exc Flow 12b: Outside Operating Hours:<br>1. Backend throws `AppException(HttpStatus.BAD_REQUEST, "INVALID_SLOT_TIME", "Khung giờ khám hợp lệ là 08:00-12:00 và 13:30-17:00.")`.<br>- Exc Flow 12c: Unverified Email Gate:<br>1. Frontend shows `<EmailNotVerifiedHint />` and tooltip blocker in `BookingModal`; backend `EmailVerificationGuard` rejects direct API calls with `403 EMAIL_NOT_VERIFIED`. |
 | **Priority** | High (P0) |
 | **Frequency of Use** | High (Frequent operational use) |
-| **Business Rules** | - BR-17: In-clinic consultations operate strictly Monday–Saturday, 08:00–12:00 & 13:30–17:00.<br>- BR-20: Queue numbers (STT) are sequential per doctor per calendar date starting at STT 01. |
+| **Business Rules** | - BR-17: In-clinic consultations operate strictly Monday–Saturday, 08:00–12:00 & 13:30–17:00. |
 | **Data Entities Involved** | `appointments`, `doctor_profiles`, `users`. |
 | **User Interface Controls** | `BookingModal`, `<EmailNotVerifiedHint />`, slot pills, document select dropdown, "Xác Nhận Đặt Lịch" button (gated by `isUnverified`). |
 
@@ -615,36 +615,39 @@ graph TD
 
 ---
 
-#### UC-PAT-11: Xem Phiếu Khám Điện Tử & Mã QR Vào Phòng Khám (View Electronic Encounter Slip & Admission STT)
+#### UC-PAT-11: Xem Chi Tiết Lịch Khám & Chỉ Dẫn Phòng Khám (View Appointment Clinic Details — Đã Gỡ Phiếu QR/STT tại V37)
+
+> [!NOTE]
+> **Cập nhật V37:** Endpoint `GET /api/v1/appointments/{id}/ticket`, cột `queue_number` (STT) và `AdmissionTicketModal.tsx` đã được gỡ bỏ trong `V37__remove_queue_checkin_and_noshow.sql`. Toàn bộ thông tin phòng khám (`clinicRoom`, `clinicAddress`, `hospitalAffiliation`, hướng dẫn chuẩn bị) được tích hợp trực tiếp trong `AppointmentDto` (`populateClinicInfo`) và trang `AppointmentDetailPage.tsx`.
 
 > [!IMPORTANT]
 > **ÁNH XẠ KỸ THUẬT 1-TO-1 (TECHNICAL TRACEABILITY MAPPING)**
-> - **Backend Controller & Endpoint:** `AppointmentController` $\rightarrow$ `GET /api/v1/appointments/{id}/ticket` (Quyền: `isAuthenticated()`)
-> - **Frontend Tuyến & Giao Diện:** Tuyến `/patient` $\rightarrow$ Màn hình `PatientDashboard.tsx, AdmissionTicketModal.tsx`
-> - **Cơ Sở Dữ Liệu & Di Trú Flyway:** Bảng `appointments, doctor_profiles, specialties` $\rightarrow$ Bản di trú `V1__initial_schema.sql, V14__add_medical_document_to_appointments.sql`
+> - **Backend Controller & Endpoint:** `AppointmentController` $\rightarrow$ `GET /api/v1/appointments/{id}` (Quyền: `isAuthenticated()`)
+> - **Frontend Tuyến & Giao Diện:** Tuyến `/patient/appointments/:id` $\rightarrow$ Màn hình `AppointmentDetailPage.tsx`
+> - **Cơ Sở Dữ Liệu & Di Trú Flyway:** Bảng `appointments, doctor_profiles, specialties` $\rightarrow$ Bản di trú `V1__initial_schema.sql, V14__add_medical_document_to_appointments.sql, V37__remove_queue_checkin_and_noshow.sql`
 > - **Tầng Dịch Vụ & Kho Dữ Liệu:** `AppointmentService` $\rightarrow$ `AppointmentRepository`
 > - **Kiểm Thử Tự Động (Unit / Integration Test):** `AppointmentServiceTest.java` (**100% PASS**)
 
 | Attribute | Specification Details |
 | :--- | :--- |
 | **Use Case ID** | `UC-PAT-11` |
-| **Use Case Name** | View Electronic Encounter Slip & Admission STT |
+| **Use Case Name** | View Appointment Clinic Details (Supersedes Legacy QR/STT Ticket) |
 | **Created By** | SE-AI Capstone Team |
-| **Created Date** | 15/02/2026 |
-| **Primary Actor** | Patient, Clinic Reception |
+| **Created Date** | 15/02/2026 (Cập nhật tinh gọn V37 ngày 07/12/2026) |
+| **Primary Actor** | Patient |
 | **Secondary Actor** | External Gateway |
-| **Description** | MediAssist-AI Appointment Subsystem — Electronic admission slip rendered with clinic navigation details. |
-| **Trigger** | Patient accesses ticket view for confirmed appointment. |
-| **Pre-conditions** | Appointment exists. |
-| **Post-conditions** | Electronic admission slip rendered with clinic navigation details. |
-| **Normal Flow** | Step 1: Patient clicks "Xem Phiếu Khám" from dashboard or appointment card.<br>Step 2: Frontend calls HTTP GET `/api/v1/appointments/{id}/ticket`.<br>Step 3: Backend verifies user ownership or staff access via `PatientAccessGuard`.<br>Step 4: Backend returns ticket DTO:<br>- Sequential Queue Number (e.g., `STT 05`).<br>- Appointment Code (e.g., `AP-20261020-0012`).<br>- Patient Name, Scheduled Date & Time Window.<br>- Attending Doctor Name, Academic Title, Specialty.<br>- Clinic Room (e.g., "Phòng Khám 204 - Khu Khám Yêu Cầu").<br>- Preparation Instructions (nhịn ăn 8h nếu xét nghiệm máu, mang CCCD).<br>Step 5: Frontend renders styled digital encounter ticket card with print button. |
+| **Description** | MediAssist-AI Appointment Subsystem — Appointment details rendered with clinic location, Google Maps directions, Telehealth link, and pre-visit preparation guidance without legacy QR/STT admission slip. |
+| **Trigger** | Patient opens an appointment detail card on `/patient`. |
+| **Pre-conditions** | Appointment exists and belongs to the patient (or authorized doctor/admin). |
+| **Post-conditions** | Full appointment & clinic navigation details rendered on `AppointmentDetailPage.tsx`. |
+| **Normal Flow** | Step 1: Patient selects an appointment on `/patient` to open `/patient/appointments/:id`.<br>Step 2: Frontend calls HTTP GET `/api/v1/appointments/{id}` (or reuses hydrated `AppointmentDto` from `/appointments/my`).<br>Step 3: Backend verifies ownership via `PatientAccessGuard` and populates `DoctorProfile` clinic metadata (`department`, `hospitalAffiliation`, `clinicAddress`, `clinicRoom`) via `populateClinicInfo`.<br>Step 4: Frontend displays appointment code, doctor info, schedule window, clinic room/address with Google Maps link, attached documents, and `.ics` calendar export. |
 | **Alternative Flow** | None. |
 | **Exceptions** | None. |
 | **Priority** | High (P1) |
 | **Frequency of Use** | High (Frequent operational use) |
-| **Business Rules** | - BR-20: Sequential STT displayed prominently on all tickets. |
+| **Business Rules** | - Status strictly adheres to 4-state lifecycle (`SCHEDULED`, `IN_PROGRESS`, `COMPLETED`, `CANCELLED`). |
 | **Data Entities Involved** | `appointments`, `doctor_profiles`, `users`. |
-| **User Interface Controls** | Ticket frame, "In Phiếu Khám" button, "Xem Lịch Hẹn" link. |
+| **User Interface Controls** | Appointment detail card, clinic address link, `.ics` export, Telehealth / Payment / Reschedule actions. |
 
 ---
 
@@ -653,7 +656,7 @@ graph TD
 > [!IMPORTANT]
 > **ÁNH XẠ KỸ THUẬT 1-TO-1 (TECHNICAL TRACEABILITY MAPPING)**
 > - **Backend Controller & Endpoint:** `AppointmentController` $\rightarrow$ `GET /api/v1/appointments/my` (Quyền: `isAuthenticated()`)
-> - **Frontend Tuyến & Giao Diện:** Tuyến `/patient, /patient/appointments/:id, /patient/history` $\rightarrow$ Màn hình `PatientDashboard.tsx (Tab Lịch hẹn), AppointmentDetailPage.tsx (Chi tiết lịch hẹn: phòng khám, STT, phiếu QR, lời dặn bác sĩ, tài liệu/phiên AI đã gửi kèm, thêm vào lịch .ics), HealthHistoryPage.tsx (Dòng thời gian sức khỏe)` — giao diện Stitch, WORK_LOG #133
+> - **Frontend Tuyến & Giao Diện:** Tuyến `/patient, /patient/appointments/:id, /patient/history` $\rightarrow$ Màn hình `PatientDashboard.tsx (Tab Lịch hẹn), AppointmentDetailPage.tsx (Chi tiết lịch hẹn: phòng khám, địa chỉ, lời dặn bác sĩ, tài liệu/phiên AI đã gửi kèm, thêm vào lịch .ics), HealthHistoryPage.tsx (Dòng thời gian sức khỏe)` — giao diện Stitch, WORK_LOG #133
 > - **Cơ Sở Dữ Liệu & Di Trú Flyway:** Bảng `appointments, doctor_profiles, specialties` $\rightarrow$ Bản di trú `V1__initial_schema.sql, V11__add_composite_performance_indexes.sql`
 > - **Tầng Dịch Vụ & Kho Dữ Liệu:** `AppointmentService` $\rightarrow$ `AppointmentRepository`
 > - **Kiểm Thử Tự Động (Unit / Integration Test):** `AppointmentServiceTest.java` (**100% PASS**)
@@ -670,7 +673,7 @@ graph TD
 | **Trigger** | Patient navigates to appointments section on `/patient`. |
 | **Pre-conditions** | Patient is authenticated. |
 | **Post-conditions** | List of user appointments rendered with status badges. |
-| **Normal Flow** | Step 1: Patient views appointments section on `/patient`.<br>Step 2: Frontend calls HTTP GET `/api/v1/appointments/my`.<br>Step 3: Backend queries `appointments` for `patient_id = currentUserId` ordered by `scheduled_start DESC`.<br>Step 4: Backend returns `List<AppointmentDto>`.<br>Step 5: Frontend renders cards showing Doctor name, Date/Time, STT, and status badge (`SCHEDULED`, `CONFIRMED`, `COMPLETED`, `CANCELLED`). |
+| **Normal Flow** | Step 1: Patient views appointments section on `/patient`.<br>Step 2: Frontend calls HTTP GET `/api/v1/appointments/my`.<br>Step 3: Backend queries `appointments` for `patient_id = currentUserId` ordered by `scheduled_start DESC`.<br>Step 4: Backend returns `List<AppointmentDto>`.<br>Step 5: Frontend renders cards showing Doctor name, Date/Time, clinic room, and 4-state status badge (`SCHEDULED`, `IN_PROGRESS`, `COMPLETED`, `CANCELLED`). |
 | **Alternative Flow** | None. |
 | **Exceptions** | None. |
 | **Priority** | Medium (P1) |
@@ -681,36 +684,10 @@ graph TD
 
 ---
 
-#### UC-PAT-13: Check-in Bệnh Nhân Khi Đến Phòng Khám (Patient Check-In for In-Clinic Appointment)
+#### UC-PAT-13: [Đã Gỡ Bỏ tại V37] Check-in Bệnh Nhân (Removed in V37 — Direct `SCHEDULED → IN_PROGRESS` Lifecycle)
 
-> [!IMPORTANT]
-> **ÁNH XẠ KỸ THUẬT 1-TO-1 (TECHNICAL TRACEABILITY MAPPING)**
-> - **Backend Controller & Endpoint:** `AppointmentController` $\rightarrow$ `PATCH /api/v1/appointments/{id}/check-in` (Quyền: `hasAnyRole('DOCTOR', 'ADMIN')`)
-> - **Frontend Tuyến & Giao Diện:** Tuyến `/doctor, /admin/appointments` $\rightarrow$ Màn hình `DoctorDashboard.tsx, AppointmentSupervisionPage.tsx`
-> - **Cơ Sở Dữ Liệu & Di Trú Flyway:** Bảng `appointments, notifications` $\rightarrow$ Bản di trú `V1__initial_schema.sql`
-> - **Tầng Dịch Vụ & Kho Dữ Liệu:** `AppointmentService, NotificationService` $\rightarrow$ `AppointmentRepository, NotificationRepository`
-> - **Kiểm Thử Tự Động (Unit / Integration Test):** `AppointmentServiceTest.java` (**100% PASS**)
-
-| Attribute | Specification Details |
-| :--- | :--- |
-| **Use Case ID** | `UC-PAT-13` |
-| **Use Case Name** | Patient Check-In for In-Clinic Appointment |
-| **Created By** | SE-AI Capstone Team |
-| **Created Date** | 15/02/2026 |
-| **Primary Actor** | Patient, Clinic Receptionist |
-| **Secondary Actor** | External Gateway |
-| **Description** | MediAssist-AI Clinical Scheduling Subsystem — `checked_in_at` timestamp recorded; appointment marked ready in doctor queue. |
-| **Trigger** | Patient arrives at hospital and checks in. |
-| **Pre-conditions** | Appointment status is `SCHEDULED`. |
-| **Post-conditions** | `checked_in_at` timestamp recorded; appointment marked ready in doctor queue. |
-| **Normal Flow** | Step 1: Patient clicks "Tôi Đã Đến Phòng Khám (Check-in)" on appointment card.<br>Step 2: Frontend calls HTTP PATCH `/api/v1/appointments/{id}/check-in`.<br>Step 3: Backend verifies user is the appointment patient or assigned doctor.<br>Step 4: Backend sets `checkedInAt = LocalDateTime.now()`.<br>Step 5: Backend commits update to `appointments` table.<br>Step 6: Backend returns HTTP 200 OK with updated appointment DTO.<br>Step 7: Frontend updates appointment badge to "Đã Check-in / Sẵn Sàng Khám". |
-| **Alternative Flow** | None. |
-| **Exceptions** | - Exc Flow 12a: Check-in on non-scheduled appointment:<br>1. Backend throws `AppException(HttpStatus.BAD_REQUEST, "INVALID_CHECKIN", ...)`. |
-| **Priority** | Medium (P2) |
-| **Frequency of Use** | High (Frequent operational use) |
-| **Business Rules** | None. |
-| **Data Entities Involved** | `appointments`. |
-| **User Interface Controls** | "Check-in Ngay" button, check-in confirmation badge. |
+> [!NOTE]
+> **Đã gỡ bỏ tại Flyway `V37__remove_queue_checkin_and_noshow.sql`:** Endpoint `PATCH /api/v1/appointments/{id}/check-in`, trạng thái `CHECKED_IN` / `NO_SHOW` và cột `checked_in_at` đã được loại bỏ để tinh gọn vòng đời lịch hẹn về đúng 4 trạng thái chuẩn: `SCHEDULED` $\rightarrow$ `IN_PROGRESS` $\rightarrow$ `COMPLETED` / `CANCELLED`. Bác sĩ có thể chuyển trạng thái sang `IN_PROGRESS` qua `PATCH /api/v1/appointments/{id}/status` hoặc hoàn tất hồ sơ lâm sàng trực tiếp từ `SCHEDULED` / `IN_PROGRESS`.
 
 ---
 
@@ -753,7 +730,7 @@ graph TD
 > **ÁNH XẠ KỸ THUẬT 1-TO-1 (TECHNICAL TRACEABILITY MAPPING)**
 > - **Backend Controller & Endpoint:** `AppointmentController` $\rightarrow$ `PATCH /api/v1/appointments/{id}/status` (Quyền: `isAuthenticated()`)
 > - **Frontend Tuyến & Giao Diện:** Tuyến `/patient, /patient/appointments/:id` $\rightarrow$ Màn hình `PatientDashboard.tsx (Action Hủy lịch), AppointmentDetailPage.tsx (nút Hủy lịch — cùng API PATCH /status)`
-> - **Cơ Sở Dữ Liệu & Di Trú Flyway:** Bảng `appointments, payment_transactions, notifications` $\rightarrow$ Bản di trú `V1__initial_schema.sql, V13__create_payment_transactions.sql, V15__add_triage_session_and_refund_to_appointments.sql`
+> - **Cơ Sở Dữ Liệu & Di Trú Flyway:** Bảng `appointments, payment_transactions, notifications` $\rightarrow$ Bản di trú `V1__initial_schema.sql, V13__create_payment_transactions.sql, V15__add_triage_session_and_refund_to_appointments.sql, V28__add_refund_tracking_to_appointments.sql`
 > - **Tầng Dịch Vụ & Kho Dữ Liệu:** `AppointmentService, AppointmentRefundService, NotificationService, EmailService` $\rightarrow$ `AppointmentRepository, PaymentTransactionRepository, NotificationRepository`
 > - **Kiểm Thử Tự Động (Unit / Integration Test):** `AppointmentServiceTest.java, AppointmentRefundServiceTest.java, MailTransactionPhaseTest.java` (**100% PASS**)
 
@@ -765,7 +742,7 @@ graph TD
 | **Created Date** | 15/02/2026 |
 | **Primary Actor** | Patient |
 | **Secondary Actor** | External Gateway |
-| **Description** | MediAssist-AI Refund Subsystem — - `appointments.status` updated to `CANCELLED`.<br>- Automated refund calculated via `AppointmentRefundService`.<br>- Slot freed for other patients. |
+| **Description** | MediAssist-AI Refund Subsystem — - `appointments.status` updated to `CANCELLED`.<br>- Tự động kích hoạt hoàn tiền đa tầng qua `AppointmentRefundService` và ghi nhận 4 trường kiểm toán `refund_amount`, `refund_percentage`, `refunded_at`, `refund_policy_note` (Migration V28).<br>- Giải phóng slot khám và phát sinh thông báo/email chi tiết tỉ lệ hoàn tiền. |
 | **Trigger** | Patient clicks "Hủy Lịch Hẹn" and confirms cancellation reason. |
 | **Pre-conditions** | Appointment status is `SCHEDULED`. |
 | **Post-conditions** | - `appointments.status` updated to `CANCELLED`.<br>- Automated refund calculated via `AppointmentRefundService`.<br>- Slot freed for other patients. |
@@ -918,69 +895,69 @@ graph TD
 
 ---
 
-#### UC-DOC-02: Cấu Hình & Khóa Khung Giờ Khám Tuần Hoàn (Configure Doctor Schedule Slots)
+#### UC-DOC-02: Cấu Hình Lịch Làm Việc, Thời Gian Nghỉ Giữa Ca & Ngày Ngoại Lệ (Cal.com-Style Schedule Management)
 
 > [!IMPORTANT]
 > **ÁNH XẠ KỸ THUẬT 1-TO-1 (TECHNICAL TRACEABILITY MAPPING)**
-> - **Backend Controller & Endpoint:** `DoctorController` $\rightarrow$ `GET /api/v1/doctors/me/schedules, PUT /api/v1/doctors/me/schedules` (Quyền: `hasRole('DOCTOR')`)
-> - **Frontend Tuyến & Giao Diện:** Tuyến `/doctor/schedule` $\rightarrow$ Màn hình `DoctorSchedulePage.tsx` (lịch hằng tuần theo khoảng giờ + thời lượng ca 15/20/30/45/60′, cảnh báo lịch hẹn nằm ngoài giờ mới, xem ca theo ngày — giao diện Stitch, WORK_LOG #134; thay modal cấu hình lịch trực cũ trong `DoctorDashboard.tsx`)
-> - **Cơ Sở Dữ Liệu & Di Trú Flyway:** Bảng `doctor_schedule_slots, doctor_profiles` $\rightarrow$ Bản di trú `V1__initial_schema.sql, V7__slot_collision_guard_and_dedup_constraints.sql`
-> - **Tầng Dịch Vụ & Kho Dữ Liệu:** `DoctorService` $\rightarrow$ `DoctorScheduleSlotRepository, DoctorProfileRepository`
-> - **Kiểm Thử Tự Động (Unit / Integration Test):** `DoctorServiceTest.java` (**100% PASS**)
+> - **Backend Controller & Endpoint:** `DoctorController` $\rightarrow$ `GET/PUT /api/v1/doctors/me/schedule-config`, `GET/PUT /api/v1/doctors/me/schedules`, `GET/POST /api/v1/doctors/me/schedules/exceptions`, `DELETE /api/v1/doctors/me/schedules/exceptions/{exceptionId}` (Quyền: `hasRole('DOCTOR')`), và `GET /api/v1/doctors/{id}/slots?date=`
+> - **Frontend Tuyến & Giao Diện:** Tuyến `/doctor/schedule` $\rightarrow$ `DoctorSchedulePage.tsx`, `TimeSelect.tsx`, `CopyToDaysPopover.tsx`, `ScheduleExceptionsTab.tsx`, `ConflictWarningModal.tsx` (2 tab: *Lịch hàng tuần* + *Ngày nghỉ & Ngoại lệ*, dirty state button gating, sao chép nhanh nhiều ngày, modal cảnh báo xung đột lịch hẹn)
+> - **Cơ Sở Dữ Liệu & Di Trú Flyway:** Bảng `doctor_schedule_slots`, `doctor_schedule_exceptions`, `doctor_profiles` (`slot_duration_minutes`, `buffer_time_minutes`) $\rightarrow$ Bản di trú `V1__initial_schema.sql, V7__slot_collision_guard_and_dedup_constraints.sql, V26__doctor_schedule_v2_exceptions_and_buffer.sql`
+> - **Tầng Dịch Vụ & Kho Dữ Liệu:** `DoctorService` $\rightarrow$ `DoctorScheduleSlotRepository, DoctorScheduleExceptionRepository, DoctorProfileRepository, AppointmentRepository, TwoLayerCacheService` (`doctor:schedule:meta:{profileId}`)
+> - **Kiểm Thử Tự Động (Unit / Integration Test):** `DoctorScheduleManagementTest.java, DoctorServiceScheduleTest.java, DoctorServiceTest.java, doctor-schedule.spec.ts` (**100% PASS**)
 
 | Attribute | Specification Details |
 | :--- | :--- |
 | **Use Case ID** | `UC-DOC-02` |
-| **Use Case Name** | Configure Doctor Schedule Slots |
+| **Use Case Name** | Configure Weekly Schedule, Buffer Time & Date Exceptions |
 | **Created By** | SE-AI Capstone Team |
-| **Created Date** | 15/02/2026 |
+| **Created Date** | 15/02/2026 (Refactored 24/11/2026) |
 | **Primary Actor** | Doctor |
-| **Secondary Actor** | Clinical Ontology Registry (WHO ICD-10 & LOINC), PDF Scribe |
-| **Description** | MediAssist-AI Scheduling Subsystem — `doctor_schedule_slots` records persisted for days of the week. |
-| **Trigger** | Doctor updates weekly shifts on `/doctor/profile`. |
-| **Pre-conditions** | Doctor is authenticated. |
-| **Post-conditions** | `doctor_schedule_slots` records persisted for days of the week. |
-| **Normal Flow** | Step 1: Doctor navigates to Schedule tab on `/doctor/profile`.<br>Step 2: Frontend calls HTTP GET `/api/v1/doctors/me/schedules`.<br>Step 3: Backend returns existing `doctor_schedule_slots` records.<br>Step 4: Doctor configures operational time windows (Monday through Saturday, 08:00–12:00 and 13:30–17:00).<br>Step 5: Frontend sends HTTP PUT `/api/v1/doctors/me/schedules` with `UpdateDoctorScheduleRequest`.<br>Step 6: Backend validates shifts fall within hospital working hours (Sunday blocked).<br>Step 7: Backend updates `doctor_schedule_slots` table within a transaction.<br>Step 8: Backend invalidates doctor slot cache in Redis.<br>Step 9: Frontend displays toast: "Lịch khám đã được cập nhật thành công." |
-| **Alternative Flow** | None. |
-| **Exceptions** | - Exc Flow 12a: Invalid Slot Window:<br>1. Doctor attempts to configure Sunday or hours outside 08:00–17:00.<br>2. Backend throws `AppException(HttpStatus.BAD_REQUEST, "INVALID_SLOT_TIME", ...)`. |
+| **Secondary Actor** | Appointment Scheduling Engine |
+| **Description** | Hệ thống quản lý lịch làm việc 2 tầng chuẩn Cal.com gồm `WeeklySchedule` (`doctor_schedule_slots`) + `ScheduleException` (`doctor_schedule_exceptions`), hỗ trợ `slot_duration_minutes` & `buffer_time_minutes`, kiểm tra chồng chéo ca và cảnh báo xung đột lịch hẹn đã đặt trước. |
+| **Trigger** | Doctor opens `/doctor/schedule` to manage recurring weekly hours or date exceptions. |
+| **Pre-conditions** | Doctor is authenticated (`ROLE_DOCTOR`). |
+| **Post-conditions** | Weekly slots, per-doctor duration/buffer settings, or date exception records persisted; Two-Layer Cache key `doctor:schedule:meta:{profileId}` evicted immediately. |
+| **Normal Flow** | Step 1: Doctor navigates to `/doctor/schedule`.<br>Step 2: Frontend calls `GET /api/v1/doctors/me/schedule-config` to load weekly slots, duration, buffer time, and upcoming exceptions.<br>Step 3: On Tab **Lịch hàng tuần**, doctor toggles workdays (`MONDAY`–`SUNDAY`), edits multiple shifts per day with 24h `TimeSelect`, copies schedules across days via `CopyToDaysPopover`, or sets `Thời lượng ca` (15/20/30/45/60′) & `Nghỉ giữa ca` (0/5/10/15/20/30′).<br>Step 4: Only when dirty & valid (zero overlapping shifts), "Lưu thay đổi" becomes active and calls `PUT /api/v1/doctors/me/schedule-config`.<br>Step 5: On Tab **Ngày nghỉ & Ngoại lệ**, doctor picks a date on the calendar to set *Nghỉ cả ngày* or *Chỉnh giờ riêng* (`POST /api/v1/doctors/me/schedules/exceptions`) or restores a date (`DELETE /api/v1/doctors/me/schedules/exceptions/{id}`).<br>Step 6: `getAvailableSlots(doctorId, date)` dynamically merges: Exceptions > Weekly Schedule - Active Appointments (respecting buffer clearance). |
+| **Alternative Flow** | - **Alt Flow 12a (Patient Appointment Conflict Warning):**<br>1. When `force=false` and the new hours/day-off leave upcoming active appointments outside open shifts, Backend returns HTTP `409 SCHEDULE_CONFLICT_WARNING` with the impacted `conflicts` list.<br>2. Frontend displays `ConflictWarningModal` listing each patient/code/time.<br>3. If doctor clicks "Vẫn lưu thay đổi", Frontend retries with `force: true` while preserving booked appointments for doctor follow-up. |
+| **Exceptions** | - Exc Flow 12a (Overlapping / Invalid Shifts): Overlapping shifts on the same day or duration shorter than one slot throw `400 SHIFT_OVERLAP` / `400 SHIFT_TOO_SHORT`.<br>- Exc Flow 12b (Past Exception Date): Setting an exception before `LocalDate.now()` throws `400 PAST_DATE`. |
 | **Priority** | High (P0) |
 | **Frequency of Use** | Medium (Periodic / Administrative) |
-| **Business Rules** | - BR-17: Clinic operating hours: Monday–Saturday, 08:00–12:00 and 13:30–17:00. |
-| **Data Entities Involved** | `doctor_schedule_slots`, `doctor_profiles`. |
-| **User Interface Controls** | Weekly schedule matrix, time pickers, save button. |
+| **Business Rules** | - BR-17a: Same-day shifts cannot overlap (`curr.start >= prev.end`).<br>- BR-17b: Date Exceptions (`doctor_schedule_exceptions`) strictly override `WeeklySchedule` on matching dates.<br>- BR-17c: `buffer_time_minutes` enforces both slot step spacing and buffer clearance around active appointments. |
+| **Data Entities Involved** | `doctor_schedule_slots`, `doctor_schedule_exceptions`, `doctor_profiles`, `appointments`. |
+| **User Interface Controls** | Segmented tabs, weekday toggles, 24h `TimeSelect`, `CopyToDaysPopover`, `ScheduleExceptionsTab` calendar, dirty-gated Save button, `ConflictWarningModal`. |
 
 ---
 
-#### UC-DOC-03: Điều Phối Hàng Đợi Bệnh Nhân & Gọi Khám Kế Tiếp Theo STT (View Daily Patient Queue & Call Next Patient)
+#### UC-DOC-03: Quản Lý Danh Sách Lịch Khám & Bắt Đầu Phiên Khám (View Doctor Appointments & Start Clinical Session)
 
 > [!IMPORTANT]
 > **ÁNH XẠ KỸ THUẬT 1-TO-1 (TECHNICAL TRACEABILITY MAPPING)**
-> - **Backend Controller & Endpoint:** `DoctorController` $\rightarrow$ `GET /api/v1/doctors/me/patients, POST /api/v1/doctors/me/call-next` (Quyền: `hasRole('DOCTOR')`)
+> - **Backend Controller & Endpoint:** `DoctorController, AppointmentController` $\rightarrow$ `GET /api/v1/doctors/me/patients, PATCH /api/v1/appointments/{id}/status` (Quyền: `hasRole('DOCTOR')`; đã gỡ `POST /api/v1/doctors/me/call-next` tại V37)
 > - **Frontend Tuyến & Giao Diện:** Tuyến `/doctor` $\rightarrow$ Màn hình `DoctorDashboard.tsx`
-> - **Cơ Sở Dữ Liệu & Di Trú Flyway:** Bảng `doctor_profiles, appointments, notifications` $\rightarrow$ Bản di trú `V1__initial_schema.sql, V12__supervision_and_realtime_performance_indexes.sql`
-> - **Tầng Dịch Vụ & Kho Dữ Liệu:** `DoctorService, NotificationService` $\rightarrow$ `DoctorProfileRepository, AppointmentRepository, NotificationRepository`
-> - **Kiểm Thử Tự Động (Unit / Integration Test):** `DoctorServiceTest.java, NotificationServiceTest.java` (**100% PASS**)
+> - **Cơ Sở Dữ Liệu & Di Trú Flyway:** Bảng `doctor_profiles, appointments, notifications` $\rightarrow$ Bản di trú `V1__initial_schema.sql, V12__supervision_and_realtime_performance_indexes.sql, V37__remove_queue_checkin_and_noshow.sql`
+> - **Tầng Dịch Vụ & Kho Dữ Liệu:** `DoctorService, AppointmentService, NotificationService` $\rightarrow$ `DoctorProfileRepository, AppointmentRepository, NotificationRepository`
+> - **Kiểm Thử Tự Động (Unit / Integration Test):** `DoctorServiceTest.java, AppointmentServiceTest.java, NotificationServiceTest.java` (**100% PASS**)
 
 | Attribute | Specification Details |
 | :--- | :--- |
 | **Use Case ID** | `UC-DOC-03` |
-| **Use Case Name** | View Daily Patient Queue & Call Next Patient |
+| **Use Case Name** | View Doctor Appointments & Start Clinical Session |
 | **Created By** | SE-AI Capstone Team |
-| **Created Date** | 15/02/2026 |
+| **Created Date** | 15/02/2026 (Cập nhật V37 ngày 07/12/2026) |
 | **Primary Actor** | Doctor |
 | **Secondary Actor** | Clinical Ontology Registry (WHO ICD-10 & LOINC), PDF Scribe |
-| **Description** | MediAssist-AI Doctor Workstation Subsystem — - Next waiting patient in queue selected by sequential STT.<br>- `appointments.status` transitions from `SCHEDULED` to `IN_PROGRESS`.<br>- Active clinical encounter opened on doctor workstation. |
-| **Trigger** | Doctor clicks "Gọi Bệnh Nhân Tiếp Theo" on workstation. |
-| **Pre-conditions** | There are waiting patients scheduled today. |
-| **Post-conditions** | - Next waiting patient in queue selected by sequential STT.<br>- `appointments.status` transitions from `SCHEDULED` to `IN_PROGRESS`.<br>- Active clinical encounter opened on doctor workstation. |
-| **Normal Flow** | Step 1: Doctor inspects today's patient queue on `/doctor`.<br>Step 2: Doctor clicks "Gọi Khám Tiếp" (`POST /api/v1/doctors/me/call-next`).<br>Step 3: Backend locates next appointment for this doctor today where `status IN ('SCHEDULED')` ordered by `queue_number ASC`.<br>Step 4: If previous appointment was `IN_PROGRESS`, backend marks it completed or requires finalization.<br>Step 5: Backend updates target appointment `status = IN_PROGRESS`.<br>Step 6: Backend logs call event in application log.<br>Step 7: Backend returns `AppointmentDto` with patient details, STT, and attached document ID.<br>Step 8: Frontend opens Split-Screen Clinical Encounter Modal with patient's case loaded. |
-| **Alternative Flow** | None. |
-| **Exceptions** | - Exc Flow 12a: Queue Empty:<br>1. No patients waiting in queue today.<br>2. Backend throws `AppException(HttpStatus.NOT_FOUND, "QUEUE_EMPTY", "Đã phục vụ hết tất cả bệnh nhân trong hàng đợi hôm nay.")`.<br>3. Frontend displays: "Đã phục vụ hết tất cả bệnh nhân trong hàng đợi hôm nay." |
+| **Description** | MediAssist-AI Doctor Workstation Subsystem — - Doctor views scheduled appointments filtered across the 4-state lifecycle (`SCHEDULED`, `IN_PROGRESS`, `COMPLETED`, `CANCELLED`).<br>- `appointments.status` transitions directly from `SCHEDULED` to `IN_PROGRESS` (no legacy STT/check-in blocker).<br>- Active clinical encounter opened on doctor workstation. |
+| **Trigger** | Doctor selects a `SCHEDULED` appointment and starts the consultation on `/doctor`. |
+| **Pre-conditions** | Appointment exists with status `SCHEDULED` assigned to the logged-in doctor. |
+| **Post-conditions** | - `appointments.status` transitions from `SCHEDULED` to `IN_PROGRESS`.<br>- Active clinical encounter opened on doctor workstation. |
+| **Normal Flow** | Step 1: Doctor inspects today's appointment list on `/doctor` (filtered by `ALL`, `SCHEDULED`, `IN_PROGRESS`, `COMPLETED`, `CANCELLED`).<br>Step 2: Doctor clicks **"Bắt đầu khám"** on a `SCHEDULED` appointment (calling `PATCH /api/v1/appointments/{id}/status` with `{"status": "IN_PROGRESS"}`) or opens the encounter modal directly.<br>Step 3: Backend validates ownership and transition (`SCHEDULED -> {IN_PROGRESS, CANCELLED}`).<br>Step 4: Backend updates target appointment `status = IN_PROGRESS` and returns `AppointmentDto` with patient details and attached document ID.<br>Step 5: Frontend opens Split-Screen Clinical Encounter Modal with the patient's clinical context loaded. |
+| **Alternative Flow** | - Alt Flow: Doctor opens and completes the clinical encounter directly from `SCHEDULED` without an extra transition step (`completeClinicalEncounter` allows `SCHEDULED` or `IN_PROGRESS`). |
+| **Exceptions** | - Exc Flow 12a: Invalid status transition (e.g., transitioning from `COMPLETED` or `CANCELLED`) $\rightarrow$ `400 Bad Request`. |
 | **Priority** | High (P0) |
 | **Frequency of Use** | High (Frequent operational use) |
-| **Business Rules** | - BR-20: Queue strictly follows sequential STT ordering. |
+| **Business Rules** | - BR-20 (V37): Strict 4-state transition map (`SCHEDULED -> {IN_PROGRESS, CANCELLED}`, `IN_PROGRESS -> {COMPLETED, CANCELLED}`, `COMPLETED -> {}`, `CANCELLED -> {}`). |
 | **Data Entities Involved** | `appointments`, `users`. |
-| **User Interface Controls** | "Gọi Khám Tiếp" button, active queue row highlight. |
+| **User Interface Controls** | 4-state filter pills (`SCHEDULED`, `IN_PROGRESS`, `COMPLETED`, `CANCELLED`), "Bắt đầu khám" / "Khám lâm sàng" action buttons. |
 
 ---
 
@@ -1116,13 +1093,13 @@ graph TD
 
 ---
 
-#### UC-DOC-08: Hoàn Tất Khám Lâm Sàng, Lưu Sinh Hiệu, Chẩn Đoán & Kê Đơn Thuốc (Complete Clinical Encounter & Record EMR)
+#### UC-DOC-08: Hoàn Tất Khám Lâm Sàng, Chẩn Đoán ICD-10 & Kế Hoạch Điều Trị (Complete Clinical Encounter & Record EMR)
 
 > [!IMPORTANT]
 > **ÁNH XẠ KỸ THUẬT 1-TO-1 (TECHNICAL TRACEABILITY MAPPING)**
 > - **Backend Controller & Endpoint:** `AppointmentController` $\rightarrow$ `POST /api/v1/appointments/{id}/complete-clinical` (Quyền: `hasRole('DOCTOR')`)
-> - **Frontend Tuyến & Giao Diện:** Tuyến `/doctor` $\rightarrow$ Màn hình `DoctorDashboard.tsx (Modal Khám lâm sàng), VitalValue.tsx`
-> - **Cơ Sở Dữ Liệu & Di Trú Flyway:** Bảng `appointments, notifications` $\rightarrow$ Bản di trú `V1__initial_schema.sql, V18__align_ai_token_usage_schema.sql, V23__refactor_icd_code_and_version.sql`
+> - **Frontend Tuyến & Giao Diện:** Tuyến `/doctor` $\rightarrow$ Màn hình `DoctorDashboard.tsx (Modal Khám lâm sàng)`
+> - **Cơ Sở Dữ Liệu & Di Trú Flyway:** Bảng `appointments, notifications` $\rightarrow$ Bản di trú `V1__initial_schema.sql, V18__align_ai_token_usage_schema.sql, V23__refactor_icd_code_and_version.sql, V36__remove_vitals_and_prescriptions.sql`
 > - **Tầng Dịch Vụ & Kho Dữ Liệu:** `AppointmentService, NotificationService, EmailService` $\rightarrow$ `AppointmentRepository, NotificationRepository`
 > - **Kiểm Thử Tự Động (Unit / Integration Test):** `AppointmentServiceTest.java, MailNotificationListenerTest.java` (**100% PASS**)
 
@@ -1134,18 +1111,18 @@ graph TD
 | **Created Date** | 15/02/2026 |
 | **Primary Actor** | Doctor |
 | **Secondary Actor** | Clinical Ontology Registry (WHO ICD-10 & LOINC), PDF Scribe |
-| **Description** | MediAssist-AI Doctor Workstation Subsystem — - `appointments.status` updated to `COMPLETED`.<br>- Vital signs JSON, ICD-10 code/name, prescription JSON, treatment plan, and notes saved directly on `Appointment` entity.<br>- Medical record locked as legally immutable.<br>- Completion email notification dispatched to patient. |
+| **Description** | MediAssist-AI Doctor Workstation Subsystem — - `appointments.status` updated to `COMPLETED`.<br>- Chief complaint, ICD-10 code/name, consultation notes, treatment plan, and follow-up date saved directly on `Appointment` entity.<br>- Medical record locked as legally immutable.<br>- Completion email notification dispatched to patient. |
 | **Trigger** | Doctor clicks "Hoàn Thành Ca Khám" in Encounter Modal. |
-| **Pre-conditions** | - Appointment is in `IN_PROGRESS` status.<br>- Doctor provides vital signs, consultation notes, and ICD-10 diagnosis. |
-| **Post-conditions** | - `appointments.status` updated to `COMPLETED`.<br>- Vital signs JSON, ICD-10 code/name, prescription JSON, treatment plan, and notes saved directly on `Appointment` entity.<br>- Medical record locked as legally immutable.<br>- Completion email notification dispatched to patient. |
-| **Normal Flow** | Step 1: Doctor fills out Clinical Encounter Form in modal:<br>- Vital Signs: Huyết áp (mmHg), Mạch (bpm), Nhiệt độ (°C), SpO2 (%), Chiều cao (cm), Cân nặng (kg), Nhịp thở (lần/phút, mặc định 16, hợp lệ 8–40), BMI.<br>- **Đánh giá NEWS-2 thời gian thực:** Tự động tính thang điểm cảnh báo sớm Quốc gia NEWS-2 dựa trên 5 chỉ số sinh hiệu (Nhịp thở, SpO2, Huyết áp tâm thu, Mạch, Thân nhiệt). Hiển thị huy hiệu phân tầng nguy cơ tức thì: Nguy cơ thấp (0–4 điểm), Nguy cơ trung bình (5–6 điểm hoặc có chỉ số đơn lẻ đạt 3 điểm), Nguy cơ cao (≥ 7 điểm).<br>- ICD-10 Code & Name (e.g., "I10 - Bệnh tăng huyết áp vô căn").<br>- Consultation Notes & Physical Examination findings.<br>- **Kê đơn thuốc ngoại trú & Kiểm tra an toàn dược lâm sàng:**<br>  + Tự động phát hiện tương tác thuốc bất lợi (DDI) giữa các thuốc được kê (ví dụ: Warfarin + Aspirin/NSAID, Clopidogrel + Omeprazole, Simvastatin + Clarithromycin, ACEI/ARB + Kali). Hiển thị banner cảnh báo lâm sàng mức độ Đỏ (CRITICAL) / Vàng (MAJOR) kèm cơ chế và khuyến cáo xử trí.<br>  + Tự động rà soát dị ứng chéo với tiền sử dị ứng đã ghi nhận của bệnh nhân (ví dụ: dị ứng Penicillin cảnh báo khi kê Augmentin/Amoxicillin).<br>- Treatment Plan & Patient Instructions.<br>- Follow-up date (optional).<br>Step 2: Doctor clicks "Hoàn Thành Ca Khám". Nếu phát hiện xung đột dị ứng hoặc tương tác thuốc nguy kịch, hệ thống hiển thị modal xác nhận chuyên môn trước khi ký duyệt.<br>Step 3: Frontend calls HTTP POST `/api/v1/appointments/{id}/complete-clinical` with `ClinicalEncounterRequest`.<br>Step 4: Backend verifies user is the assigned doctor (`FORBIDDEN`).<br>Step 5: Backend checks appointment status is `IN_PROGRESS`.<br>Step 6: Backend updates `Appointment` fields:<br>`appt.setVitalSignsJson(req.getVitalSignsJson())`;<br>`appt.setIcd10Code(req.getIcd10Code())`;<br>`appt.setIcd10Name(req.getIcd10Name())`;<br>`appt.setConsultationNotes(req.getConsultationNotes())`;<br>`appt.setPrescriptionJson(req.getPrescriptionJson())`;<br>`appt.setTreatmentPlan(req.getTreatmentPlan())`;<br>`appt.setFollowUpDate(req.getFollowUpDate())`;<br>`appt.setStatus(AppointmentStatus.COMPLETED)`.<br>Step 7: Backend commits transaction.<br>Step 8: Backend triggers `MeddiesPdfGeneratorService` to generate encounter summary.<br>Step 9: Backend returns HTTP 200 OK with finalized `AppointmentDto`.<br>Step 10: Workstation closes modal and refreshes queue. |
+| **Pre-conditions** | - Appointment is in `SCHEDULED` or `IN_PROGRESS` status (V37 removes check-in gate).<br>- Doctor provides chief complaint, consultation notes, treatment plan, and ICD-10 diagnosis. |
+| **Post-conditions** | - `appointments.status` updated to `COMPLETED`.<br>- Chief complaint, ICD-10 code/name, consultation notes, treatment plan, and follow-up date saved directly on `Appointment` entity.<br>- Medical record locked as legally immutable.<br>- Completion email notification dispatched to patient. |
+| **Normal Flow** | Step 1: Doctor opens the Clinical Encounter Workstation (mở **toàn màn hình `100vw × 100vh`** mặc định với tỷ lệ chia cột linh hoạt `4:8` / `5:7`, hỗ trợ nút **"Thu gọn / Toàn màn hình"** và nút **"Ẩn / Hiện tài liệu"** để thuận tiện xem hồ sơ đính kèm song song với bàn khám) and fills out the Clinical Encounter Form:<br>- Chief Complaint (Lý do khám / Triệu chứng chính).<br>- ICD-10 Code & Name (e.g., "I10 - Bệnh tăng huyết áp vô căn") via live WHO ICD-10 lookup.<br>- Consultation Notes & Clinical Examination findings (Ghi chú khám lâm sàng).<br>- Treatment Plan & Patient Instructions (Kế hoạch điều trị & Dặn dò theo dõi).<br>- Follow-up date (Ngày hẹn tái khám — tùy chọn).<br>Step 2: Doctor clicks "Hoàn Thành Ca Khám".<br>Step 3: Frontend calls HTTP POST `/api/v1/appointments/{id}/complete-clinical` with `ClinicalEncounterRequest`.<br>Step 4: Backend verifies user is the assigned doctor (`FORBIDDEN`).<br>Step 5: Backend checks appointment status is `SCHEDULED` or `IN_PROGRESS`.<br>Step 6: Backend updates `Appointment` fields:<br>`appt.setChiefComplaint(req.getChiefComplaint())`;<br>`appt.setIcd10Code(req.getIcd10Code())`;<br>`appt.setIcd10Name(req.getIcd10Name())`;<br>`appt.setConsultationNotes(req.getConsultationNotes())`;<br>`appt.setTreatmentPlan(req.getTreatmentPlan())`;<br>`appt.setFollowUpDate(req.getFollowUpDate())`;<br>`appt.setStatus(AppointmentStatus.COMPLETED)`.<br>Step 7: Backend commits transaction.<br>Step 8: Backend triggers `MeddiesPdfGeneratorService` to generate encounter summary.<br>Step 9: Backend returns HTTP 200 OK with finalized `AppointmentDto`.<br>Step 10: Workstation closes modal and refreshes queue. |
 | **Alternative Flow** | None. |
 | **Exceptions** | - Exc Flow 12a: Invalid Appointment Status:<br>1. Appointment is not `IN_PROGRESS`.<br>2. Backend throws `AppException(HttpStatus.BAD_REQUEST, "INVALID_STATUS_TRANSITION", ...)`. |
 | **Priority** | High (P0 - Clinical Closure) |
 | **Frequency of Use** | High (Frequent operational use) |
 | **Business Rules** | - BR-27: ICD-10 diagnosis mandatory for encounter completion.<br>- BR-29: Finalized encounter records are legally immutable. |
 | **Data Entities Involved** | `appointments`, `users`. |
-| **User Interface Controls** | Encounter modal, vital sign inputs, ICD-10 selector, prescription table, "Hoàn Thành" CTA. |
+| **User Interface Controls** | Encounter modal, chief complaint input, ICD-10 selector, consultation notes, treatment plan, follow-up date picker, "Hoàn Thành" CTA. |
 
 ---
 
@@ -1248,62 +1225,62 @@ graph TD
 
 ---
 
-#### UC-DOC-12: Cập Nhật Hồ Sơ Chuyên Môn, Tải Bản Scan CCHN Lên Supabase & Vòng Đời Thẩm Định Y Tế (Update Doctor Profile, Upload CCHN & Vetting Lifecycle)
+#### UC-DOC-12: Cập Nhật Hồ Sơ Chuyên Môn, Tải Bản Scan CCHN Lên MinIO S3 & Vòng Đời Thẩm Định Y Tế (Update Doctor Profile, Upload CCHN & Vetting Lifecycle)
 
 > [!IMPORTANT]
 > **ÁNH XẠ KỸ THUẬT 1-TO-1 (TECHNICAL TRACEABILITY MAPPING)**
-> - **Backend Controller & Endpoint:** `DoctorController` $\rightarrow$ `GET /api/v1/doctors/me/profile, PUT /api/v1/doctors/me/profile, POST /api/v1/doctors/me/license-document, GET /api/v1/doctors/me/license-document/view` (Quyền: `hasRole('DOCTOR')`)
-> - **Frontend Tuyến & Giao Diện:** Tuyến `/doctor/profile` $\rightarrow$ Màn hình `DoctorProfilePage.tsx` (bố cục 4 bước: Tài khoản $\rightarrow$ Thông tin hành nghề & Upload CCHN $\rightarrow$ Hồ sơ công khai $\rightarrow$ Thẩm định, hỗ trợ Upload Zone Supabase và Modal xem bản scan CCHN có chữ ký)
-> - **Cơ Sở Dữ Liệu & Di Trú Flyway:** Bảng `doctor_profiles` $\rightarrow$ Bản di trú `V1__initial_schema.sql, V10__optimize_doctor_hnsw_index.sql, V25__enhance_doctor_vetting_and_credentials.sql`
-> - **Tầng Dịch Vụ & Kho Dữ Liệu:** `DoctorService, SupabaseStorageService, DoctorSemanticSearchService, TwoLayerCacheService` $\rightarrow$ `DoctorProfileRepository, AuditLogRepository`
-> - **Kiểm Thử Tự Động (Unit / Integration Test):** `DoctorServiceTest.java, SupabaseStorageServiceTest.java` (**100% PASS**)
+> - **Backend Controller & Endpoint:** `DoctorController` $\rightarrow$ `GET /api/v1/doctors/me/profile, PUT /api/v1/doctors/me/profile, POST /api/v1/doctors/me/license-document, GET /api/v1/doctors/me/license-document/view` (Quyền: `hasRole('DOCTOR')`); `StorageController` $\rightarrow$ `POST /api/v1/storage/avatar, DELETE /api/v1/storage/avatar` (Quyền: `isAuthenticated()`)
+> - **Frontend Tuyến & Giao Diện:** Tuyến `/doctor/profile` $\rightarrow$ Màn hình `DoctorProfilePage.tsx` (bố cục Stepper 3 bước đồng bộ: Tài khoản $\rightarrow$ Khai báo CCHN & Hồ sơ $\rightarrow$ Quản trị viên xét duyệt; hỗ trợ Upload Zone MinIO S3, nút Xóa ảnh đại diện và Modal xem bản scan CCHN có chữ ký)
+> - **Cơ Sở Dữ Liệu & Di Trú Flyway:** Bảng `doctor_profiles` $\rightarrow$ Bản di trú `V1__initial_schema.sql, V10__optimize_doctor_hnsw_index.sql, V25__enhance_doctor_vetting_and_credentials.sql, V27__add_clinic_address_to_doctor_profiles.sql`
+> - **Tầng Dịch Vụ & Kho Dữ Liệu:** `DoctorService, MinioStorageService, DoctorSemanticSearchService, TwoLayerCacheService` $\rightarrow$ `DoctorProfileRepository, AuditLogRepository`
+> - **Kiểm Thử Tự Động (Unit / Integration Test):** `DoctorServiceTest.java, MinioStorageServiceTest.java, StorageControllerTest.java` (**100% PASS**)
 
 | Attribute | Specification Details |
 | :--- | :--- |
 | **Use Case ID** | `UC-DOC-12` |
 | **Use Case Name** | Update Doctor Profile, Upload CCHN & Vetting Lifecycle |
 | **Created By** | SE-AI Capstone Team |
-| **Created Date** | 15/02/2026 (Cập nhật chuẩn hóa V25 & Supabase Storage 23/11/2026) |
+| **Created Date** | 15/02/2026 (Cập nhật chuẩn hóa V25 & MinIO S3 Storage 23/11/2026) |
 | **Primary Actor** | Doctor |
-| **Secondary Actor** | Supabase Cloud Storage (Private Bucket), PostgreSQL pgvector, Audit Subsystem |
-| **Description** | MediAssist-AI Doctor Onboarding & Credential Verification Subsystem — Bác sĩ hoàn thiện hồ sơ y tế theo Luật Khám bệnh, chữa bệnh 2023: Tải lên bản scan CCHN (PDF/Ảnh) trực tiếp vào bucket private Supabase Storage, khai báo Số CCHN, Cơ quan cấp, Ngày cấp và Phạm vi hoạt động chuyên môn. Hệ thống quản lý vòng đời thẩm định rõ ràng (`UNSUBMITTED` $\rightarrow$ `PENDING_VERIFICATION` $\rightarrow$ `APPROVED` hoặc `REJECTED`), hiển thị lý do từ chối cụ thể nếu có và cho phép nộp lại hồ sơ. |
+| **Secondary Actor** | MinIO S3 Object Storage (Private Bucket), PostgreSQL pgvector, Audit Subsystem |
+| **Description** | MediAssist-AI Doctor Onboarding & Credential Verification Subsystem — Bác sĩ hoàn thiện hồ sơ y tế theo Luật Khám bệnh, chữa bệnh 2023: Tải lên bản scan CCHN (PDF/Ảnh) trực tiếp vào bucket private MinIO S3 Storage, khai báo Số CCHN, Cơ quan cấp, Ngày cấp và Phạm vi hoạt động chuyên môn. Hệ thống quản lý vòng đời thẩm định rõ ràng (`UNSUBMITTED` $\rightarrow$ `PENDING_VERIFICATION` $\rightarrow$ `APPROVED` hoặc `REJECTED`), hiển thị lý do từ chối cụ thể nếu có và cho phép nộp lại hồ sơ. |
 | **Trigger** | Bác sĩ được chuyển tới `/doctor/profile` ngay sau khi đăng ký Bước 1 hoặc chủ động cập nhật hồ sơ cá nhân. |
 | **Pre-conditions** | Bác sĩ đã đăng nhập (`Role = DOCTOR`). |
-| **Post-conditions** | - Bảng `doctor_profiles` được lưu: `license_number`, `license_issued_by`, `license_issued_date`, `scope_of_practice`, `license_document_storage_path` (Supabase key), `verification_status`.<br>- Tệp scan CCHN được lưu trữ an toàn trong bucket private `medical-documents/doctor-licenses/...`<br>- Ghi `AuditLog` hành động `UPLOAD_DOCTOR_LICENSE_DOCUMENT`. |
-| **Normal Flow** | Step 1: Bác sĩ truy cập `/doctor/profile`. Frontend gọi `GET /api/v1/doctors/me/profile` nạp toàn diện thông tin và trạng thái thẩm định hiện tại.<br>Step 2: Tại vùng Upload CCHN, Bác sĩ kéo-thả hoặc bấm chọn tệp bản scan CCHN (PDF, PNG, JPG $\le$ 10MB).<br>Step 3: Frontend gửi `POST /api/v1/doctors/me/license-document` với `MultipartFile`. `DoctorService` xác thực MIME type y tế, lưu trữ lên Supabase Cloud Storage private bucket, cập nhật `license_document_storage_path` và ghi nhật ký kiểm toán `UPLOAD_DOCTOR_LICENSE_DOCUMENT`.<br>Step 4: Bác sĩ nhập/chỉnh sửa Số CCHN, Cơ quan cấp, Ngày cấp CCHN, Phạm vi chuyên môn, Bệnh viện công tác, Học hàm/Học vị, Chuyên khoa và Phí khám.<br>Step 5: Bác sĩ bấm *"Gửi hồ sơ thẩm định CCHN"* (`submitForVerification: true`). Backend lưu thông tin và chuyển `verification_status = 'PENDING_VERIFICATION'`.<br>Step 6: Frontend hiển thị Banner trạng thái *"Hồ Sơ Đang Trong Hàng Đợi Thẩm Định (Pending Vetting)"* và cho phép bác sĩ xem lại tệp đã tải qua signed URL ngắn hạn (15 phút). |
-| **Alternative Flow** | - Alt Flow 12a: Xem lại bản scan CCHN: Bác sĩ bấm *"Xem bản scan CCHN"*, Frontend gọi `GET /api/v1/doctors/me/license-document/view` lấy signed URL 15 phút và mở modal xem phóng to tệp có dấu đỏ.<br>- Alt Flow 12b: Hồ sơ bị từ chối (`verification_status = 'REJECTED'`): Bác sĩ nhận cảnh báo màu đỏ kèm lý do từ chối chi tiết (`rejection_reason`), thực hiện sửa đổi thông tin / tải lại tệp scan mới và bấm *"Nộp lại hồ sơ thẩm định"`.<br>- Alt Flow 12c: Dùng nút *"Điền mẫu (demo)"* (`ENABLE_DEMO_LOGIN`) để nạp nhanh bộ dữ liệu lâm sàng mẫu khi trình diễn hội đồng. |
+| **Post-conditions** | - Bảng `doctor_profiles` được lưu: `license_number`, `license_issued_by`, `license_issued_date`, `scope_of_practice`, `license_document_storage_path` (MinIO S3 key), `verification_status`.<br>- Tệp scan CCHN được lưu trữ an toàn trong bucket private `medical-documents/doctor-licenses/...`<br>- Ghi `AuditLog` hành động `UPLOAD_DOCTOR_LICENSE_DOCUMENT`. |
+| **Normal Flow** | Step 1: Bác sĩ truy cập `/doctor/profile`. Frontend gọi `GET /api/v1/doctors/me/profile` nạp toàn diện thông tin và trạng thái thẩm định hiện tại.<br>Step 2: Tại vùng Upload CCHN, Bác sĩ kéo-thả hoặc bấm chọn tệp bản scan CCHN (PDF, PNG, JPG $\le$ 10MB).<br>Step 3: Frontend gửi `POST /api/v1/doctors/me/license-document` với `MultipartFile`. `DoctorService` xác thực MIME type y tế, lưu trữ lên MinIO S3 Object Storage private bucket, cập nhật `license_document_storage_path` và ghi nhật ký kiểm toán `UPLOAD_DOCTOR_LICENSE_DOCUMENT`.<br>Step 4: Bác sĩ nhập/chỉnh sửa Số CCHN, Cơ quan cấp, Ngày cấp CCHN, Phạm vi chuyên môn, Bệnh viện công tác, Địa chỉ phòng khám (`clinicAddress`), Học hàm/Học vị, Chuyên khoa và Phí khám.<br>Step 5: Bác sĩ bấm *"Gửi hồ sơ thẩm định CCHN"* (`submitForVerification: true`). Backend lưu thông tin và chuyển `verification_status = 'PENDING_VERIFICATION'`.<br>Step 6: Frontend hiển thị Banner trạng thái *"Hồ Sơ Đang Trong Hàng Đợi Thẩm Định (Pending Vetting)"* và cho phép bác sĩ xem lại tệp đã tải qua signed URL ngắn hạn (15 phút). |
+| **Alternative Flow** | - Alt Flow 12a: Xem lại bản scan CCHN: Bác sĩ bấm *"Xem bản scan CCHN"*, Frontend gọi `GET /api/v1/doctors/me/license-document/view` lấy signed URL 15 phút và mở modal xem phóng to tệp có dấu đỏ.<br>- Alt Flow 12b: Hồ sơ bị từ chối (`verification_status = 'REJECTED'`): Bác sĩ nhận cảnh báo màu đỏ kèm lý do từ chối chi tiết (`rejection_reason`), thực hiện sửa đổi thông tin / tải lại tệp scan mới và bấm *"Nộp lại hồ sơ thẩm định"*.<br>- Alt Flow 12c: Dùng nút *"Điền mẫu (demo)"* (`ENABLE_DEMO_LOGIN`) để nạp nhanh bộ dữ liệu lâm sàng mẫu khi trình diễn hội đồng.<br>- Alt Flow 12d: Xóa ảnh đại diện vừa tải lên: Bác sĩ bấm nút *"Xóa ảnh"* dưới khung preview, Frontend gọi `DELETE /api/v1/storage/avatar` để xóa `users.avatar_url` trên máy chủ và cập nhật store cục bộ mà không kích hoạt nạp lại toàn bộ form chưa lưu. |
 | **Exceptions** | - Exc Flow 12a: Trùng số CCHN hoặc SĐT với bác sĩ khác $\rightarrow$ `409 Conflict` (`LICENSE_ALREADY_EXISTS` / `PHONE_ALREADY_EXISTS`).<br>- Exc Flow 12b: Tệp tải lên vượt quá 10MB hoặc không đúng định dạng PDF/Ảnh $\rightarrow$ `400 Bad Request` (`FILE_TOO_LARGE` / `UNSUPPORTED_MEDIA_TYPE`). |
 | **Priority** | High (P0 - Doctor Onboarding & Clinical Legal Compliance) |
 | **Frequency of Use** | High (Every new doctor onboarding & credential maintenance) |
 | **Business Rules** | - BR-31: Bác sĩ chưa được xác thực (`is_verified = false`) bị loại trừ hoàn toàn khỏi danh sách tìm kiếm công khai và lịch đặt hẹn của bệnh nhân.<br>- BR-32: Bản scan CCHN được bảo vệ theo chuẩn HIPAA / Nghị định 96/2023/NĐ-CP: chỉ lưu trên bucket private, xem qua signed URL 900 giây có kiểm tra định danh JWT. |
 | **Data Entities Involved** | `users`, `doctor_profiles`, `doctor_specialties`, `specialties`, `audit_logs`. |
-| **User Interface Controls** | Verification Status Banner (4 trạng thái), Upload Zone kéo thả Supabase Storage, Document Badge xem tệp, Date Picker ngày cấp, Textarea phạm vi chuyên môn, Modal Document Inspector, Button `Gửi hồ sơ thẩm định CCHN`. |
+| **User Interface Controls** | Verification Status Banner (4 trạng thái), Upload Zone kéo thả MinIO S3 Storage, Document Badge xem tệp, Date Picker ngày cấp, Textarea phạm vi chuyên môn, Modal Document Inspector, Button `Gửi hồ sơ thẩm định CCHN`. |
 
 ---
 
-#### UC-DOC-13: Xuất Phiếu Khám & Đơn Thuốc Điện Tử Ra Tệp PDF Chuẩn Meddies (Export Medical Record & Prescription PDF)
+#### UC-DOC-13: Xuất Phiếu Khám & Bệnh Án Điện Tử Ra Tệp PDF Chuẩn Meddies (Export Medical Record PDF)
 
 > [!IMPORTANT]
 > **ÁNH XẠ KỸ THUẬT 1-TO-1 (TECHNICAL TRACEABILITY MAPPING)**
-> - **Backend Controller & Endpoint:** `MedicalDocumentController, AppointmentController` $\rightarrow$ `GET /api/v1/documents/sample-random-pdf, GET /api/v1/appointments/{id}/ticket` (Quyền: `PUBLIC / AUTH_DEFAULT, isAuthenticated()`)
+> - **Backend Controller & Endpoint:** `MedicalDocumentController` $\rightarrow$ `GET /api/v1/documents/sample-random-pdf` (Quyền: `PUBLIC / AUTH_DEFAULT, isAuthenticated()`)
 > - **Frontend Tuyến & Giao Diện:** Tuyến `/doctor, /patient` $\rightarrow$ Màn hình `DoctorDashboard.tsx, PatientDashboard.tsx`
-> - **Cơ Sở Dữ Liệu & Di Trú Flyway:** Bảng `appointments` $\rightarrow$ Bản di trú `V1__initial_schema.sql`
+> - **Cơ Sở Dữ Liệu & Di Trú Flyway:** Bảng `appointments` $\rightarrow$ Bản di trú `V1__initial_schema.sql, V36__remove_vitals_and_prescriptions.sql`
 > - **Tầng Dịch Vụ & Kho Dữ Liệu:** `MeddiesPdfGeneratorService` $\rightarrow$ `AppointmentRepository`
 > - **Kiểm Thử Tự Động (Unit / Integration Test):** `MeddiesPdfGeneratorServiceTest.java` (**100% PASS**)
 
 | Attribute | Specification Details |
 | :--- | :--- |
 | **Use Case ID** | `UC-DOC-13` |
-| **Use Case Name** | Export Medical Record & Prescription PDF |
+| **Use Case Name** | Export Medical Record PDF |
 | **Created By** | SE-AI Capstone Team |
 | **Created Date** | 15/02/2026 |
 | **Primary Actor** | Doctor, Patient |
 | **Secondary Actor** | Clinical Ontology Registry (WHO ICD-10 & LOINC), PDF Scribe |
 | **Description** | MediAssist-AI Document Generation Subsystem — Printable PDF file generated via `MeddiesPdfGeneratorService`. |
-| **Trigger** | User clicks "In Đơn Thuốc / Bệnh Án" on completed encounter. |
+| **Trigger** | User clicks "In Phiếu Khám / Bệnh Án" on completed encounter. |
 | **Pre-conditions** | Appointment status is `COMPLETED`. |
 | **Post-conditions** | Printable PDF file generated via `MeddiesPdfGeneratorService`. |
-| **Normal Flow** | Step 1: User clicks print icon on encounter card.<br>Step 2: Backend generates official medical report PDF including hospital header, patient info, vital signs, ICD-10 diagnosis, prescription table, and doctor sign-off.<br>Step 3: Browser opens PDF print preview. |
+| **Normal Flow** | Step 1: User clicks print icon on encounter card.<br>Step 2: Backend generates official medical report PDF including hospital header, patient info, chief complaint, ICD-10 diagnosis, consultation notes, treatment plan, follow-up date, and doctor sign-off.<br>Step 3: Browser opens PDF print preview. |
 | **Alternative Flow** | None. |
 | **Exceptions** | None. |
 | **Priority** | Medium (P2) |
@@ -1391,9 +1368,9 @@ graph TD
 
 > [!IMPORTANT]
 > **ÁNH XẠ KỸ THUẬT 1-TO-1 (TECHNICAL TRACEABILITY MAPPING)**
-> - **Backend Controller & Endpoint:** `AdminController` $\rightarrow$ `GET /api/v1/admin/ai-usage` (Quyền: `PUBLIC / AUTH_DEFAULT`)
-> - **Frontend Tuyến & Giao Diện:** Tuyến `/admin, /admin/ai-cost, /admin/ai-stats` $\rightarrow$ Màn hình `AdminDashboard.tsx (Card FinOps AI Analytics), AiCostPage.tsx (Chi phí AI: tổng USD/VND, chi phí mỗi ngày, theo tính năng, xuất CSV), AiStatsPage.tsx (Thống kê AI & an toàn: phiên phân luồng mỗi ngày, mức khẩn cấp, chuyên khoa gợi ý, cảnh báo đỏ gần đây)` — giao diện Stitch, WORK_LOG #135
-> - **Cơ Sở Dữ Liệu & Di Trú Flyway:** Bảng `ai_token_usage` $\rightarrow$ Bản di trú `V18__align_ai_token_usage_schema.sql`
+> - **Backend Controller & Endpoint:** `AdminController` $\rightarrow$ `GET /api/v1/admin/ai-usage, GET /api/v1/admin/ai-traces` (Quyền: `ADMIN`)
+> - **Frontend Tuyến & Giao Diện:** Tuyến `/admin, /admin/ai-cost` (tuyến `/admin/ai-stats` tự động redirect về `/admin/ai-cost`) $\rightarrow$ Màn hình `AdminDashboard.tsx`, `AiCostPage.tsx` (**"Giám sát & Chi phí AI"** — hợp nhất bảng điều khiển chế độ AI `AiControlPanel`, 4 KPI phân luồng & an toàn, biểu đồ triage theo ngày, phân bổ độ khẩn cấp, top chuyên khoa, công thức tính token/tiền, biểu đồ chi phí USD theo ngày, bảng cảnh báo đỏ gần nhất, xuất CSV hợp nhất & bảng trace xoay tua `AiTraceTable`; đã xóa `AiStatsPage.tsx`)
+> - **Cơ Sở Dữ Liệu & Di Trú Flyway:** Bảng `ai_token_usage` $\rightarrow$ Bản di trú `V18__align_ai_token_usage_schema.sql`, `V35__add_ai_trace_telemetry_columns.sql`
 > - **Tầng Dịch Vụ & Kho Dữ Liệu:** `AiUsageAnalyticsService` $\rightarrow$ `AiTokenUsageRepository`
 > - **Kiểm Thử Tự Động (Unit / Integration Test):** `AiUsageAnalyticsServiceTest.java` (**100% PASS**)
 
@@ -1424,10 +1401,10 @@ graph TD
 
 > [!IMPORTANT]
 > **ÁNH XẠ KỸ THUẬT 1-TO-1 (TECHNICAL TRACEABILITY MAPPING)**
-> - **Backend Controller & Endpoint:** `SystemConfigController` $\rightarrow$ `GET /api/v1/system/ai-mode, POST /api/v1/system/ai-mode/toggle, POST /api/v1/system/ai-mode/sync-vectors` (Quyền: `PUBLIC / AUTH_DEFAULT`)
-> - **Frontend Tuyến & Giao Diện:** Tuyến `/admin` $\rightarrow$ Màn hình `AdminDashboard.tsx (Công tắc AI Engine Switcher)`
+> - **Backend Controller & Endpoint:** `SystemConfigController` $\rightarrow$ `GET /api/v1/system/ai-mode, POST /api/v1/system/ai-mode/toggle, POST /api/v1/system/ai-mode/control, POST /api/v1/system/ai-mode/sync-vectors`
+> - **Frontend Tuyến & Giao Diện:** Tuyến `/admin/ai-cost` (`/admin/ai-stats` redirect về `/admin/ai-cost`) $\rightarrow$ Thành phần `AiControlPanel.tsx` duy nhất trên trang hợp nhất `AiCostPage.tsx` (**"Giám sát & Chi phí AI"**)
 > - **Cơ Sở Dữ Liệu & Di Trú Flyway:** Bảng `doctor_profiles` $\rightarrow$ Bản di trú `V10__optimize_doctor_hnsw_index.sql`
-> - **Tầng Dịch Vụ & Kho Dữ Liệu:** `EmbeddingService, DoctorSemanticSearchService` $\rightarrow$ `DoctorProfileRepository`
+> - **Tầng Dịch Vụ & Kho Dữ Liệu:** `EmbeddingService, AiModelRouter, DoctorSemanticSearchService` $\rightarrow$ `DoctorProfileRepository`
 > - **Kiểm Thử Tự Động (Unit / Integration Test):** `SystemConfigControllerTest.java, AiModelRouterTest.java` (**100% PASS**)
 
 | Attribute | Specification Details |
@@ -1486,36 +1463,36 @@ graph TD
 
 ---
 
-#### UC-ADM-05: Thẩm Định Chứng Chỉ Hành Nghề CCHN, Đối Soát Bản Scan Supabase & Phê Duyệt Bác Sĩ (Vet & Approve Doctor CCHN License)
+#### UC-ADM-05: Thẩm Định Chứng Chỉ Hành Nghề CCHN, Đối Soát Bản Scan MinIO S3 & Phê Duyệt Bác Sĩ (Vet & Approve Doctor CCHN License)
 
 > [!IMPORTANT]
 > **ÁNH XẠ KỸ THUẬT 1-TO-1 (TECHNICAL TRACEABILITY MAPPING)**
 > - **Backend Controller & Endpoint:** `AdminController` $\rightarrow$ `GET /api/v1/admin/doctors/pending, POST /api/v1/admin/doctors/{id}/vet, GET /api/v1/admin/doctors/{id}/license-document/view` (Quyền: `hasRole('ADMIN')`)
-> - **Frontend Tuyến & Giao Diện:** Tuyến `/admin/doctors` (Tab Thẩm định) $\rightarrow$ Màn hình `DoctorManagementPage.tsx, DoctorVettingPage.tsx` (tích hợp Document Inspector Modal xem phóng to bản scan CCHN có mộc đỏ và checklist đối soát y tế)
+> - **Frontend Tuyến & Giao Diện:** Tuyến `/admin/doctors` (Tab Chờ thẩm định & Modal 5 Document Inspector) $\rightarrow$ Màn hình `DoctorManagementPage.tsx` (tích hợp trực tiếp Document Inspector Modal xem phóng to bản scan CCHN, link `Tra cứu Cổng CCHN Bộ Y Tế`, checklist 3 mục bắt buộc `cchnMatched` / `sealVerified` / `specialtyMatched` và nút **Từ Chối** / **Xác Nhận Đạt Chuẩn & Phê Duyệt**; đã gỡ `DoctorVettingPage.tsx` trùng lặp)
 > - **Cơ Sở Dữ Liệu & Di Trú Flyway:** Bảng `doctor_profiles, audit_logs, notifications` $\rightarrow$ Bản di trú `V1__initial_schema.sql, V9__verify_all_specialties_and_seed_pending_doctors.sql, V25__enhance_doctor_vetting_and_credentials.sql`
-> - **Tầng Dịch Vụ & Kho Dữ Liệu:** `AdminVettingService, SupabaseStorageService, NotificationService` $\rightarrow$ `DoctorProfileRepository, AuditLogRepository, NotificationRepository`
+> - **Tầng Dịch Vụ & Kho Dữ Liệu:** `AdminVettingService, MinioStorageService, NotificationService` $\rightarrow$ `DoctorProfileRepository, AuditLogRepository, NotificationRepository`
 > - **Kiểm Thử Tự Động (Unit / Integration Test):** `AdminVettingServiceTest.java` (**100% PASS - 22/22 tests**)
 
 | Attribute | Specification Details |
 | :--- | :--- |
 | **Use Case ID** | `UC-ADM-05` |
-| **Use Case Name** | Vet & Approve Doctor CCHN License via Supabase Storage Audit |
+| **Use Case Name** | Vet & Approve Doctor CCHN License via MinIO S3 Storage Audit |
 | **Created By** | SE-AI Capstone Team |
 | **Created Date** | 15/02/2026 (Cập nhật chuẩn hóa V25 & Document Inspector 23/11/2026) |
 | **Primary Actor** | Admin / Medical Credentialing Officer |
-| **Secondary Actor** | Supabase Cloud Storage (Private Bucket), PostgreSQL pgvector, In-App Notification Engine |
-| **Description** | MediAssist-AI Vetting Subsystem — Quản trị viên y tế tiến hành đối soát hồ sơ bác sĩ: Mở xem trực tiếp bản scan CCHN phóng to được bảo vệ trên Supabase Storage qua signed URL tạm thời 15 phút, kiểm tra con dấu đỏ, chữ ký và phạm vi hành nghề chuyên môn theo checklist chuẩn Bộ Y Tế. Nếu phê duyệt (`approved = true`), tài khoản được kích hoạt (`ACTIVE`, `is_verified = true`, `verification_status = 'APPROVED'`), tự động đồng bộ vector ngữ nghĩa `pgvector` HNSW và bắn thông báo chúc mừng. Nếu từ chối (`approved = false`), hệ thống bắt buộc nhập lý do (`rejection_reason`), chuyển trạng thái `REJECTED`, ghi nhật ký kiểm toán và gửi thông báo yêu cầu bổ sung tới bác sĩ. |
-| **Trigger** | Quản trị viên truy cập hàng đợi duyệt tại `/admin/vetting` hoặc tab Chờ thẩm định trên `/admin/doctors`. |
+| **Secondary Actor** | MinIO S3 Object Storage (Private Bucket), PostgreSQL pgvector, In-App Notification Engine |
+| **Description** | MediAssist-AI Vetting Subsystem — Quản trị viên y tế tiến hành đối soát hồ sơ bác sĩ: Mở xem trực tiếp bản scan CCHN phóng to được bảo vệ trên MinIO S3 Storage qua signed URL tạm thời 15 phút, kiểm tra con dấu đỏ, chữ ký và phạm vi hành nghề chuyên môn theo checklist chuẩn Bộ Y Tế. Nếu phê duyệt (`approved = true`), tài khoản được kích hoạt (`ACTIVE`, `is_verified = true`, `verification_status = 'APPROVED'`), tự động đồng bộ vector ngữ nghĩa `pgvector` HNSW và bắn thông báo chúc mừng. Nếu từ chối (`approved = false`), hệ thống bắt buộc nhập lý do (`rejection_reason`), chuyển trạng thái `REJECTED`, ghi nhật ký kiểm toán và gửi thông báo yêu cầu bổ sung tới bác sĩ. |
+| **Trigger** | Quản trị viên mở tab Chờ thẩm định trên `/admin/doctors` (`DoctorManagementPage.tsx`). |
 | **Pre-conditions** | Hồ sơ bác sĩ đang ở trạng thái `verification_status = 'PENDING_VERIFICATION'` hoặc `is_verified = false`. |
 | **Post-conditions** | - Nếu duyệt: `doctor_profiles.is_verified = true`, `verification_status = 'APPROVED'`, `verified_at = now()`, `users.status = ACTIVE`, vector embedding `pgvector` được cập nhật.<br>- Nếu từ chối: `verification_status = 'REJECTED'`, `rejection_reason` và `rejection_at` được lưu.<br>- Ghi nhật ký kiểm toán `VET_DOCTOR_APPROVED` hoặc `VET_DOCTOR_REJECTED` trong `audit_logs`. |
-| **Normal Flow** | Step 1: Admin truy cập `/admin/vetting`. Frontend gọi `GET /api/v1/admin/doctors/pending` lấy danh sách hồ sơ đang chờ xét duyệt.<br>Step 2: Admin bấm *"Xem Bản Scan CCHN"*. Frontend gọi `GET /api/v1/admin/doctors/{id}/license-document/view`. Backend cấp signed URL 15 phút từ Supabase Storage và ghi `AuditLog` hành động `ADMIN_VIEW_DOCTOR_LICENSE`.<br>Step 3: Giao diện mở **Document Inspector Modal**: hiển thị bản scan CCHN độ phân giải cao (PDF hoặc ảnh), hiển thị checklist đối soát (Số hiệu CCHN trên Cổng BYT, Con dấu đỏ, Chữ ký người có thẩm quyền, Phạm vi hành nghề chuyên môn).<br>Step 4: Admin đối soát thông tin khớp 100% và bấm *"Xác Nhận Đạt Chuẩn & Phê Duyệt"*.<br>Step 5: Frontend gửi `POST /api/v1/admin/doctors/{id}/vet` với `VetDoctorRequest(approve=true)`.<br>Step 6: Backend cập nhật `is_verified = true`, `verification_status = 'APPROVED'`, kích hoạt tài khoản `ACTIVE`, kích hoạt đồng bộ `bio_embedding` vào đồ thị HNSW pgvector, xóa cache L1/L2 `doctors:verified`, ghi audit log và phát In-App Notification `VETTING_APPROVED`.<br>Step 7: Bác sĩ ngay lập tức xuất hiện trên danh bạ công khai và bệnh nhân có thể đặt lịch khám. |
+| **Normal Flow** | Step 1: Admin truy cập `/admin/doctors` (tab Chờ thẩm định). Frontend gọi API lấy danh sách hồ sơ bác sĩ cần thẩm định.<br>Step 2: Admin bấm *"Xem Bản Scan CCHN"*. Frontend gọi `GET /api/v1/admin/doctors/{id}/license-document/view`. Backend cấp signed URL 15 phút từ MinIO S3 Storage và ghi `AuditLog` hành động `ADMIN_VIEW_DOCTOR_LICENSE`.<br>Step 3: Giao diện mở **Modal 5 — Document Inspector** ngay trong `DoctorManagementPage.tsx`: hiển thị bản scan CCHN độ phân giải cao (PDF hoặc ảnh), link *"Tra cứu Cổng CCHN Bộ Y Tế"*, và checklist 3 mục bắt buộc (`cchnMatched`, `sealVerified`, `specialtyMatched` — tự reset cho từng bác sĩ).<br>Step 4: Admin đối soát thông tin khớp 100%, tích đủ 3 mục checklist để mở khóa và bấm *"Xác Nhận Đạt Chuẩn & Phê Duyệt"* (hoặc *"Từ Chối"*).<br>Step 5: Frontend gửi `POST /api/v1/admin/doctors/{id}/vet` với `VetDoctorRequest(approve=true)`.<br>Step 6: Backend cập nhật `is_verified = true`, `verification_status = 'APPROVED'`, kích hoạt tài khoản `ACTIVE`, kích hoạt đồng bộ `bio_embedding` vào đồ thị HNSW pgvector, xóa cache L1/L2 `doctors:verified`, ghi audit log và phát In-App Notification `VETTING_APPROVED`.<br>Step 7: Bác sĩ ngay lập tức xuất hiện trên danh bạ công khai và bệnh nhân có thể đặt lịch khám. |
 | **Alternative Flow** | - Alt Flow 11a: Từ chối cấp phép do CCHN không hợp lệ / mờ / sai lệch thông tin:<br>1. Admin bấm *"Từ Chối"*, giao diện hiển thị Rejection Modal bắt buộc nhập lý do chi tiết.<br>2. Frontend gọi `POST /api/v1/admin/doctors/{id}/vet` với `approve = false` và `rejectionReason = "..."`.<br>3. Backend lưu `verification_status = 'REJECTED'`, `rejection_reason`, `rejection_at` vào `doctor_profiles` và phát In-App Notification `VETTING_REJECTED` tới bác sĩ.<br>4. Tại giao diện bác sĩ, hiển thị cảnh báo đỏ kèm đúng lý do này và hướng dẫn nộp lại hồ sơ. |
 | **Exceptions** | - Exc Flow 11a: Admin cố tình phê duyệt bác sĩ không tồn tại $\rightarrow$ `404 Not Found`.<br>- Exc Flow 11b: Từ chối mà để trống lý do $\rightarrow$ `400 Bad Request`. |
 | **Priority** | High (P0 - Clinical Credentialing & Legal Compliance) |
 | **Frequency of Use** | Medium (Mỗi khi có bác sĩ mới đăng ký gia nhập hệ thống) |
 | **Business Rules** | - BR-13: Bác sĩ chưa duyệt (`is_verified = false`) bị cấm triệt để khỏi bộ lọc tìm kiếm và tiếp nhận lịch khám.<br>- BR-33: Mọi lượt thanh tra bản scan CCHN của Admin đều bắt buộc ghi nhận vào bảng `audit_logs` để phục vụ thanh tra y tế định kỳ. |
 | **Data Entities Involved** | `doctor_profiles`, `users`, `audit_logs`, `notifications`. |
-| **User Interface Controls** | Nút `Xem Bản Scan CCHN`, Document Inspector Modal (Supabase signed URL iframe/img), Checklist đối soát, Nút `Xác Nhận Đạt Chuẩn & Phê Duyệt`, Modal Từ Chối & Nhập Lý Do. |
+| **User Interface Controls** | Nút `Xem Bản Scan CCHN`, Document Inspector Modal (MinIO S3 presigned URL iframe/img), Checklist đối soát, Nút `Xác Nhận Đạt Chuẩn & Phê Duyệt`, Modal Từ Chối & Nhập Lý Do. |
 
 ---
 
@@ -1714,6 +1691,26 @@ graph TD
 | **Business Rules** | - BR-34: Audit logs are append-only and strictly immutable. Deletions/updates blocked. |
 | **Data Entities Involved** | `audit_logs`. |
 | **User Interface Controls** | Audit data table, action filter dropdown, JSON inspector. |
+
+---
+
+#### UC-ONT-01: Tra Cứu Bản Thể Luận Y Khoa Nội Bộ Bác Sĩ & Lõi Strict Vector-RAG (Doctor Ontology Lookup & Internal Vector-RAG Engine)
+
+> [!IMPORTANT]
+> **ÁNH XẠ KỸ THUẬT 1-TO-1 (TECHNICAL TRACEABILITY MAPPING)**
+> - **Backend Controller & Endpoint:** `ClinicalOntologyController` $\rightarrow$ `GET /api/v1/clinical/ontology/icd10`, `GET /api/v1/clinical/ontology/icd10/{code}`, `GET /api/v1/clinical/ontology/lab-indicators`, `GET /api/v1/clinical/ontology/lab-indicators/{loincCode}` (**Yêu cầu xác thực `ROLE_DOCTOR` / `ROLE_ADMIN`**; toàn bộ endpoint truy xuất Vector KB thô được giữ nội bộ Backend không công khai ra HTTP).
+> - **Frontend Tuyến & Giao Diện:** Tích hợp tra cứu mã bệnh ICD-10 trực tiếp trong màn hình chẩn đoán lâm sàng Bác sĩ `DoctorDashboard.tsx` (không có trang kho dữ liệu công khai).
+> - **Cơ Sở Dữ Liệu & Di Trú Flyway:** Bảng `clinical_knowledge_chunks` (`vector(1536)` + HNSW Index `idx_clinical_knowledge_hnsw_cosine`, **189 chunks = 120 ICD-10 + 45 LOINC + 24 Phác đồ BYT**), `doctor_profiles` $\rightarrow$ Bản di trú `V31__clinical_knowledge_vector_kb.sql`
+> - **Tầng Dịch Vụ & Kho Dữ Liệu:** `ClinicalKnowledgeRagService`, `ClinicalOntologyService`, `EmbeddingService`, `TriageService`, `MedicalDocumentAnalysisService`, `ClinicalRagService`
+> - **Kiểm Thử Tự Động (Unit / Integration Test):** `ClinicalKnowledgeRagServiceTest.java`, `ClinicalOntologyServiceTest.java`, `TriageServiceTest.java`, `ClinicalRagServiceTest.java`, `MedicalDocumentAnalysisServiceTest.java` (**100% PASS**)
+
+| Attribute | Specification Details |
+| :--- | :--- |
+| **Use Case ID** | `UC-ONT-01` |
+| **Use Case Name** | Internal Clinical Ontology & Strict Vector-RAG Grounding |
+| **Primary Actor** | Doctor (Tra cứu mã ICD-10 lúc khám) / Backend Triage & Document RAG Pipelines (Internal Strict Vector-RAG) |
+| **Description** | Toàn bộ kho tri thức y khoa chuẩn (**120** bệnh WHO ICD-10 phủ đều 12 chuyên khoa gồm cả Nhi khoa, **45** chỉ số LOINC/QĐ 3280/QĐ-BYT, **24** phác đồ phân luồng & cờ đỏ BYT — tổng **189** chunks) được vector hóa 1536 chiều trong `clinical_knowledge_chunks` (`pgvector`) và vận hành ngầm bên trong cả **`TriageService`** (Top-5 chunks) lẫn **`MedicalDocumentAnalysisService`** (Top-4 chunks + bảng đối soát LOINC) để đối soát chứng cứ trước khi gọi LLM (`gemini-3-flash-preview`). Không phơi bày bảng Vector DB công khai ra Web hay JSON phản hồi của bệnh nhân. |
+| **Normal Flow** | Step 1: Bác sĩ đăng nhập tại `DoctorDashboard.tsx` gọi `GET /api/v1/clinical/ontology/icd10` để tìm và gán mã ICD-10 chính xác.<br>Step 2: Trong luồng Triage (`/api/v1/triage/assess`) và Phân tích tài liệu/OCR (`/api/v1/documents/analyze`), Backend tự động truy xuất ngầm các khối tri thức từ `clinical_knowledge_chunks` và bác sĩ phù hợp từ `doctor_profiles` qua `pgvector`, tiêm vào ngữ cảnh LLM (`ClinicalRagService`) biên tập tiếng Việt an toàn và chỉ trả kết quả lâm sàng + gợi ý bác sĩ cho người bệnh. |
 
 
 

@@ -55,6 +55,7 @@ const DEMO_CLINICAL_PRESETS = [
   {
     academicTitle: 'ThS.BS',
     hospitalAffiliation: 'Bệnh viện Đại Học Y Dược TP.HCM',
+    clinicAddress: '215 Hồng Bàng, Phường 11, Quận 5, TP. Hồ Chí Minh',
     department: 'Khoa Nội Tổng Quát',
     licenseIssuedBy: 'Bộ Y Tế',
     yearsOfExperience: 10,
@@ -65,6 +66,7 @@ const DEMO_CLINICAL_PRESETS = [
   {
     academicTitle: 'TS.BS',
     hospitalAffiliation: 'Bệnh viện Bạch Mai Hà Nội',
+    clinicAddress: '78 Giải Phóng, Phường Phương Mai, Quận Đống Đa, Hà Nội',
     department: 'Viện Tim Mạch Quốc Gia',
     licenseIssuedBy: 'Bộ Y Tế',
     yearsOfExperience: 14,
@@ -75,6 +77,7 @@ const DEMO_CLINICAL_PRESETS = [
   {
     academicTitle: 'BS.CKII',
     hospitalAffiliation: 'Bệnh viện Chợ Rẫy TP.HCM',
+    clinicAddress: '201B Nguyễn Chí Thanh, Phường 12, Quận 5, TP. Hồ Chí Minh',
     department: 'Khoa Thần Kinh Lâm Sàng',
     licenseIssuedBy: 'Sở Y Tế TP.HCM',
     yearsOfExperience: 12,
@@ -97,8 +100,15 @@ export const DoctorProfilePage: React.FC = () => {
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
   const [avatarUrl, setAvatarUrl] = useState('');
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  const [removingAvatar, setRemovingAvatar] = useState(false);
+  const [avatarDragActive, setAvatarDragActive] = useState(false);
+  const avatarInputRef = useRef<HTMLInputElement>(null);
+  const userId = user?.id;
+  const userFullNameRef = useRef(user?.fullName || '');
+  userFullNameRef.current = user?.fullName || '';
 
-  // Nhóm 2: Pháp lý & Bằng cấp (Chuẩn Bộ Y Tế & Supabase Storage)
+  // Nhóm 2: Pháp lý & Bằng cấp (Chuẩn Bộ Y Tế & MinIO Storage (S3))
   const [licenseNumber, setLicenseNumber] = useState('');
   const [licenseIssuedBy, setLicenseIssuedBy] = useState('');
   const [licenseDocumentUrl, setLicenseDocumentUrl] = useState('');
@@ -112,7 +122,7 @@ export const DoctorProfilePage: React.FC = () => {
   const [rejectionAt, setRejectionAt] = useState<string | null>(null);
   const [hasSubmittedCchn, setHasSubmittedCchn] = useState(false);
 
-  // Upload tệp CCHN lên Supabase
+  // Upload tệp CCHN lên MinIO S3
   const [uploadingLicense, setUploadingLicense] = useState(false);
   const [uploadedLicenseName, setUploadedLicenseName] = useState<string | null>(null);
   const [previewSignedUrl, setPreviewSignedUrl] = useState<string | null>(null);
@@ -123,6 +133,7 @@ export const DoctorProfilePage: React.FC = () => {
   // Nhóm 3: Chuyên môn & Nơi công tác
   const [academicTitle, setAcademicTitle] = useState('BS');
   const [hospitalAffiliation, setHospitalAffiliation] = useState('');
+  const [clinicAddress, setClinicAddress] = useState('');
   const [department, setDepartment] = useState('');
   const [yearsOfExperience, setYearsOfExperience] = useState('');
   const [specialtySlugs, setSpecialtySlugs] = useState<string[]>([]);
@@ -140,12 +151,12 @@ export const DoctorProfilePage: React.FC = () => {
   const [savedBannerMsg, setSavedBannerMsg] = useState<string | null>(null);
 
   const fetchProfile = useCallback(async () => {
-    if (!user) return;
+    if (!userId) return;
     setLoading(true);
     setLoadError(null);
     try {
       const [profileRes, specRes] = await Promise.all([
-        api.get('/doctors/me/profile').catch(() => api.get(`/doctors/${user.id}`)),
+        api.get('/doctors/me/profile').catch(() => api.get(`/doctors/${userId}`)),
         api.get('/specialties'),
       ]);
       const specsList: SpecialtyOption[] = Array.isArray(specRes.data?.data) ? specRes.data.data : [];
@@ -154,7 +165,7 @@ export const DoctorProfilePage: React.FC = () => {
       const d = profileRes.data?.data;
       if (!d) throw new Error('empty profile');
 
-      setFullName(d.fullName || user.fullName || '');
+      setFullName(d.fullName || userFullNameRef.current || '');
       setPhone(d.phone || '');
       setAvatarUrl(d.avatarUrl || '');
       setBio(d.bio || '');
@@ -186,6 +197,7 @@ export const DoctorProfilePage: React.FC = () => {
       );
       setAcademicTitle(d.academicTitle || 'BS');
       setHospitalAffiliation(d.hospitalAffiliation || '');
+      setClinicAddress(d.clinicAddress || '');
       setDepartment(d.department || '');
 
       const current: string[] = Array.isArray(d.specialties)
@@ -201,7 +213,7 @@ export const DoctorProfilePage: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  }, [user]);
+  }, [userId]);
 
   useEffect(() => {
     fetchProfile();
@@ -264,6 +276,7 @@ export const DoctorProfilePage: React.FC = () => {
     setAcademicTitle(preset.academicTitle);
     if (pickedSlug) setSpecialtySlugs([pickedSlug]);
     setHospitalAffiliation(preset.hospitalAffiliation);
+    setClinicAddress(preset.clinicAddress);
     setDepartment(preset.department);
     setYearsOfExperience(String(preset.yearsOfExperience));
     setConsultationFee(String(preset.consultationFee));
@@ -301,7 +314,7 @@ export const DoctorProfilePage: React.FC = () => {
         if (data.verificationStatus) {
           setVerificationStatus(data.verificationStatus as VerificationStatusType);
         }
-        toast.success(`Đã tải lên bản scan CCHN (${file.name}) lên Supabase Storage bảo mật thành công!`);
+        toast.success(`Đã tải lên bản scan CCHN (${file.name}) lên MinIO Storage (S3) bảo mật thành công!`);
       }
     } catch (err) {
       toast.error(getApiErrorMessage(err, 'Tải lên bản scan CCHN thất bại. Vui lòng thử lại.'));
@@ -332,6 +345,63 @@ export const DoctorProfilePage: React.FC = () => {
     }
   };
 
+  const handleAvatarFileUpload = async (file?: File | null) => {
+    if (!file) return;
+    const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/gif'];
+    if (!allowedTypes.includes(file.type.toLowerCase())) {
+      toast.error('Chỉ hỗ trợ tệp ảnh JPG, PNG, WebP hoặc GIF.');
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      toast.error('Dung lượng ảnh tối đa là 10MB.');
+      return;
+    }
+
+    try {
+      setUploadingAvatar(true);
+      const formData = new FormData();
+      formData.append('file', file);
+      const res = await api.post('/storage/avatar', formData, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      });
+      const uploadedUrl: string | undefined = res.data?.data?.url;
+      if (!uploadedUrl) {
+        toast.error('Không nhận được đường dẫn ảnh sau khi tải lên.');
+        return;
+      }
+      setAvatarUrl(uploadedUrl);
+      const currentUser = useAuthStore.getState().user;
+      if (currentUser) {
+        setUser({ ...currentUser, avatarUrl: uploadedUrl });
+      }
+      toast.success('Đã tải ảnh đại diện lên MinIO S3 thành công!');
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, 'Tải ảnh đại diện thất bại. Vui lòng thử lại.'));
+    } finally {
+      setUploadingAvatar(false);
+      if (avatarInputRef.current) avatarInputRef.current.value = '';
+    }
+  };
+
+  const handleRemoveAvatar = async () => {
+    if (removingAvatar || uploadingAvatar) return;
+    try {
+      setRemovingAvatar(true);
+      await api.delete('/storage/avatar');
+      setAvatarUrl('');
+      if (avatarInputRef.current) avatarInputRef.current.value = '';
+      const currentUser = useAuthStore.getState().user;
+      if (currentUser) {
+        setUser({ ...currentUser, avatarUrl: undefined });
+      }
+      toast.success('Đã xóa ảnh đại diện.');
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, 'Không thể xóa ảnh đại diện. Vui lòng thử lại.'));
+    } finally {
+      setRemovingAvatar(false);
+    }
+  };
+
   const handleSaveInternal = async (submitForVerification = false) => {
     setAttempted(true);
     setSavedBannerMsg(null);
@@ -354,6 +424,7 @@ export const DoctorProfilePage: React.FC = () => {
         academicTitle: academicTitle || 'BS',
         specialtySlugs,
         hospitalAffiliation: hospitalAffiliation.trim(),
+        clinicAddress: clinicAddress.trim(),
         department: department.trim(),
         yearsOfExperience: years,
         bio: bio.trim(),
@@ -370,9 +441,10 @@ export const DoctorProfilePage: React.FC = () => {
         setVerificationStatus('PENDING_VERIFICATION');
       }
 
-      if (user) {
+      const currentUser = useAuthStore.getState().user;
+      if (currentUser) {
         setUser({
-          ...user,
+          ...currentUser,
           fullName: updated?.fullName || fullName.trim(),
           avatarUrl: updated?.avatarUrl ?? (avatarUrl.trim() || undefined),
         });
@@ -415,15 +487,34 @@ export const DoctorProfilePage: React.FC = () => {
   }
   if (loadError) return <ErrorState message={loadError} onRetry={fetchProfile} retrying={loading} />;
 
-  const step3Done = Boolean(bio.trim() && consultationFee.trim() && fee > 0);
+  const step2Done = (hasSubmittedCchn && verificationStatus !== 'REJECTED') || isVerified;
   const steps = [
     { n: 1, title: 'Tài khoản', state: 'done' as const },
-    { n: 2, title: 'Thông tin hành nghề', state: hasSubmittedCchn ? ('done' as const) : ('current' as const) },
-    { n: 3, title: 'Hồ sơ công khai', state: step3Done && hasSubmittedCchn ? ('done' as const) : hasSubmittedCchn ? ('current' as const) : ('todo' as const) },
-    { n: 4, title: 'Xét duyệt', state: isVerified ? ('done' as const) : hasSubmittedCchn ? ('current' as const) : ('todo' as const) },
+    { n: 2, title: 'Khai báo CCHN & Hồ sơ', state: step2Done ? ('done' as const) : ('current' as const) },
+    {
+      n: 3,
+      title: 'Quản trị viên xét duyệt',
+      state: isVerified
+        ? ('done' as const)
+        : verificationStatus === 'PENDING_VERIFICATION' || step2Done
+        ? ('current' as const)
+        : ('todo' as const),
+    },
   ];
   const stepCaption = (s: (typeof steps)[number]) =>
-    s.n === 4 ? (isVerified ? 'đã xác minh' : hasSubmittedCchn ? 'chờ quản trị viên' : 'chưa gửi') : s.state === 'done' ? 'xong' : s.state === 'current' ? 'đang điền' : '';
+    s.n === 3
+      ? isVerified
+        ? 'đã xác minh'
+        : verificationStatus === 'REJECTED'
+        ? 'cần bổ sung'
+        : verificationStatus === 'PENDING_VERIFICATION' || hasSubmittedCchn
+        ? 'chờ quản trị viên'
+        : 'chưa gửi'
+      : s.state === 'done'
+      ? 'xong'
+      : s.state === 'current'
+      ? 'đang điền'
+      : '';
 
   const label = 'block text-sm font-medium text-slate-800 mb-1.5';
   const field = (k: string) => cn(inputCls, attempted && errors[k] && 'border-rose-500 focus:ring-rose-500');
@@ -449,7 +540,7 @@ export const DoctorProfilePage: React.FC = () => {
       </div>
 
       {/* Stepper */}
-      <ol className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <ol className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         {steps.map((s) => (
           <li
             key={s.n}
@@ -513,15 +604,15 @@ export const DoctorProfilePage: React.FC = () => {
       )}
 
       {verificationStatus === 'PENDING_VERIFICATION' && (
-        <div className="p-5 rounded-2xl border border-indigo-200 bg-indigo-50/80 text-indigo-950 space-y-1.5 shadow-xs">
-          <div className="flex items-center gap-2.5 font-bold text-base text-indigo-900">
-            <Clock className="w-5 h-5 shrink-0 text-indigo-600 animate-pulse" />
+        <div className="p-5 rounded-2xl border border-teal-200 bg-teal-50/80 text-teal-950 space-y-1.5 shadow-xs">
+          <div className="flex items-center gap-2.5 font-bold text-base text-teal-900">
+            <Clock className="w-5 h-5 shrink-0 text-teal-600 animate-pulse" />
             <span>Hồ Sơ Đang Trong Hàng Đợi Thẩm Định (Pending Vetting)</span>
           </div>
-          <p className="text-sm text-indigo-800 leading-relaxed">
-            Chứng chỉ hành nghề và hồ sơ chuyên môn của Bác sĩ đã được lưu trữ an toàn trên <strong>Supabase Cloud Storage</strong>. Quản trị viên y tế đang tiến hành đối chiếu với Cổng thông tin Quốc gia về Khám chữa bệnh (Bộ Y Tế).
+          <p className="text-sm text-teal-800 leading-relaxed">
+            Chứng chỉ hành nghề và hồ sơ chuyên môn của Bác sĩ đã được lưu trữ an toàn trên <strong>MinIO S3 Storage</strong>. Quản trị viên y tế đang tiến hành đối chiếu với Cổng thông tin Quốc gia về Khám chữa bệnh (Bộ Y Tế).
           </p>
-          <p className="text-xs text-indigo-600">
+          <p className="text-xs text-teal-600">
             ⏱️ Quá trình xác thực thường hoàn tất trong vòng 12 - 24 giờ làm việc. Bác sĩ sẽ nhận được thông báo in-app ngay khi hoàn tất.
           </p>
         </div>
@@ -550,7 +641,7 @@ export const DoctorProfilePage: React.FC = () => {
           <div className="space-y-1 text-xs text-amber-900">
             <p className="font-bold text-sm">Bước 2/3: Hoàn tất khai báo thông tin CCHN &amp; Tải lên tệp chứng chỉ</p>
             <p className="leading-relaxed">
-              Theo Luật Khám bệnh, chữa bệnh 2023, Bác sĩ cần cung cấp Số CCHN, Ngày cấp và tải lên bản scan hợp lệ lên Supabase để Hội đồng y tế đối soát trước khi mở lịch khám.
+              Theo Luật Khám bệnh, chữa bệnh 2023, Bác sĩ cần cung cấp Số CCHN, Ngày cấp và tải lên bản scan hợp lệ lên hệ thống lưu trữ bảo mật (MinIO S3) để Hội đồng y tế đối soát trước khi mở lịch khám.
             </p>
           </div>
         </div>
@@ -560,6 +651,106 @@ export const DoctorProfilePage: React.FC = () => {
         <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden min-w-0">
           {/* Account summary */}
           <div className="px-5 sm:px-6 py-4 border-b border-slate-200 bg-slate-50 grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="sm:col-span-2 flex flex-col sm:flex-row sm:items-center gap-4 pb-3 border-b border-slate-200/70">
+              <div className="flex flex-col items-center gap-1.5 shrink-0">
+                {avatarUrl ? (
+                  <img
+                    src={avatarUrl}
+                    alt={fullName || 'Ảnh đại diện bác sĩ'}
+                    onError={() => setAvatarUrl('')}
+                    className="w-20 h-20 rounded-2xl object-cover border border-teal-200 bg-white shadow-xs"
+                  />
+                ) : (
+                  <div className="w-20 h-20 rounded-2xl bg-teal-50 border border-teal-200 text-teal-700 font-display font-bold text-xl flex items-center justify-center">
+                    <ImageIcon className="w-7 h-7 text-teal-600/70" />
+                  </div>
+                )}
+                {avatarUrl && (
+                  <button
+                    type="button"
+                    disabled={removingAvatar || uploadingAvatar}
+                    onClick={() => void handleRemoveAvatar()}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-rose-200 bg-rose-50 text-[11px] font-semibold text-rose-700 hover:bg-rose-100 transition cursor-pointer disabled:opacity-50"
+                  >
+                    {removingAvatar ? (
+                      <Clock className="w-3 h-3 animate-spin" />
+                    ) : (
+                      <X className="w-3 h-3" />
+                    )}
+                    <span>{removingAvatar ? 'Đang xóa...' : 'Xóa ảnh'}</span>
+                  </button>
+                )}
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className={label}>Ảnh đại diện hồ sơ bác sĩ</p>
+                <div
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => !uploadingAvatar && !removingAvatar && avatarInputRef.current?.click()}
+                  onKeyDown={(e) => {
+                    if ((e.key === 'Enter' || e.key === ' ') && !uploadingAvatar && !removingAvatar) {
+                      e.preventDefault();
+                      avatarInputRef.current?.click();
+                    }
+                  }}
+                  onDragEnter={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    setAvatarDragActive(true);
+                  }}
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    setAvatarDragActive(true);
+                  }}
+                  onDragLeave={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    setAvatarDragActive(false);
+                  }}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    setAvatarDragActive(false);
+                    const file = e.dataTransfer.files?.[0];
+                    void handleAvatarFileUpload(file);
+                  }}
+                  className={cn(
+                    'mt-1 flex items-center gap-3 rounded-xl border-2 border-dashed px-4 py-3 text-left transition cursor-pointer select-none',
+                    avatarDragActive
+                      ? 'border-teal-600 bg-teal-50/80'
+                      : 'border-slate-300 bg-white hover:border-teal-500 hover:bg-teal-50/30',
+                    uploadingAvatar && 'opacity-60 pointer-events-none'
+                  )}
+                >
+                  <input
+                    ref={avatarInputRef}
+                    id="dp-avatar-file"
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp,image/gif"
+                    className="hidden"
+                    onChange={(e) => void handleAvatarFileUpload(e.target.files?.[0])}
+                  />
+                  <div className="w-9 h-9 rounded-lg bg-teal-50 text-teal-700 flex items-center justify-center shrink-0">
+                    {uploadingAvatar ? (
+                      <Clock className="w-5 h-5 animate-spin" />
+                    ) : (
+                      <UploadCloud className="w-5 h-5" />
+                    )}
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-slate-800">
+                      {uploadingAvatar
+                        ? 'Đang tải ảnh lên MinIO S3...'
+                        : 'Kéo thả ảnh chân dung vào đây hoặc bấm để chọn từ máy'}
+                    </p>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      Hỗ trợ JPG, PNG, WebP, GIF (tối đa 10MB) · Tự động lưu trên MinIO S3 và hiển thị công khai.
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
             <div>
               <label htmlFor="dp-name" className={label}>
                 Họ và tên
@@ -579,7 +770,7 @@ export const DoctorProfilePage: React.FC = () => {
             </p>
           </div>
 
-          {/* License & Credentials Section (Chuẩn Bộ Y Tế & Supabase Storage) */}
+          {/* License & Credentials Section (Chuẩn Bộ Y Tế & MinIO Storage (S3)) */}
           <section id="license" className="px-5 sm:px-6 py-6 border-b border-slate-200">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div>
@@ -668,7 +859,7 @@ export const DoctorProfilePage: React.FC = () => {
                 <p className="mt-1 text-xs text-slate-500">Phạm vi chuyên môn được phép hành nghề ghi trên chứng chỉ.</p>
               </div>
 
-              {/* UPLOAD ZONE: TẢI LÊN SUPABASE STORAGE */}
+              {/* UPLOAD ZONE: TẢI LÊN MinIO Storage (S3) */}
               <div className="sm:col-span-2">
                 <label className={label}>
                   Bản scan / Ảnh Chứng chỉ hành nghề (CCHN) <span className="text-rose-600">*</span>
@@ -680,7 +871,7 @@ export const DoctorProfilePage: React.FC = () => {
                   ref={fileInputRef}
                   className="hidden"
                   accept="application/pdf,image/jpeg,image/png,image/webp"
-                  disabled={isVerified || uploadingLicense}
+                  disabled={uploadingLicense}
                   onChange={(e) => {
                     const file = e.target.files?.[0];
                     if (file) handleFileUpload(file);
@@ -700,7 +891,7 @@ export const DoctorProfilePage: React.FC = () => {
                             {uploadedLicenseName || (licenseDocumentStoragePath ? licenseDocumentStoragePath.split('/').pop() : 'Bản scan CCHN')}
                           </span>
                           <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-teal-100 text-teal-800 border border-teal-200 shrink-0">
-                            Supabase Cloud Storage
+                            MinIO S3 Storage
                           </span>
                         </div>
                         <p className="text-xs text-slate-500 mt-0.5 flex items-center gap-1">
@@ -720,17 +911,15 @@ export const DoctorProfilePage: React.FC = () => {
                         <span>{loadingPreviewUrl ? 'Đang tải...' : 'Xem bản scan CCHN'}</span>
                       </button>
 
-                      {!isVerified && (
-                        <button
-                          type="button"
-                          onClick={() => fileInputRef.current?.click()}
-                          disabled={uploadingLicense}
-                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-700 text-xs font-medium hover:bg-slate-100 transition cursor-pointer disabled:opacity-50"
-                        >
-                          <RefreshCw className={cn('w-3 h-3', uploadingLicense && 'animate-spin')} />
-                          <span>{uploadingLicense ? 'Đang tải...' : 'Thay tệp khác'}</span>
-                        </button>
-                      )}
+                      <button
+                        type="button"
+                        onClick={() => fileInputRef.current?.click()}
+                        disabled={uploadingLicense}
+                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-700 text-xs font-medium hover:bg-slate-100 transition cursor-pointer disabled:opacity-50"
+                      >
+                        <RefreshCw className={cn('w-3 h-3', uploadingLicense && 'animate-spin')} />
+                        <span>{uploadingLicense ? 'Đang tải...' : 'Thay tệp khác'}</span>
+                      </button>
                     </div>
                   </div>
                 ) : (
@@ -738,12 +927,12 @@ export const DoctorProfilePage: React.FC = () => {
                     onDragOver={(e) => e.preventDefault()}
                     onDrop={(e) => {
                       e.preventDefault();
-                      if (isVerified || uploadingLicense) return;
+                      if (uploadingLicense) return;
                       const file = e.dataTransfer.files?.[0];
                       if (file) handleFileUpload(file);
                     }}
                     onClick={() => {
-                      if (!isVerified && !uploadingLicense) fileInputRef.current?.click();
+                      if (!uploadingLicense) fileInputRef.current?.click();
                     }}
                     className={cn(
                       'p-6 rounded-2xl border-2 border-dashed border-slate-300 hover:border-teal-500 bg-slate-50/70 hover:bg-teal-50/30 transition text-center cursor-pointer space-y-2',
@@ -755,23 +944,31 @@ export const DoctorProfilePage: React.FC = () => {
                     </div>
                     <div>
                       <p className="text-sm font-semibold text-slate-800">
-                        {uploadingLicense ? 'Đang tải tệp lên Supabase Storage bảo mật...' : 'Kéo thả hoặc bấm để tải lên bản scan CCHN'}
+                        {uploadingLicense ? 'Đang tải tệp lên MinIO Storage (S3) bảo mật...' : 'Kéo thả hoặc bấm để tải lên bản scan CCHN'}
                       </p>
                       <p className="text-xs text-slate-500 mt-1">
                         Hỗ trợ định dạng PDF, JPEG, PNG, WEBP (Dung lượng tối đa 10MB)
                       </p>
                     </div>
                     <div className="pt-2">
-                      <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-teal-700 text-white text-xs font-semibold shadow-xs">
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          if (!uploadingLicense) fileInputRef.current?.click();
+                        }}
+                        disabled={uploadingLicense}
+                        className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-xs font-semibold shadow-xs transition cursor-pointer disabled:opacity-50"
+                      >
                         <UploadCloud className="w-3.5 h-3.5" /> Chọn tệp từ máy
-                      </span>
+                      </button>
                     </div>
                   </div>
                 )}
 
                 <p className="mt-2 flex items-center gap-1.5 text-xs text-slate-500">
                   <Lock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                  <span>Tệp lưu trữ tại Supabase Private Bucket. Bệnh nhân không nhìn thấy tệp này; chỉ Quản trị viên y tế xem khi đối soát cấp phép.</span>
+                  <span>Tệp lưu trữ tại MinIO Private Bucket (S3). Bệnh nhân không nhìn thấy tệp này; chỉ Quản trị viên y tế xem khi đối soát cấp phép.</span>
                 </p>
               </div>
             </div>
@@ -846,6 +1043,18 @@ export const DoctorProfilePage: React.FC = () => {
                 </label>
                 <input id="dp-dept" className={inputCls} value={department} onChange={(e) => setDepartment(e.target.value)} />
               </div>
+              <div className="sm:col-span-2">
+                <label htmlFor="dp-clinic-address" className={label}>
+                  Địa chỉ phòng khám <span className="font-normal text-slate-500">(hiển thị để bệnh nhân tìm đường đến khám)</span>
+                </label>
+                <input
+                  id="dp-clinic-address"
+                  className={inputCls}
+                  value={clinicAddress}
+                  onChange={(e) => setClinicAddress(e.target.value)}
+                  placeholder="Ví dụ: 215 Hồng Bàng, Phường 11, Quận 5, TP. Hồ Chí Minh"
+                />
+              </div>
             </div>
           </section>
 
@@ -860,7 +1069,7 @@ export const DoctorProfilePage: React.FC = () => {
                 </label>
                 <textarea id="dp-bio" rows={4} className={cn(inputCls, 'resize-y')} value={bio} onChange={(e) => setBio(e.target.value)} />
               </div>
-              <div>
+              <div className="sm:col-span-2">
                 <label htmlFor="dp-fee" className={label}>
                   Phí khám mỗi lượt (VNĐ)
                 </label>
@@ -875,21 +1084,6 @@ export const DoctorProfilePage: React.FC = () => {
                 />
                 <p className="mt-1 text-xs text-slate-500">{formattedFeePreview}</p>
                 {err('consultationFee')}
-              </div>
-              <div>
-                <label htmlFor="dp-avatar" className={label}>
-                  Ảnh đại diện (đường dẫn) <span className="font-normal text-slate-500">(không bắt buộc)</span>
-                </label>
-                <div className="flex items-center gap-2">
-                  <span className="w-10 h-10 rounded-full bg-slate-100 overflow-hidden flex items-center justify-center shrink-0">
-                    {/^https?:\/\//.test(avatarUrl.trim()) ? (
-                      <img src={avatarUrl.trim()} alt="" className="w-full h-full object-cover" />
-                    ) : (
-                      <ImageIcon className="w-4 h-4 text-slate-400" />
-                    )}
-                  </span>
-                  <input id="dp-avatar" type="url" className={inputCls} value={avatarUrl} onChange={(e) => setAvatarUrl(e.target.value)} placeholder="https://…" />
-                </div>
               </div>
             </div>
           </section>
@@ -960,7 +1154,7 @@ export const DoctorProfilePage: React.FC = () => {
         </aside>
       </div>
 
-      {/* MODAL XEM BẢN SCAN CCHN (SUPABASE SIGNED URL) */}
+      {/* MODAL XEM BẢN SCAN CCHN (MINIO SIGNED URL) */}
       {previewModalOpen && previewSignedUrl && (
         <div className="fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white w-full max-w-4xl max-h-[90vh] rounded-3xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col animate-scaleUp">
@@ -969,7 +1163,7 @@ export const DoctorProfilePage: React.FC = () => {
                 <FileText className="w-5 h-5 text-teal-700" />
                 <div>
                   <h3 className="font-bold text-slate-900 text-sm sm:text-base">Bản Scan Chứng Chỉ Hành Nghề (CCHN)</h3>
-                  <p className="text-xs text-slate-500">Lưu trữ an toàn trên Supabase Private Bucket · Signed URL có hiệu lực 15 phút</p>
+                  <p className="text-xs text-slate-500">Lưu trữ an toàn trên MinIO Private Bucket (S3) · Signed URL có hiệu lực 15 phút</p>
                 </div>
               </div>
               <div className="flex items-center gap-2">

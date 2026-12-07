@@ -66,7 +66,7 @@ public class MedicalDocumentFileAccessService {
     /** Ký signed URL cho tài liệu đã được kiểm tra quyền (dùng cho cả /signed-url và redirect /file). */
     public DocumentFileAccessDto issueSignedAccess(User actor, MedicalDocument doc, boolean download) {
         StorageService.SignedUrl signed = storageService.createSignedUrl(doc.getStoragePath(), download, doc.getFileName());
-        recordIssued(actor, doc, download, signed.expiresInSeconds(), "SUPABASE");
+        recordIssued(actor, doc, download, signed.expiresInSeconds(), "MINIO");
         return new DocumentFileAccessDto(signed.url(), signed.expiresAt(), signed.expiresInSeconds(),
                 doc.getFileName(), doc.getContentType());
     }

@@ -69,7 +69,7 @@ export const DoctorReviewsListModal: React.FC<DoctorReviewsListModalProps> = ({
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fade-in">
       <div className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[85vh] flex flex-col overflow-hidden border border-slate-100">
         {/* Header */}
-        <div className="relative bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 p-6 text-white flex-shrink-0">
+        <div className="relative bg-gradient-to-r from-slate-900 via-teal-950 to-slate-900 p-6 text-white flex-shrink-0">
           <button
             onClick={onClose}
             className="absolute top-4 right-4 p-1.5 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors"
@@ -82,7 +82,7 @@ export const DoctorReviewsListModal: React.FC<DoctorReviewsListModalProps> = ({
               <div className="flex items-center space-x-2 mb-1">
                 <span className="px-2.5 py-0.5 rounded-full bg-amber-400/20 text-amber-300 text-[11px] font-bold border border-amber-400/30 flex items-center space-x-1">
                   <Award className="w-3 h-3 mr-1 inline" />
-                  Đánh Giá & Điểm Uy Tín (Reviews & Ratings)
+                  Đánh Giá Từ Người Bệnh Thực Tế
                 </span>
               </div>
               <h3 className="text-xl font-bold text-white">{doctorName}</h3>

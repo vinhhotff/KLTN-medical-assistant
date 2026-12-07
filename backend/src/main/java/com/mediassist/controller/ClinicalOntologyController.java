@@ -13,7 +13,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/v1/clinical/ontology")
-@Tag(name = "Clinical Ontology & Medical Standards", description = "Endpoints cung cấp bản thể luận y khoa chuẩn WHO ICD-10 và LOINC / QĐ 3280/QĐ-BYT Bộ Y Tế")
+@Tag(name = "Clinical Ontology & Medical Standards", description = "Endpoints cung cấp bản thể luận y khoa chuẩn WHO ICD-10 và LOINC / QĐ 3280/QĐ-BYT Bộ Y Tế (chỉ dành cho Bác sĩ & Admin)")
 public class ClinicalOntologyController {
 
     private final ClinicalOntologyService clinicalOntologyService;

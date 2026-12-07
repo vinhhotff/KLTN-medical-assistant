@@ -44,7 +44,7 @@
 * **5.2. Đánh giá chất lượng phân luồng AI:** Độ chính xác gợi ý chuyên khoa dựa trên tập dữ liệu thử nghiệm 100 ca lâm sàng mẫu.
 * **5.3. Hạn chế của đề tài:** Phụ thuộc vào API bên thứ ba, chi phí token, bài toán kết nối thiết bị IoT y tế gia đình.
 * **5.4. Hướng phát triển:** Triển khai mô hình cục bộ (Local SLM như BioMistral 7B) phục vụ Edge Computing, tích hợp thanh toán cổng quốc gia VNPay/MoMo.
-* **5.5. Hồ sơ kiểm thử thực tế & Bảng tính trực tuyến (Live Testing Artifacts):** Tích hợp liên kết Drive trực tiếp cho Hội đồng truy cập trọn bộ `Report5_Test_Report.xlsx` (49 Use Cases) và `Report5_Unit_Test.xlsx` (338/338 Unit Tests, 38 Test Classes).
+* **5.5. Hồ sơ kiểm thử thực tế & Bảng tính trực tuyến (Live Testing Artifacts):** Tích hợp liên kết Drive trực tiếp cho Hội đồng truy cập trọn bộ `Report5_Test_Report.xlsx` (**29 Scenario Sheets / 126 Test Cases, Playwright 74 PASS**) và `Report5_Unit_Test.xlsx` (**48 Test Classes / 457 Unit Tests, N=231 · A=144 · B=82**).
 
 ---
 
@@ -55,8 +55,8 @@
 >
 > | STT | Tên Tệp Bảng Tính | Định Dạng | Phạm Vi Kiểm Thử (Scope) | Kết Quả Thực Thi |
 > | :---: | :--- | :---: | :--- | :---: |
-> | 01 | **`Report5_Test_Report.xlsx`** | Excel / Google Sheets | Báo cáo kiểm thử tổng thể: Functional Testing (49 UCs), Integration Testing, Performance Testing, Security IDOR, E2E Browser Testing. | **100% PASS** |
-> | 02 | **`Report5_Unit_Test.xlsx`** | Excel / Google Sheets | Danh mục kịch bản kiểm thử đơn vị: 38 Test Classes, 338 Unit Tests (JUnit 5 + Mockito + AssertJ), 0 lỗi. | **338/338 PASS** |
+> | 01 | **`Report5_Test_Report.xlsx`** | Excel / Google Sheets | Báo cáo kiểm thử tổng thể: **29 Scenario Sheets (126 Test Cases)** — Functional Testing, Integration Testing, Performance Testing, Security IDOR, E2E Browser Testing (**Playwright 74 PASS**). | **100% PASS** |
+> | 02 | **`Report5_Unit_Test.xlsx`** | Excel / Google Sheets | Danh mục kịch bản kiểm thử đơn vị (`mvn -f backend/pom.xml clean test`): **48 Test Classes, 457 Unit Tests** (`N=231, A=144, B=82`, JUnit 5 + Mockito + AssertJ), 0 lỗi. | **457/457 PASS** |
 
 ---
 
@@ -124,7 +124,7 @@ graph LR
 > 
 > 1. **Trụ Cột 1: Thẩm Định Bác Sĩ & Pháp Lý CCHN Khép Kín Với pgvector (Nhánh Doctor Vetting):**  
 >    - Trong y tế, rủi ro lớn nhất là bác sĩ giả mạo hoặc chưa đủ điều kiện hành nghề. Nhóm xây dựng quy trình kiểm định 4 trạng thái nghiêm ngặt (`UNSUBMITTED` $\rightarrow$ `PENDING_VERIFICATION` $\rightarrow$ `APPROVED` / `REJECTED`).
->    - Bác sĩ bắt buộc phải tải tệp scan Chứng chỉ hành nghề (CCHN) có mộc đỏ lên **Supabase Cloud Storage (Private Bucket)**. Admin mở Modal Document Inspector đối soát tài liệu qua **Signed URL bảo mật 15 phút** cùng bảng checklist 4 tiêu chí chuẩn Bộ Y Tế.
+>    - Bác sĩ bắt buộc phải tải tệp scan Chứng chỉ hành nghề (CCHN) có mộc đỏ lên **MinIO S3 Object Storage (Private Bucket)**. Admin mở Modal Document Inspector đối soát tài liệu qua **Signed URL bảo mật 15 phút** cùng bảng checklist 4 tiêu chí chuẩn Bộ Y Tế.
 >    - **Điểm đột phá kỹ thuật:** Khi Admin bấm **Phê duyệt (Approve)**, hệ thống không chỉ đổi trạng thái trong DB mà tự động kích hoạt **Batch / Real-time Sync Vector Embeddings**. Hồ sơ lâm sàng của bác sĩ được mô hình ngôn ngữ nén thành vector 1536 chiều và nạp thẳng vào đồ thị HNSW của `pgvector`. Bác sĩ lập tức xuất hiện trên công cụ Semantic Search của bệnh nhân. Ngược lại, nếu từ chối, lý do từ chối cụ thể được lưu trữ và phản hồi trực tiếp để bác sĩ nộp lại.
 > 
 > 2. **Trụ Cột 2: Quản Trị Chi Phí AI & Khả Năng Tự Phục Hồi (Nhánh AI FinOps & Provider Toggle):**  
@@ -192,6 +192,33 @@ graph LR
    - **Hủy lịch:** hủy lịch vừa đặt với lý do có nội dung y tế → 2 email "đã bị hủy" ghi người hủy, câu "Xem chi tiết lý do sau khi đăng nhập", không chứa lý do.
    - **Quên mật khẩu:** `/forgot-password` → nhập email → thông báo chung → Mailpit có email "Đặt lại mật khẩu" (liên kết hết hạn sau 30 phút) → đặt mật khẩu mới → email "Mật khẩu của bạn vừa được thay đổi". Thử lại liên kết cũ → *"Liên kết đã hết hạn hoặc không hợp lệ"*. Nhập một email không tồn tại → thông báo **y hệt**, Mailpit không có thư mới.
    - **Phương án dự phòng:** nếu Mailpit không chạy, nghiệp vụ vẫn thành công (chỉ có log WARN); dùng `curl http://localhost:8025/api/v1/messages` để kiểm tra nhanh.
+
+### 🚀 Kịch Bản Show-and-Tell 4 Bước Chuẩn Data/AI Architecture (Data Lake Parquet 150k $\rightarrow$ V31 Vector DB $\rightarrow$ Strict RAG $\rightarrow$ Security Mức 2)
+
+> [!IMPORTANT]
+> Đây là kịch bản **tối ưu điểm Kiến trúc & Dữ liệu** khi Hội đồng hỏi sâu về nguồn `150.000 ca`, chuẩn Bộ Y Tế của `pgvector` và khả năng chống ảo giác (Hallucination):
+
+1. **Bước 1 — Chứng Minh Data Lake Thô `150.000 ca` Trên Parquet (~1 giây Terminal):**
+   - Mở [`data/meddies/persona_150k_stats.json`](../data/meddies/persona_150k_stats.json) hoặc chạy lệnh 1 dòng trong terminal:
+     ```bash
+     python -c "import pyarrow.parquet as pq; t = pq.read_table('data/meddies/parquet'); print('Rows:', t.num_rows, '| Cols:', t.column_names)"
+     ```
+   - Kết quả in tức thì **`Rows: 150000`** từ 2 shard [`data/meddies/parquet/0.parquet`](../data/meddies/parquet/0.parquet) và `1.parquet`, kèm phân bố 12 chuyên khoa (`general-internal-medicine: 47,476`, `pediatrics: 22,622`, `gastroenterology: 17,687`, `endocrinology: 12,167`...) và Top-50 mã ICD-10 mạn tính/cấp tính.
+2. **Bước 2 — Chứng Minh Operational DB (`pgvector`) Chỉ Lưu Tri Thức Tinh Hoa Chuẩn Bộ Y Tế:**
+   - Truy vấn PostgreSQL (`port 5433`):
+     - `SELECT chunk_type, COUNT(*), COUNT(embedding) FROM clinical_knowledge_chunks GROUP BY chunk_type;` $\rightarrow$ **`189/189`** vector 1536 chiều (`120` ICD-10 VN QĐ 4469/QĐ-BYT + `45` LOINC v2.76 / QĐ 3280/QĐ-BYT + `24` Phác đồ Phân luồng & Cờ đỏ BYT).
+     - `SELECT COUNT(*), COUNT(bio_embedding) FROM doctor_profiles WHERE is_verified = true;` $\rightarrow$ **`37/37`** bác sĩ đã xác thực (`38/38` tổng hồ sơ) có vector làm giàu từ Meddies mà giữ nguyên `bio` sạch.
+3. **Bước 3 — Chia Đôi Màn Hình Show Strict Vector-RAG Thực Tế (Browser + Backend Terminal Log):**
+   - **Triage AI:** Nhập *"Bé 5 tuổi sốt cao, loét miệng và nổi mụn nước ở lòng bàn tay bàn chân"* $\rightarrow$ Log Backend in ngay:
+     `[STRICT VECTOR-RAG] Retrieved 5 verified clinical knowledge chunks` + `[PRE-RAG] Found 4 doctor candidates` + `GeminiAiProvider (gemini-3-flash-preview, ~3.8s)` $\rightarrow$ UI trả về `URGENT · Pediatrics (Nhi Khoa)` & Bác sĩ chuyên khoa Nhi.
+   - **OCR / Tóm tắt Bệnh Án (`/patient/documents`):** Tải PDF phiếu xét nghiệm $\rightarrow$ Log Backend in `[DOC STRICT VECTOR-RAG] Retrieved 4 verified clinical knowledge chunks`, LLM đối soát trực tiếp bảng LOINC QĐ 3280/QĐ-BYT + `clinical_knowledge_chunks`.
+   - Bấm F12 Network chứng minh response JSON **không** chứa `evidenceSources` thô từ DB.
+4. **Bước 4 — Chứng Minh Bảo Mật Mức 2 (`401` / `403` / `200`):**
+   - `GET /api/v1/clinical/ontology/icd10`:
+     - Khách chưa đăng nhập $\rightarrow$ **`401 UNAUTHORIZED`**.
+     - Bệnh nhân (`ROLE_PATIENT`) $\rightarrow$ **`403 FORBIDDEN`**.
+     - Bác sĩ (`ROLE_DOCTOR` tại `DoctorDashboard`) $\rightarrow$ **`200 OK`** (đủ `120` mã ICD-10 & `45` chỉ số LOINC).
+   - Các endpoint liệt kê/truy vấn thô `/summary`, `/knowledge-chunks`, `/retrieve` đã bị loại bỏ khỏi Web & API.
 
 ---
 
@@ -318,12 +345,12 @@ graph LR
 
 ---
 
-### Câu hỏi 11: Làm thế nào hệ thống kiểm soát dung lượng lưu trữ Cloud (Supabase Storage) và giải quyết bài toán "File mồ côi" (Orphan Files) khi phân tích AI gặp sự cố hoặc bị kẻ xấu spam phá hoại?
+### Câu hỏi 11: Làm thế nào hệ thống kiểm soát dung lượng lưu trữ Cloud (MinIO S3 Storage) và giải quyết bài toán "File mồ côi" (Orphan Files) khi phân tích AI gặp sự cố hoặc bị kẻ xấu spam phá hoại?
 * **Trả lời của sinh viên:**  
   *"Thưa Thầy Cô, nhóm đã giải quyết trọn vẹn bài toán này bằng **Chiến lược Phòng thủ 5 Tầng (5-Pillar Storage Defense)**:
-  1. **Giới hạn dung lượng 10MB đa tầng:** Chặn ngay tại Client React, cấu hình Spring Boot `spring.servlet.multipart.max-file-size=10MB` và đặt chính sách `file_size_limit = 10MB` tại Supabase Bucket. Ngưỡng 10MB vừa vặn cho các phiếu xét nghiệm PDF (150KB - 800KB) hoặc ảnh chụp điện thoại (1.5MB - 3.5MB), đồng thời ngăn ngừa triệt để tấn công làm cạn kiệt dung lượng (Storage Exhaustion Attack) và bom nén bộ nhớ (PDF Decompression Bomb).
-  2. **Mẫu thiết kế Lazy Upload (Commit-After-Success):** Hệ thống TUYỆT ĐỐI KHÔNG upload file lên Supabase trước. Toàn bộ bước kiểm tra Gatekeeper và suy luận AI RAG diễn ra trực tiếp trong RAM. Chỉ khi AI phân tích thành công 100% thì file mới được tải lên Cloud. Nếu AI lỗi hoặc file hỏng, luồng xử lý bị hủy ngay tại chỗ, 0 byte dữ liệu lọt lên Cloud.
-  3. **Compensating Rollback Hook (`deleteDocument`):** Nếu việc ghi dữ liệu vào Database EMR gặp sự cố sau khi đã upload Cloud, khối `catch` của Spring Boot tự động kích hoạt hành động bù trừ: gửi request DELETE lên Supabase Storage để xóa file tức thì, đảm bảo nguyên tắc Zero Orphan Files.
+  1. **Giới hạn dung lượng 10MB đa tầng:** Chặn ngay tại Client React, cấu hình Spring Boot `spring.servlet.multipart.max-file-size=10MB` và đặt chính sách `file_size_limit = 10MB` tại MinIO Bucket. Ngưỡng 10MB vừa vặn cho các phiếu xét nghiệm PDF (150KB - 800KB) hoặc ảnh chụp điện thoại (1.5MB - 3.5MB), đồng thời ngăn ngừa triệt để tấn công làm cạn kiệt dung lượng (Storage Exhaustion Attack) và bom nén bộ nhớ (PDF Decompression Bomb).
+  2. **Mẫu thiết kế Lazy Upload (Commit-After-Success):** Hệ thống TUYỆT ĐỐI KHÔNG upload file lên MinIO S3 trước. Toàn bộ bước kiểm tra Gatekeeper và suy luận AI RAG diễn ra trực tiếp trong RAM. Chỉ khi AI phân tích thành công 100% thì file mới được tải lên Cloud. Nếu AI lỗi hoặc file hỏng, luồng xử lý bị hủy ngay tại chỗ, 0 byte dữ liệu lọt lên Cloud.
+  3. **Compensating Rollback Hook (`deleteDocument`):** Nếu việc ghi dữ liệu vào Database EMR gặp sự cố sau khi đã upload Cloud, khối `catch` của Spring Boot tự động kích hoạt hành động bù trừ: gửi request DELETE lên MinIO S3 Storage để xóa file tức thì, đảm bảo nguyên tắc Zero Orphan Files.
   4. **Upload Circuit Breaker:** Nếu 1 tài khoản cố tình spam 3 file lỗi liên tiếp trong 5 phút, hệ thống tự động khóa tính năng tải tệp trong 10 phút.
   5. **Bảng băm SHA-256 Deduplication:** Bệnh nhân tra cứu lại phiếu xét nghiệm cũ được trả về kết quả tức thì mà không upload thêm file mới, giúp tiết kiệm 30% dung lượng Cloud lưu trữ."*
 
@@ -442,21 +469,19 @@ graph LR
 
 ---
 
-### Câu hỏi 18: Tại sao kho dữ liệu gốc Meddies có tới 150.000 ca bệnh nhưng trong báo cáo benchmark nhóm chỉ đo đạc trên 500 ca? Dữ liệu vector được lưu trữ vật lý ở đâu và kịch bản demo trước Hội đồng có cần chạy lại các script Python không?
+### Câu hỏi 18: Tại sao kho dữ liệu gốc Meddies có tới 150.000 ca bệnh nhưng trong `pgvector` chỉ lưu 189 khối tri thức + 38 bác sĩ? Tại sao không nhét hết 150.000 ca vào PostgreSQL và cách kiểm chứng thực nghiệm trước Hội đồng?
 * **Trả lời của sinh viên:**  
-  *"Thưa Thầy Cô, nhóm xin làm rõ 3 vấn đề mấu chốt về kiến trúc dữ liệu và phương pháp luận nghiên cứu:
-  1. **Quy mô 150.000 ca vs Tập kiểm thử mẫu vàng 500 ca (Gold Benchmark Test Set):**
-     - Con số **150.000** là tổng quy mô kho dữ liệu `Meddies/meddies-persona-vie` lưu trữ trên máy chủ Hugging Face Cloud.
-     - Con số **500 ca** trong tệp `data/meddies/persona_benchmark_vietnamese.json` là **Tập Kiểm Thử Mẫu Vàng** được trích xuất chọn lọc về máy cục bộ.
-     - Về mặt phương pháp luận thống kê y sinh, kích thước mẫu $N = 500$ trải đều trên 12 chuyên khoa bệnh viện đã đảm bảo độ phủ thống kê (Statistical Power) tuyệt đối với độ tin cậy $p < 0.01$, sai số biên dưới 4.38%. Việc tải và sinh vector toàn bộ 150.000 ca qua Internet sẽ gây nghẽn băng thông, chạm ngưỡng API Rate Limit của nhà cung cấp và lãng phí tài nguyên không cần thiết trong giai đoạn nghiên cứu thực nghiệm.
-  2. **Vị trí lưu trữ vật lý của Vector Embeddings:**
-     - Toàn bộ vector nhúng 1536 chiều sau khi sinh được **lưu trữ trực tiếp và vĩnh viễn trong CSDL PostgreSQL 16**, cụ thể tại cột `bio_embedding` (kiểu dữ liệu `vector(1536)`) của bảng `doctor_profiles`.
-     - Cột này được chỉ mục hóa bằng đồ thị HNSW `idx_doctor_bio_hnsw_verified`. Do đó, dữ liệu vector đã 'nằm sẵn' trong Database cùng với bảng quan hệ thông thường.
-  3. **Kịch bản Demo trước Hội đồng:**
-     - **Trong 90% thời gian thuyết trình demo:** Nhóm **hoàn toàn KHÔNG cần chạy các script Python**. Ứng dụng Web (React + Spring Boot) gọi trực tiếp truy vấn SQL tới `pgvector` và trả về kết quả dưới 12ms.
-     - **Khi Hội đồng yêu cầu kiểm chứng số liệu đo đạc:** Nhóm chỉ cần mở Terminal chạy 1 lệnh duy nhất:
-       `python scripts/run_meddies_pipeline.py --samples 50`
-       Script sẽ quét trực tiếp cơ sở dữ liệu `mediassist_db`, tính toán và in ra ngay bảng Top-1, Recall@3 và Latency tức thì trước mắt Hội đồng, chứng minh số liệu trong báo cáo là kết quả đo đạc thực nghiệm 100%."*
+  *"Thưa Thầy Cô, đây là quyết định thiết kế đúng chuẩn **Data Lake vs. Operational Vector DB Architecture** của các hệ thống AI Y tế hiện đại:
+  1. **Tách Tầng Data Lake (`150.000 ca` Parquet) và Operational DB (`189` Chunks + `38` Bác Sĩ `pgvector`):**
+     - **Raw Dataset (150.000 ca):** Lưu offline dạng tệp cột **Parquet (`data/meddies/parquet/0.parquet`, `1.parquet`)** và [`persona_full_150k_vietnamese.jsonl`](../data/meddies/persona_full_150k_vietnamese.jsonl), xử lý bằng Python (`pyarrow` / `datasets` streaming) để thống kê phân bố 12 chuyên khoa, phát hiện khoảng trống bệnh học (ví dụ nhóm Nhi khoa `22.622` ca) và chạy benchmark AI.
+     - **Operational DB (PostgreSQL `pgvector`):** Tuyệt đối **không** đổ 150.000 dòng thô trùng lặp vào DB vận hành vì sẽ gây loãng không gian vector (Semantic Dilution) và phình dung lượng chỉ mục không cần thiết. Thay vào đó, nhóm **chưng cất tinh hoa chuẩn hóa** thành bảng `clinical_knowledge_chunks` (**`189/189`** khối: `120` ICD-10 VN gồm `urgencyHint` & `initialGuidance` Zero-Prescription + `45` LOINC/QĐ 3280 + `24` Phác đồ & Cờ đỏ BYT) và **`38/38`** `doctor_profiles` mang chỉ mục HNSW (`vector(1536)`) được làm giàu từ vựng triệu chứng Meddies vào `bio_embedding` (giữ `bio` UI ngắn gọn).
+  2. **Kết Quả Thực Nghiệm Baseline Neural HNSW Benchmark Trên `2.355` Ca Phân Tầng (`benchmark_hnsw.py`, mốc `102` chunks / `36` bác sĩ):**
+     - Đánh giá trực tiếp trên `pgvector` (`openai/text-embedding-3-small`, `hnsw.ef_search = 100`):
+       * Kho tri thức V31 (`clinical_knowledge_chunks`): **Recall@5 = `57.62%`**, **Recall@3 = `46.54%`**, **Top-1 = `28.79%`**.
+       * Hồ sơ Bác sĩ (`doctor_profiles`): **Recall@5 = `42.08%`**, **Recall@3 = `32.27%`**, **MRR = `0.278`**.
+       * Độ trễ truy vấn HNSW trung bình: **`2.87 ms`** (P95 = **`3.70 ms`**).
+  3. **Kiểm Chứng Trực Tiếp Trước Hội Đồng (~1 giây):**
+     - Kiểm tra 150.000 ca gốc tức thì bằng `python -c "import pyarrow.parquet as pq; print(pq.read_table('data/meddies/parquet').num_rows)"` hoặc mở [`data/meddies/persona_150k_stats.json`](../data/meddies/persona_150k_stats.json), rồi đối chiếu thẳng sang `clinical_knowledge_chunks` (`189` dòng chuẩn) trên PostgreSQL."*
 
 ---
 
@@ -513,7 +538,7 @@ graph LR
   - **Giảm thiểu dữ liệu trả về:** Controller trả DTO (`MedicalDocumentDto`, `TriageSessionDto`) thay vì JPA entity, nên không lộ các trường nội bộ như `fileHash` hay quan hệ `User`.
   - **Bằng chứng:** Unit test `PatientAccessGuardTest` và `PatientRecordAccessControllerTest` kiểm chứng 4 kịch bản: bác sĩ có lịch hẹn → 200; bác sĩ không liên quan → 403 `FORBIDDEN_PATIENT_ACCESS`; bệnh nhân xem của người khác → 403; admin → 200 kèm audit log.
   - **Demo trực tiếp:** Đăng nhập một bác sĩ chưa từng khám bệnh nhân X, gọi `GET /api/v1/triage/patient/{X}` → nhận 403, giao diện hiển thị thông báo thân thiện; sau đó đăng nhập bác sĩ có lịch hẹn → xem được và bản ghi `VIEW_PATIENT_RECORD` xuất hiện trong Nhật ký kiểm toán.
-  - **Bảo mật lưu trữ S3 Private Bucket:** Toàn bộ tệp xét nghiệm lưu trên Supabase Storage đã được chuyển sang chế độ Private 100% qua bản di trú Flyway V20, triệt tiêu hoàn toàn URL công khai. Tệp tin chỉ có thể truy xuất qua URL ký số HMAC-SHA256 có thời hạn tự hủy nghiêm ngặt 15 phút.
+  - **Bảo mật lưu trữ S3 Private Bucket:** Toàn bộ tệp xét nghiệm lưu trên MinIO S3 Storage đã được chuyển sang chế độ Private 100% qua bản di trú Flyway V20, triệt tiêu hoàn toàn URL công khai. Tệp tin chỉ có thể truy xuất qua URL ký số HMAC-SHA256 có thời hạn tự hủy nghiêm ngặt 15 phút.
   - **Hạn chế thừa nhận trung thực & Hướng phát triển:** Quyền của bác sĩ hiện được duy trì dựa trên lịch sử ca khám đã hoàn tất để phục vụ tra cứu tiền sử bệnh án; hướng phát triển nâng cao là thiết lập cửa sổ thời gian truy cập giới hạn (ví dụ: tối đa 30 ngày sau buổi khám) và cơ chế bệnh nhân chủ động thu hồi quyền chia sẻ dữ liệu (Patient Data Revocation Consent) theo Điều 9 Nghị định 13/2023/NĐ-CP.
 
 ### Câu hỏi 23: Vì sao token đặt lại mật khẩu chỉ được lưu dạng SHA-256 hash mà không lưu nguyên văn? Mật khẩu đã băm bằng BCrypt rồi, sao token không băm BCrypt luôn?
@@ -589,7 +614,7 @@ graph LR
        - `PENDING_VERIFICATION`: Bác sĩ đã khai báo Số CCHN, Ngày cấp, Phạm vi chuyên môn và tải lên bản scan CCHN hợp lệ.
        - `APPROVED`: Admin đã đối soát tài liệu, xác nhận thông tin trùng khớp với Cổng thông tin Quản lý hành nghề y tế quốc gia.
        - `REJECTED`: Hồ sơ bị từ chối kèm lý do cụ thể (`rejection_reason`) và mốc thời gian (`rejection_at`), bác sĩ nhận thông báo in-app để bổ sung/nộp lại.
-  2. **Lưu Trữ Tệp Scan CCHN An Toàn Trên Supabase Storage (Private Bucket):**
+  2. **Lưu Trữ Tệp Scan CCHN An Toàn Trên MinIO S3 Object Storage (Private Bucket):**
      - Bản scan CCHN (PDF/ảnh chụp mộc đỏ, chữ ký) chứa dữ liệu nhân thân nhạy cảm, tuyệt đối **không được lưu trữ Public**.
      - Hệ thống lưu trữ trong Private Bucket `medical-documents` dưới tiền tố đường dẫn `doctor-licenses/{doctorProfileId}/{uuid}_{fileName}`.
      - Cả Bác sĩ (chính chủ) và Admin chỉ được truy xuất tệp thông qua **Signed URL ký số HMAC-SHA256 có thời hạn tự hủy nghiêm ngặt 15 phút (900 giây)**.
@@ -605,6 +630,19 @@ graph LR
 
 ---
 
+### Câu hỏi 29: Làm thế nào nhóm chứng minh dữ liệu đã vector hóa trong `pgvector` là đúng chuẩn Bộ Y Tế / WHO chứ không phải tri thức tự nghĩ hay dữ liệu trôi nổi?
+* **Trả lời của sinh viên:**  
+  *"Thưa Thầy Cô, nhóm chứng minh tính chuẩn mực pháp lý và y khoa của kho Vector DB trên 3 lớp kiểm chứng độc lập:
+  1. **Truy Xuất Nguồn Gốc Quốc Gia (`source_authority`) & Bản Thể Luận Kiểm Định:**
+     - Mỗi vector trong `clinical_knowledge_chunks` đều mang mã định danh chuẩn hóa (`ICD10:*`, `LOINC:*`, `GUIDE:*`) và trường `source_authority` gắn thẳng tới 3 hệ quy chiếu chính thống: **`WHO ICD-10 & Danh mục Bệnh Bộ Y Tế Việt Nam (QĐ 4469/QĐ-BYT)`**, **`LOINC v2.76 & Quyết định 3280/QĐ-BYT Bộ Y Tế`**, và **`Hướng dẫn Phân luồng Khám chữa bệnh Bộ Y Tế & WHO Clinical Triage`**.
+     - Toàn bộ ngưỡng sinh học (`referenceMin`/`Max`, `criticalLow`/`High`), mức độ khẩn cấp (`urgencyHint`) và khuyến cáo chăm sóc không dùng thuốc (`initialGuidance` — Zero-Prescription) đều khai báo minh bạch trong bản thể luận JSON đã kiểm duyệt, **không** dùng `if/else` hardcode trong mã nguồn Java.
+  2. **Kiểm Chứng Mạng Lưới Bao Phủ Vector Hóa `100%` & Tự Động Tái Nhúng (`IS DISTINCT FROM`):**
+     - Khi khởi động, `ClinicalKnowledgeRagService` tự động đồng bộ `120` bệnh ICD-10 (đủ `10` bệnh/chuyên khoa × `12` chuyên khoa) + `45` chỉ số LOINC + `24` phác đồ & cờ đỏ BYT $\rightarrow$ **`189/189` vectors 1536 chiều** trong `clinical_knowledge_chunks`; hễ nội dung chuẩn thay đổi, PostgreSQL tự động gán `embedding = NULL` để vector hóa lại chính xác phiên bản mới nhất.
+  3. **Vận Hành Strict Vector-RAG Xuyên Suốt Triage & OCR/Cận Lâm Sàng:**
+     - Cả hai luồng **Triage triệu chứng (`TriageService`)** và **Phân tích phiếu xét nghiệm/OCR (`MedicalDocumentAnalysisService`)** đều truy xuất Top-K khối chứng cứ chuẩn từ `pgvector` trước khi gửi cho LLM (`gemini-3-flash-preview` + `thinkingBudget=0` / OpenRouter fallback) diễn đạt tiếng Việt an toàn, kết hợp rào chắn `Zero-Prescription` hậu kiểm (FDA CDS / WHO Ethics) và không phơi bày dữ liệu DB thô ra HTTP (Security Mức 2)."*
+
+---
+
 ## 5. Cẩm Nang Review Lần 2 (Tuần Thứ 8): Thẩm Định Chuyên Môn & Khuyến Nghị Điều Chỉnh SDD (IEEE 1016-2009 & ISO/IEC/IEEE 42010)
 
 > **Bối cảnh Kiểm định Review 2:** Vào Tuần thứ 8 của đồ án, Hội đồng thẩm định kỹ thuật tập trung đánh giá **Report 4 – Software Design Document (SDD)** nhằm bảo đảm tính nhất quán giữa hồ sơ thiết kế (`docs/SDD_MediAssist_AI.md`, `docs/DATABASE_DESIGN.md`) và mã nguồn thực tế (`Spring Boot 3.4` + `React 18.3.1` + `PostgreSQL 16 pgvector`). Mục này tổng hợp ma trận thẩm định, 6 khuyến nghị đồng bộ hóa SDD, kịch bản thuyết trình 12–15 phút và 6 câu hỏi phản biện chuyên sâu SDD.
@@ -617,7 +655,7 @@ graph LR
 | **2** | **Thiết kế Gói & Clean Architecture** | Clean Architecture / DDD | Tách bạch 4 tầng (`Presentation -> Application -> Domain -> Infrastructure`), **15 REST Controllers**, **31+ Services**, **16 Repositories**; Frontend `React 18.3.1` (`TypeScript 5.8`, `Vite 6.2`, `Tailwind 3.4`) phân tách `pages/`, `components/`, `services/`, `stores/`. | **Xuất sắc** |
 | **3** | **Thiết kế CSDL 3NF 17 bảng & pgvector HNSW** | 3NF + PostgreSQL 16 / pgvector | **17 bảng chuẩn 3NF** theo mẫu Table-per-Type (`users` $\leftrightarrow$ `patient_profiles` / `doctor_profiles`), **24 bản di trú Flyway (`V1–V24`)**, đồ thị **HNSW `m=24, ef_construction=128`** kèm Session Tuning (`hnsw.ef_search=120`, `enable_seqscan=off`, `work_mem='64MB'`). | **Xuất sắc** |
 | **4** | **Thiết kế Chi tiết 28 Luồng (88+ Biểu đồ Mermaid)** | IEEE Std 1016-2009 | Đặc tả đầy đủ **28 luồng nghiệp vụ cốt lõi** theo cấu trúc 4 phần: Scope & Boundaries, Class Diagram & bảng phương thức, Sequence Diagram luồng chính, Error Flow Sequence & ma trận `AppException` (`88+` biểu đồ theo chuẩn Report 4 gốc, mở rộng tới `92` khối Mermaid trong SDD đầy đủ). | **Xuất sắc** |
-| **5** | **An toàn Y tế & Bảo mật HIPAA / Nghị định 13** | HIPAA Privacy/Security Rule & NĐ 13/2023/NĐ-CP | **4 lớp rào chắn cứng:** `PatientAccessGuard` chống BOLA/IDOR tầng Service (`CARE_RELATIONSHIP` + `audit_logs`), `MedicalPiiService` (khử 6 nhóm PII), **Private Supabase S3** cấp URL ký số HMAC-SHA256 **15 phút** (`Flyway V20`), Dual-Transport Auth (Bearer + `HttpOnly` Cookie) và email không chứa dữ liệu y tế. | **Xuất sắc** |
+| **5** | **An toàn Y tế & Bảo mật HIPAA / Nghị định 13** | HIPAA Privacy/Security Rule & NĐ 13/2023/NĐ-CP | **4 lớp rào chắn cứng:** `PatientAccessGuard` chống BOLA/IDOR tầng Service (`CARE_RELATIONSHIP` + `audit_logs`), `MedicalPiiService` (khử 6 nhóm PII), **Private MinIO S3** cấp URL ký số HMAC-SHA256 **15 phút** (`Flyway V20`), Dual-Transport Auth (Bearer + `HttpOnly` Cookie) và email không chứa dữ liệu y tế. | **Xuất sắc** |
 
 ---
 
@@ -630,7 +668,7 @@ Nhằm triệt tiêu hoàn toàn độ lệch giữa tài liệu thiết kế ba
    - Bản di trú `V24__fix_users_version_not_null.sql` cùng annotation `@Version` trong `User`, `Appointment`, `PaymentTransaction` đảm bảo cột `version BIGINT NOT NULL DEFAULT 0` chống xung đột ghi đồng thời. Cả Figure 2.3 lẫn Bảng `2.3.1.A`, `2.3.7.A`, `2.3.7.B` trong `docs/SDD_MediAssist_AI.md` và `report_4/REPORT_4_EXECUTIVE_SUMMARY.md` đã được cập nhật đồng bộ 100%.
 2. **Cập nhật Frontend stack `React 18.3` (`18.3.1`, `Vite 6.2`, `TypeScript 5.8`) & 3-Tier AI Gateway (`Gemini 2.5 Flash` $\rightarrow$ `OpenRouter Pool` $\rightarrow$ `Offline Deterministic Engine FNV-1a`):**
    - Đối soát trực tiếp với `frontend/package.json` xác nhận phiên bản React đang chạy là **`React 18.3.1`** (`TypeScript 5.8`, `Vite 6.2`, `Tailwind CSS 3.4`), tránh ghi sai lệch phiên bản trong bảng công nghệ SDD.
-   - Đồng bộ model AI thực tế từ `Gemini 1.5 Flash` sang **`Gemini 2.5 Flash`** và phản ánh đầy đủ kiến trúc định tuyến 3 tầng trong `AiModelRouter`: **Tầng 1** `GeminiAiProvider` (`gemini-2.5-flash`) $\rightarrow$ **Tầng 2** `OpenRouterAiProvider` (xoay tua pool model dự phòng khi 429/timeout) $\rightarrow$ **Tầng 3** `DeterministicFallbackAiProvider` kết hợp `Offline Feature Hashing FNV-1a` (chi phí 0đ, đảm bảo 100% uptime).
+   - Đồng bộ model AI thực tế từ `Gemini 1.5 Flash` sang **`Gemini 3 Flash Preview`** (`gemini-3-flash-preview` với `thinkingBudget: 0`) và phản ánh đầy đủ kiến trúc định tuyến 3 tầng trong `AiModelRouter`: **Tầng 1** `GeminiAiProvider` $\rightarrow$ **Tầng 2** `OpenRouterAiProvider` (xoay tua pool model dự phòng khi 429/timeout) $\rightarrow$ **Tầng 3** `DeterministicFallbackAiProvider` kết hợp `Offline Feature Hashing FNV-1a` (chi phí 0đ, đảm bảo 100% uptime).
 3. **Chuẩn hóa Sequence Diagram & DTO cho Onboarding Bác sĩ 2 bước:**
    - Tách rõ **Bước 1 – Đăng ký định danh gọn nhẹ** (`POST /api/v1/auth/register/doctor` qua `DoctorRegisterRequest` chỉ yêu cầu `fullName`, `email`, `phone`, `password`, tránh Form Fatigue và đụng `UNIQUE(license_number)`) khỏi **Bước 2 – Hoàn thiện hồ sơ pháp lý & chuyên môn** (`PUT /api/v1/doctors/me/profile` qua `UpdateDoctorProfileRequest` gồm `licenseNumber`, `licenseDocumentUrl`, `specialtySlugs`, `consultationFee`) và **Bước 3 – Admin thẩm định CCHN** (`AdminVettingService.vetDoctor`) kích hoạt đồng bộ vector `bio_embedding` vào `pgvector` và evict cache `doctors:verified`.
 4. **Tách lớp bảo vệ biến môi trường 3 lớp (`spring.profiles.group.dev=local` + User-Home Secret Vault + `.githooks`) vào mục Architectural Security / Config Management:**
@@ -642,7 +680,7 @@ Nhằm triệt tiêu hoàn toàn độ lệch giữa tài liệu thiết kế ba
    - Trong `PaymentGatewayRouter`, hệ thống triển khai chiến lược đa cổng qua interface `PaymentGateway`: `StripePaymentGateway` (`STRIPE` / `CARD` / `STRIPE_SANDBOX` với webhook signature verification) và `MockPaymentGateway` (`VIETQR`, `VNPAY`, `MOMO`, `CASH` cho sandbox nội bộ), đảm bảo tính nguyên tử nhờ `@Version` và kiểm tra trạng thái kép chống xử lý trùng IPN/Webhook.
    - Tầng gửi thư (`EmailService` + `MailNotificationListener` chạy `@Async("mailExecutor")` với `@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)`) chuyển đổi linh hoạt bằng biến môi trường giữa **Mailpit** (`localhost:1025`, UI `8025` khi dev cục bộ) và **Gmail SMTP STARTTLS** (`smtp.gmail.com:587` khi demo thực tế), tuyệt đối không chứa dữ liệu lâm sàng trong nội dung email.
 6. **Gắn tham chiếu định lượng SLA/FinOps trực tiếp vào ADR & Component Description:**
-   - Mọi quyết định kiến trúc trong SDD được gắn neo chỉ số đo đạc thực nghiệm: image DB gọn nhẹ **`pgvector/pgvector:pg16` (~621MB)**, độ trễ tìm kiếm vector HNSW **`0.72 ms`** (P95 **`0.88 ms`**), tập kiểm thử tự động **`338` unit tests** (đạt **`338/338 PASS`** trên **`38` test classes** sau các bản vá Onboarding, `@Version` V24, NEWS-2 và Two-Layer Cache), chịu tải **`k6` 500 VUs (`6.447 req/s`, `0.00%` lỗi, `330 MB` RAM)**, cơ chế **XFetch** chống Cache Stampede (`95.03%` cache hit) và **SHA-256 Deduplication** tiết kiệm `85%` chi phí token ghi nhận trên `ai_token_usage`.
+   - Mọi quyết định kiến trúc trong SDD được gắn neo chỉ số đo đạc thực nghiệm: image DB gọn nhẹ **`pgvector/pgvector:pg16` (~621MB)**, độ trễ tìm kiếm vector HNSW **`0.72 ms`** (mẫu 500 ca; **`2.87 ms`** trên benchmark neural **2,355 ca phân tầng**), tập kiểm thử tự động hiện hành **`457/457` unit tests qua `48` Test Classes (`mvn clean test`, `20.221s` suite)** + Playwright E2E (**74 PASS**) + Bộ Test Cases (`126/126` TCs / `29` Scenarios), chịu tải **`k6` 500 VUs (`6.447 req/s`, `0.00%` lỗi, `330 MB` RAM)**, cơ chế **XFetch** chống Cache Stampede (`95.03%` cache hit) và **SHA-256 Deduplication** tiết kiệm `85%` chi phí token ghi nhận trên `ai_token_usage`.
 
 ---
 
@@ -660,7 +698,7 @@ Nhằm triệt tiêu hoàn toàn độ lệch giữa tài liệu thiết kế ba
 | **6** | `07:00 – 08:30` | **Khả năng Chịu tải & Bộ định tuyến AI 3 Tầng:** Two-Layer Cache (Caffeine L1 + Redis L2 + XFetch) & `Gemini 2.5 Flash -> OpenRouter -> FNV-1a`. | Slide FinOps & sơ đồ 3-Tier AI Routing |
 | **7** | `08:30 – 10:00` | **Đặc tả 28 Luồng SDD & Onboarding Bác sĩ 2 bước:** Cấu trúc 4 phần IEEE 1016 (Class, Sequence, Step Table, AppException Matrix). | `report_4/index.html` (Lazy Mermaid Viewer) |
 | **8** | `10:00 – 11:30` | **An toàn Y tế & Bảo mật Đa lớp:** `PatientAccessGuard` (BOLA/IDOR), `MedicalPiiService` (NĐ 13), Private S3 15m HMAC, 3-Layer Secret Vault. | Sequence Diagram BOLA 403 & `V20`/`V21`/`V22` |
-| **9** | `11:30 – 12:45` | **Tổng hợp 6 Điều chỉnh Review 2 & Bằng chứng Kiểm thử:** `338/338` Maven Tests PASS (38 Test Classes), `0` lỗi TS, `k6` 500 VUs `0.00%` lỗi. | `report_4/index.html#report_4_exec` & `report_5/index.html` |
+| **9** | `11:30 – 12:45` | **Tổng hợp 6 Điều chỉnh Review 2 & Bằng chứng Kiểm thử:** **457/457** Maven Tests (`48` classes) & **126/126** TCs (`29` SC) PASS, Playwright **74 PASS**, `0` lỗi TS, `k6` 500 VUs `0.00%` lỗi. | `report_4/index.html#report_4_exec` & `report_5/index.html` |
 | **10** | `12:45 – 14:00` | **Kết luận & Sẵn sàng Phản biện Hội đồng:** Tóm tắt giá trị kỹ nghệ phần mềm và mời Hội đồng đặt câu hỏi. | Portal tổng hợp & cửa sổ terminal / Vector Studio sẵn sàng |
 
 #### Script Lời Dẫn Mẫu Chi Tiết & Thao Tác Trực Quan
@@ -676,7 +714,7 @@ Nhằm triệt tiêu hoàn toàn độ lệch giữa tài liệu thiết kế ba
   *"Ở tầng dữ liệu, nhóm chuẩn hóa 17 bảng đạt chuẩn 3NF trên PostgreSQL 16 tích hợp `pgvector` (container image gọn nhẹ ~621MB) cùng lộ trình 24 bản di trú Flyway. Cụ thể trong đợt rà soát Review 2, nhóm đã đồng bộ Flyway V23 đổi `icd10_code` thành `icd_code` + `icd_version` để sẵn sàng mở rộng ICD-11, và Flyway V24 chuẩn hóa `@Version` chống ghi đè đồng thời. Trên bảng `doctor_profiles`, chỉ mục đồ thị HNSW (`m=24, ef_construction=128`) kết hợp kỹ thuật ép Index Scan ở cấp phiên (`enable_seqscan=off`) giúp truy vấn tương đồng vector 1536 chiều đạt trung bình **0.72 mili-giây**."*
 * **Lời dẫn 28 Luồng SDD, AI 3 Tầng & Bảo mật (Slide 6–9):**
   *(Chuyển sang `http://localhost:8088/report_4/index.html`)*  
-  *"Tại Report 4, toàn bộ **28 quy trình nghiệp vụ cốt lõi** đều được đặc tả theo chuẩn 4 phần khép kín: Phạm vi DTO, Biểu đồ Lớp, Biểu đồ Tuần tự Luồng chính và Biểu đồ Xử lý Lỗi kèm Ma trận `AppException`. Để bảo đảm tính sẵn sàng y tế, `AiModelRouter` vận hành theo cơ chế 3 tầng (`Gemini 2.5 Flash` $\rightarrow$ `OpenRouter Pool` $\rightarrow$ `Offline Deterministic FNV-1a`). Về bảo mật, `PatientAccessGuard` chặn đứng truy cập chéo BOLA/IDOR ở tầng Service, `MedicalPiiService` khử 6 nhóm PII theo Nghị định 13, tệp xét nghiệm nằm trong Private Bucket chỉ mở qua URL ký số 15 phút, và bí mật triển khai được bảo vệ bởi kiến trúc 3 lớp (`spring.profiles.group.dev=local` + Secret Vault ngoài Git + `.githooks`). Tất cả thay đổi đều đã vượt qua **338/338 Backend Unit Tests** (38 Test Classes) và **0 lỗi TypeScript**."*
+  *"Tại Report 4, toàn bộ **28 quy trình nghiệp vụ cốt lõi** đều được đặc tả theo chuẩn 4 phần khép kín: Phạm vi DTO, Biểu đồ Lớp, Biểu đồ Tuần tự Luồng chính và Biểu đồ Xử lý Lỗi kèm Ma trận `AppException`. Để bảo đảm tính sẵn sàng y tế, `AiModelRouter` vận hành theo cơ chế 3 tầng (`Gemini 3 Flash Preview` $\rightarrow$ `OpenRouter Pool` $\rightarrow$ `Offline Deterministic FNV-1a`). Về bảo mật, `PatientAccessGuard` chặn đứng truy cập chéo BOLA/IDOR ở tầng Service, `MedicalPiiService` khử 6 nhóm PII theo Nghị định 13, tệp xét nghiệm nằm trong MinIO S3 Private Bucket chỉ mở qua URL ký số 15 phút, và bí mật triển khai được bảo vệ bởi kiến trúc 3 lớp (`spring.profiles.group.dev=local` + Secret Vault ngoài Git + `.githooks`). Tất cả thay đổi đều đã vượt qua **457/457 Backend Unit Tests (`48` Test Classes)**, **126/126 Test Cases (`29` Scenarios)**, **Playwright 74 PASS** và **0 lỗi TypeScript**."*
 
 ---
 
@@ -720,7 +758,7 @@ Nhằm triệt tiêu hoàn toàn độ lệch giữa tài liệu thiết kế ba
 > *"Thưa Thầy Cô, đây là 3 điểm siết kỷ luật kỹ thuật quan trọng nhất của Review 2:*  
 > *1. **Private S3 15-min Signed URL (Flyway V20) vs Public URL:** Lưu URL công khai khiến bất kỳ ai có link đều xem vĩnh viễn ảnh phiếu xét nghiệm chứa bệnh án nhạy cảm. Do đó `medical_documents` chỉ lưu khóa nội bộ `storage_path` trong Private Bucket; khi `PatientAccessGuard` xác thực thành công, `MedicalDocumentFileAccessService` mới xin URL ký số HMAC-SHA256 có hiệu lực đúng **15 phút** (và không giữ fallback sinh PDF giả).*  
 > *2. **Bảo vệ Secret Môi trường 3 lớp (Zero-Leak Persistence):** Để vừa giữ nguyên API keys chạy local qua các lần `git checkout`/`merge` mà tuyệt đối không đẩy key lên Git, nhóm áp dụng: (a) `spring.profiles.group.dev=local` + tham số hóa `${ENV_VAR:default}`, (b) Vault ngoài repo tại `%USERPROFILE%\.mediassist\`, và (c) Git Hooks (`.githooks/pre-push` chặn push nếu phát hiện mẫu key rò rỉ trong file tracked; `post-checkout`/`post-merge`/`post-rewrite` + `scripts/sync-local-env.ps1` tự động đồng bộ lại file env local bị `.gitignore` bảo vệ).*  
-> *3. **Đồng bộ SDD tự động (`compile_docs_bundle.py`):** Mọi chỉnh sửa trên `docs/SDD_MediAssist_AI.md`, `report_4/REPORT_4_EXECUTIVE_SUMMARY.md`, `docs/CAPSTONE_DEFENSE.md` được biên dịch đồng nhất vào `docs-bundle.js` trên cổng Portal + Vector Studio `8088`, bảo đảm tài liệu trình chiếu trước Hội đồng khớp 100% với trạng thái mã nguồn và **338/338 unit tests** (38 test classes)."*
+> *3. **Đồng bộ SDD tự động (`compile_docs_bundle.py`):** Mọi chỉnh sửa trên `docs/SDD_MediAssist_AI.md`, `report_4/REPORT_4_EXECUTIVE_SUMMARY.md`, `docs/CAPSTONE_DEFENSE.md` được biên dịch đồng nhất vào `docs-bundle.js` trên cổng Portal + Vector Studio `8088`, bảo đảm tài liệu trình chiếu trước Hội đồng khớp 100% với trạng thái mã nguồn và **457/457 unit tests (`48` classes)**."*
 
 ---
 
@@ -732,7 +770,7 @@ Khi bảo vệ SDD trước Hội đồng trên cổng **Vector Studio** (`http:
 1. **Bước 1 — Đọc từ trên xuống theo 4 tầng Clean Architecture (15 giây):**
    - Chỉ con trỏ vào tầng trên cùng (`<<Controller>>`: `TriageController`, `AppointmentController`, `MedicalDocumentController`, `AdminController`) $\rightarrow$ giải thích đây là biên tiếp nhận REST API.
    - Xuống tầng giữa (`<<Service>>` & `<<Security Guard>>`): nhấn mạnh quy tắc **Controller không bao giờ gọi thẳng Repository hay LLM**, mọi nghiệp vụ phải đi qua Service và rào chắn bảo mật (`PatientAccessGuard`, `RedFlagService`, `MedicalPiiService`).
-   - Xuống tầng hạ tầng & miền (`AiModelRouter`, `SupabaseStorageService`, `User`, `DoctorProfile`, `Appointment` V23/V24, `MedicalDocument` V20).
+   - Xuống tầng hạ tầng & miền (`AiModelRouter`, `MinioStorageService`, `User`, `DoctorProfile`, `Appointment` V23/V24, `MedicalDocument` V20).
 2. **Bước 2 — Chỉ ra các Design Pattern & Anti-Hallucination ăn điểm (30 giây):**
    - Bấm sang `6.1 Class Diagram: Phân Luồng AI 5 Tầng` (`?diagram=class_triage_search`) hoặc `6.2 Booking & EMR` (`?diagram=class_booking_emr`): chỉ vào quan hệ **Strategy Pattern** `AiProvider <|..` (`GeminiAiProvider`, `OpenRouterAiProvider`, `DeterministicFallbackAiProvider`) và `PaymentGateway <|..` (`StripePaymentGateway`, `MockPaymentGateway`).
    - Khẳng định: *"Nhờ Interface + Router Pattern, khi Gemini quá tải 429 hoặc mất mạng, hệ thống tự chuyển tầng dự phòng mà không cần sửa bất kỳ dòng code nào ở `TriageService`."*

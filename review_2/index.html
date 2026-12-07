@@ -380,7 +380,7 @@
     subgraph T4["Tầng 4: Lưu Trữ, Cache 2 Tầng & Private Cloud"]
         D1[("PostgreSQL 16 + pgvector HNSW<br/>17 Bảng 3NF • Flyway V1-V24")]
         D2[("Caffeine L1 (<0.05ms)<br/>+ Redis 7 L2 (XFetch)")]
-        D3[("Supabase S3 Private<br/>15-min HMAC Signed URL")]
+        D3[("MinIO S3 Private<br/>15-min HMAC Signed URL")]
     end
     subgraph T5["Tầng 5: Hạ Tầng Cloud & DevSecOps Ngoài Git"]
         X1["3-Tier AI Router: Gemini 2.5 -> OpenRouter -> FNV-1a"]
@@ -945,7 +945,7 @@
     actor Doc as Bác sĩ / Người gọi API
     participant Guard as PatientAccessGuard (Service AOP)
     participant DB as PostgreSQL (appointments & audit_logs)
-    participant S3 as Private Supabase S3 (V20)
+    participant S3 as Private MinIO S3 (V20)
     Doc->>Guard: Yêu cầu xem hồ sơ / file xét nghiệm bệnh nhân X
     Guard->>DB: Kiểm tra CARE_RELATIONSHIP (SCHEDULED / IN_PROGRESS / COMPLETED)
     alt Không có lịch khám hợp lệ (BOLA/IDOR Attack)

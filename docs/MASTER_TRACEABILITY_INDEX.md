@@ -6,15 +6,15 @@
 > Bất kỳ **Yêu cầu (Use Case)** $\rightarrow$ được code ở **Tệp Frontend/Backend nào** $\rightarrow$ lưu ở **Bảng CSDL & Flyway nào** $\rightarrow$ ứng dụng **Thuật toán nào** $\rightarrow$ được kiểm thử bởi **Test Case / Script nào**.
 > 
 > **Phạm vi kiểm kê 1-to-1 thực tế (Codebase Reality Baseline):**
-> - **49 Use Cases** chuẩn RUP/IEEE 830 (6 Common, 18 Patient, 14 Doctor, 11 Admin)
-> - **15 REST Controllers** với **87 Endpoints** chuẩn OpenAPI 3.0 & Spring Security PreAuthorize
-> - **31 Backend Services** triển khai Clean Modular Architecture
-> - **16 Spring Data Repositories**
-> - **17 Bảng CSDL Chuẩn 3NF + 6 Enums** (23 tệp Entity & Enum)
-> - **23 Bản di trú Flyway** (`V1__initial_schema.sql` đến `V23__refactor_icd_code_and_version.sql`)
-> - **22 Trang Frontend React + 10 Modals/Drawers** với Zero-Flicker Zustand & Code-Splitting Lazy Loading
-> - **38 Lớp Kiểm Thử Tự Động (Unit & Integration Tests)** với **338 Tests 100% PASS**
-> - **113 Phiên làm việc** ghi nhận chi tiết tại `docs/WORK_LOG.md`
+> - **49 Use Cases** chuẩn RUP/IEEE 830 (6 Common, 18 Patient, 14 Doctor, 11 Admin; mở rộng **59 UCs** tại tài liệu đồng bộ `USE_CASES.md` / Google Doc)
+> - **17 REST Controllers** (bao gồm 15 Core REST Controllers / 87 Endpoints + `ConsultationController` Telehealth/STOMP + `StorageController` MinIO)
+> - **33 Backend Services** triển khai Clean Modular Architecture
+> - **18 Spring Data Repositories**
+> - **20 Bảng CSDL Chuẩn 3NF** (bao gồm `doctor_schedule_exceptions`, `consultation_messages`, `clinical_knowledge_chunks` & 28 tệp Entity/Enum)
+> - **32 Bản di trú Flyway** (`V1__initial_schema.sql` đến `V32__update_storage_comments_to_minio.sql`)
+> - **30 tệp Frontend Pages + Modals/Drawers** với Zero-Flicker Zustand & Code-Splitting Lazy Loading
+> - **48 Lớp Kiểm Thử Tự Động (Unit & Slice Integration Tests)** với **457 Tests 100% PASS** (`N=231, A=144, B=82` qua `mvn -f backend/pom.xml clean test`)
+> - **Nhật ký phiên làm việc** ghi nhận liên tục tại `docs/WORK_LOG.md`
 
 ---
 
@@ -23,11 +23,11 @@
 - [1. Bản Đồ Tổng Hợp Hệ Thống Tài Liệu (`docs/`)](#1-bản-đồ-tổng-hợp-hệ-thống-tài-liệu-docs)
 - [2. Ma Trận Truy Vết Yêu Cầu Kỹ Thuật Toàn Diện (RTM 49 Use Cases)](#2-ma-trận-truy-vết-yêu-cầu-kỹ-thuật-toàn-diện-rtm-49-use-cases)
 - [3. Bản Đồ Bộ 5 Thuật Toán Độc Quyền Cấp Doanh Nghiệp](#3-bản-đồ-bộ-5-thuật-toán-độc-quyền-cấp-doanh-nghiệp)
-- [4. Bản Đồ Cơ Sở Dữ Liệu & 23 Bản Di Trú Flyway (V1 - V23)](#4-bản-đồ-cơ-sở-dữ-liệu--23-bản-di-trú-flyway-v1---v23)
-- [5. Danh Mục Toàn Diện 15 Controllers & 87 REST Endpoints](#5-danh-mục-toàn-diện-15-controllers--87-rest-endpoints)
-- [6. Danh Mục Toàn Diện 31 Backend Services & 16 Repositories](#6-danh-mục-toàn-diện-31-backend-services--16-repositories)
-- [7. Danh Mục Toàn Diện 22 Trang Giao Diện Frontend React & Điều Hướng Tuyến](#7-danh-mục-toàn-diện-22-trang-giao-diện-frontend-react--điều-hướng-tuyến)
-- [8. Bản Đồ Bộ Kiểm Thử Chất Lượng (38 Lớp Test, 338 Unit Tests 100% PASS)](#8-bản-đồ-bộ-kiểm-thử-chất-lượng-38-lớp-test-338-unit-tests-100-pass)
+- [4. Bản Đồ Cơ Sở Dữ Liệu & Lộ Trình Di Trú Flyway (V1 – V32)](#4-bản-đồ-cơ-sở-dữ-liệu--23-bản-di-trú-flyway-v1---v23)
+- [5. Danh Mục Toàn Diện 15 Core REST Controllers & 87 Endpoints (+ `ConsultationController`, `StorageController`)](#5-danh-mục-toàn-diện-15-controllers--87-rest-endpoints)
+- [6. Danh Mục Toàn Diện 33 Backend Services & 18 Repositories](#6-danh-mục-toàn-diện-31-backend-services--16-repositories)
+- [7. Danh Mục Toàn Diện 22+ Trang Giao Diện Frontend React & Điều Hướng Tuyến](#7-danh-mục-toàn-diện-22-trang-giao-diện-frontend-react--điều-hướng-tuyến)
+- [8. Bản Đồ Bộ Kiểm Thử Chất Lượng (48 Lớp Test, 457 Unit Tests 100% PASS)](#8-bản-đồ-bộ-kiểm-thử-chất-lượng-48-lớp-test-457-unit-tests-100-pass)
 - [9. Cẩm Nang Lệnh Vận Hành Nhanh (Fast Operations Cheatsheet)](#9-cẩm-nang-lệnh-vận-hành-nhanh-fast-operations-cheatsheet)
 
 ---
@@ -38,18 +38,18 @@ Khi cần tìm kiếm tài liệu phục vụ viết báo cáo luận văn, slid
 
 | Tên Tệp Tài Liệu | Nội Dung Trọng Tâm | Dành Cho Ai? | Đường Dẫn |
 | :--- | :--- | :---: | :---: |
-| **`MASTER_TRACEABILITY_INDEX.md`** *(Tệp này)* | Ma trận truy vết từ Use Case $\rightarrow$ Code $\rightarrow$ DB $\rightarrow$ Test, 87 endpoints, 31 services, 23 flyway | Toàn bộ nhóm & Hội đồng | [`docs/MASTER_TRACEABILITY_INDEX.md`](./MASTER_TRACEABILITY_INDEX.md) |
+| **`MASTER_TRACEABILITY_INDEX.md`** *(Tệp này)* | Ma trận truy vết từ Use Case $\rightarrow$ Code $\rightarrow$ DB $\rightarrow$ Test (`457` tests / `48` classes, `17` controllers, `33` services, `V1–V32`) | Toàn bộ nhóm & Hội đồng | [`docs/MASTER_TRACEABILITY_INDEX.md`](./MASTER_TRACEABILITY_INDEX.md) |
 | **`PROJECT_CHARTER_AND_PLAN.md`** | Khởi động & Kế hoạch Quản lý Dự án (Capstone Report 1) chuẩn PMBOK/Agile, WBS, RACI, 7 Milestones, FinOps | Giảng viên hướng dẫn & Tech Lead | [`docs/PROJECT_CHARTER_AND_PLAN.md`](./PROJECT_CHARTER_AND_PLAN.md) |
 | **`REQUIREMENTS_ANALYSIS_AND_DOMAIN_MODEL.md`** | Phân tích Nghiệp vụ & Mô hình hóa Miền (Capstone Report 2) chuẩn ISO 29148, Mô hình O2O, 3 Personas, DDD | Business Analyst & Hội đồng | [`docs/REQUIREMENTS_ANALYSIS_AND_DOMAIN_MODEL.md`](./REQUIREMENTS_ANALYSIS_AND_DOMAIN_MODEL.md) |
-| **`SRS_MediAssist_AI.md`** | Hồ sơ Đặc tả Yêu cầu Phần mềm (Capstone Report 3) chuẩn IEEE 830 / ISO 29148, 49 Use Cases, 22 Màn hình, RTM | Hội đồng chấm đồ án & Nhóm | [`docs/SRS_MediAssist_AI.md`](./SRS_MediAssist_AI.md) |
-| **`SDD_MediAssist_AI.md`** | Hồ sơ Thiết kế Phần mềm (Capstone Report 4) chuẩn FPT Capstone, 88 Biểu đồ Mermaid Class & Sequence, 17 Bảng CSDL | Giảng viên phản biện & Dev | [`docs/SDD_MediAssist_AI.md`](./SDD_MediAssist_AI.md) |
-| **`TEST_REPORT_MediAssist_AI.md`** | Báo cáo Kiểm thử Phần mềm & Đảm bảo Chất lượng (Capstone Report 5) chuẩn IEEE 829 / ISO 29119, 338 Tests, k6, HNSW | Ban Đảm bảo Chất lượng & Hội đồng | [`docs/TEST_REPORT_MediAssist_AI.md`](./TEST_REPORT_MediAssist_AI.md) |
+| **`SRS_MediAssist_AI.md`** | Hồ sơ Đặc tả Yêu cầu Phần mềm (Capstone Report 3) chuẩn IEEE 830 / ISO 29148, 49+ Use Cases, Màn hình, RTM | Hội đồng chấm đồ án & Nhóm | [`docs/SRS_MediAssist_AI.md`](./SRS_MediAssist_AI.md) |
+| **`SDD_MediAssist_AI.md`** | Hồ sơ Thiết kế Phần mềm (Capstone Report 4) chuẩn FPT Capstone, 88 Biểu đồ Mermaid Class & Sequence, 20 Bảng CSDL | Giảng viên phản biện & Dev | [`docs/SDD_MediAssist_AI.md`](./SDD_MediAssist_AI.md) |
+| **`TEST_REPORT_MediAssist_AI.md`** | Báo cáo Kiểm thử Phần mềm & Đảm bảo Chất lượng (Capstone Report 5) chuẩn IEEE 829 / ISO 29119, 457 Tests (48 Classes), 126 TCs, Playwright 74 E2E, k6, Neural HNSW | Ban Đảm bảo Chất lượng & Hội đồng | [`docs/TEST_REPORT_MediAssist_AI.md`](./TEST_REPORT_MediAssist_AI.md) |
 | **`ENTERPRISE_ALGORITHMS_AND_RESILIENCE.md`** | Đặc tả chi tiết 5 thuật toán doanh nghiệp độc quyền (Hedged Requests, Progressive Sieve, XFetch, v.v.) | Tech Lead & Giám khảo chấm điểm | [`docs/ENTERPRISE_ALGORITHMS_AND_RESILIENCE.md`](./ENTERPRISE_ALGORITHMS_AND_RESILIENCE.md) |
-| **`CAPSTONE_DEFENSE.md`** | Cẩm nang bảo vệ: Đề cương 5 chương, kịch bản thuyết trình 15p, checklist live demo, Top 16 câu hỏi Q&A | Cả nhóm đi bảo vệ | [`docs/CAPSTONE_DEFENSE.md`](./CAPSTONE_DEFENSE.md) |
-| **`USE_CASES.md`** | Đặc tả 49 Use Cases chi tiết chuẩn RUP/IEEE 830, luồng sự kiện, ngoại lệ, API endpoints 1-1 | Toàn bộ nhóm | [`docs/USE_CASES.md`](./USE_CASES.md) |
-| **`DATABASE_DESIGN.md`** | Thiết kế CSDL 3NF, sơ đồ Mermaid ERD, HNSW Indexing, 23 bản di trú Flyway V1-V23 | Dev 1 & Tech Lead | [`docs/DATABASE_DESIGN.md`](./DATABASE_DESIGN.md) |
+| **`CAPSTONE_DEFENSE.md`** | Cẩm nang bảo vệ: Đề cương 5 chương, kịch bản thuyết trình 15p, checklist live demo, bộ câu hỏi phản biện Q&A | Cả nhóm đi bảo vệ | [`docs/CAPSTONE_DEFENSE.md`](./CAPSTONE_DEFENSE.md) |
+| **`USE_CASES.md`** | Đặc tả chi tiết Use Cases chuẩn RUP/IEEE 830, luồng sự kiện, ngoại lệ, API endpoints 1-1 | Toàn bộ nhóm | [`docs/USE_CASES.md`](./USE_CASES.md) |
+| **`DATABASE_DESIGN.md`** | Thiết kế CSDL 3NF (`20` bảng), sơ đồ Mermaid ERD, HNSW Indexing, 32 bản di trú Flyway (`V1–V32`) | Dev 1 & Tech Lead | [`docs/DATABASE_DESIGN.md`](./DATABASE_DESIGN.md) |
 | **`STORYTELLING.md`** | Bối cảnh y tế VN, nỗi đau quá tải bệnh viện, chân dung người dùng (Personas), đạo đức AI | Mở đầu slide & Chương 1 | [`docs/STORYTELLING.md`](./STORYTELLING.md) |
-| **`WORK_LOG.md`** | Nhật ký kiểm duyệt kiến trúc 113 phiên làm việc (`#001` đến `#113`), bằng chứng test | Toàn bộ nhóm & Giảng viên | [`docs/WORK_LOG.md`](./WORK_LOG.md) |
+| **`WORK_LOG.md`** | Nhật ký kiểm duyệt kiến trúc liên tục (`#001` trở đi), bằng chứng test, CI/CD & tài liệu | Toàn bộ nhóm & Giảng viên | [`docs/WORK_LOG.md`](./WORK_LOG.md) |
 
 ---
 
@@ -59,8 +59,8 @@ Bảng ma trận dưới đây thiết lập **quan hệ ánh xạ 1-1 tuyệt �
 
 | Use Case ID | Tên Yêu Cầu (Use Case Name) | Tác Nhân | Backend Controller & Endpoint | Tệp Frontend & Tuyến Route | Bảng CSDL & Flyway | Lớp Kiểm Thử (Unit Test Class) | Trạng Thái |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :---: |
-| **UC-COMM-01** | **Xác Thực Kép & Single Sign-On** | Tất cả vai trò | `AuthController`<br>`/api/v1/auth/login` | `LoginPage.tsx`<br>`/login` | `users`<br>`V1` | `AuthServiceTest.java` | **100% PASS** |
-| **UC-COMM-02** | **Đăng Xuất An Toàn & Hủy Cookie Phiên** | Tất cả vai trò đã đăng nhập | `AuthController`<br>`/api/v1/auth/logout` | `Navbar / Sidebar Logout Button`<br>`Tất cả layouts (AdminLayout` | `users`<br>`V1` | `AuthServiceTest.java` | **100% PASS** |
+| **UC-COMM-01** | **Xác Thực Kép & Single Sign-On** | Tất cả vai trò | `AuthController`<br>`/api/v1/auth/login` | `LoginPage.tsx`<br>`/login` | `users`<br>`V1, V8` | `SecurityHardeningTest.java, OAuth2SecurityTest.java` | **100% PASS** |
+| **UC-COMM-02** | **Đăng Xuất An Toàn & Hủy Cookie Phiên** | Tất cả vai trò đã đăng nhập | `AuthController`<br>`/api/v1/auth/logout` | `Navbar / Sidebar Logout Button`<br>`Tất cả layouts (AdminLayout` | `users`<br>`V1` | `SecurityHardeningTest.java` | **100% PASS** |
 | **UC-COMM-03** | **Đổi Mật Khẩu & Bảo Mật Bcrypt** | Tất cả vai trò đã đăng nhập | `AuthController`<br>`/api/v1/auth/reset-password` | `ResetPasswordPage.tsx`<br>`/reset-password` | `users`<br>`V1` | `AuthServicePasswordResetTest.java` | **100% PASS** |
 | **UC-COMM-04** | **Quản Lý & Cập Nhật Hồ Sơ Căn Cước Y Tế** | Patient, Doctor, Admin | `PatientProfileController`<br>`/api/v1/patient/profile` | `PatientDashboard.tsx (Tab Hồ sơ bệnh án)`<br>`/patient` | `patient_profiles`<br>`V1` | `PatientProfileServiceTest.java` | **100% PASS** |
 | **UC-COMM-05** | **Quên Mật Khẩu & Đặt Lại Qua Token Hash SHA-256** | Tất cả người dùng | `AuthController`<br>`/api/v1/auth/forgot-password` | `ForgotPasswordPage.tsx`<br>`/forgot-password` | `password_reset_tokens`<br>`V16` | `AuthServicePasswordResetTest.java` | **100% PASS** |
@@ -94,7 +94,7 @@ Bảng ma trận dưới đây thiết lập **quan hệ ánh xạ 1-1 tuyệt �
 | **UC-DOC-09** | **Lên Lịch Hẹn Tái Khám Trực Tiếp Cho Bệnh Nhân** | Doctor | `AppointmentController`<br>`/api/v1/appointments/follow-up` | `DoctorDashboard.tsx (Form Hẹn tái khám)`<br>`/doctor` | `appointments`<br>`V1` | `AppointmentServiceTest.java` | **100% PASS** |
 | **UC-DOC-10** | **Bác Sĩ Hủy Lịch Khẩn Cấp & Tự Động Hoàn Tiền 100% Cho Bệnh Nhân** | Doctor | `AppointmentController`<br>`/api/v1/appointments/{id}/status` | `DoctorDashboard.tsx (Action Hủy ca khám)`<br>`/doctor` | `appointments`<br>`V1` | `AppointmentServiceTest.java` | **100% PASS** |
 | **UC-DOC-11** | **Theo Dõi Đánh Giá, Phản Hồi & Thang Điểm Uy Tín Của Bác Sĩ** | Doctor | `DoctorReviewController`<br>`/api/v1/doctors/{doctorId}/reviews` | `DoctorProfilePage.tsx`<br>`/doctor/profile` | `doctor_reviews`<br>`V17` | `DoctorReviewServiceTest.java` | **100% PASS** |
-| **UC-DOC-12** | **Cập Nhật Hồ Sơ Chuyên Môn, Tải Scan CCHN Lên Supabase & Tái Tạo Vector AI** | Doctor | `DoctorController`<br>`/api/v1/doctors/me/profile`<br>`/api/v1/doctors/me/license-document` | `DoctorProfilePage.tsx`<br>`/doctor/profile` | `doctor_profiles`<br>`V1, V25` | `DoctorServiceTest.java` | **100% PASS** |
+| **UC-DOC-12** | **Cập Nhật Hồ Sơ Chuyên Môn, Tải Scan CCHN Lên MinIO S3 & Tái Tạo Vector AI** | Doctor | `DoctorController`<br>`/api/v1/doctors/me/profile`<br>`/api/v1/doctors/me/license-document` | `DoctorProfilePage.tsx`<br>`/doctor/profile` | `doctor_profiles`<br>`V1, V25` | `DoctorServiceTest.java` | **100% PASS** |
 | **UC-DOC-13** | **Xuất Phiếu Khám & Đơn Thuốc Điện Tử Ra Tệp PDF Chuẩn Meddies** | Doctor, Patient | `MedicalDocumentController, AppointmentController`<br>`/api/v1/documents/sample-random-pdf` | `DoctorDashboard.tsx`<br>`/doctor` | `appointments`<br>`V1` | `MeddiesPdfGeneratorServiceTest.java` | **100% PASS** |
 | **UC-DOC-14** | **Quản Lý & Đăng Ký Danh Mục Chuyên Khoa Khám Bệnh** | Doctor | `SpecialtyController, DoctorController`<br>`/api/v1/specialties` | `DoctorProfilePage.tsx`<br>`/doctor/profile` | `specialties`<br>`V1` | `DoctorServiceTest.java` | **100% PASS** |
 | **UC-ADM-01** | **Giám Sát Vận Hành Toàn Viện, KPIs & Sức Khỏe Hạ Tầng** | Admin | `AdminController, HealthController`<br>`/api/v1/admin/stats` | `AdminDashboard.tsx`<br>`/admin` | `users`<br>`V1` | `AdminVettingServiceTest.java` | **100% PASS** |
@@ -150,7 +150,7 @@ Cơ sở dữ liệu PostgreSQL 16 tích hợp extension `pgvector` được di 
 | **V17** | `V17__create_doctor_reviews_and_rating_system.sql` | Bảng `doctor_reviews`, tính điểm trung bình và số lượng đánh giá của bác sĩ | Đánh giá bác sĩ |
 | **V18** | `V18__align_ai_token_usage_schema.sql` | Bảng `ai_token_usage`, lưu trữ prompt tokens, completion tokens và chi phí FinOps | FinOps Quản trị AI |
 | **V19** | `V19__optimize_clinical_pgvector_hnsw_and_hybrid_gin.sql` | Nâng cấp HNSW Index (`m=24, ef_construction=128`) và GIN Trigram index | Vector Search nâng cao |
-| **V20** | `V20__private_document_storage_path.sql` | Thêm cột `storage_path`, chuyển đổi sang Supabase Private S3 Storage | Bảo mật tài liệu riêng tư |
+| **V20** | `V20__private_document_storage_path.sql` | Thêm cột `storage_path`, chuyển đổi sang MinIO S3 Private S3 Storage | Bảo mật tài liệu riêng tư |
 | **V21** | `V21__password_reset_token_hash.sql` | Lưu trữ `token_hash` SHA-256 thay vì token thô chống rò rỉ dữ liệu | Bảo mật Zero-Trust |
 | **V22** | `V22__email_verification.sql` | Bảng `email_verification_tokens`, xác thực email người dùng khi đăng ký | Kích hoạt tài khoản |
 | **V23** | `V23__refactor_icd_code_and_version.sql` | Tái cấu trúc mã chẩn đoán ICD-10 và chuẩn hóa danh mục bệnh QĐ 7603/QĐ-BYT | Chuẩn hóa chẩn đoán lâm sàng |
@@ -298,7 +298,7 @@ Dưới đây là **toàn bộ 87 endpoints vật lý** được biên dịch v�
 | 13 | `EmbeddingService` | Tạo vector nhúng 1536 chiều từ mô hình OpenAI text-embedding-3-small hoặc Fallback | **UC-PAT-03, UC-DOC-12, UC-ADM-03, UC-ADM-04** |
 | 14 | `MeddiesPdfGeneratorService` | Xuất phiếu khám bệnh và đơn thuốc điện tử ra định dạng PDF chuẩn Meddies | **UC-DOC-13** |
 | 15 | `MedicalDocumentAnalysisService` | Bóc tách OCR đa phương thức phiếu xét nghiệm, trích xuất biomarkers và tóm tắt AI | **UC-PAT-05, UC-PAT-06, UC-PAT-08** |
-| 16 | `MedicalDocumentFileAccessService` | Kiểm soát truy cập tệp y tế và cấp Signed URL ngắn hạn 15 phút từ Supabase S3 | **UC-PAT-07, UC-DOC-04** |
+| 16 | `MedicalDocumentFileAccessService` | Kiểm soát truy cập tệp y tế và cấp Signed URL ngắn hạn 15 phút từ MinIO S3 | **UC-PAT-07, UC-DOC-04** |
 | 17 | `MedicalDocumentValidator` | Kiểm tra tính hợp lệ của tệp y tế (PDF/ảnh, dung lượng <= 10MB, định dạng cho phép) | **UC-PAT-05** |
 | 18 | `MedicalPiiService` | Khử định danh PII y tế (CCCD, SĐT, tên) theo Nghị định 13/2023/NĐ-CP và HIPAA | **UC-PAT-18** |
 | 19 | `NotificationService` | Gửi và quản lý thông báo nội bộ thời gian thực cho người dùng trong toàn viện | **UC-COMM-04, UC-PAT-09..15, UC-DOC-03, UC-DOC-08..10, UC-ADM-05** |
@@ -309,13 +309,15 @@ Dưới đây là **toàn bộ 87 endpoints vật lý** được biên dịch v�
 | 24 | `RedFlagService` | Bộ quy tắc nhận diện nhanh 115 cờ đỏ cấp cứu y tế để chuyển hướng khẩn cấp | **UC-PAT-01, UC-PAT-02** |
 | 25 | `SecurityRateLimiterService` | Chống tấn công Brute-force và khóa tài khoản người dùng sau 5 lần thất bại | **UC-COMM-01, UC-COMM-05..06, UC-ADM-07** |
 | 26 | `StorageService` | Giao diện trừu tượng hóa dịch vụ lưu trữ tệp tin y tế | **UC-PAT-05** |
-| 27 | `SupabaseStorageService` | Hiện thực hóa lưu trữ tệp y tế trên Supabase Private Storage Bucket S3-compatible | **UC-PAT-05, UC-PAT-07** |
-| 28 | `SupabaseStorageUrls` | Xử lý và tạo liên kết ký số bảo mật ngắn hạn cho tệp Supabase Storage | **UC-PAT-07, UC-DOC-04** |
+| 27 | `MinioStorageService` | Hiện thực hóa lưu trữ tệp y tế trên MinIO S3 Private Storage Bucket S3-compatible | **UC-PAT-05, UC-PAT-07** |
+| 28 | `ClinicalKnowledgeRagService` | Đồng bộ 102 vector chunks (`V31` WHO ICD-10 / LOINC / BYT) và truy xuất Strict Vector-RAG | **UC-PAT-01, UC-PAT-05** |
 | 29 | `TriageRateLimiterService` | Giới hạn tần suất gọi AI phân luồng triệu chứng tránh cạn kiệt tài nguyên | **UC-PAT-01** |
 | 30 | `TriageService` | Quản lý phiên hội thoại phân luồng triệu chứng và xuất báo cáo lâm sàng SBAR | **UC-PAT-01, UC-PAT-17, UC-DOC-04, UC-ADM-10** |
 | 31 | `TwoLayerCacheService` | Bộ đệm 2 lớp: L1 In-Memory Caffeine (<1ms) + L2 Redis Distributed (1-3ms) kèm XFetch | **UC-PAT-03..04, UC-PAT-16, UC-DOC-06..07, UC-DOC-12, UC-ADM-01..08** |
+| 32 | `ConsultationService` | Phòng khám Telehealth WebRTC/STOMP chat, khóa thanh toán và chuyển trạng thái trực tuyến | **UC-PAT-11, UC-DOC-08** |
+| 33 | `ClinicalSafetyGuardrailService` | Hậu kiểm an toàn lâm sàng Zero-Prescription chặn kê đơn/kháng sinh trong phản hồi AI | **UC-PAT-01, UC-PAT-05** |
 
-### Danh Sách 16 Spring Data Repositories
+### Danh Sách 18 Spring Data Repositories (16 Core + 2 Bổ Sung V26/V29)
 
 | STT | Tên Repository | Thực Thể Quản Lý (Entity) | Các Phương Thức Truy Vấn Tiêu Biểu |
 | :---: | :--- | :--- | :--- |
@@ -370,68 +372,78 @@ Toàn bộ 22 trang giao diện được tổ chức theo kiến trúc phân vù
 
 ---
 
-## 8. Bản Đồ Bộ Kiểm Thử Chất Lượng (38 Lớp Test, 338 Unit Tests 100% PASS)
+## 8. Bản Đồ Bộ Kiểm Thử Chất Lượng (48 Lớp Test, 457 Unit Tests 100% PASS)
 
-Hệ thống duy trì bộ kiểm thử tự động toàn diện đạt tỷ lệ vượt qua **100% (338/338 tests pass)**:
+Hệ thống duy trì bộ kiểm thử tự động toàn diện gồm **48 lớp test thực tế** đạt tỷ lệ vượt qua **100% (457/457 tests pass, N=231 · A=144 · B=82, `mvn -f backend/pom.xml clean test`)**:
 
 | STT | Lớp Kiểm Thử (Test Class) | Gói Java (Package) | Số Lượng Tests | Phân Vùng Chức Năng & Thuật Toán Được Kiểm Thử |
 | :---: | :--- | :--- | :---: | :--- |
-| 1 | `AdminVettingServiceTest.java` | `com.mediassist.service` | **22 tests** | Thẩm định CCHN bác sĩ (Flyway V25), phê duyệt, từ chối kèm lý do, cấp Signed URL Supabase Storage và ghi audit `ADMIN_VIEW_DOCTOR_LICENSE` |
-| 2 | `AiModelRouterTest.java` | `com.mediassist.ai` | **5 tests** | Hedged Requests, xoay tua mô hình Gemini / OpenRouter / Fallback |
-| 3 | `AiUsageAnalyticsServiceTest.java` | `com.mediassist.service` | **3 tests** | Tính toán FinOps tiêu thụ token AI, doanh thu và chi phí USD/VND |
-| 4 | `AppointmentMailPrivacyTest.java` | `com.mediassist.mail` | **4 tests** | Quyền riêng tư dữ liệu y tế trong nội dung email gửi bệnh nhân |
-| 5 | `AppointmentServiceTest.java` | `com.mediassist.service` | **32 tests** | Vòng đời lịch khám, chống race condition, cấp STT, check-in, hoàn tất khám |
-| 6 | `AuthControllerPasswordResetTest.java` | `com.mediassist.controller` | **5 tests** | Các kịch bản controller đặt lại mật khẩu với token hợp lệ / hết hạn |
-| 7 | `AuthServiceEmailVerificationTest.java` | `com.mediassist.service` | **19 tests** | Xác minh token email, gửi lại token và kích hoạt tài khoản |
-| 8 | `AuthServicePasswordResetTest.java` | `com.mediassist.service` | **10 tests** | Quy trình quên mật khẩu, sinh token hash SHA-256 và cập nhật Bcrypt |
-| 9 | `ClinicalOntologyServiceTest.java` | `com.mediassist.service` | **12 tests** | Tra cứu nhanh ICD-10 (QĐ 7603) và chỉ số xét nghiệm LOINC (QĐ 3280), tính điểm NEWS-2, cảnh báo DDI và dị ứng |
-| 10 | `ClinicalQueryDefenseEngineTest.java` | `com.mediassist.service` | **5 tests** | Phòng thủ 5 cấp: teen-code slang, NegEx phủ định, 115 cờ đỏ cấp cứu |
-| 11 | `ClinicalRagServiceTest.java` | `com.mediassist.service` | **3 tests** | Điều phối RAG lâm sàng, tạo prompt chuẩn cấu trúc và xuất SBAR JSON |
-| 12 | `DoctorReviewServiceTest.java` | `com.mediassist.service` | **7 tests** | Gửi đánh giá sao, tính trung bình xếp hạng và ngăn chặn đánh giá giả mạo |
-| 13 | `DoctorSemanticSearchServiceTest.java` | `com.mediassist.service` | **9 tests** | Tìm kiếm pgvector HNSW 1536-d, xếp hạng đa mục tiêu WHRF SOTA |
-| 14 | `DoctorServiceTest.java` | `com.mediassist.service` | **15 tests** | Cấu hình lịch khám, điều phối hàng đợi, gọi khám kế tiếp theo STT |
-| 15 | `EmailServiceTest.java` | `com.mediassist.mail` | **6 tests** | Gửi email xác thực, email thông báo lịch khám và biên nhận thanh toán |
-| 16 | `EmbeddingServiceTest.java` | `com.mediassist.service` | **7 tests** | Sinh vector nhúng 1536 chiều và xử lý fallback khi mất kết nối mạng |
-| 17 | `MailNotificationListenerTest.java` | `com.mediassist.mail` | **10 tests** | Bắt sự kiện bất đồng bộ qua Spring Event để gửi mail không làm nghẽn luồng |
-| 18 | `MailTransactionPhaseTest.java` | `com.mediassist.mail` | **3 tests** | Đảm bảo email chỉ được gửi sau khi giao dịch CSDL đã commit thành công |
-| 19 | `MeddiesPdfGeneratorServiceTest.java` | `com.mediassist.service` | **3 tests** | Tạo tệp PDF phiếu khám và đơn thuốc điện tử đúng định dạng mẫu |
-| 20 | `MedicalDocumentAnalysisServiceTest.java` | `com.mediassist.service` | **30 tests** | Pipeline bóc tách OCR đa phương thức, trích xuất biomarkers, phát hiện Panic Values đe dọa tính mạng và tóm tắt AI |
-| 21 | `MedicalDocumentFileAccessServiceTest.java` | `com.mediassist.service` | **11 tests** | Kiểm tra quyền sở hữu tệp và cấp Signed URL ngắn hạn 15 phút |
-| 22 | `MedicalDocumentFileEndpointTest.java` | `com.mediassist.controller` | **7 tests** | Kiểm thử controller tải tệp y tế và stream nhị phân an toàn |
-| 23 | `MedicalDocumentValidatorTest.java` | `com.mediassist.service` | **5 tests** | Kiểm tra định dạng PDF/ảnh, giới hạn dung lượng <= 10MB và tính toàn vẹn |
-| 24 | `MedicalPiiServiceTest.java` | `com.mediassist.service` | **4 tests** | Khử định danh CCCD, số điện thoại, họ tên bệnh nhân theo NĐ 13/2023 |
-| 25 | `NotificationServiceTest.java` | `com.mediassist.service` | **4 tests** | Tạo thông báo trong ứng dụng, đếm số chưa đọc và đánh dấu đã đọc |
-| 26 | `OAuth2SecurityTest.java` | `com.mediassist.security` | **15 tests** | Xác thực Google OAuth2, xử lý liên kết tài khoản và cấp phát JWT |
-| 27 | `PatientAccessGuardTest.java` | `com.mediassist.security` | **7 tests** | Rào chắn kiểm soát quyền xem hồ sơ bệnh án theo quan hệ điều trị & IDOR |
-| 28 | `PatientProfileServiceTest.java` | `com.mediassist.service` | **4 tests** | Cập nhật hồ sơ bệnh nhân, nhóm máu, dị ứng và kiểm tra ràng buộc CCCD |
-| 29 | `PatientRecordAccessControllerTest.java` | `com.mediassist.controller` | **8 tests** | Kiểm thử các endpoint truy cập hồ sơ bệnh án của bác sĩ và quản trị viên |
-| 30 | `PaymentServiceTest.java` | `com.mediassist.service` | **14 tests** | Tạo URL thanh toán VietQR / Stripe Sandbox, xử lý IPN webhook bất đồng bộ |
-| 31 | `RedFlagServiceTest.java` | `com.mediassist.service` | **5 tests** | Nhận diện từ khóa khẩn cấp y tế và sinh chỉ thị cấp cứu 115 lập tức |
-| 32 | `SecurityHardeningTest.java` | `com.mediassist.security` | **10 tests** | Bảo mật tài khoản, chống brute-force và kiểm tra phân quyền RBAC |
-| 33 | `SecurityRateLimiterEmailFlowTest.java` | `com.mediassist.security` | **3 tests** | Giới hạn tần suất yêu cầu gửi email đặt lại mật khẩu và xác thực |
-| 34 | `SupabaseStorageServiceTest.java` | `com.mediassist.service` | **15 tests** | Tương tác Supabase S3 bucket, upload tệp riêng tư và sinh signed URL |
-| 35 | `SystemConfigControllerTest.java` | `com.mediassist.controller` | **3 tests** | Bật tắt chế độ AI Engine, kích hoạt đồng bộ vector toàn hệ thống |
-| 36 | `TriageServiceTest.java` | `com.mediassist.service` | **6 tests** | Quy trình phân luồng triệu chứng AI, lưu trữ phiên hội thoại và tạo SBAR |
-| 37 | `TwoLayerCacheServiceTest.java` | `com.mediassist.service` | **4 tests** | Bộ đệm Caffeine L1 + Redis L2 và thuật toán chống bão tuyết XFetch |
-| 38 | `DoctorServiceScheduleTest.java` | `com.mediassist.service` | **3 tests** | Khởi tạo lịch trực mặc định và bảo toàn cấu hình lịch khám khi bác sĩ lưu thiết lập |
+| 1 | `AdminVettingServiceTest.java` | `com.mediassist.service` | **28 tests** | Thẩm định CCHN bác sĩ (Flyway V25), phê duyệt đồng bộ HNSW, từ chối kèm lý do, cấp Signed URL MinIO S3 (`MINIO_SIGNED`), `REVISE` & ghi audit `ADMIN_VIEW_DOCTOR_LICENSE` |
+| 2 | `AiModelRouterTest.java` | `com.mediassist.ai` | **5 tests** | Định tuyến 3 tầng (`Gemini 3 Flash Preview` $\rightarrow$ `OpenRouter` $\rightarrow$ Fallback Offline) & Hedged Failover |
+| 3 | `AiUsageAnalyticsServiceTest.java` | `com.mediassist` | **7 tests** | Tính toán FinOps tiêu thụ token AI (`ai_token_usage`), chi phí USD/VNĐ, lọc theo khoảng ngày & thống kê tiết kiệm cache |
+| 4 | `AppointmentMailPrivacyTest.java` | `com.mediassist.mail` | **4 tests** | Đảm bảo email đặt/hủy lịch tuyệt đối không rò rỉ dữ liệu lâm sàng nhạy cảm |
+| 5 | `AppointmentRefundServiceTest.java` | `com.mediassist.service` | **4 tests** | Hoàn tiền tự động phân tầng ($\ge 24\text{h}$ `100%`, `2-24h` `80%`, $< 2\text{h}$ `0%`; Bác sĩ hủy luôn `100%`) |
+| 6 | `AppointmentServiceTest.java` | `com.mediassist` | **37 tests** | Vòng đời lịch khám, chống race condition (`unique_slot_booking`), cấp STT, check-in, hoàn tất khám & sự kiện hủy hoàn tiền `100%/80%/0%` |
+| 7 | `AuthControllerPasswordResetTest.java` | `com.mediassist.controller` | **5 tests** | Endpoint `/forgot-password` chống user enumeration, chuẩn hóa email và rate-limit `429` theo IP |
+| 8 | `AuthServiceDoctorRegistrationTest.java` | `com.mediassist.service` | **7 tests** | Đăng ký multipart bác sĩ kèm avatar & chứng chỉ CCHN lên MinIO S3, gộp GPS, xác nhận `PENDING` và từ chối định dạng file không hợp lệ |
+| 9 | `AuthServiceEmailVerificationTest.java` | `com.mediassist.service` | **19 tests** | Xác minh token email SHA-256 (V22), rào chắn chặn tài khoản chưa kích hoạt, rate-limit gửi lại OTP và đăng ký 2 bước |
+| 10 | `AuthServicePasswordResetTest.java` | `com.mediassist.service` | **10 tests** | Quy trình quên mật khẩu, sinh token hash SHA-256 (V21), chống replay token và từ chối mật khẩu yếu |
+| 11 | `ClinicalKnowledgeRagServiceTest.java` | `com.mediassist.service` | **11 tests** | Đồng bộ `102` vector chunks (`V31`: 60 ICD-10 + 30 LOINC + 12 BYT), truy xuất lai Strict Vector-RAG, tự động tái nhúng & thống kê ontology |
+| 12 | `ClinicalOntologyControllerTest.java` | `com.mediassist.controller` | **6 tests** | Kiểm thử HTTP endpoints WHO ICD-10, LOINC, NEWS2, DDI & dị ứng chéo trên `/api/v1/clinical-ontology/*` (gồm `400/404`) |
+| 13 | `ClinicalOntologyServiceTest.java` | `com.mediassist.service` | **12 tests** | Tra cứu 60 ICD-10 (QĐ 7603), 30 LOINC (QĐ 3280), điểm cảnh báo NEWS2, tương tác thuốc & dị ứng chéo |
+| 14 | `ClinicalQueryDefenseEngineTest.java` | `com.mediassist.service` | **5 tests** | Phòng thủ 5 cấp: teen-code slang, NegEx phủ định tiếng Việt, lọc ngoài miền và 115 cờ đỏ cấp cứu |
+| 15 | `ClinicalRagServiceTest.java` | `com.mediassist.service` | **7 tests** | Điều phối Strict Vector-RAG cho Symptom Triage & Document Scan (`isMedicalRelated`, `ZERO-PRESCRIPTION`, Offline Top-1 KB fallback & bảng LOINC) |
+| 16 | `ClinicalSafetyGuardrailServiceTest.java` | `com.mediassist.service` | **7 tests** | Hậu kiểm Zero-Prescription (`sanitizePatientAdvice` & `sanitizeDocumentAdvice`) chặn kê thuốc/kháng sinh mà không chặn nhầm đơn vị xét nghiệm |
+| 17 | `ConsultationControllerTest.java` | `com.mediassist.controller` | **4 tests** | REST & STOMP WebSocket `/consultations/{id}` cho WebRTC video call room và chat trực tuyến |
+| 18 | `ConsultationServiceTest.java` | `com.mediassist.service` | **9 tests** | Khóa thanh toán Telehealth trước khi vào phòng online, kiểm quyền Bác sĩ bắt đầu ca khám & WebRTC signal relay |
+| 19 | `DoctorReviewServiceTest.java` | `com.mediassist` | **7 tests** | Gửi đánh giá sao, tính trung bình xếp hạng và ngăn chặn đánh giá trùng lặp |
+| 20 | `DoctorScheduleManagementTest.java` | `com.mediassist.service` | **7 tests** | Ca trực hàng tuần, lịch ngoại lệ `schedule_exceptions`, buffer giữa ca và cảnh báo xung đột đặt lịch |
+| 21 | `DoctorSemanticSearchServiceTest.java` | `com.mediassist` | **19 tests** | Tìm kiếm pgvector HNSW 1536-d, WHRF SOTA, GPS proximity V30, NegEx & incremental vector boot sync |
+| 22 | `DoctorServiceScheduleTest.java` | `com.mediassist.service` | **6 tests** | Khởi tạo lịch trực mặc định, phát hiện ngày nghỉ xung đột và bảo toàn cấu hình lịch khám khi bác sĩ lưu thiết lập |
+| 23 | `DoctorServiceTest.java` | `com.mediassist` | **15 tests** | Cấu hình lịch khám, gọi khám `call-next` ưu tiên CHECKED_IN, KPIs & MinIO Signed URL (`MINIO_SIGNED`) |
+| 24 | `EmailServiceTest.java` | `com.mediassist.mail` | **6 tests** | Gửi email xác thực, đặt lại mật khẩu và biên lai lịch khám qua JavaMailSender |
+| 25 | `EmbeddingServiceTest.java` | `com.mediassist` | **7 tests** | Sinh vector nhúng 1536 chiều `text-embedding-3-small` và fallback cục bộ FNV-1a khi ngoại tuyến |
+| 26 | `MailNotificationListenerTest.java` | `com.mediassist.mail` | **10 tests** | Bắt sự kiện nghiệp vụ bất đồng bộ để điều phối gửi email đặt/hủy/hoàn tiền/thẩm định |
+| 27 | `MailTransactionPhaseTest.java` | `com.mediassist.mail` | **3 tests** | Đảm bảo email chỉ phát hành sau khi transaction DB commit thành công (`AFTER_COMMIT`) |
+| 28 | `MeddiesPdfGeneratorServiceTest.java` | `com.mediassist` | **3 tests** | Tạo tệp PDF phiếu khám và tóm tắt đơn thuốc điện tử chuẩn Unicode tiếng Việt |
+| 29 | `MedicalDocumentAnalysisServiceTest.java` | `com.mediassist` | **32 tests** | Pipeline bóc tách OCR đa phương thức, chống trùng lặp SHA-256, bảo toàn 5-arg LOINC khi KB rỗng, cổng phi y tế & hậu kiểm Zero-Rx |
+| 30 | `MedicalDocumentFileAccessServiceTest.java` | `com.mediassist.service` | **11 tests** | Kiểm tra quyền truy cập tệp y tế & cấp Signed URL ngắn hạn 15 phút từ MinIO Private Bucket |
+| 31 | `MedicalDocumentFileEndpointTest.java` | `com.mediassist` | **7 tests** | Kiểm thử HTTP `/documents/{id}/file` stream tệp an toàn và `Content-Disposition` |
+| 32 | `MedicalDocumentValidatorTest.java` | `com.mediassist` | **5 tests** | Kiểm tra magic bytes, MIME type (`PDF/PNG/JPEG`) và giới hạn dung lượng $\le 10\text{ MB}$ |
+| 33 | `MedicalPiiServiceTest.java` | `com.mediassist` | **4 tests** | Khử định danh 6 trường PII (Họ tên, CCCD, BHYT, SĐT, địa chỉ, ngày sinh) và khôi phục an toàn |
+| 34 | `MinioStorageServiceTest.java` | `com.mediassist.service` | **17 tests** | Tương tác MinIO S3 PRIVATE Bucket, upload/delete/stream object key, lọc `..`, tạo Presigned URL TTL 900s & chống path traversal |
+| 35 | `NotificationServiceTest.java` | `com.mediassist` | **4 tests** | Tạo thông báo trong ứng dụng, đếm số chưa đọc và đánh dấu đã đọc |
+| 36 | `OAuth2SecurityTest.java` | `com.mediassist` | **15 tests** | Xác thực Google OAuth2/OIDC SSO, liên kết `google_id`, cookie `HttpOnly` & kiểm tra migration V8 |
+| 37 | `PatientAccessGuardTest.java` | `com.mediassist.service` | **7 tests** | Rào chắn kiểm soát quyền xem hồ sơ bệnh án theo quan hệ điều trị & chặn BOLA/IDOR |
+| 38 | `PatientProfileServiceTest.java` | `com.mediassist` | **4 tests** | Cập nhật căn cước y tế bệnh nhân, nhóm máu, tiền sử dị ứng & đồng bộ thông tin |
+| 39 | `PatientRecordAccessControllerTest.java` | `com.mediassist.controller` | **8 tests** | Kiểm thử tích hợp HTTP `200`/`403` các endpoint truy cập hồ sơ bệnh án & Triage của bác sĩ và admin |
+| 40 | `PaymentServiceTest.java` | `com.mediassist.service` | **17 tests** | Tạo thanh toán VietQR / Stripe, webhook idempotency, kiểm tra quyền giao dịch & hủy đơn |
+| 41 | `RedFlagServiceTest.java` | `com.mediassist` | **7 tests** | Nhận diện nhanh từ khóa cấp cứu, NegEx phủ định & kích hoạt chỉ thị cấp cứu 115 lập tức |
+| 42 | `SecurityHardeningTest.java` | `com.mediassist` | **10 tests** | Bảo mật tài khoản, khóa brute-force sau 5 lần sai, rate-limit và bộ lọc JWT Filter |
+| 43 | `SecurityRateLimiterEmailFlowTest.java` | `com.mediassist.service` | **3 tests** | Giới hạn tần suất yêu cầu đặt lại mật khẩu theo IP và khóa hash email |
+| 44 | `StorageControllerTest.java` | `com.mediassist.controller` | **8 tests** | Upload tệp lên MinIO S3 `/api/v1/storage/upload` và tạo presigned URL `/api/v1/storage/signed-url` |
+| 45 | `StripePaymentGatewayTest.java` | `com.mediassist.payment` | **8 tests** | Stripe Checkout zero-decimal VND, từ chối số tiền thấp, xác thực chữ ký HMAC webhook & hoàn tiền SDK |
+| 46 | `SystemConfigControllerTest.java` | `com.mediassist.controller` | **3 tests** | Bật/tắt chế độ AI Engine (`ONLINE`/`OFFLINE`) và kích hoạt đồng bộ vector bác sĩ |
+| 47 | `TriageServiceTest.java` | `com.mediassist` | **13 tests** | Phân luồng triệu chứng Strict Vector-RAG, Offline Top-1 DB fallback, lọc ngoài miền (`isMedical=false`), Zero-Rx & không lộ `evidenceSources` |
+| 48 | `TwoLayerCacheServiceTest.java` | `com.mediassist` | **4 tests** | Bộ đệm Caffeine L1 + Redis L2 và thuật toán chống bão tuyết `XFetch` |
 
 ---
 
 ## 9. Cẩm Nang Lệnh Vận Hành Nhanh (Fast Operations Cheatsheet)
 
 ```bash
-# 1. Kiểm tra toàn bộ Unit Tests phía Backend (338 tests)
-mvn test
+# 1. Kiểm tra toàn bộ Unit Tests sạch phía Backend (48 Test Classes / 457 Tests)
+mvn -f backend/pom.xml clean test
 
-# 2. Kiểm tra biên dịch & 0 lỗi TypeScript phía Frontend
-cd frontend && npm run build
+# 2. Kiểm tra biên dịch & 0 lỗi TypeScript phía Frontend (2,357 modules)
+npm --prefix frontend run build
 
 # 3. Biên dịch lại toàn bộ hồ sơ báo cáo luận văn (docs-bundle)
 python -X utf8 scripts/compile_docs_bundle.py
 
-# 4. Khởi động môi trường kiểm thử tích hợp (Docker Compose)
-docker compose up -d postgres redis
+# 4. Khởi động môi trường kiểm thử tích hợp (Docker Compose: Postgres + Redis + MinIO)
+docker compose up -d postgres redis minio
 
 # 5. Xem trạng thái dịch vụ kiểm toán và giám sát
-curl http://localhost:8080/ready
+curl http://localhost:5001/api/v1/health/ready
 ```

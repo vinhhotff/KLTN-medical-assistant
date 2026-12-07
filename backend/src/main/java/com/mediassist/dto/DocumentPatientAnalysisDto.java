@@ -3,6 +3,7 @@ package com.mediassist.dto;
 import java.util.ArrayList;
 import java.util.List;
 
+@com.fasterxml.jackson.annotation.JsonIgnoreProperties(ignoreUnknown = true)
 public class DocumentPatientAnalysisDto {
 
     private String sourceFileName;

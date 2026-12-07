@@ -43,7 +43,6 @@ const ACTION_LABEL: Record<string, string> = {
   ADMIN_CANCEL_APPOINTMENT: 'Quản trị viên hủy lịch hẹn',
   APPOINTMENT_BOOKED: 'Đặt lịch khám',
   APPOINTMENT_RESCHEDULED: 'Đổi giờ lịch khám',
-  PATIENT_CHECKED_IN: 'Check-in bệnh nhân',
   CLINICAL_ENCOUNTER_COMPLETED: 'Hoàn tất ca khám',
   FOLLOW_UP_APPOINTMENT_CREATED: 'Hẹn tái khám',
   SUBMIT_DOCTOR_REVIEW: 'Đánh giá bác sĩ',
@@ -188,7 +187,7 @@ export const AuditLogPage: React.FC = () => {
       </div>
 
       <div className="flex flex-col lg:flex-row gap-3">
-        <label className="flex-1 flex items-center gap-2 px-3.5 rounded-lg border border-slate-200 bg-white focus-within:ring-2 focus-within:ring-indigo-500">
+        <label className="flex-1 flex items-center gap-2 px-3.5 rounded-lg border border-slate-200 bg-white focus-within:ring-2 focus-within:ring-teal-500">
           <Search className="w-4 h-4 text-slate-400 shrink-0" />
           <input
             value={searchTerm}
@@ -226,7 +225,7 @@ export const AuditLogPage: React.FC = () => {
               quick === q.key
                 ? q.key === 'attention'
                   ? 'bg-amber-50 border-amber-400 text-amber-900 font-semibold'
-                  : 'bg-indigo-50 border-indigo-400 text-indigo-900 font-semibold'
+                  : 'bg-teal-50 border-teal-400 text-teal-900 font-semibold'
                 : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50',
             )}
           >

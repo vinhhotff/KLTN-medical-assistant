@@ -20,7 +20,7 @@
 | **Milestone 3** | **AI Symptom Triage & Semantic Match** | 🟢 **COMPLETED** | `feature/milestone-3-ai-triage` | Chatbot UI, Guardrail prompts, pgvector semantic search, Rate limiters |
 | **Milestone 4** | **Multimodal Medical Record Summarizer & Hospital EMR**| 🟢 **COMPLETED** | `feature/hospital-grade-expansion` | PDF OCR analysis, Cosine doctor match, EMR Passport (BHYT/CCCD/Allergies), Clinical Workstation, ICD-10, e-Prescription |
 | **Milestone 5** | **Zero-Trust Security, Anti-Brute Force Lockout & Rate Limiting** | 🟢 **COMPLETED** | `feature/milestone-5-security-zero-trust` | Account Lockout (5 attempts -> 15 min lock), Flyway V3, Zero-Trust Login-First (401), Redis Rate Limiting (IP & User), Dual-Tab Auth UI |
-| **Milestone 6** | **Cloud Storage, Token Protection & Quota Monetization** | 🟢 **COMPLETED** | `feature/milestone-6-cloud-storage-quota-protection` | Supabase Cloud Storage, Gatekeeper Sieve (400), SHA-256 Deduplication (0 tokens), Scan Quota Guard (402), MediPass VIP (149k/mo), Pricing Modal |
+| **Milestone 6** | **Cloud Storage, Token Protection & Quota Monetization** | 🟢 **COMPLETED** | `feature/milestone-6-cloud-storage-quota-protection` | MinIO S3 Object Storage, Gatekeeper Sieve (400), SHA-256 Deduplication (0 tokens), Scan Quota Guard (402), MediPass VIP (149k/mo), Pricing Modal |
 | **Milestone 7** | **High-Load Testing, CI/CD & Final Defense** | 🟢 **COMPLETED** | `feature/milestone-7-load-defense` | k6 Load Test (500+ VU), Playwright E2E, Docker Nginx HTTPS, Defense Docs |
 
 
@@ -494,7 +494,7 @@ Eliminate guest access vulnerabilities, prevent brute-force credential stuffing,
 ### 🎯 Objective of Milestone 6
 1. **Gatekeeper Sieve Validation:** Inspect binary magic bytes, extracted text length, and 40+ clinical laboratory indicators to intercept non-medical files (400 `NON_MEDICAL_DOCUMENT` / `UNREADABLE_DOCUMENT`) without deducting patient quota.
 2. **Owner Token Protection & SHA-256 Deduplication:** Compute cryptographic file hash; if identical file exists in user's EMR, return cached analysis with **0 LLM tokens consumed** and **0 quota deducted**.
-3. **Supabase Cloud EMR Storage Tier:** Upload medical binaries to Supabase Storage bucket with resilient local disk fallback to prevent crashes.
+3. **Self-Hosted MinIO S3 EMR Storage Tier:** Upload medical binaries to MinIO S3 Storage bucket with resilient local disk fallback to prevent crashes.
 4. **Commercial Scan Quota Enforcement:** Enforce scan quota (`scan_quota = 1` default trial), block quota depletion with HTTP 402 `QUOTA_EXCEEDED`, and support MediPass VIP subscription (149k/month).
 5. **Commercial Pricing UI:** Provide in-app Pricing Modal with 3 commercial packages (29k single, 99k 5-pack, 149k VIP) and real-time quota indicator in header.
 
@@ -505,7 +505,7 @@ Eliminate guest access vulnerabilities, prevent brute-force credential stuffing,
 #### 👑 TECH LEAD (User)
 * [x] **Task TL.6.1 (Architecture & Governance):**
   - Designed Token Protection & Anti-Abuse specification in `implementation_plan.md`.
-  - Configured Supabase Cloud Storage properties and local EMR fallback strategy.
+  - Configured MinIO S3 Object Storage properties and local EMR fallback strategy.
   - Enforced strict GitFlow: Branched `feature/milestone-6-cloud-storage-quota-protection` from `develop`.
 
 #### 💻 FULLSTACK DEVELOPER (Backend & Database)
@@ -514,7 +514,7 @@ Eliminate guest access vulnerabilities, prevent brute-force credential stuffing,
 * [x] **Task D1.6.2 (Entity & Repository Mapping):**
   - Updated `User.java`, `MedicalDocument.java`, and `MedicalDocumentRepository.java` with deduplication query.
 * [x] **Task D1.6.3 (Cloud Storage Integration):**
-  - Created `StorageService.java` interface and `SupabaseStorageService.java` with resilient local fallback.
+  - Created `StorageService.java` interface and `MinioStorageService.java` with resilient local fallback.
 * [x] **Task D1.6.4 (Gatekeeper Sieve Validation & Service Logic):**
   - Built `MedicalDocumentValidator.java` with magic bytes and clinical dictionary sieve.
   - Updated `MedicalDocumentAnalysisService.java` with SHA-256 deduplication, quota pre-check, and automatic quota deduction.
@@ -528,7 +528,7 @@ Eliminate guest access vulnerabilities, prevent brute-force credential stuffing,
   - Updated `DocumentSummarizerPage.tsx` with live quota badge in header and auto-fetch from `GET /api/v1/documents/quota`.
 * [x] **Task D2.6.2 (Deduplication & Cloud Storage Badges):**
   - Added SHA-256 Deduplication cache-hit banner (0 tokens, 0đ fee).
-  - Added Supabase Cloud EMR badge with external link to original stored document.
+  - Added MinIO S3 Private EMR badge with external link to original stored document.
 * [x] **Task D2.6.3 (Error Handling & Retry Mechanism):**
   - Added Retry button on error card allowing re-analysis without re-selecting file.
   - Added automatic trigger opening Pricing Modal upon receiving HTTP 402 `QUOTA_EXCEEDED`.
@@ -552,7 +552,7 @@ Eliminate guest access vulnerabilities, prevent brute-force credential stuffing,
 | 1. Flyway V4 Applied | Schema history contains V4 with zero errors | Applied in PostgreSQL 16 | ✅ PASS |
 | 2. Gatekeeper Sieve (Non-medical) | Supermarket receipt rejected with HTTP 400 | NON_MEDICAL_DOCUMENT (Quota kept) | ✅ PASS |
 | 3. Gatekeeper Sieve (Blurry scan) | Text < 15 chars rejected with HTTP 400 | UNREADABLE_DOCUMENT (Quota kept) | ✅ PASS |
-| 4. Cloud Storage Integration | Stored URL generated (Supabase or local EMR) | Storage URL present in response | ✅ PASS |
+| 4. Cloud Storage Integration | Stored URL generated (MinIO S3 or local EMR) | Storage URL present in response | ✅ PASS |
 | 5. SHA-256 Deduplication | Identical file returns cached result | 0 LLM tokens, 0 quota deducted | ✅ PASS |
 | 6. Scan Quota Enforcement | 0 quota triggers HTTP 402 Payment Required | HTTP 402 QUOTA_EXCEEDED | ✅ PASS |
 | 7. Commercial Pricing Modal | 3 packages presented to patient on quota exhaustion | 29k / 99k / 149k VIP Modal | ✅ PASS |

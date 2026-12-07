@@ -160,6 +160,7 @@ export async function handleMockRequest(
       specialties: resolvedSpecialties,
       academicTitle: body?.academicTitle || 'BS',
       hospitalAffiliation: body?.hospitalAffiliation || null,
+      clinicAddress: body?.clinicAddress || null,
       department: body?.department || null,
       licenseIssuedBy: body?.licenseIssuedBy || 'Bộ Y Tế',
       rating: 5.0,
@@ -194,8 +195,18 @@ export async function handleMockRequest(
     return ok(doctors);
   }
 
+  if (method === 'GET' && /^\/doctors\/[^/]+$/.test(path) && path !== '/doctors/me') {
+    const targetId = path.split('/')[2];
+    const found = doctors.find((d) => d.id === targetId || d.profileId === targetId) || doctors[0];
+    return ok(found);
+  }
+
+  if (method === 'GET' && /^\/doctors\/[^/]+\/reviews$/.test(path)) {
+    return ok([]);
+  }
+
   if (method === 'GET' && path === '/doctors/me/stats') {
-    const waiting = appointments.filter((a) => a.status === 'SCHEDULED' || a.status === 'CHECKED_IN').length;
+    const waiting = appointments.filter((a) => a.status === 'SCHEDULED').length;
     const completed = appointments.filter((a) => a.status === 'COMPLETED').length;
     return ok({
       todayAppointmentsCount: waiting + completed,
@@ -214,18 +225,65 @@ export async function handleMockRequest(
 
   if (method === 'GET' && path === '/doctors/me/schedules') {
     return ok([
-      { dayOfWeek: 1, startTime: '08:00', endTime: '12:00', isAvailable: true },
-      { dayOfWeek: 2, startTime: '08:00', endTime: '17:00', isAvailable: true },
-      { dayOfWeek: 3, startTime: '08:00', endTime: '17:00', isAvailable: true },
-      { dayOfWeek: 4, startTime: '08:00', endTime: '17:00', isAvailable: true },
-      { dayOfWeek: 5, startTime: '08:00', endTime: '17:00', isAvailable: true },
-      { dayOfWeek: 6, startTime: '08:00', endTime: '12:00', isAvailable: true },
-      { dayOfWeek: 0, startTime: '08:00', endTime: '12:00', isAvailable: false },
+      { dayOfWeek: 'MONDAY', dayOfWeekIndex: 1, startTime: '08:00', endTime: '12:00', slotDurationMinutes: 30, bufferTimeMinutes: 0, active: true },
+      { dayOfWeek: 'MONDAY', dayOfWeekIndex: 1, startTime: '13:30', endTime: '17:00', slotDurationMinutes: 30, bufferTimeMinutes: 0, active: true },
+      { dayOfWeek: 'TUESDAY', dayOfWeekIndex: 2, startTime: '08:00', endTime: '12:00', slotDurationMinutes: 30, bufferTimeMinutes: 0, active: true },
+      { dayOfWeek: 'WEDNESDAY', dayOfWeekIndex: 3, startTime: '08:00', endTime: '17:00', slotDurationMinutes: 30, bufferTimeMinutes: 0, active: true },
+      { dayOfWeek: 'THURSDAY', dayOfWeekIndex: 4, startTime: '08:00', endTime: '17:00', slotDurationMinutes: 30, bufferTimeMinutes: 0, active: true },
+      { dayOfWeek: 'FRIDAY', dayOfWeekIndex: 5, startTime: '08:00', endTime: '17:00', slotDurationMinutes: 30, bufferTimeMinutes: 0, active: true },
+      { dayOfWeek: 'SATURDAY', dayOfWeekIndex: 6, startTime: '08:00', endTime: '12:00', slotDurationMinutes: 30, bufferTimeMinutes: 0, active: true },
     ]);
   }
 
   if (method === 'PUT' && path === '/doctors/me/schedules') {
     return ok(body, 'Cập nhật lịch trực thành công');
+  }
+
+  if (method === 'GET' && path === '/doctors/me/schedule-config') {
+    return ok({
+      slotDurationMinutes: 30,
+      bufferTimeMinutes: 5,
+      weeklySlots: [
+        { dayOfWeek: 'MONDAY', dayOfWeekIndex: 1, startTime: '08:00:00', endTime: '12:00:00', slotDurationMinutes: 30, bufferTimeMinutes: 5, active: true },
+        { dayOfWeek: 'MONDAY', dayOfWeekIndex: 1, startTime: '13:30:00', endTime: '17:00:00', slotDurationMinutes: 30, bufferTimeMinutes: 5, active: true },
+        { dayOfWeek: 'TUESDAY', dayOfWeekIndex: 2, startTime: '08:00:00', endTime: '12:00:00', slotDurationMinutes: 30, bufferTimeMinutes: 5, active: true },
+        { dayOfWeek: 'WEDNESDAY', dayOfWeekIndex: 3, startTime: '08:00:00', endTime: '17:00:00', slotDurationMinutes: 30, bufferTimeMinutes: 5, active: true },
+        { dayOfWeek: 'THURSDAY', dayOfWeekIndex: 4, startTime: '08:00:00', endTime: '17:00:00', slotDurationMinutes: 30, bufferTimeMinutes: 5, active: true },
+        { dayOfWeek: 'FRIDAY', dayOfWeekIndex: 5, startTime: '08:00:00', endTime: '17:00:00', slotDurationMinutes: 30, bufferTimeMinutes: 5, active: true },
+      ],
+      exceptions: [],
+      warnings: [],
+    });
+  }
+
+  if (method === 'PUT' && path === '/doctors/me/schedule-config') {
+    const req = (body as { slots?: unknown[]; slotDurationMinutes?: number; bufferTimeMinutes?: number }) || {};
+    return ok({
+      slotDurationMinutes: req.slotDurationMinutes ?? 30,
+      bufferTimeMinutes: req.bufferTimeMinutes ?? 0,
+      weeklySlots: req.slots ?? [],
+      exceptions: [],
+      warnings: [],
+    }, 'Cập nhật lịch trực thành công');
+  }
+
+  if (method === 'GET' && path === '/doctors/me/schedules/exceptions') {
+    return ok([]);
+  }
+
+  if (method === 'POST' && path === '/doctors/me/schedules/exceptions') {
+    const req = (body as Record<string, unknown>) || {};
+    return ok({
+      id: `ex-${Date.now()}`,
+      exceptionDate: req.exceptionDate,
+      dayOff: Boolean(req.dayOff),
+      customShifts: Array.isArray(req.customShifts) ? req.customShifts : [],
+      reason: req.reason ?? null,
+    });
+  }
+
+  if (method === 'DELETE' && path.startsWith('/doctors/me/schedules/exceptions/')) {
+    return ok(null, 'Đã xóa ngày ngoại lệ');
   }
 
   if (method === 'GET' && path === '/doctors/me/patients') {
@@ -251,13 +309,6 @@ export async function handleMockRequest(
         appointmentCount: 1,
       },
     ]);
-  }
-
-  if (method === 'POST' && path === '/doctors/me/call-next') {
-    const nextApt = appointments.find((a) => a.status === 'SCHEDULED' || a.status === 'CHECKED_IN');
-    if (!nextApt) return fail(400, 'NO_WAITING_PATIENTS', 'Hiện không còn bệnh nhân nào đang chờ gọi số.');
-    nextApt.status = 'IN_PROGRESS';
-    return ok(nextApt, `Đã gọi số tiếp theo: ${nextApt.queueNumber || 'STT 01'} - ${nextApt.patientName}`);
   }
 
   if (method === 'PUT' && path === '/doctors/me/profile') {
@@ -312,7 +363,7 @@ export async function handleMockRequest(
         id: 'rev-2',
         patientName: 'Nguyễn Hoàng Nam',
         rating: 5,
-        comment: 'Kê đơn hiệu quả, tôi đỡ tức ngực hẳn sau 3 ngày điều trị.',
+        comment: 'Tư vấn hiệu quả, hướng dẫn chăm sóc rất rõ ràng, tôi đỡ tức ngực hẳn sau 3 ngày.',
         createdAt: atToday(14, 0, -12),
       },
     ]);
@@ -343,33 +394,22 @@ export async function handleMockRequest(
       paymentStatus: 'UNPAID',
       feeAmount: doctor.consultationFee || 350000,
       consultationNotes: body?.consultationNotes || '',
-      queueNumber: `STT 0${(appointments.length % 9) + 1}`,
       clinicRoom: 'Phòng 204 - Khu Khám Chuyên Khoa',
       clinicFloor: 'Tầng 2',
       clinicBuilding: 'Khu A',
       clinicAddress: doctor.hospitalAffiliation || 'Bệnh viện Đại Học Y Dược TP.HCM',
       qrCodeData: `MEDIPASS:APT-NEW:${doctor.id}:${Date.now()}`,
       chiefComplaint: body?.chiefComplaint || 'Khám theo dõi định kỳ',
-      vitalSignsJson: null,
       icd10Code: null,
       icd10Name: null,
-      prescriptionJson: null,
       treatmentPlan: null,
       followUpDate: null,
       medicalDocumentId: null,
       triageSessionId: null,
-      checkedInAt: null,
       createdAt: atToday(8, 0, 0),
     };
     appointments.unshift(newApt);
     return ok(newApt, 'Đặt lịch khám thành công');
-  }
-
-  const aptTicketMatch = path.match(/^\/appointments\/([^/]+)\/ticket$/);
-  if (method === 'GET' && aptTicketMatch) {
-    const id = aptTicketMatch[1];
-    const apt = appointments.find((a) => a.id === id) || appointments[0];
-    return ok(apt);
   }
 
   const aptStatusMatch = path.match(/^\/appointments\/([^/]+)\/status$/);
@@ -381,17 +421,6 @@ export async function handleMockRequest(
       if (body?.cancellationReason) apt.cancellationReason = body.cancellationReason;
     }
     return ok(apt, 'Cập nhật trạng thái cuộc hẹn thành công');
-  }
-
-  const aptCheckinMatch = path.match(/^\/appointments\/([^/]+)\/check-in$/);
-  if (method === 'PATCH' && aptCheckinMatch) {
-    const id = aptCheckinMatch[1];
-    const apt = appointments.find((a) => a.id === id);
-    if (apt) {
-      apt.status = 'CHECKED_IN';
-      apt.checkedInAt = atToday(8, 30, 0);
-    }
-    return ok(apt, 'Check-in thành công tại quầy tiếp đón');
   }
 
   const aptRescheduleMatch = path.match(/^\/appointments\/([^/]+)\/reschedule$/);
@@ -417,10 +446,12 @@ export async function handleMockRequest(
         apt.icdCode = resolvedCode;
       }
       apt.icdVersion = body?.icdVersion || 'ICD-10';
+      if (body?.chiefComplaint) apt.chiefComplaint = body.chiefComplaint;
       if (body?.icd10Name) apt.icd10Name = body.icd10Name;
-      if (body?.prescriptionJson) apt.prescriptionJson = body.prescriptionJson;
       if (body?.treatmentPlan) apt.treatmentPlan = body.treatmentPlan;
-      if (body?.vitalSignsJson) apt.vitalSignsJson = body.vitalSignsJson;
+      if (body?.consultationNotes) apt.consultationNotes = body.consultationNotes;
+      if (body?.followUpDate) apt.followUpDate = body.followUpDate;
+      if (body?.clinicRoom) apt.clinicRoom = body.clinicRoom;
     }
     return ok(apt, 'Ký duyệt bệnh án và hoàn tất ca khám thành công');
   }
@@ -538,6 +569,47 @@ export async function handleMockRequest(
     return ok(MOCK_AI_USAGE);
   }
 
+  if (method === 'GET' && path === '/admin/ai-traces') {
+    return ok([
+      {
+        id: 'trace-1',
+        serviceType: 'TRIAGE',
+        modelName: 'gemini-3-flash-preview',
+        promptTokens: 320,
+        completionTokens: 210,
+        totalTokens: 530,
+        tokenSource: 'PROVIDER_API',
+        costUsd: 0.00145,
+        requestStatus: 'SUCCESS',
+        fallbackUsed: false,
+        latencyMs: 1420,
+        rotationTrace: 'gemini-3-flash-preview [OK]',
+        errorMessage: null,
+        promptPreview: 'Đau tức ngực âm ỉ khi leo cầu thang 2 tuần gần đây',
+        userEmail: 'patient@mediassist.local',
+        createdAt: atToday(9, 12, 0),
+      },
+      {
+        id: 'trace-2',
+        serviceType: 'DOCUMENT_ANALYSIS',
+        modelName: 'google/gemma-4-26b-a4b-it:free',
+        promptTokens: 480,
+        completionTokens: 290,
+        totalTokens: 770,
+        tokenSource: 'PROVIDER_API',
+        costUsd: 0,
+        requestStatus: 'FALLBACK',
+        fallbackUsed: true,
+        latencyMs: 3680,
+        rotationTrace: 'gemini-3-flash-preview [429] → openrouter/free [ERR] → google/gemma-4-26b-a4b-it:free [OK]',
+        errorMessage: 'gemini-3-flash-preview: HTTP 429 | openrouter/free: empty response',
+        promptPreview: 'Phiếu xét nghiệm sinh hóa Glucose 7.8 mmol/L, HbA1c 7.1% [MASKED_NAME]',
+        userEmail: 'patient@mediassist.local',
+        createdAt: atToday(8, 45, 0),
+      },
+    ]);
+  }
+
   if (method === 'GET' && path === '/admin/doctors') {
     return ok(doctors);
   }
@@ -600,15 +672,6 @@ export async function handleMockRequest(
         timestamp: atToday(8, 30, 0),
       },
       {
-        id: 'aud-2',
-        action: 'PRESCRIPTION_SIGNED',
-        actorEmail: 'doctor@mediassist.local',
-        ipAddress: '127.0.0.1',
-        userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)',
-        status: 'SUCCESS',
-        timestamp: atToday(8, 15, -7),
-      },
-      {
         id: 'aud-3',
         action: 'AI_TRIAGE_EVALUATION',
         actorEmail: 'patient@mediassist.local',
@@ -633,6 +696,16 @@ export async function handleMockRequest(
       vectorDimensions: 1536,
       modelName: isOfflineAiMode ? 'unsupervised-feature-hashing' : 'openai/text-embedding-3-small',
       statusLabel: isOfflineAiMode ? 'Chế Độ Test Offline (Tắt API Key)' : 'Neural AI Trực Tuyến (Online Mode)',
+      llmMode: isOfflineAiMode ? 'OFFLINE' : 'ONLINE',
+      forceOfflineLlm: isOfflineAiMode,
+      geminiConfigured: true,
+      geminiEnabled: !isOfflineAiMode,
+      geminiActive: !isOfflineAiMode,
+      geminiModel: 'gemini-3-flash-preview',
+      openRouterConfigured: true,
+      openRouterEnabled: !isOfflineAiMode,
+      openRouterActive: !isOfflineAiMode,
+      openRouterModels: ['openrouter/free', 'google/gemma-4-26b-a4b-it:free'],
     });
   }
 
@@ -643,6 +716,48 @@ export async function handleMockRequest(
       onlineNeuralActive: !isOfflineAiMode,
       statusLabel: isOfflineAiMode ? 'Chế Độ Test Offline (Tắt API Key)' : 'Neural AI Trực Tuyến (Online Mode)',
     }, `Đã chuyển đổi trạng thái AI sang: ${isOfflineAiMode ? 'Offline' : 'Online'}`);
+  }
+
+  if (method === 'POST' && path === '/system/ai-mode/control') {
+    const reqBody = (body || {}) as Record<string, boolean>;
+    if (typeof reqBody.allOffline === 'boolean') {
+      isOfflineAiMode = reqBody.allOffline;
+    } else if (typeof reqBody.forceOfflineEmbedding === 'boolean') {
+      isOfflineAiMode = reqBody.forceOfflineEmbedding;
+    }
+    return ok({
+      forcedOfflineSimulation: isOfflineAiMode,
+      onlineNeuralActive: !isOfflineAiMode,
+      activeEngineDescription: isOfflineAiMode
+        ? 'Giả Lập Tắt API Key (Unsupervised Character N-gram Hashing 1536-d)'
+        : 'Mạng Nơ-ron Transformer Trực Tuyến (openai/text-embedding-3-small 1536-d)',
+      vectorDimensions: 1536,
+      modelName: isOfflineAiMode ? 'unsupervised-feature-hashing' : 'openai/text-embedding-3-small',
+      statusLabel: isOfflineAiMode ? 'Chế Độ Test Offline (Tắt API Key)' : 'Neural AI Trực Tuyến (Online Mode)',
+      llmMode: isOfflineAiMode ? 'OFFLINE' : 'ONLINE',
+      forceOfflineLlm: isOfflineAiMode,
+      geminiConfigured: true,
+      geminiEnabled: !isOfflineAiMode,
+      geminiActive: !isOfflineAiMode,
+      geminiModel: 'gemini-3-flash-preview',
+      openRouterConfigured: true,
+      openRouterEnabled: !isOfflineAiMode,
+      openRouterActive: !isOfflineAiMode,
+      openRouterModels: ['openrouter/free', 'google/gemma-4-26b-a4b-it:free'],
+      message: 'Đã cập nhật cấu hình vận hành AI thành công.',
+    });
+  }
+
+  if (method === 'POST' && path === '/system/ai-mode/sync-vectors') {
+    return ok({
+      forcedOfflineSimulation: isOfflineAiMode,
+      onlineNeuralActive: !isOfflineAiMode,
+      vectorDimensions: 1536,
+      modelName: isOfflineAiMode ? 'unsupervised-feature-hashing' : 'openai/text-embedding-3-small',
+      statusLabel: isOfflineAiMode ? 'Chế Độ Test Offline (Tắt API Key)' : 'Neural AI Trực Tuyến (Online Mode)',
+      llmMode: isOfflineAiMode ? 'OFFLINE' : 'ONLINE',
+      message: 'Đã đồng bộ hóa vector thành công cho toàn bộ bác sĩ từ CSDL.',
+    });
   }
 
   if (method === 'GET' && path === '/payments/packages') {

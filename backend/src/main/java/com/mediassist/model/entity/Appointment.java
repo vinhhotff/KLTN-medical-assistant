@@ -45,23 +45,27 @@ public class Appointment {
     @Column(nullable = false, length = 30)
     private AppointmentStatus status = AppointmentStatus.SCHEDULED;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "consultation_type", nullable = false, length = 20)
+    private ConsultationType consultationType = ConsultationType.IN_PERSON;
+
+    @Column(name = "meeting_room_code", length = 100)
+    private String meetingRoomCode;
+
+    @Column(name = "meeting_url", length = 500)
+    private String meetingUrl;
+
     @Column(columnDefinition = "TEXT")
     private String cancellationReason;
 
     @Column(columnDefinition = "TEXT")
     private String consultationNotes;
 
-    @Column(length = 20)
-    private String queueNumber; // STT 01, STT 02...
-
     @Column(length = 100)
     private String clinicRoom; // Phòng 204 - Khu Khám Yêu Cầu
 
     @Column(columnDefinition = "TEXT")
     private String chiefComplaint; // Lý do vào viện / Triệu chứng chính
-
-    @Column(columnDefinition = "TEXT")
-    private String vitalSignsJson; // Huyết áp, Mạch, Nhiệt độ, Nhịp thở, Chiều cao, Cân nặng, BMI, SpO2
 
     @Column(name = "icd_code", length = 20)
     private String icd10Code; // Mã chẩn đoán ICD chính (VD: I10, I20.9, K21.0) - Đổi tên cột sang icd_code (V23)
@@ -71,9 +75,6 @@ public class Appointment {
 
     @Column(length = 255)
     private String icd10Name; // Tên chẩn đoán quốc tế
-
-    @Column(columnDefinition = "TEXT")
-    private String prescriptionJson; // Đơn thuốc ngoại trú dạng JSON
 
     @Column(columnDefinition = "TEXT")
     private String treatmentPlan; // Hướng xử trí / Lời dặn theo dõi
@@ -94,8 +95,17 @@ public class Appointment {
     @Column(name = "triage_session_id")
     private UUID triageSessionId;
 
-    @Column
-    private LocalDateTime checkedInAt;
+    @Column(name = "refund_amount", precision = 12, scale = 2)
+    private BigDecimal refundAmount;
+
+    @Column(name = "refund_percentage")
+    private Integer refundPercentage;
+
+    @Column(name = "refunded_at")
+    private LocalDateTime refundedAt;
+
+    @Column(name = "refund_policy_note", length = 300)
+    private String refundPolicyNote;
 
     @Version
     @Column(name = "version", nullable = false)
@@ -163,17 +173,11 @@ public class Appointment {
     public Long getVersion() { return version != null ? version : 0L; }
     public void setVersion(Long version) { this.version = version != null ? version : 0L; }
 
-    public String getQueueNumber() { return queueNumber; }
-    public void setQueueNumber(String queueNumber) { this.queueNumber = queueNumber; }
-
     public String getClinicRoom() { return clinicRoom; }
     public void setClinicRoom(String clinicRoom) { this.clinicRoom = clinicRoom; }
 
     public String getChiefComplaint() { return chiefComplaint; }
     public void setChiefComplaint(String chiefComplaint) { this.chiefComplaint = chiefComplaint; }
-
-    public String getVitalSignsJson() { return vitalSignsJson; }
-    public void setVitalSignsJson(String vitalSignsJson) { this.vitalSignsJson = vitalSignsJson; }
 
     public String getIcd10Code() { return icd10Code; }
     public void setIcd10Code(String icd10Code) { this.icd10Code = icd10Code; }
@@ -189,9 +193,6 @@ public class Appointment {
     public String getIcd10Name() { return icd10Name; }
     public void setIcd10Name(String icd10Name) { this.icd10Name = icd10Name; }
 
-    public String getPrescriptionJson() { return prescriptionJson; }
-    public void setPrescriptionJson(String prescriptionJson) { this.prescriptionJson = prescriptionJson; }
-
     public String getTreatmentPlan() { return treatmentPlan; }
     public void setTreatmentPlan(String treatmentPlan) { this.treatmentPlan = treatmentPlan; }
 
@@ -204,8 +205,30 @@ public class Appointment {
     public UUID getTriageSessionId() { return triageSessionId; }
     public void setTriageSessionId(UUID triageSessionId) { this.triageSessionId = triageSessionId; }
 
-    public LocalDateTime getCheckedInAt() { return checkedInAt; }
-    public void setCheckedInAt(LocalDateTime checkedInAt) { this.checkedInAt = checkedInAt; }
+    public BigDecimal getRefundAmount() { return refundAmount; }
+    public void setRefundAmount(BigDecimal refundAmount) { this.refundAmount = refundAmount; }
+
+    public Integer getRefundPercentage() { return refundPercentage; }
+    public void setRefundPercentage(Integer refundPercentage) { this.refundPercentage = refundPercentage; }
+
+    public LocalDateTime getRefundedAt() { return refundedAt; }
+    public void setRefundedAt(LocalDateTime refundedAt) { this.refundedAt = refundedAt; }
+
+    public String getRefundPolicyNote() { return refundPolicyNote; }
+    public void setRefundPolicyNote(String refundPolicyNote) { this.refundPolicyNote = refundPolicyNote; }
+
+    public ConsultationType getConsultationType() {
+        return consultationType != null ? consultationType : ConsultationType.IN_PERSON;
+    }
+    public void setConsultationType(ConsultationType consultationType) {
+        this.consultationType = consultationType != null ? consultationType : ConsultationType.IN_PERSON;
+    }
+
+    public String getMeetingRoomCode() { return meetingRoomCode; }
+    public void setMeetingRoomCode(String meetingRoomCode) { this.meetingRoomCode = meetingRoomCode; }
+
+    public String getMeetingUrl() { return meetingUrl; }
+    public void setMeetingUrl(String meetingUrl) { this.meetingUrl = meetingUrl; }
 
     public LocalDateTime getCreatedAt() { return createdAt; }
     public LocalDateTime getUpdatedAt() { return updatedAt; }
@@ -220,6 +243,9 @@ public class Appointment {
         private LocalDateTime scheduledStart;
         private LocalDateTime scheduledEnd;
         private AppointmentStatus status = AppointmentStatus.SCHEDULED;
+        private ConsultationType consultationType = ConsultationType.IN_PERSON;
+        private String meetingRoomCode;
+        private String meetingUrl;
         private String cancellationReason;
         private String consultationNotes;
         private BigDecimal feeAmount = BigDecimal.ZERO;
@@ -234,6 +260,12 @@ public class Appointment {
         public Builder scheduledStart(LocalDateTime scheduledStart) { this.scheduledStart = scheduledStart; return this; }
         public Builder scheduledEnd(LocalDateTime scheduledEnd) { this.scheduledEnd = scheduledEnd; return this; }
         public Builder status(AppointmentStatus status) { this.status = status; return this; }
+        public Builder consultationType(ConsultationType consultationType) {
+            this.consultationType = consultationType != null ? consultationType : ConsultationType.IN_PERSON;
+            return this;
+        }
+        public Builder meetingRoomCode(String meetingRoomCode) { this.meetingRoomCode = meetingRoomCode; return this; }
+        public Builder meetingUrl(String meetingUrl) { this.meetingUrl = meetingUrl; return this; }
         public Builder cancellationReason(String cancellationReason) { this.cancellationReason = cancellationReason; return this; }
         public Builder consultationNotes(String consultationNotes) { this.consultationNotes = consultationNotes; return this; }
         public Builder feeAmount(BigDecimal feeAmount) { this.feeAmount = feeAmount; return this; }
@@ -243,6 +275,9 @@ public class Appointment {
 
         public Appointment build() {
             Appointment appt = new Appointment(id, appointmentCode, patient, doctor, scheduledStart, scheduledEnd, status, cancellationReason, consultationNotes, feeAmount, paymentStatus);
+            appt.setConsultationType(consultationType);
+            appt.setMeetingRoomCode(meetingRoomCode);
+            appt.setMeetingUrl(meetingUrl);
             appt.setMedicalDocumentId(medicalDocumentId);
             appt.setTriageSessionId(triageSessionId);
             return appt;

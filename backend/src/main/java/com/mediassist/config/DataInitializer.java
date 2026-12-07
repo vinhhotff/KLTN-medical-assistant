@@ -40,6 +40,9 @@ public class DataInitializer implements CommandLineRunner {
     @Value("${app.seed.admin.name:System Administrator}")
     private String adminName;
 
+    @Value("${app.seed.demo.enabled:false}")
+    private boolean seedDemoEnabled;
+
     public DataInitializer(UserRepository userRepository,
                            SpecialtyRepository specialtyRepository,
                            DoctorProfileRepository doctorProfileRepository,
@@ -67,15 +70,15 @@ public class DataInitializer implements CommandLineRunner {
         // 2. Seed Admin User
         seedAdmin();
 
-        // 3. Seed Demo Doctors
-        seedDoctor();
+        // 3. Optional legacy demo doctors & patient (disabled once production reset-and-seed runs)
+        if (seedDemoEnabled) {
+            seedDoctor();
+            seedPatient();
+        }
 
-        // 4. Seed Demo Patient
-        seedPatient();
-
-        // 5. Sync pgvector Embeddings for Doctors
+        // 5. Incremental pgvector Embedding Sync for Doctors (only computes missing bio_embedding at boot)
         try {
-            doctorSemanticSearchService.syncAllDoctorEmbeddings();
+            doctorSemanticSearchService.syncMissingDoctorEmbeddings();
         } catch (Exception e) {
             log.warn("Could not sync vector embeddings during boot: {}", e.getMessage());
         }
@@ -101,7 +104,8 @@ public class DataInitializer implements CommandLineRunner {
         if (!userRepository.existsByEmail(docEmail)) {
             User docUser = User.builder()
                     .email(docEmail)
-                    .fullName("TS. BS. Nguyễn Văn An")
+                    .fullName("Nguyễn Văn An")
+                    .avatarUrl("/avatars/doctors/doc-01.svg")
                     .phone("0912345678")
                     .passwordHash(passwordEncoder.encode("Doctor@SecurePass2026!"))
                     .role(Role.DOCTOR)
@@ -136,7 +140,8 @@ public class DataInitializer implements CommandLineRunner {
         if (!userRepository.existsByEmail(pendingDocEmail) && !userRepository.existsByPhone("0934567890")) {
             User pendingDocUser = User.builder()
                     .email(pendingDocEmail)
-                    .fullName("BS. CKI Lê Hoàng Long")
+                    .fullName("Lê Hoàng Long")
+                    .avatarUrl("/avatars/doctors/default-male-2.svg")
                     .phone("0934567890")
                     .passwordHash(passwordEncoder.encode("Doctor@SecurePass2026!"))
                     .role(Role.DOCTOR)
@@ -243,13 +248,10 @@ public class DataInitializer implements CommandLineRunner {
                     clinicalApp.setStatus(AppointmentStatus.COMPLETED);
                     clinicalApp.setPaymentStatus(PaymentStatus.PAID);
                     clinicalApp.setFeeAmount(new BigDecimal("350000.00"));
-                    clinicalApp.setQueueNumber("STT 08");
                     clinicalApp.setClinicRoom("Phòng Khám 204 - Khoa Tim Mạch Can Thiệp");
                     clinicalApp.setChiefComplaint("Đau thắt ngực trái âm ỉ khi gắng sức, hồi hộp trống ngực 1 tuần nay");
-                    clinicalApp.setVitalSignsJson("{\"bloodPressure\":\"135/85\",\"heartRate\":78,\"temperature\":36.8,\"respiratoryRate\":18,\"height\":165,\"weight\":58,\"bmi\":21.3,\"spO2\":98}");
                     clinicalApp.setIcd10Code("I20.9");
                     clinicalApp.setIcd10Name("Cơn đau thắt ngực, không xác định (Angina pectoris, unspecified)");
-                    clinicalApp.setPrescriptionJson("[{\"drugName\":\"Lipitor 20mg\",\"activeIngredient\":\"Atorvastatin\",\"dosage\":\"Uống 1 viên vào buổi tối sau ăn\",\"quantity\":30,\"unit\":\"viên\",\"days\":30},{\"drugName\":\"Aspirin 81mg\",\"activeIngredient\":\"Aspirin\",\"dosage\":\"Uống 1 viên vào buổi sáng sau ăn no\",\"quantity\":30,\"unit\":\"viên\",\"days\":30},{\"drugName\":\"Betaloc ZOK 25mg\",\"activeIngredient\":\"Metoprolol succinate\",\"dosage\":\"Uống 1 viên vào buổi sáng\",\"quantity\":30,\"unit\":\"viên\",\"days\":30}]");
                     clinicalApp.setTreatmentPlan("Kiểm soát chỉ số mỡ máu LDL-C < 1.8 mmol/L, duy trì huyết áp < 130/80 mmHg. Hạn chế mỡ động vật, tăng cường rau xanh, đi bộ nhẹ nhàng 30 phút/ngày.");
                     clinicalApp.setConsultationNotes("Bệnh nhân tỉnh táo, tiếp xúc tốt. Tim đều, chưa nghe tiếng thổi bất thường. Điện tâm đồ ghi nhận nhịp xoang đều tần số 78 l/p. Bệnh nhân cần tiếp tục duy trì phác đồ hạ lipid máu và tái khám đúng hẹn.");
                     clinicalApp.setFollowUpDate(LocalDate.now().plusDays(14));

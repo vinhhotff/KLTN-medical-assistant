@@ -72,6 +72,7 @@ Bộ 14 màn hình thiết kế trên Google Stitch (thư mục `design/stitch/`
 6. **Cổng bác sĩ (WORK_LOG #134):** điều hướng ngang màu teal; "Chi tiết ca khám" đặt tóm tắt SBAR từ AI, xét nghiệm đính kèm và hồ sơ bệnh nhân trên cùng một trang trước khi mở bàn khám; "Lịch làm việc" cho bác sĩ mở khung giờ theo buổi và chọn thời lượng ca thay vì bật từng ô 30 phút.
 7. **Cổng quản trị (WORK_LOG #135):** sidebar navy tách "Vận hành" và "AI & An toàn"; Thống kê AI, Chi phí AI và Nhật ký kiểm toán dùng ngôn ngữ đời thường (nhãn tiếng Việt cho mã hành động, số tiền nhỏ không bị làm tròn về 0) và chỉ hiển thị số liệu backend thật sự có.
 8. **Rào chắn không đổi:** banner "Cảnh báo y tế" cố định trên mọi trang bệnh nhân (không tắt được), số 115 luôn bấm được, Red-Flag chạy trước khi gọi LLM.
+9. **Đồng bộ Hồ sơ Sức khỏe & Vị trí Địa phương (PII-Free Health Passport):** Bệnh nhân không cần nhập lại tiền sử bệnh nền, dị ứng, nhóm máu hay khu vực sinh sống (ví dụ: Quy Nhơn, Bình Định) mỗi lần hỏi AI Triage, tóm tắt xét nghiệm hay tìm bác sĩ. Hệ thống tự động trích xuất ngữ cảnh lâm sàng đã khử hoàn toàn định danh cá nhân (không gửi họ tên, SĐT, email, CCCD, BHYT hay địa chỉ nhà) vào prompt AI và ưu tiên gợi ý bác sĩ gần khu vực của người bệnh.
 
 ---
 
@@ -109,7 +110,7 @@ Bộ 14 màn hình thiết kế trên Google Stitch (thư mục `design/stitch/`
    - Tự động khử định danh toàn bộ 6 nhóm thực thể nhạy cảm (`human_name`, `id_number` CCCD/CMND/BHYT/Mã BN, `phone_number`, `address`, `date` ngày sinh, `email`) trước khi gửi dữ liệu sang các mô hình AI đám mây (Gemini / OpenRouter).
    - Đảm bảo LLM bên ngoài chỉ tiếp nhận các token ẩn danh (`[BỆNH_NHÂN_1]`, `[SỐ_ĐỊNH_DANH_1]`, `[SĐT_1]`), triệt tiêu 100% nguy cơ rò rỉ dữ liệu cá nhân y tế qua mạng.
    - Khi nhận phản hồi từ LLM, hệ thống tự động hoàn nguyên (Re-identification) trên bộ nhớ RAM của client để mang lại trải nghiệm thân thiện cho người bệnh mà không lưu vết danh tính lên các dịch vụ đám mây bên thứ ba.
-   - Ảnh chụp hồ sơ bệnh án được lưu trữ trên vùng nhớ mã hóa Supabase EMR Storage và URL truy cập tệp chỉ có hiệu lực tạm thời (Pre-signed URL).
+   - Ảnh chụp hồ sơ bệnh án được lưu trữ trên vùng nhớ mã hóa MinIO S3 Private EMR Storage và URL truy cập tệp chỉ có hiệu lực tạm thời (Pre-signed URL).
 4. **Không Hallucination (Kiểm soát suy đoán vô căn cứ):** Sử dụng kỹ thuật Prompt Engineering chặt chẽ, bắt buộc mô hình trích dẫn trực tiếp từ văn bản hình ảnh được tải lên, nghiêm cấm việc suy đoán phỏng đoán chỉ số xét nghiệm nếu hình ảnh mờ không đọc được.
 
 ---

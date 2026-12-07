@@ -2,6 +2,7 @@ package com.mediassist.dto;
 
 import com.mediassist.model.entity.Appointment;
 import com.mediassist.model.entity.AppointmentStatus;
+import com.mediassist.model.entity.ConsultationType;
 import com.mediassist.model.entity.PaymentStatus;
 
 import java.math.BigDecimal;
@@ -27,22 +28,17 @@ public class AppointmentDto {
     private PaymentStatus paymentStatus;
     private String consultationNotes;
     private String cancellationReason;
-    private String queueNumber;
     private String clinicRoom;
     private String clinicFloor;
     private String clinicBuilding;
     private String clinicAddress;
     private String clinicMapUrl;
-    private String qrCodeData;
-    private String sttNumber;
     private List<String> preVisitInstructions;
     private String chiefComplaint;
-    private String vitalSignsJson;
     private String icd10Code;
     private String icdCode;
     private String icdVersion = "ICD-10";
     private String icd10Name;
-    private String prescriptionJson;
     private String treatmentPlan;
     private java.time.LocalDate followUpDate;
     private LocalDateTime createdAt;
@@ -51,7 +47,13 @@ public class AppointmentDto {
     private UUID triageSessionId;
     private String triageSbarSummary;
     private String triageUrgencyLevel;
-    private LocalDateTime checkedInAt;
+    private BigDecimal refundAmount;
+    private Integer refundPercentage;
+    private LocalDateTime refundedAt;
+    private String refundPolicyNote;
+    private ConsultationType consultationType = ConsultationType.IN_PERSON;
+    private String meetingRoomCode;
+    private String meetingUrl;
 
     public AppointmentDto() {}
 
@@ -77,21 +79,24 @@ public class AppointmentDto {
         dto.setPaymentStatus(a.getPaymentStatus());
         dto.setConsultationNotes(a.getConsultationNotes());
         dto.setCancellationReason(a.getCancellationReason());
-        dto.setQueueNumber(a.getQueueNumber());
         dto.setClinicRoom(a.getClinicRoom());
         dto.setChiefComplaint(a.getChiefComplaint());
-        dto.setVitalSignsJson(a.getVitalSignsJson());
         dto.setIcd10Code(a.getIcd10Code());
         dto.setIcdCode(a.getIcdCode());
         dto.setIcdVersion(a.getIcdVersion() != null ? a.getIcdVersion() : "ICD-10");
         dto.setIcd10Name(a.getIcd10Name());
-        dto.setPrescriptionJson(a.getPrescriptionJson());
         dto.setTreatmentPlan(a.getTreatmentPlan());
         dto.setFollowUpDate(a.getFollowUpDate());
         dto.setCreatedAt(a.getCreatedAt());
         dto.setMedicalDocumentId(a.getMedicalDocumentId());
         dto.setTriageSessionId(a.getTriageSessionId());
-        dto.setCheckedInAt(a.getCheckedInAt());
+        dto.setRefundAmount(a.getRefundAmount());
+        dto.setRefundPercentage(a.getRefundPercentage());
+        dto.setRefundedAt(a.getRefundedAt());
+        dto.setRefundPolicyNote(a.getRefundPolicyNote());
+        dto.setConsultationType(a.getConsultationType() != null ? a.getConsultationType() : ConsultationType.IN_PERSON);
+        dto.setMeetingRoomCode(a.getMeetingRoomCode());
+        dto.setMeetingUrl(a.getMeetingUrl());
         return dto;
     }
 
@@ -143,17 +148,11 @@ public class AppointmentDto {
     public String getCancellationReason() { return cancellationReason; }
     public void setCancellationReason(String cancellationReason) { this.cancellationReason = cancellationReason; }
 
-    public String getQueueNumber() { return queueNumber; }
-    public void setQueueNumber(String queueNumber) { this.queueNumber = queueNumber; }
-
     public String getClinicRoom() { return clinicRoom; }
     public void setClinicRoom(String clinicRoom) { this.clinicRoom = clinicRoom; }
 
     public String getChiefComplaint() { return chiefComplaint; }
     public void setChiefComplaint(String chiefComplaint) { this.chiefComplaint = chiefComplaint; }
-
-    public String getVitalSignsJson() { return vitalSignsJson; }
-    public void setVitalSignsJson(String vitalSignsJson) { this.vitalSignsJson = vitalSignsJson; }
 
     public String getIcd10Code() { return icd10Code != null ? icd10Code : icdCode; }
     public void setIcd10Code(String icd10Code) {
@@ -174,9 +173,6 @@ public class AppointmentDto {
 
     public String getIcd10Name() { return icd10Name; }
     public void setIcd10Name(String icd10Name) { this.icd10Name = icd10Name; }
-
-    public String getPrescriptionJson() { return prescriptionJson; }
-    public void setPrescriptionJson(String prescriptionJson) { this.prescriptionJson = prescriptionJson; }
 
     public String getTreatmentPlan() { return treatmentPlan; }
     public void setTreatmentPlan(String treatmentPlan) { this.treatmentPlan = treatmentPlan; }
@@ -214,15 +210,31 @@ public class AppointmentDto {
     public String getClinicMapUrl() { return clinicMapUrl; }
     public void setClinicMapUrl(String clinicMapUrl) { this.clinicMapUrl = clinicMapUrl; }
 
-    public String getQrCodeData() { return qrCodeData; }
-    public void setQrCodeData(String qrCodeData) { this.qrCodeData = qrCodeData; }
-
-    public String getSttNumber() { return sttNumber; }
-    public void setSttNumber(String sttNumber) { this.sttNumber = sttNumber; }
-
     public List<String> getPreVisitInstructions() { return preVisitInstructions; }
     public void setPreVisitInstructions(List<String> preVisitInstructions) { this.preVisitInstructions = preVisitInstructions; }
 
-    public LocalDateTime getCheckedInAt() { return checkedInAt; }
-    public void setCheckedInAt(LocalDateTime checkedInAt) { this.checkedInAt = checkedInAt; }
+    public BigDecimal getRefundAmount() { return refundAmount; }
+    public void setRefundAmount(BigDecimal refundAmount) { this.refundAmount = refundAmount; }
+
+    public Integer getRefundPercentage() { return refundPercentage; }
+    public void setRefundPercentage(Integer refundPercentage) { this.refundPercentage = refundPercentage; }
+
+    public LocalDateTime getRefundedAt() { return refundedAt; }
+    public void setRefundedAt(LocalDateTime refundedAt) { this.refundedAt = refundedAt; }
+
+    public String getRefundPolicyNote() { return refundPolicyNote; }
+    public void setRefundPolicyNote(String refundPolicyNote) { this.refundPolicyNote = refundPolicyNote; }
+
+    public ConsultationType getConsultationType() {
+        return consultationType != null ? consultationType : ConsultationType.IN_PERSON;
+    }
+    public void setConsultationType(ConsultationType consultationType) {
+        this.consultationType = consultationType != null ? consultationType : ConsultationType.IN_PERSON;
+    }
+
+    public String getMeetingRoomCode() { return meetingRoomCode; }
+    public void setMeetingRoomCode(String meetingRoomCode) { this.meetingRoomCode = meetingRoomCode; }
+
+    public String getMeetingUrl() { return meetingUrl; }
+    public void setMeetingUrl(String meetingUrl) { this.meetingUrl = meetingUrl; }
 }

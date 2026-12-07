@@ -4,9 +4,10 @@ import java.time.Instant;
 import java.util.UUID;
 
 /**
- * Lưu trữ tệp y tế gốc. Quy ước giá trị storage path:
+ * Lưu trữ tệp y tế và hình ảnh hệ thống (MinIO Object Storage & Local Fallback).
+ * Quy ước giá trị storage path:
  * - Bắt đầu bằng "/uploads/": tệp local (fallback môi trường dev).
- * - Còn lại: object key trong bucket Supabase PRIVATE (ví dụ patients/{userId}/{random}_{tên}).
+ * - Còn lại: object key trong bucket MinIO (ví dụ patients/{userId}/{random}_{tên}, avatars/...).
  */
 public interface StorageService {
 
@@ -14,21 +15,34 @@ public interface StorageService {
     String ERROR_STORAGE_UNAVAILABLE = "STORAGE_UNAVAILABLE";
 
     /**
-     * Uploads medical document binary to private cloud storage (Supabase) or local fallback.
+     * Uploads medical document binary to private cloud storage (MinIO) or local fallback.
      *
-     * @return object key trên Supabase, đường dẫn local "/uploads/...", hoặc null nếu không lưu được tệp
+     * @return object key trên MinIO, đường dẫn local "/uploads/...", hoặc null nếu không lưu được tệp
      */
     String uploadDocument(byte[] fileBytes, String fileName, String contentType, UUID userId);
 
     /**
-     * Tải lên bản scan Chứng chỉ hành nghề (CCHN) của Bác sĩ vào Supabase Storage bucket private.
+     * Upload tổng quát cho ảnh và tài liệu (Avatar bác sĩ/bệnh nhân, chứng chỉ CCHN, ảnh y tế...).
      *
-     * @return object key trên Supabase (ví dụ doctor-licenses/{doctorId}/...) hoặc đường dẫn local
+     * @param fileBytes byte mảng dữ liệu tệp
+     * @param fileName tên tệp gốc
+     * @param contentType kiểu MIME (VD: image/jpeg, image/png, application/pdf)
+     * @param folder thư mục con trong bucket (VD: avatars, licenses, medical_documents)
+     * @param userId ID người dùng thực hiện upload
+     * @return FileUploadResult chứa URL công khai, storage path, metadata
      */
-    String uploadDoctorLicense(byte[] fileBytes, String fileName, String contentType, UUID doctorProfileId);
+    FileUploadResult uploadFile(byte[] fileBytes, String fileName, String contentType, String folder, UUID userId);
 
     /**
-     * Deletes medical document from storage (used in rollback compensating hooks to eliminate orphan files).
+     * Convenience helper for uploading doctor CCHN license documents into the private "licenses" folder.
+     */
+    default String uploadDoctorLicense(byte[] fileBytes, String fileName, String contentType, UUID doctorProfileId) {
+        FileUploadResult res = uploadFile(fileBytes, fileName, contentType, "licenses", doctorProfileId);
+        return res != null ? res.storagePath() : null;
+    }
+
+    /**
+     * Deletes document from storage (used in rollback compensating hooks to eliminate orphan files).
      *
      * @param storagePath object key, đường dẫn local, hoặc URL public kiểu cũ (tương thích ngược)
      * @return true if successfully deleted, false otherwise
@@ -39,7 +53,7 @@ public interface StorageService {
      * Tạo signed URL ngắn hạn cho object trên bucket private.
      *
      * @throws com.mediassist.common.AppException 404 FILE_NOT_AVAILABLE khi object không tồn tại,
-     *                                            503 STORAGE_UNAVAILABLE khi Supabase lỗi / chưa cấu hình
+     *                                            503 STORAGE_UNAVAILABLE khi MinIO lỗi / chưa cấu hình
      */
     SignedUrl createSignedUrl(String objectKey, boolean download, String downloadFileName);
 
@@ -53,4 +67,6 @@ public interface StorageService {
             return "SignedUrl[expiresAt=" + expiresAt + ", expiresInSeconds=" + expiresInSeconds + "]";
         }
     }
+
+    record FileUploadResult(String url, String storagePath, String fileName, long fileSizeBytes, String contentType) {}
 }

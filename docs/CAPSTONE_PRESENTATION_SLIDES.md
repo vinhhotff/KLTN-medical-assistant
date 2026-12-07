@@ -34,7 +34,7 @@
   - Slide 19: Quản Trị Tài Chính AI FinOps & Bảng Kiểm Toán Chi Phí Token
 - **PHẦN 5: LIVE DEMO, KIỂM THỬ & KẾT LUẬN (Slide 20 - 24)**
   - Slide 20: Kịch Bản Live Demo 5 Phút Vàng Trước Hội Đồng
-  - Slide 21: Đảm Bảo Chất Lượng Toàn Diện (306 Tests Backend, 0 TS Error, k6 Load Test)
+  - Slide 21: Đảm Bảo Chất Lượng Toàn Diện (457 Tests Backend / 48 Classes, 126 TCs, 74 Playwright E2E, k6 Load Test)
   - Slide 22: Kế Hoạch Mở Rộng Hệ Thống Trên Máy Chủ 16GB RAM / 512GB SSD
   - Slide 23: Đóng Góp Khoa Học, Hạn Chế & Hướng Phát Triển
   - Slide 24: Kết Luận, Lời Cảm Ơn & Sẵn Sàng Trả Lời Phản Biện (Q&A)
@@ -105,7 +105,7 @@
   - Sơ đồ kiến trúc 3 tầng chuẩn C4 Container Diagram:
     - Frontend: React 18 SPA + Vite + TailwindCSS + Zustand.
     - Backend: Java 21 LTS + Spring Boot 3.4 + Spring Security (Dual-Auth).
-    - Storage & Vector Engine: PostgreSQL 16 (`pgvector` 0.7+) + Redis 7 + Supabase S3.
+    - Storage & Vector Engine: PostgreSQL 16 (`pgvector` 0.7+) + Redis 7 + MinIO S3.
 * **Nội dung hiển thị trên Slide:**
   - **Kiến trúc Modular Monolith:** Đơn giản hóa triển khai, triệt tiêu độ trễ phân tán mạng (Network Hop).
   - **Dual-Transport Authentication:** Kết hợp linh hoạt giữa Bearer JWT và HttpOnly Secure Cookie chống tấn công XSS/CSRF.
@@ -136,7 +136,7 @@
     - Nguyên tắc Zero Cloud Data Leakage: AI đám mây chỉ nhìn thấy dữ liệu đã che giấu.
   - **Phòng thủ Broken Object Level Authorization (BOLA/IDOR):**
     - `PatientAccessGuard` thẩm định quan hệ điều trị thực tế (`SCHEDULED`, `IN_PROGRESS`, `COMPLETED`).
-    - Supabase S3 Private Storage với URL ký số HMAC-SHA256 có hạn 15 phút, tự động ghi vết kiểm toán.
+    - MinIO S3 Private Storage với URL ký số HMAC-SHA256 có hạn 15 phút, tự động ghi vết kiểm toán.
 * **Kịch bản lời thoại (Speaker Notes):**
   > *"Đạo đức y tế và bảo mật dữ liệu là ưu tiên số một của đề tài. Dựa trên các nghiên cứu của The Lancet Digital Health và The BMJ về rủi ro bỏ sót ca bệnh (under-triage) của AI, nhóm thiết lập 4 tầng khiên chắn bảo vệ: Từ rào chắn Red-Flag Java thuần chạy trong dưới 2 mili-giây khóa luồng chuyển 115, khử định danh 100% PII trước khi gửi sang AI đám mây theo Nghị định 13/2023/NĐ-CP, cho đến rào chắn PatientAccessGuard chống rò rỉ bệnh án BOLA/IDOR và cấp phát URL ký số S3 15 phút. Toàn bộ hành vi truy cập y tế đều được ghi nhật ký kiểm toán bất biến."*
 
@@ -157,7 +157,7 @@
     - `V17`: Tích hợp hệ thống đánh giá bác sĩ `doctor_reviews` và `review_count` vào WHRF Credibility Damper.
     - `V18`: Bổ sung kiểm toán FinOps `ai_token_usage` cho OpenAI và Gemini.
     - `V19`: Tối ưu hóa đồ thị HNSW (`m=24`, `ef_construction=128`) và chỉ mục lai GIN Trigram.
-    - `V20`: Khóa lưu trữ nội bộ riêng tư `storage_path` trên Supabase S3 với HMAC presigned URLs 15 phút.
+    - `V20`: Khóa lưu trữ nội bộ riêng tư `storage_path` trên MinIO S3 với HMAC presigned URLs 15 phút.
     - `V21`: Băm một chiều SHA-256 cho token đặt lại mật khẩu (`token_hash`) chống rò rỉ dữ liệu.
     - `V22`: Thiết lập cổng xác thực email `email_verification_tokens` và cờ `email_verified`.
   - **Chỉ mục bộ phận (Partial Indexing):** `CREATE INDEX ... WHERE is_verified = TRUE`, giảm 40% dung lượng RAM của đồ thị vector.
@@ -339,7 +339,7 @@
     - Apache PDFBox 3.0.4 trích xuất văn bản số hóa tức thì trong RAM.
     - Google Gemini 1.5 Flash Vision OCR cho ảnh chụp và bản scan, kiểm soát bằng Semaphore 5 permits.
   - **Mẫu thiết kế Lazy Upload (Commit-After-Success):**
-    - File chỉ được tải lên Supabase Storage khi AI phân tích thành công.
+    - File chỉ được tải lên MinIO S3 Storage khi AI phân tích thành công.
     - Tự động xóa file mồ côi (Zero Orphan Files) nếu lưu trữ CSDL thất bại.
 * **Kịch bản lời thoại (Speaker Notes):**
   > *"Đối với phân hệ phân tích tài liệu xét nghiệm, nhóm xây dựng quy trình kiểm soát chặt chẽ: mã băm SHA-256 giúp trả về kết quả tức thì với chi phí 0 đồng cho các phiếu đã quét; bộ lọc Gatekeeper chặn đứng các file rác; và mô hình Lazy Upload đảm bảo không có bất kỳ 'file mồ côi' nào tồn tại trên Cloud khi xảy ra sự cố."*
@@ -474,18 +474,18 @@
 * **Thời lượng:** 50 giây
 * **Gợi ý thiết kế Visual:**
   - Huy hiệu chất lượng (Quality Badges):
-    - `306 / 306 Backend Tests PASS (100%)` (Màu xanh lá rực rỡ).
-    - `TypeScript Strict Mode: 0 Error, 0 Warning` (Build sạch 100%).
+    - `457 / 457 Backend Tests PASS trên 48 Test Classes (100%: 231N / 144A / 82B)` (Màu xanh lá rực rỡ).
+    - `TypeScript Strict Mode: 0 Error | 126/126 Test Cases (29 SC) | Playwright E2E: 74 PASS` (Build sạch 100%).
     - Biểu đồ kết quả k6 Load Testing (500 Virtual Users, 0% Error Rate, Latency P95 $< 18\text{ms}$).
 * **Nội dung hiển thị trên Slide:**
   - **Kiểm thử tự động hóa toàn diện:**
-    - **306/306 Unit & Slice Tests Backend vượt qua 100% (`mvn test`):** Bao phủ toàn bộ các dịch vụ trọng yếu (`ClinicalQueryDefenseEngineTest`, `DoctorSemanticSearchServiceTest`, `ClinicalOntologyServiceTest`, `RedFlagServiceTest`, `PatientAccessGuardTest`, `MedicalDocumentFileAccessServiceTest`, `AuthServiceEmailVerificationTest`, `AuthServicePasswordResetTest`...).
-    - **Frontend Compile sạch 100% (`npm run build`):** 2.307 modules được biên dịch với 0 lỗi TypeScript dưới chế độ nghiêm ngặt và chia nhỏ bundle tự động (Code-splitting).
+    - **457/457 Unit & Slice Tests Backend trên 48 Test Classes vượt qua 100% (`mvn clean test`):** Bao phủ toàn bộ các dịch vụ trọng yếu (`AppointmentServiceTest`, `MedicalDocumentAnalysisServiceTest`, `AdminVettingServiceTest`, `AuthServiceEmailVerificationTest`, `DoctorSemanticSearchServiceTest`, `MinioStorageServiceTest`, `ClinicalKnowledgeRagServiceTest`, `ClinicalOntologyControllerTest`, `PatientAccessGuardTest`...).
+    - **Frontend Compile sạch 100% (`npm run build`):** **2,357 modules** được biên dịch trong `9.67s` với 0 lỗi TypeScript dưới chế độ nghiêm ngặt và chia nhỏ bundle tự động (Code-splitting).
   - **Kiểm thử khả năng chịu tải (k6 Load Test):**
     - Duy trì ổn định ở mức 500 người dùng ảo đồng thời (Virtual Users).
     - Tỷ lệ lỗi giao dịch: **0.00%**, độ trễ $P95 < 18\text{ms}$ nhờ bộ nhớ đệm 2 lớp L1/L2.
 * **Kịch bản lời thoại (Speaker Notes):**
-  > *"Để đảm bảo chất lượng phần mềm chuẩn doanh nghiệp, nhóm duy trì bộ kiểm thử tự động với 306 trên 306 bài test Backend chạy thành công 100%, Frontend không có bất kỳ lỗi TypeScript nào. Thử nghiệm tải bằng k6 với 500 người dùng đồng thời cho tỷ lệ lỗi bằng 0% và độ trễ P95 dưới 18 mili-giây."*
+  > *"Để đảm bảo chất lượng phần mềm chuẩn doanh nghiệp, nhóm duy trì bộ kiểm thử tự động với **457 trên 457 bài test Backend qua 48 Test Classes**, **126/126 ca kiểm thử hệ thống trên 29 Scenarios** chạy thành công 100%, **74 kịch bản Playwright E2E PASS** và Frontend không có bất kỳ lỗi TypeScript nào. Thử nghiệm tải bằng k6 với 500 người dùng đồng thời cho tỷ lệ lỗi bằng 0% và độ trễ P95 dưới 18 mili-giây."*
 
 ---
 

@@ -34,7 +34,7 @@ graph TD
     Gateway --> AIService[Tầng Điều Phối AI: Google Gemini Vision / OpenAI API]
     Gateway --> DB[(PostgreSQL 16 + pgvector)]
     Gateway --> Cache[(Redis Cache & Session Queue)]
-    Gateway --> Storage[Cloud Storage / Supabase Object Storage]
+    Gateway --> Storage[MinIO S3 Object Storage (Docker)]
 ```
 
 ### 2.1. Phân Quyền 3 Vai Trò Người Dùng (RBAC)
@@ -113,7 +113,7 @@ graph TD
 | **Backend** | Java 21 LTS, Spring Boot 3.4.x, Spring Security 6 (JWT + Google OAuth2), Hibernate 6 |
 | **Database** | PostgreSQL 16 LTS với Extension `pgvector` (Vector Cosine Similarity) |
 | **Cache & Queue** | Redis Cluster (L2 Cache, Rate Limiting, Session State) |
-| **Database Migration** | Flyway Migrations (V1 $\rightarrow$ V22) |
-| **AI Models (API Only)**| Google Gemini 1.5 Flash (Vision OCR & Scribe) / OpenAI Embeddings |
-| **Testing** | JUnit 5, Mockito, Spring Boot Test (306/306 Unit & Integration Tests PASS 100%) |
+| **Database Migration** | Flyway Migrations (V1 $\rightarrow$ V32, 20 Bảng 3NF) |
+| **AI Models (API Only)**| Google Gemini 3 Flash Preview (Triage & Vision OCR) / OpenAI Embeddings |
+| **Testing** | JUnit 5, Mockito, AssertJ (**395/395 Unit & Integration Tests trên 47 Classes PASS 100%** + Playwright **68 PASS**) |
 | **DevOps** | Docker, Docker Compose, Nginx Reverse Proxy, Enforced HTTPS |

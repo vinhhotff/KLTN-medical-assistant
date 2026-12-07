@@ -30,6 +30,10 @@ public class DeterministicFallbackAiProvider implements AiProvider {
         ClinicalAiResult result = new ClinicalAiResult();
         result.setModelUsed("local-deterministic-engine (Safe Offline Fallback)");
         result.setProvider("LocalRuleEngine");
+        result.setPromptTokens(0);
+        result.setCompletionTokens(0);
+        result.setTokenSource("LOCAL_ZERO");
+        result.setFallbackUsed(true);
 
         // Transparent offline fallback: Do NOT invent diseases or fabricate specialties via keyword matching
         result.setRecommendedSpecialtySlug("general-internal-medicine");
@@ -54,6 +58,10 @@ public class DeterministicFallbackAiProvider implements AiProvider {
         ClinicalAiResult result = new ClinicalAiResult();
         result.setModelUsed("local-deterministic-engine (Safe Offline Fallback)");
         result.setProvider("LocalRuleEngine");
+        result.setPromptTokens(0);
+        result.setCompletionTokens(0);
+        result.setTokenSource("LOCAL_ZERO");
+        result.setFallbackUsed(true);
 
         // Transparent offline fallback: Do NOT invent diseases, fake emergency levels, or guess specialties via keywords
         result.setRecommendedSpecialtySlug("general-internal-medicine");

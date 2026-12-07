@@ -140,7 +140,7 @@ export const DoctorAppointmentDetailPage: React.FC = () => {
   }
 
   const status = APPOINTMENT_STATUS_LABEL[apt.status];
-  const open = apt.status === 'SCHEDULED' || apt.status === 'CHECKED_IN' || apt.status === 'IN_PROGRESS';
+  const open = apt.status === 'SCHEDULED' || apt.status === 'IN_PROGRESS';
   const sbar = parseSbar(apt.triageSbarSummary);
   const urgency = apt.triageUrgencyLevel as UrgencyLevel | undefined;
   const triageSession = history.triage.find((t) => t.id === apt.triageSessionId);
@@ -149,19 +149,6 @@ export const DoctorAppointmentDetailPage: React.FC = () => {
   const abnormal = indicators.filter((i) => isHigh(i.status) || isLow(i.status));
   const normal = indicators.filter((i) => !isHigh(i.status) && !isLow(i.status));
   const priorVisits = history.appointments.filter((a) => a.id !== apt.id && a.status === 'COMPLETED').length;
-
-  const checkIn = async () => {
-    try {
-      setBusy(true);
-      await api.patch(`/appointments/${apt.id}/check-in`);
-      toast.success('Đã check-in bệnh nhân.');
-      await load();
-    } catch (err) {
-      toast.error(getApiErrorMessage(err, 'Không thể check-in.'));
-    } finally {
-      setBusy(false);
-    }
-  };
 
   const cancel = async () => {
     if (cancelReason.trim().length < 10) return;
@@ -184,7 +171,7 @@ export const DoctorAppointmentDetailPage: React.FC = () => {
 
       {/* Patient header */}
       <section className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 flex flex-col md:flex-row md:items-center gap-5">
-        <span className="w-14 h-14 rounded-full bg-indigo-50 text-indigo-700 text-lg font-bold flex items-center justify-center shrink-0">{initialsOf(apt.patientName)}</span>
+        <span className="w-14 h-14 rounded-full bg-teal-50 text-teal-700 text-lg font-bold flex items-center justify-center shrink-0">{initialsOf(apt.patientName)}</span>
         <div className="flex-1 min-w-0">
           <h1 className="font-display text-2xl font-bold text-slate-900">{apt.patientName}</h1>
           <p className="text-sm text-slate-500">
@@ -193,7 +180,7 @@ export const DoctorAppointmentDetailPage: React.FC = () => {
               .join(' · ')}
           </p>
           <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
-            <span className="px-2 py-0.5 rounded-md bg-indigo-50 border border-indigo-200 text-xs font-code text-indigo-800">{apt.appointmentCode}</span>
+            <span className="px-2 py-0.5 rounded-md bg-teal-50 border border-teal-200 text-xs font-code text-teal-800">{apt.appointmentCode}</span>
             {status && <span className={cn('px-2 py-0.5 rounded-full border text-xs font-semibold', status.className)}>{status.text}</span>}
             <span className="inline-flex items-center gap-1 text-slate-600">
               <Clock className="w-4 h-4" /> {fmtTime(apt.scheduledStart)}
@@ -203,11 +190,6 @@ export const DoctorAppointmentDetailPage: React.FC = () => {
         </div>
         {open && (
           <div className="flex flex-wrap gap-2 shrink-0">
-            {apt.status === 'SCHEDULED' && (
-              <Button variant="secondary" className="!rounded-lg" loading={busy} onClick={checkIn}>
-                Check-in
-              </Button>
-            )}
             {apt.status !== 'IN_PROGRESS' && (
               <button
                 type="button"
@@ -365,7 +347,7 @@ export const DoctorAppointmentDetailPage: React.FC = () => {
 
           {open && (
             <p className="p-5 rounded-2xl border border-dashed border-slate-300 bg-white text-sm text-slate-600">
-              Ghi chú khám, sinh hiệu, chẩn đoán ICD-10 và đơn thuốc được nhập trong bàn khám — bấm <strong>{apt.status === 'IN_PROGRESS' ? 'Tiếp tục khám' : 'Bắt đầu khám'}</strong> ở trên.
+              Ghi chú khám, chẩn đoán ICD-10 và kế hoạch điều trị được nhập trong bàn khám — bấm <strong>{apt.status === 'IN_PROGRESS' ? 'Tiếp tục khám' : 'Bắt đầu khám'}</strong> ở trên.
             </p>
           )}
         </div>

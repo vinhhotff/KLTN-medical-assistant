@@ -1,0 +1,96 @@
+============================================================================================
+MEDIASSIST-AI — REAL OWASP SECURITY TEST EXECUTION REPORT (TASKS T08 & T23)
+Generated At : 2026-12-06T14:28:17.167515+00:00
+Target       : http://localhost:8080 | Postgres :5433 | Redis :6379 | MinIO :9000 | Mailpit :8025
+Summary      : 18/18 PASS (100.0%) | 0 FAIL
+============================================================================================
+
+[PASS] SEC-01 | OWASP A01:2021 (BOLA/IDOR) | [PROOF #1] Patient A & Unrelated Doctor accessing Patient B medical records -> HTTP 403 (116.8 ms)
+  Expected : HTTP 403 FORBIDDEN (FORBIDDEN_PATIENT_ACCESS) across all 9 cross-patient endpoints
+  Actual   : Statuses=[403, 403, 403, 403, 403, 403, 403, 403, 403], ErrorCodes={'FORBIDDEN_PATIENT_ACCESS'}
+  Proof    : 9/9 cross-tenant BOLA probes blocked with HTTP 403. Patient A (patient2@mediassist.local) -> Doc 8358f4f4: 403/403/403; Appt e0000000: 403/403; Unrelated Doctor (dr.huong@mediassist.local, 0 appointments) -> Patient B: 403/403/403/403 (FORBIDDEN_PATIENT_ACCESS).
+
+[PASS] SEC-02 | OWASP A07:2021 (Auth Brute-Force) | [PROOF #2] 5x Wrong Password -> Account Locked 15 Minutes (HTTP 423 + DB locked_until) (754.8 ms)
+  Expected : 401 x4 -> 423 ACCOUNT_LOCKED on 5th, DB failed_login_attempts=5 & locked_until~900s, 6th right password -> 423
+  Actual   : Attempts=[401, 401, 401, 401, 423], DB attempts=5, lock_secs=900s, 6th(right_pw)=423, JWT_filter=423
+  Proof    : Attempts 1-4: HTTP 401 INVALID_CREDENTIALS; Attempt 5: HTTP 423 ACCOUNT_LOCKED. PostgreSQL users: failed_login_attempts=5, locked_until=2026-12-06 14:43:12 (900s / ~15m). Attempt 6 with CORRECT password: HTTP 423 ACCOUNT_LOCKED; Existing JWT /auth/me: HTTP 423 ACCOUNT_LOCKED.
+
+[PASS] SEC-03 | OWASP A01/A02 (Signed URL / Private S3) | [PROOF #3] MinIO Signed URL Tampered / Expired / Direct Private Access -> HTTP 403 (73.2 ms)
+  Expected : Owner MinIO GET=200 (TTL=900s); Tampered Sig=403 SignatureDoesNotMatch; Expired=403 AccessDenied; Anon Direct=403; Backend Unauth=403
+  Actual   : OwnerMinIO=200, Tampered=403, Expired=403, AnonDirect=403, BackendUnauth=403
+  Proof    : Valid presigned URL (TTL=900s) returned 200 OK (3649B PDF). Tampered X-Amz-Signature -> MinIO HTTP 403 (SignatureDoesNotMatch); Expired X-Amz-Date -> MinIO HTTP 403 (AccessDenied: Request has expired); Direct unsigned bucket URL -> MinIO HTTP 403 (AccessDenied); Patient A backend /file -> HTTP 403 FORBIDDEN_PATIENT_ACCESS.
+
+[PASS] SEC-04 | OWASP A02:2021 (Cryptographic Failures) | [PROOF #4] Password Reset Token Stored as SHA-256 Hash in PostgreSQL (Never Plaintext) (1014.4 ms)
+  Expected : DB token_hash == sha256_hex(raw_token from Mailpit), 64 hex chars, single-use enforced
+  Actual   : sha256_match=True, len=64, reset=200, replay=400, new_login=200
+  Proof    : Mailpit raw_token='ISnUmfRpXB4k...8rjdRg' -> SHA-256='5406fc87e8fae039f446b3abf092de8abbb59384b7c9e642a94f1d4261192456'. PostgreSQL password_reset_tokens.token_hash='5406fc87e8fae039f446b3abf092de8abbb59384b7c9e642a94f1d4261192456' (EXACT MATCH, plaintext absent). Reset HTTP 200, used='t', replay HTTP 400, login w/ new password HTTP 200.
+
+[PASS] SEC-05 | OWASP A09:2021 (Logging / PII Masking) | [PROOF #5] Live Backend Logs Mask PII (0 Raw CCCD/BHYT/Phone/Email/Address/Token) (1176.3 ms)
+  Expected : 0 raw PII strings in backend_security_test.log; masked email + [DE-IDENTIFICATION ACTIVE] present
+  Actual   : Leaks={'raw_cccd': 0, 'raw_bhyt': 0, 'raw_phone': 0, 'raw_address': 0, 'raw_email': 0, 'raw_password': 0}, maskedEmail=True, deidLog=True, profileCodeLog=True
+  Proof    : Checked 1222 chars of live backend_security_test.log: raw_cccd=0, raw_bhyt=0, raw_phone=0, raw_address=0, raw_email=0, raw_password=0. Masked email 's***@mediassist.local', patient code log, and [DE-IDENTIFICATION ACTIVE] verified.
+
+[PASS] SEC-06 | OWASP A01:2021 (Broken Access Control) | Unauthenticated Requests (Missing JWT) Rejected with HTTP 401 (36.9 ms)
+  Expected : HTTP 401 UNAUTHORIZED on all 5 protected endpoints
+  Actual   : [('GET /api/v1/documents/my', 401), ('GET /api/v1/appointments/my', 401), ('GET /api/v1/patient/profile', 401), ('POST /api/v1/triage/assess', 401), ('GET /api/v1/admin/doctors', 401)]
+  Proof    : 5/5 protected endpoints without JWT/Cookie returned HTTP 401 UNAUTHORIZED.
+
+[PASS] SEC-07 | OWASP A07:2021 (JWT Integrity) | Tampered Signature JWT & alg=none Forged JWT Rejected with HTTP 401 (13.4 ms)
+  Expected : HTTP 401 UNAUTHORIZED for both tampered HS256 signature and alg=none token
+  Actual   : tampered_sig=401, alg_none=401
+  Proof    : Tampered signature -> HTTP 401; alg=none forged JWT -> HTTP 401 (UNAUTHORIZED).
+
+[PASS] SEC-08 | OWASP A01:2021 (RBAC - Admin) | Vertical Privilege Escalation: Patient Calling Admin Endpoints -> HTTP 403 (45.6 ms)
+  Expected : HTTP 403 FORBIDDEN on all 4 Admin/System endpoints when called by PATIENT
+  Actual   : [('GET /api/v1/admin/doctors', 403), ('GET /api/v1/admin/ai-usage', 403), ('GET /api/v1/admin/doctors/pending', 403), ('POST /api/v1/system/ai-mode', 403)]
+  Proof    : 4/4 Admin/System endpoints blocked PATIENT role with HTTP 403 FORBIDDEN.
+
+[PASS] SEC-09 | OWASP A01:2021 (RBAC - Doctor) | Role Isolation: Patient Calling Doctor Clinical Endpoints -> HTTP 403 (42.1 ms)
+  Expected : HTTP 403 FORBIDDEN on all 4 Doctor/Ontology endpoints when called by PATIENT
+  Actual   : [('GET /api/v1/doctors/me/profile', 403), ('POST /api/v1/appointments/e0000000-0000-0000-0000-000000000001/complete-clinical', 403), ('PATCH /api/v1/appointments/e0000000-0000-0000-0000-000000000001/check-in', 403), ('GET /api/v1/clinical/ontology/search?q=glucose', 403)]
+  Proof    : 4/4 Doctor clinical & ontology endpoints blocked PATIENT role with HTTP 403 FORBIDDEN.
+
+[PASS] SEC-10 | OWASP A07:2021 (Session / Cookie) | Dual-Transport Auth Cookie Flags (HttpOnly, SameSite=Lax) & Logout Cookie Invalidation (393.4 ms)
+  Expected : Login Set-Cookie has HttpOnly+SameSite=Lax; Cookie-only /auth/me=200; Logout Max-Age=0 -> 401
+  Actual   : HttpOnly=True, SameSiteLax=True, CookieMe=200, LogoutClear=True, PostLogoutMe=401
+  Proof    : Login Set-Cookie: HttpOnly=True, SameSite=Lax=True; Cookie-only /auth/me=200; Logout Max-Age=0 -> cleared cookie returns 401.
+
+[PASS] SEC-11 | OWASP A04:2021 (Business Logic Guard) | Unverified Email Patient Blocked from Appointment Booking -> HTTP 403 EMAIL_NOT_VERIFIED (240.3 ms)
+  Expected : HTTP 403 FORBIDDEN (EMAIL_NOT_VERIFIED)
+  Actual   : HTTP 403 (EMAIL_NOT_VERIFIED)
+  Proof    : Patient with email_verified=false calling POST /api/v1/appointments blocked with HTTP 403 (EMAIL_NOT_VERIFIED).
+
+[PASS] SEC-12 | OWASP A04:2021 (Anti-Tampering / CCHN) | Pending / Unverified Doctor Rejected in Booking Payload -> HTTP 400 DOCTOR_NOT_ACTIVE (93.1 ms)
+  Expected : HTTP 400/403 (DOCTOR_NOT_ACTIVE or DOCTOR_NOT_VERIFIED)
+  Actual   : HTTP 400 (DOCTOR_NOT_ACTIVE)
+  Proof    : Verified patient tampering doctorId to PENDING_VERIFICATION doctor (dr.nam.pending@mediassist.local) rejected with HTTP 400 (DOCTOR_NOT_ACTIVE).
+
+[PASS] SEC-13 | OWASP A03:2021 (Injection / SQLi) | SQL Injection Payloads Blocked on Login & pgvector Semantic Search (197.1 ms)
+  Expected : Login SQLi=400/401 (blocked by @Email validation / auth); Search SQLi=200 w/o DB error or passwordHash leak; users intact
+  Actual   : LoginSQLi=(400,400), SearchSQLi=200, noLeak=True, users=26->26
+  Proof    : SQLi payloads on /auth/login blocked with HTTP 400/400 (VALIDATION_ERROR); /triage/search/semantic returned 200 with zero SQL/hash leakage; users table count unchanged (26).
+
+[PASS] SEC-14 | OWASP A03/A04:2021 (File Magic Bytes / XSS) | Disguised Binary (.pdf) & HTML/XSS Upload Rejected by Magic-Bytes/MIME Validators -> HTTP 400 (45.9 ms)
+  Expected : Disguised binary -> HTTP 400 UNSUPPORTED_FORMAT; HTML/XSS upload -> HTTP 400 INVALID_FILE_TYPE
+  Actual   : DisguisedBinary=HTTP 400 (UNSUPPORTED_FORMAT), HtmlXssUpload=HTTP 400 (INVALID_FILE_TYPE)
+  Proof    : Disguised MZ binary (.pdf) rejected with HTTP 400 (UNSUPPORTED_FORMAT); <script> HTML upload rejected with HTTP 400 (INVALID_FILE_TYPE).
+
+[PASS] SEC-15 | OWASP A01:2021 (Path Traversal) | Path Traversal (../, %2F) & Private medical_documents Folder Blocked on /storage/files (22.5 ms)
+  Expected : HTTP 400/401/403/404 with zero filesystem/config disclosure
+  Actual   : [('/api/v1/storage/files/avatars/../../etc/passwd', 401), ('/api/v1/storage/files/avatars/..%2F..%2F/application.properties', 400), ('/api/v1/storage/files/medical_documents/owner/secret.pdf', 401)]
+  Proof    : 3/3 path traversal & private-folder probes blocked (400/401/404) with zero host file leakage.
+
+[PASS] SEC-16 | OWASP A07:2021 (Rate Limiting) | Redis Login IP Rate Limiter Blocks >5 Requests/Min -> HTTP 429 RATE_LIMIT_EXCEEDED (83.2 ms)
+  Expected : Requests 1..5 -> 401, Request 6 -> 429 RATE_LIMIT_EXCEEDED
+  Actual   : Statuses=[401, 401, 401, 401, 401, 429], 6th_code=RATE_LIMIT_EXCEEDED
+  Proof    : 6 rapid login requests from IP 198.51.100.55: statuses=[401, 401, 401, 401, 401, 429], 6th blocked with HTTP 429 RATE_LIMIT_EXCEEDED.
+
+[PASS] SEC-17 | OWASP A05:2021 (Security Misconfig / CORS) | Strict CORS Origin Filtering & Security Headers (nosniff, SAMEORIGIN, no-store) (27.4 ms)
+  Expected : Untrusted Origin not allowed; X-Content-Type-Options=nosniff, X-Frame-Options=SAMEORIGIN, Cache-Control=no-store
+  Actual   : evilCorsReflected=False, nosniff=True, xFrame=SAMEORIGIN, cacheControl=no-store
+  Proof    : Untrusted CORS origin rejected (status=403); X-Content-Type-Options=nosniff, X-Frame-Options=SAMEORIGIN, Cache-Control=no-store.
+
+[PASS] SEC-18 | OWASP A09:2021 (Audit Integrity) | PostgreSQL Audit Trail Logs Authorized Signed-URL Access & Zero Unauthorized Issuance (88.8 ms)
+  Expected : >=1 DOCUMENT_SIGNED_URL_ISSUED for owner; 0 audit entries granting access to attackers
+  Actual   : owner_issued=2, attacker_issued=0
+  Proof    : PostgreSQL audit_logs: 2 DOCUMENT_SIGNED_URL_ISSUED entries for owner 9ac301e2; 0 entries issued for Patient A / Doctor.

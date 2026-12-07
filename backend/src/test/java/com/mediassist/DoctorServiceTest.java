@@ -394,82 +394,7 @@ class DoctorServiceTest {
     }
 
     @Test
-    @DisplayName("callNextPatient advances earliest SCHEDULED appointment to IN_PROGRESS when no CHECKED_IN")
-    void testCallNextPatient_AdvancesScheduled() {
-        UUID patientId = UUID.randomUUID();
-        User patientUser = User.builder()
-                .id(patientId)
-                .fullName("Lê Văn Cường")
-                .email("cuong@gmail.com")
-                .role(Role.PATIENT)
-                .build();
-
-        Appointment apt = Appointment.builder()
-                .id(UUID.randomUUID())
-                .appointmentCode("AP-2026-01")
-                .patient(patientUser)
-                .doctor(doctorUser)
-                .status(AppointmentStatus.SCHEDULED)
-                .scheduledStart(java.time.LocalDateTime.now())
-                .scheduledEnd(java.time.LocalDateTime.now().plusMinutes(30))
-                .build();
-
-        when(appointmentRepository.findTodayAppointmentsByDoctorWithUsers(eq(doctorUserId), any(), any()))
-                .thenReturn(List.of(apt));
-        when(appointmentRepository.save(any(Appointment.class))).thenAnswer(i -> i.getArgument(0));
-
-        com.mediassist.dto.AppointmentDto result = doctorService.callNextPatient(doctorUserId);
-
-        assertNotNull(result);
-        assertEquals(AppointmentStatus.IN_PROGRESS, result.getStatus());
-        assertEquals("Lê Văn Cường", result.getPatientName());
-        verify(appointmentRepository, times(1)).save(any(Appointment.class));
-    }
-
-    @Test
-    @DisplayName("callNextPatient prioritizes CHECKED_IN appointment over SCHEDULED")
-    void testCallNextPatient_PrioritizesCheckedInOverScheduled() {
-        UUID p1 = UUID.randomUUID();
-        UUID p2 = UUID.randomUUID();
-        User patient1 = User.builder().id(p1).fullName("Bệnh Nhân Đến Trước (Chưa Check-in)").email("p1@gmail.com").role(Role.PATIENT).build();
-        User patient2 = User.builder().id(p2).fullName("Bệnh Nhân Đã Check-in").email("p2@gmail.com").role(Role.PATIENT).build();
-
-        Appointment scheduledAppt = Appointment.builder()
-                .id(UUID.randomUUID())
-                .appointmentCode("AP-SCHEDULED")
-                .patient(patient1)
-                .doctor(doctorUser)
-                .status(AppointmentStatus.SCHEDULED)
-                .scheduledStart(java.time.LocalDateTime.now().plusMinutes(10))
-                .scheduledEnd(java.time.LocalDateTime.now().plusMinutes(40))
-                .build();
-
-        Appointment checkedInAppt = Appointment.builder()
-                .id(UUID.randomUUID())
-                .appointmentCode("AP-CHECKEDIN")
-                .patient(patient2)
-                .doctor(doctorUser)
-                .status(AppointmentStatus.CHECKED_IN)
-                .scheduledStart(java.time.LocalDateTime.now().plusMinutes(20))
-                .scheduledEnd(java.time.LocalDateTime.now().plusMinutes(50))
-                .build();
-
-        when(appointmentRepository.findTodayAppointmentsByDoctorWithUsers(eq(doctorUserId), any(), any()))
-                .thenReturn(List.of(scheduledAppt, checkedInAppt));
-        when(appointmentRepository.findNextByStatusWithLock(eq(doctorUserId), eq(AppointmentStatus.CHECKED_IN), any(), any(), any()))
-                .thenReturn(List.of(checkedInAppt));
-        when(appointmentRepository.save(any(Appointment.class))).thenAnswer(i -> i.getArgument(0));
-
-        com.mediassist.dto.AppointmentDto result = doctorService.callNextPatient(doctorUserId);
-
-        assertNotNull(result);
-        assertEquals(AppointmentStatus.IN_PROGRESS, result.getStatus());
-        assertEquals("Bệnh Nhân Đã Check-in", result.getPatientName());
-        assertEquals("AP-CHECKEDIN", result.getAppointmentCode());
-    }
-
-    @Test
-    @DisplayName("uploadDoctorLicense uploads file to Supabase, updates profile and writes audit log")
+    @DisplayName("uploadDoctorLicense uploads file to MinIO S3, updates profile and writes audit log")
     void testUploadDoctorLicense_Success() {
         org.springframework.mock.web.MockMultipartFile file = new org.springframework.mock.web.MockMultipartFile(
                 "file", "cchn_scan.pdf", "application/pdf", "%PDF-1.4 test cchn bytes".getBytes()
@@ -480,14 +405,14 @@ class DoctorServiceTest {
                 .thenReturn("doctor-licenses/" + doctorProfileId + "/xyz_cchn_scan.pdf");
         when(storageService.getSignedUrlTtlSeconds()).thenReturn(900);
         when(storageService.createSignedUrl(anyString(), eq(false), isNull()))
-                .thenReturn(new com.mediassist.service.StorageService.SignedUrl("https://supabase.co/signed/cchn", java.time.Instant.now().plusSeconds(900), 900));
+                .thenReturn(new com.mediassist.service.StorageService.SignedUrl("http://localhost:9000/medical-documents/signed/cchn", java.time.Instant.now().plusSeconds(900), 900));
         when(doctorProfileRepository.save(any(DoctorProfile.class))).thenAnswer(i -> i.getArgument(0));
 
         com.mediassist.dto.DoctorLicenseUploadResponseDto res = doctorService.uploadDoctorLicense(doctorUserId, file);
 
         assertNotNull(res);
         assertEquals("doctor-licenses/" + doctorProfileId + "/xyz_cchn_scan.pdf", res.storagePath());
-        assertEquals("https://supabase.co/signed/cchn", res.viewUrl());
+        assertEquals("http://localhost:9000/medical-documents/signed/cchn", res.viewUrl());
         assertEquals("cchn_scan.pdf", res.fileName());
         assertEquals("application/pdf", res.contentType());
         verify(storageService).uploadDoctorLicense(any(), eq("cchn_scan.pdf"), eq("application/pdf"), eq(doctorProfileId));
@@ -509,18 +434,157 @@ class DoctorServiceTest {
     }
 
     @Test
-    @DisplayName("getDoctorLicenseAccess returns signed URL for private Supabase license scan")
-    void testGetDoctorLicenseAccess_Supabase() {
+    @DisplayName("getDoctorLicenseAccess returns signed URL for private MinIO S3 license scan")
+    void testGetDoctorLicenseAccess_Minio() {
         doctorProfile.setLicenseDocumentStoragePath("doctor-licenses/" + doctorProfileId + "/cchn.pdf");
         when(doctorProfileRepository.findByUserIdWithDetails(doctorUserId)).thenReturn(Optional.of(doctorProfile));
         when(storageService.createSignedUrl(eq("doctor-licenses/" + doctorProfileId + "/cchn.pdf"), eq(false), isNull()))
-                .thenReturn(new com.mediassist.service.StorageService.SignedUrl("https://supabase.co/signed/cchn", java.time.Instant.now().plusSeconds(900), 900));
+                .thenReturn(new com.mediassist.service.StorageService.SignedUrl("http://localhost:9000/medical-documents/signed/cchn", java.time.Instant.now().plusSeconds(900), 900));
 
         com.mediassist.dto.DocumentFileAccessDto access = doctorService.getDoctorLicenseAccess(doctorUserId);
 
         assertNotNull(access);
-        assertEquals("https://supabase.co/signed/cchn", access.getUrl());
+        assertEquals("http://localhost:9000/medical-documents/signed/cchn", access.getUrl());
         assertEquals(900, access.getExpiresInSeconds());
-        assertEquals("SUPABASE_SIGNED", access.getFileName());
+        assertEquals("MINIO_SIGNED", access.getFileName());
+    }
+
+    @Test
+    @DisplayName("getDoctorAvailabilitySummary returns AVAILABLE_TODAY and earliest slot when open slots exist today")
+    void testGetDoctorAvailabilitySummary_AvailableToday() {
+        LocalDate today = LocalDate.now();
+        java.time.LocalDateTime morningNow = today.atTime(8, 15);
+
+        when(doctorProfileRepository.findByUserIdWithDetails(doctorUserId)).thenReturn(Optional.of(doctorProfile));
+        DoctorScheduleSlot todayShift = new DoctorScheduleSlot(
+                doctorProfile, today.getDayOfWeek(), LocalTime.of(8, 0), LocalTime.of(11, 0), 30, true
+        );
+        when(doctorScheduleSlotRepository.findByDoctorProfileIdAndIsActiveTrue(doctorProfileId))
+                .thenReturn(List.of(todayShift));
+        when(appointmentRepository.findActiveAppointmentsByDoctorAndRange(eq(doctorUserId), any(), any()))
+                .thenReturn(List.of());
+
+        DoctorService.DoctorAvailabilitySummary summary =
+                doctorService.getDoctorAvailabilitySummary(doctorUserId, morningNow);
+
+        assertNotNull(summary);
+        assertEquals("AVAILABLE_TODAY", summary.availabilityStatus());
+        assertFalse(summary.fullyBookedToday());
+        assertTrue(summary.availableSlotsToday() >= 5);
+        assertEquals(today + "T08:30", summary.nextAvailableSlot());
+        assertEquals("Hôm nay, 08:30", summary.nextAvailableSlotLabel());
+        assertNull(summary.availabilityWarning());
+    }
+
+    @Test
+    @DisplayName("getDoctorAvailabilitySummary marks fullyBookedToday=true and returns tomorrow slot when today is full")
+    void testGetDoctorAvailabilitySummary_FullTodayNextDayAvailable() {
+        LocalDate today = LocalDate.now();
+        LocalDate tomorrow = today.plusDays(1);
+        java.time.LocalDateTime morningNow = today.atTime(8, 0);
+
+        when(doctorProfileRepository.findByUserIdWithDetails(doctorUserId)).thenReturn(Optional.of(doctorProfile));
+
+        DoctorScheduleSlot todayShift = new DoctorScheduleSlot(
+                doctorProfile, today.getDayOfWeek(), LocalTime.of(9, 0), LocalTime.of(10, 0), 30, true
+        );
+        DoctorScheduleSlot tomorrowShift = new DoctorScheduleSlot(
+                doctorProfile, tomorrow.getDayOfWeek(), LocalTime.of(8, 0), LocalTime.of(10, 0), 30, true
+        );
+        List<DoctorScheduleSlot> shifts = today.getDayOfWeek() == tomorrow.getDayOfWeek()
+                ? List.of(todayShift)
+                : List.of(todayShift, tomorrowShift);
+        when(doctorScheduleSlotRepository.findByDoctorProfileIdAndIsActiveTrue(doctorProfileId)).thenReturn(shifts);
+
+        Appointment booked1 = Appointment.builder()
+                .doctor(doctorUser)
+                .scheduledStart(today.atTime(9, 0))
+                .scheduledEnd(today.atTime(9, 30))
+                .status(AppointmentStatus.SCHEDULED)
+                .build();
+        Appointment booked2 = Appointment.builder()
+                .doctor(doctorUser)
+                .scheduledStart(today.atTime(9, 30))
+                .scheduledEnd(today.atTime(10, 0))
+                .status(AppointmentStatus.SCHEDULED)
+                .build();
+        when(appointmentRepository.findActiveAppointmentsByDoctorAndRange(eq(doctorUserId), any(), any()))
+                .thenReturn(List.of(booked1, booked2));
+
+        DoctorService.DoctorAvailabilitySummary summary =
+                doctorService.getDoctorAvailabilitySummary(doctorUserId, morningNow);
+
+        assertNotNull(summary);
+        assertEquals("NEXT_DAY_AVAILABLE", summary.availabilityStatus());
+        assertTrue(summary.fullyBookedToday());
+        assertEquals(0, summary.availableSlotsToday());
+        assertEquals(tomorrow + "T08:00", summary.nextAvailableSlot());
+        assertEquals("Ngày mai, 08:00", summary.nextAvailableSlotLabel());
+        assertNotNull(summary.availabilityWarning());
+        assertTrue(summary.availabilityWarning().contains("kín lịch hôm nay"));
+    }
+
+    @Test
+    @DisplayName("getDoctorAvailabilitySummary returns NO_SCHEDULE when doctor has no active shifts")
+    void testGetDoctorAvailabilitySummary_NoSchedule() {
+        when(doctorProfileRepository.findByUserIdWithDetails(doctorUserId)).thenReturn(Optional.of(doctorProfile));
+        when(doctorScheduleSlotRepository.existsByDoctorProfileId(doctorProfileId)).thenReturn(true);
+        when(doctorScheduleSlotRepository.findByDoctorProfileIdAndIsActiveTrue(doctorProfileId))
+                .thenReturn(Collections.emptyList());
+        when(appointmentRepository.findActiveAppointmentsByDoctorAndRange(eq(doctorUserId), any(), any()))
+                .thenReturn(Collections.emptyList());
+
+        DoctorService.DoctorAvailabilitySummary summary =
+                doctorService.getDoctorAvailabilitySummary(doctorUserId, LocalDate.now().atTime(9, 0));
+
+        assertNotNull(summary);
+        assertEquals("NO_SCHEDULE", summary.availabilityStatus());
+        assertFalse(summary.fullyBookedToday());
+        assertEquals(0, summary.availableSlotsToday());
+        assertNull(summary.nextAvailableSlot());
+        assertNotNull(summary.availabilityWarning());
+        assertTrue(summary.availabilityWarning().contains("chưa mở lịch"));
+    }
+
+    @Test
+    @DisplayName("getDoctorAvailabilitySummary returns FULLY_BOOKED_TODAY when on leave across lookahead window")
+    void testGetDoctorAvailabilitySummary_OnLeaveFullWindow() {
+        LocalDate today = LocalDate.now();
+        com.mediassist.repository.DoctorScheduleExceptionRepository exRepo =
+                mock(com.mediassist.repository.DoctorScheduleExceptionRepository.class);
+        DoctorService serviceWithExceptions = new DoctorService(
+                doctorProfileRepository, userRepository, specialtyRepository, appointmentRepository,
+                cacheService, doctorSemanticSearchService, doctorScheduleSlotRepository,
+                patientProfileRepository, storageService, auditLogRepository, exRepo, null
+        );
+
+        when(doctorProfileRepository.findByUserIdWithDetails(doctorUserId)).thenReturn(Optional.of(doctorProfile));
+        DoctorScheduleSlot mondayShift = new DoctorScheduleSlot(
+                doctorProfile, today.getDayOfWeek(), LocalTime.of(8, 0), LocalTime.of(12, 0), 30, true
+        );
+        when(doctorScheduleSlotRepository.findByDoctorProfileIdAndIsActiveTrue(doctorProfileId))
+                .thenReturn(List.of(mondayShift));
+
+        // Mark today and next week's same weekday as dayOff
+        DoctorScheduleException offToday = new DoctorScheduleException();
+        offToday.setExceptionDate(today);
+        offToday.setDayOff(true);
+        DoctorScheduleException offNextWeek = new DoctorScheduleException();
+        offNextWeek.setExceptionDate(today.plusDays(7));
+        offNextWeek.setDayOff(true);
+        when(exRepo.findByDoctorProfileIdAndExceptionDateGreaterThanEqualOrderByExceptionDateAsc(eq(doctorProfileId), any()))
+                .thenReturn(List.of(offToday, offNextWeek));
+        when(appointmentRepository.findActiveAppointmentsByDoctorAndRange(eq(doctorUserId), any(), any()))
+                .thenReturn(Collections.emptyList());
+
+        DoctorService.DoctorAvailabilitySummary summary =
+                serviceWithExceptions.getDoctorAvailabilitySummary(doctorUserId, today.atTime(9, 0));
+
+        assertNotNull(summary);
+        assertEquals("FULLY_BOOKED_TODAY", summary.availabilityStatus());
+        assertTrue(summary.fullyBookedToday());
+        assertNull(summary.nextAvailableSlot());
+        assertNotNull(summary.availabilityWarning());
+        assertTrue(summary.availabilityWarning().contains("đang nghỉ"));
     }
 }

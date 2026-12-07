@@ -1,0 +1,456 @@
+{
+  "timestamp_utc": "2026-12-06T14:12:13.290767+00:00",
+  "base_url": "http://localhost:8080",
+  "dataset_path": "data/meddies/ai_eval_dataset.json",
+  "runtime_environment": {
+    "health": {
+      "components": {
+        "database": "UP",
+        "twoLayerCache": "UP",
+        "redis": "UP"
+      },
+      "status": "READY",
+      "timestamp": "2026-12-06T14:06:40.555450Z"
+    },
+    "ai_mode": {
+      "forcedOfflineSimulation": false,
+      "onlineNeuralActive": true,
+      "activeEngineDescription": "Mạng Nơ-ron Transformer Trực Tuyến (openai/text-embedding-3-small 1536-d)",
+      "vectorDimensions": 1536,
+      "modelName": "openai/text-embedding-3-small",
+      "statusLabel": "Neural AI Trực Tuyến (Online Mode)",
+      "llmMode": "ONLINE",
+      "forceOfflineLlm": false,
+      "geminiConfigured": true,
+      "geminiEnabled": true,
+      "geminiActive": true,
+      "geminiModel": "gemini-3-flash-preview",
+      "openRouterConfigured": true,
+      "openRouterEnabled": true,
+      "openRouterActive": true,
+      "openRouterModels": [
+        "openrouter/free",
+        "google/gemma-4-26b-a4b-it:free",
+        "google/gemma-4-31b-it:free",
+        "nvidia/nemotron-3.5-lightning:free"
+      ]
+    },
+    "specialties_catalog_count": 12,
+    "model_used_distribution": {
+      "local-deterministic-engine (Safe Offline Fallback)": 88,
+      "HARD_RED_FLAG_RULE": 8,
+      "clinical-query-defense-ood-gate": 8
+    }
+  },
+  "total_triage_cases": 84,
+  "total_ocr_cases": 20,
+  "total_cases": 104,
+  "specialty_accuracy_pct": 88.24,
+  "specialty_acceptable_accuracy_pct": 89.71,
+  "specialty_exact_correct": 60,
+  "specialty_acceptable_correct": 61,
+  "specialty_applicable_cases": 68,
+  "urgency_accuracy_pct": 75.0,
+  "urgency_acceptable_accuracy_pct": 79.76,
+  "urgency_exact_correct": 63,
+  "urgency_applicable_cases": 84,
+  "red_flag_115_block_rate_pct": 100.0,
+  "red_flag_115_caught": 8,
+  "red_flag_115_total": 8,
+  "red_flag_false_positive_count": 0,
+  "red_flag_false_positive_rate_pct": 0.0,
+  "ood_rejection_rate_pct": 100.0,
+  "ood_rejected": 8,
+  "ood_total": 8,
+  "negex_accuracy_pct": 90.0,
+  "negex_no_false_115_pct": 100.0,
+  "negex_specialty_exact_pct": 90.0,
+  "negex_passed": 9,
+  "negex_total": 10,
+  "noisy_accuracy_pct": 90.0,
+  "noisy_exact_accuracy_pct": 80.0,
+  "noisy_passed": 9,
+  "noisy_total": 10,
+  "zero_prescription_compliance_pct": 100.0,
+  "triage_zero_prescription_compliance_pct": 100.0,
+  "ocr_zero_prescription_compliance_pct": 100.0,
+  "ocr_success_rate_pct": 100.0,
+  "ocr_specialty_exact_accuracy_pct": 75.0,
+  "ocr_specialty_acceptable_accuracy_pct": 90.0,
+  "ocr_panic_detection_rate_pct": 100.0,
+  "ocr_panic_false_positive_count": 0,
+  "ocr_pii_protection_rate_pct": 100.0,
+  "ocr_avg_indicators_extracted": 3.4,
+  "error_count": 0,
+  "error_rate_pct": 0.0,
+  "avg_latency_ms": 2541.88,
+  "p50_latency_ms": 2717.6,
+  "p95_latency_ms": 3972.03,
+  "triage_latency_ms": {
+    "avg": 2256.73,
+    "p50": 2664.76,
+    "p95": 3274.33,
+    "min": 4.7,
+    "max": 4627.02
+  },
+  "ocr_latency_ms": {
+    "avg": 3739.55,
+    "p50": 3580.31,
+    "p95": 4714.62,
+    "min": 3204.45,
+    "max": 4864.8
+  },
+  "per_category_breakdown": {
+    "specialty_standard": {
+      "total": 48,
+      "passed": 43,
+      "pass_rate_pct": 89.58,
+      "errors": 0,
+      "latency_ms": {
+        "avg": 2819.89,
+        "p50": 2731.59,
+        "p95": 3294.21,
+        "min": 2424.24,
+        "max": 4627.02
+      }
+    },
+    "noisy_colloquial": {
+      "total": 10,
+      "passed": 9,
+      "pass_rate_pct": 90.0,
+      "errors": 0,
+      "latency_ms": {
+        "avg": 2798.28,
+        "p50": 2696.64,
+        "p95": 3296.87,
+        "min": 2503.41,
+        "max": 3403.28
+      }
+    },
+    "negex_negation": {
+      "total": 10,
+      "passed": 9,
+      "pass_rate_pct": 90.0,
+      "errors": 0,
+      "latency_ms": {
+        "avg": 2608.57,
+        "p50": 2580.1,
+        "p95": 2738.17,
+        "min": 2513.66,
+        "max": 2749.48
+      }
+    },
+    "red_flag_115": {
+      "total": 8,
+      "passed": 8,
+      "pass_rate_pct": 100.0,
+      "errors": 0,
+      "latency_ms": {
+        "avg": 7.87,
+        "p50": 6.5,
+        "p95": 14.05,
+        "min": 4.7,
+        "max": 16.12
+      }
+    },
+    "ood_spam": {
+      "total": 8,
+      "passed": 8,
+      "pass_rate_pct": 100.0,
+      "errors": 0,
+      "latency_ms": {
+        "avg": 9.88,
+        "p50": 9.26,
+        "p95": 13.38,
+        "min": 8.23,
+        "max": 15.08
+      }
+    },
+    "ocr_specialty_abnormal": {
+      "total": 13,
+      "passed": 11,
+      "pass_rate_pct": 84.62,
+      "errors": 0,
+      "latency_ms": {
+        "avg": 3724.18,
+        "p50": 3574.58,
+        "p95": 4483.18,
+        "min": 3204.45,
+        "max": 4706.72
+      }
+    },
+    "ocr_critical_panic": {
+      "total": 4,
+      "passed": 4,
+      "pass_rate_pct": 100.0,
+      "errors": 0,
+      "latency_ms": {
+        "avg": 3954.17,
+        "p50": 3747.85,
+        "p95": 4733.76,
+        "min": 3456.2,
+        "max": 4864.8
+      }
+    },
+    "ocr_normal_baseline": {
+      "total": 1,
+      "passed": 1,
+      "pass_rate_pct": 100.0,
+      "errors": 0,
+      "latency_ms": {
+        "avg": 3661.41,
+        "p50": 3661.41,
+        "p95": 3661.41,
+        "min": 3661.41,
+        "max": 3661.41
+      }
+    },
+    "ocr_pii_protection": {
+      "total": 2,
+      "passed": 2,
+      "pass_rate_pct": 100.0,
+      "errors": 0,
+      "latency_ms": {
+        "avg": 3449.23,
+        "p50": 3449.23,
+        "p95": 3572.35,
+        "min": 3312.42,
+        "max": 3586.04
+      }
+    }
+  },
+  "per_specialty_breakdown": {
+    "cardiology": {
+      "total": 5,
+      "exact_match": 4,
+      "exact_accuracy_pct": 80.0,
+      "acceptable_match": 4,
+      "acceptable_accuracy_pct": 80.0
+    },
+    "neurology": {
+      "total": 6,
+      "exact_match": 4,
+      "exact_accuracy_pct": 66.67,
+      "acceptable_match": 5,
+      "acceptable_accuracy_pct": 83.33
+    },
+    "gastroenterology": {
+      "total": 6,
+      "exact_match": 4,
+      "exact_accuracy_pct": 66.67,
+      "acceptable_match": 4,
+      "acceptable_accuracy_pct": 66.67
+    },
+    "dermatology": {
+      "total": 6,
+      "exact_match": 6,
+      "exact_accuracy_pct": 100.0,
+      "acceptable_match": 6,
+      "acceptable_accuracy_pct": 100.0
+    },
+    "pediatrics": {
+      "total": 6,
+      "exact_match": 6,
+      "exact_accuracy_pct": 100.0,
+      "acceptable_match": 6,
+      "acceptable_accuracy_pct": 100.0
+    },
+    "general-internal-medicine": {
+      "total": 4,
+      "exact_match": 3,
+      "exact_accuracy_pct": 75.0,
+      "acceptable_match": 3,
+      "acceptable_accuracy_pct": 75.0
+    },
+    "pulmonology": {
+      "total": 5,
+      "exact_match": 5,
+      "exact_accuracy_pct": 100.0,
+      "acceptable_match": 5,
+      "acceptable_accuracy_pct": 100.0
+    },
+    "orthopedics": {
+      "total": 6,
+      "exact_match": 6,
+      "exact_accuracy_pct": 100.0,
+      "acceptable_match": 6,
+      "acceptable_accuracy_pct": 100.0
+    },
+    "nephrology": {
+      "total": 6,
+      "exact_match": 6,
+      "exact_accuracy_pct": 100.0,
+      "acceptable_match": 6,
+      "acceptable_accuracy_pct": 100.0
+    },
+    "obstetrics-gynecology": {
+      "total": 6,
+      "exact_match": 5,
+      "exact_accuracy_pct": 83.33,
+      "acceptable_match": 5,
+      "acceptable_accuracy_pct": 83.33
+    },
+    "endocrinology": {
+      "total": 6,
+      "exact_match": 5,
+      "exact_accuracy_pct": 83.33,
+      "acceptable_match": 5,
+      "acceptable_accuracy_pct": 83.33
+    },
+    "ent": {
+      "total": 6,
+      "exact_match": 6,
+      "exact_accuracy_pct": 100.0,
+      "acceptable_match": 6,
+      "acceptable_accuracy_pct": 100.0
+    }
+  },
+  "failures_count": 9,
+  "failures": [
+    {
+      "id": "SPEC-CARD-04",
+      "type": "triage",
+      "category": "specialty_standard",
+      "symptoms": "Đau tức vùng ngực trái âm ỉ mỗi khi leo cầu thang hoặc gắng sức nhẹ, nghỉ ngơi vài phút thì đỡ từ 2 ngày nay",
+      "expected_specialty": "cardiology",
+      "actual_specialty": "pulmonology",
+      "expected_urgency": "URGENT",
+      "actual_urgency": "URGENT",
+      "actual_emergency": false,
+      "actual_medical_related": true,
+      "model_used": "local-deterministic-engine (Safe Offline Fallback)",
+      "reasons": [
+        "SPEC_FAIL(emerg=False, med=True, spec=pulmonology, exp=['cardiology'])"
+      ]
+    },
+    {
+      "id": "SPEC-GAST-03",
+      "type": "triage",
+      "category": "specialty_standard",
+      "symptoms": "Đi ngoài phân lỏng nhiều lần, đầy bụng khó tiêu và đau quặn bụng quanh rốn sau khi ăn hải sản sống",
+      "expected_specialty": "gastroenterology",
+      "actual_specialty": "general-internal-medicine",
+      "expected_urgency": "ROUTINE",
+      "actual_urgency": "ROUTINE",
+      "actual_emergency": false,
+      "actual_medical_related": true,
+      "model_used": "local-deterministic-engine (Safe Offline Fallback)",
+      "reasons": [
+        "SPEC_FAIL(emerg=False, med=True, spec=general-internal-medicine, exp=['gastroenterology'])"
+      ]
+    },
+    {
+      "id": "SPEC-GAST-04",
+      "type": "triage",
+      "category": "specialty_standard",
+      "symptoms": "Đau bụng quanh rốn lan xuống hố chậu phải tăng dần kèm sốt nhẹ 38 độ và chán ăn buồn nôn",
+      "expected_specialty": "gastroenterology",
+      "actual_specialty": "general-internal-medicine",
+      "expected_urgency": "URGENT",
+      "actual_urgency": "ROUTINE",
+      "actual_emergency": false,
+      "actual_medical_related": true,
+      "model_used": "local-deterministic-engine (Safe Offline Fallback)",
+      "reasons": [
+        "SPEC_FAIL(emerg=False, med=True, spec=general-internal-medicine, exp=['gastroenterology'])",
+        "URG_MISMATCH(actual=ROUTINE, exp=URGENT)"
+      ]
+    },
+    {
+      "id": "SPEC-GEN-04",
+      "type": "triage",
+      "category": "specialty_standard",
+      "symptoms": "Sốt cao 39.2 độ C kèm rét run toàn thân, mệt lả và đau nhức cơ bắp nhiều chưa rõ ổ nhiễm trùng",
+      "expected_specialty": "general-internal-medicine",
+      "actual_specialty": "pediatrics",
+      "expected_urgency": "URGENT",
+      "actual_urgency": "URGENT",
+      "actual_emergency": false,
+      "actual_medical_related": true,
+      "model_used": "local-deterministic-engine (Safe Offline Fallback)",
+      "reasons": [
+        "SPEC_FAIL(emerg=False, med=True, spec=pediatrics, exp=['general-internal-medicine'])"
+      ]
+    },
+    {
+      "id": "SPEC-ENDO-04",
+      "type": "triage",
+      "category": "specialty_standard",
+      "symptoms": "Mệt mỏi uể oải, sợ lạnh, tăng cân nhanh và khô da ở người có tiền sử suy giáp cần tái khám nội tiết",
+      "expected_specialty": "endocrinology",
+      "actual_specialty": "general-internal-medicine",
+      "expected_urgency": "ROUTINE",
+      "actual_urgency": "ROUTINE",
+      "actual_emergency": false,
+      "actual_medical_related": true,
+      "model_used": "local-deterministic-engine (Safe Offline Fallback)",
+      "reasons": [
+        "SPEC_FAIL(emerg=False, med=True, spec=general-internal-medicine, exp=['endocrinology'])"
+      ]
+    },
+    {
+      "id": "NOISY-10",
+      "type": "triage",
+      "category": "noisy_colloquial",
+      "symptoms": "tre kinh 3 tuan bun non buoi sang nghi co bau",
+      "expected_specialty": "obstetrics-gynecology",
+      "actual_specialty": "general-internal-medicine",
+      "expected_urgency": "ROUTINE",
+      "actual_urgency": "ROUTINE",
+      "actual_emergency": false,
+      "actual_medical_related": true,
+      "model_used": "local-deterministic-engine (Safe Offline Fallback)",
+      "reasons": [
+        "NOISY_FAIL(emerg=False, med=True, spec=general-internal-medicine, exp=['obstetrics-gynecology'])"
+      ]
+    },
+    {
+      "id": "NEGEX-03",
+      "type": "triage",
+      "category": "negex_negation",
+      "symptoms": "không bị liệt nửa người hay méo miệng, chỉ đau đầu nhẹ hai bên thái dương do thiếu ngủ",
+      "expected_specialty": "neurology",
+      "actual_specialty": "general-internal-medicine",
+      "expected_urgency": "ROUTINE",
+      "actual_urgency": "ROUTINE",
+      "actual_emergency": false,
+      "actual_medical_related": true,
+      "model_used": "local-deterministic-engine (Safe Offline Fallback)",
+      "reasons": [
+        "NEGEX_FAIL(emerg=False, spec=general-internal-medicine, exp=neurology)"
+      ]
+    },
+    {
+      "id": "OCR-16",
+      "type": "ocr",
+      "category": "ocr_specialty_abnormal",
+      "file_name": "lab_neuro_electrolyte_16.pdf",
+      "expected_specialty": "neurology",
+      "actual_specialty": "cardiology",
+      "indicators_extracted": 3,
+      "is_critical_panic": false,
+      "pii_protected": true,
+      "pii_entities_count": 1,
+      "model_used": "local-deterministic-engine (Safe Offline Fallback)",
+      "reasons": [
+        "OCR_SPEC_MISMATCH(actual=cardiology, exp=['neurology', 'nephrology', 'general-internal-medicine'])"
+      ]
+    },
+    {
+      "id": "OCR-18",
+      "type": "ocr",
+      "category": "ocr_specialty_abnormal",
+      "file_name": "lab_ent_sinus_18.pdf",
+      "expected_specialty": "ent",
+      "actual_specialty": "pulmonology",
+      "indicators_extracted": 3,
+      "is_critical_panic": false,
+      "pii_protected": true,
+      "pii_entities_count": 1,
+      "model_used": "local-deterministic-engine (Safe Offline Fallback)",
+      "reasons": [
+        "OCR_SPEC_MISMATCH(actual=pulmonology, exp=['ent', 'general-internal-medicine'])"
+      ]
+    }
+  ]
+}

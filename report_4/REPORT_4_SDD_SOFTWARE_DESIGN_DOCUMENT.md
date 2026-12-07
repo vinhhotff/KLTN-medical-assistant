@@ -66,7 +66,7 @@
     * [3.15 Doctor Clinical Encounter & EMR Documentation](#315-doctor-clinical-encounter--emr-documentation)
     * [3.16 Doctor Workstation Queue Supervision](#316-doctor-workstation-queue-supervision)
     * [3.17 Patient Review & Doctor Rating Submission](#317-patient-review--doctor-rating-submission)
-    * [3.18 Medical Document Upload & Private Supabase S3 Storage](#318-medical-document-upload--private-supabase-s3-storage)
+    * [3.18 Medical Document Upload & Private MinIO S3 Storage](#318-medical-document-upload--private-minio-s3-storage)
     * [3.19 Document AI OCR & Clinical Summarization](#319-document-ai-ocr--clinical-summarization)
     * [3.20 Broken Object Level Authorization (BOLA/IDOR) Defense](#320-broken-object-level-authorization-boidor-defense)
     * [3.21 VNPay Payment Gateway Initialization & Cryptographic Checksum](#321-vnpay-payment-gateway-initialization--cryptographic-checksum)
@@ -97,7 +97,7 @@
 | **06/11/2026** | M | VinhHT & KhuongH | Chuẩn hóa đa phiên bản chẩn đoán quốc tế Flyway V23: Đổi tên cột `icd10_code` thành `icd_code VARCHAR(20)`, bổ sung `icd_version VARCHAR(10) DEFAULT 'ICD-10'` và Partial Index `idx_appointments_icd_code`. |
 | **15/11/2026** | M | KhuongH & VinhHT | Nâng cấp cơ chế chống xung đột đồng thời Optimistic Locking (`@Version`) Flyway V24 (`version BIGINT NOT NULL DEFAULT 0` trên `users`, `appointments`, `payment_transactions`) và quy trình Onboarding Bác sĩ 2 bước. |
 | **18/11/2026** | M | KhuongH & VinhHT | Review lần 2 (Tuần thứ 8) – Đồng bộ hóa SDD với kiến trúc thực tế: React 18.3 SPA (Vite 6.2, TypeScript 5.8), bộ định tuyến AI 3 tầng (`Gemini 2.5 Flash -> OpenRouter Pool -> Offline Deterministic FNV-1a`), và kiến trúc bảo vệ biến môi trường 3 lớp (`spring.profiles.group.dev=local` + User-Home Secret Vault + Git Hooks). |
-| **23/11/2026** | M | VinhHT | Nâng cấp toàn diện luồng Onboarding & Kiểm định Bác sĩ theo Luật Khám bệnh, chữa bệnh 2023 (Flyway V25): Tích hợp Supabase Cloud Storage Private Bucket lưu tệp scan CCHN, cấp Signed URL 15 phút an toàn, quản lý vòng đời 4 trạng thái `verification_status` (`UNSUBMITTED`, `PENDING_VERIFICATION`, `APPROVED`, `REJECTED`), lưu vết lý do từ chối `rejection_reason`/`rejection_at`, chỉ mục B-Tree `idx_doctor_verification_status`, và tự động đồng bộ vector pgvector HNSW sau khi duyệt. |
+| **23/11/2026** | M | VinhHT | Nâng cấp toàn diện luồng Onboarding & Kiểm định Bác sĩ theo Luật Khám bệnh, chữa bệnh 2023 (Flyway V25): Tích hợp MinIO S3 Object Storage Private Bucket lưu tệp scan CCHN, cấp Signed URL 15 phút an toàn, quản lý vòng đời 4 trạng thái `verification_status` (`UNSUBMITTED`, `PENDING_VERIFICATION`, `APPROVED`, `REJECTED`), lưu vết lý do từ chối `rejection_reason`/`rejection_at`, chỉ mục B-Tree `idx_doctor_verification_status`, và tự động đồng bộ vector pgvector HNSW sau khi duyệt. |
 
 *(*) Ghi chú: **A** - Added (Thêm mới), **M** - Modified (Chỉnh sửa/Cập nhật), **D** - Deleted (Xóa).*
 
@@ -128,54 +128,50 @@ Hệ thống **MediAssist-AI** được kiến trúc theo mô hình **Tiered Mic
 4. **Bảo mật dữ liệu y tế đa lớp theo chuẩn HIPAA & Nghị định 13/2023/NĐ-CP:**
    - **Dual-Transport Stateless Authentication:** Access Token truyền qua Header `Authorization: Bearer` phục vụ ứng dụng di động/REST Client; Refresh Token truyền qua Cookie `HttpOnly, Secure, SameSite=Lax` giúp triệt tiêu hoàn toàn nguy cơ rò rỉ token qua tấn công Cross-Site Scripting (XSS).
    - **Rào chắn BOLA/IDOR `PatientAccessGuard`:** Kiểm tra bắt buộc quan hệ chăm sóc y tế (`CARE_RELATIONSHIP`: lịch hẹn `SCHEDULED`, `IN_PROGRESS`, hoặc `COMPLETED`) trước khi cho phép bác sĩ truy cập hồ sơ bệnh án hoặc tệp tin xét nghiệm của người bệnh.
-   - **Private Cloud Storage:** Tệp tin bệnh án tải lên kho Supabase S3 được lưu trữ riêng tư, không công khai URL, chỉ cho phép truy cập thông qua URL ký số HMAC-SHA256 với thời hạn giới hạn nghiêm ngặt **15 phút**.
+   - **Private Cloud Storage:** Tệp tin bệnh án tải lên kho MinIO S3 được lưu trữ riêng tư, không công khai URL, chỉ cho phép truy cập thông qua URL ký số HMAC-SHA256 với thời hạn giới hạn nghiêm ngặt **15 phút**.
 
 ---
 
 ##### 1.1.2 System Architecture Diagram
 
 ```mermaid
-flowchart TB
-    subgraph Tier1["1. Client Presentation Tier (React 18.3 SPA)"]
-        UI["Patient Portal & Doctor Workstation | Admin Operations Console"]
+flowchart LR
+    subgraph Tier1["1. Client SPA (React 18 + Vite 6)"]
+        T1_UI["TypeScript 5 · Tailwind · Zustand"]
+        T1_Roles["3 Role Portals (31 Pages)"]
+        T1_Tele["Telehealth: WebRTC P2P + STOMP"]
     end
 
-    subgraph Tier2["2. Edge Ingress & Security Filter"]
-        Sec["Nginx Reverse Proxy 1.25+ (SSL/TLS 1.3 & Rate Limiting)<br/>Spring Security 6 (Stateless JWT) & PatientAccessGuard (BOLA/IDOR)"]
+    subgraph Tier2["2. Edge Gateway"]
+        T2_Nginx["Nginx Reverse Proxy<br/>HTTPS / TLS 1.3 · Rate Limit · HSTS"]
     end
 
-    subgraph Tier3["3. Core Application Services (Spring Boot 3.4 Loom)"]
-        direction TB
-        subgraph SubAI["Clinical AI Engine"]
-            Svc_Triage["5-Stage Symptom Triage & NegEx"]
-            Svc_Search["Doctor Semantic Search (pgvector WHRF)"]
-        end
-        subgraph SubClinical["Telehealth & Encounter"]
-            Svc_Booking["Slot Booking & Daily Queue STT"]
-            Svc_EMR["Doctor EMR (WHO ICD-10 & LOINC)"]
-        end
-        subgraph SubOps["Diagnostics & Finance"]
-            Svc_OCR["Medical Document OCR (Gemini Flash)"]
-            Svc_Pay["VNPay Gateway & Async Mail Engine"]
-        end
+    subgraph Tier3["3. Spring Boot 3.4 / Java 21"]
+        T3_Sec["Spring Security 6 (JWT · Cookie · BOLA)"]
+        T3_AI["AI Triage & Safety (5-Stage NegEx · Zero-Rx · SBAR)"]
+        T3_RAG["Vector-RAG & OCR (V31 pgvector · Vision · LOINC)"]
+        T3_Book["Telehealth & Booking (STOMP · Schedule V2 · GPS)"]
+        T3_EMR["EMR, NEWS-2 & Billing (ICD-10 · DDI · V28 Refunds)"]
+        T3_L1["In-Memory L1 Cache (Caffeine < 1 ms · XFetch)"]
     end
 
-    subgraph Tier4["4. Persistence, Cache & Cloud Storage"]
-        DB[("PostgreSQL 16 LTS<br/>+ pgvector HNSW")]
-        Cache[("Redis 7 L2 Cache<br/>+ Caffeine L1")]
-        S3[("Supabase S3<br/>Private 15m HMAC")]
+    subgraph Tier4["4. Data & Storage (Docker)"]
+        DB[("PostgreSQL 16<br/>20 Tables · V1–V32 · pgvector HNSW")]
+        Cache[("Redis 7<br/>L2 Cache · Rate Limit · Penalty Guard")]
+        S3[("MinIO S3 Storage<br/>Private Bucket · 15-min Signed URL")]
     end
 
-    subgraph Tier5["5. External Cloud Integration"]
-        AI_Ext["OpenAI & Gemini 2.5 Flash (3-Tier AI Router)"]
-        Pay_Ext["VNPay National Gateway"]
-        Mail_Ext["SMTP Transactional Mail"]
+    subgraph Tier5["5. External APIs"]
+        AI_Ext["AI Model Router<br/>Gemini 3 Flash Preview · OpenRouter · Offline"]
+        Pay_Ext["Stripe & VietQR<br/>Checkout · Webhooks · V28 Audit"]
+        Mail_Ext["Google SSO & SMTP<br/>OAuth2 / OIDC · Mailpit / STARTTLS"]
     end
 
-    Tier1 --> Tier2
-    Tier2 --> Tier3
+    Tier1 -->|"HTTPS / TLS 1.3"| Tier2
+    Tier2 -->|"HTTP / 5001"| Tier3
     Tier3 --> Tier4
-    Tier3 --> Tier5
+    Tier3 -->|"HTTPS Outbound"| Tier5
+    Tier1 -.->|"Signed GET URL / 15-min TTL"| S3
 ```
 
 ##### Figure 1.1. MediAssist-AI Tiered Micro-Modular Monolith System Architecture
@@ -191,19 +187,19 @@ flowchart TB
 | No | Package / Component | Technology Stack & Version | Configuration Parameters & Protocols | Detailed Responsibility & Architectural Role |
 | :---: | :--- | :--- | :--- | :--- |
 | **1** | **React 18.3 SPA Client** | React 18.3.1, TypeScript 5.8, Vite 6.2, Tailwind CSS 3.4 | Single Page Application, Code-Splitting qua `React.lazy()` | Giao diện người dùng đơn trang phản hồi nhanh, phục vụ 4 vai trò (Guest, Patient, Doctor, Admin). Tải lười các phân hệ nặng (Bàn làm việc bác sĩ, 3D Landing, Bảng điều khiển admin), đạt chỉ số FCP < 0.8s. |
-| **2** | **Nginx Edge Ingress** | Nginx 1.25+ Alpine Linux | SSL/TLS 1.3, HTTP/2, Gzip, Rate Limiting 100 req/min | Cổng biên bảo mật tiếp nhận lưu lượng mạng: Kết thúc mã hóa SSL, giải nén tài nguyên tĩnh, giới hạn tần suất truy cập theo địa chỉ IP chống DoS, và định tuyến sang cổng nội bộ 8080. |
-| **3** | **Spring Boot 3.4 Core** | Java 21 LTS, Spring Boot 3.4.0, Project Loom | `spring.threads.virtual.enabled=true` | Tầng xử lý nghiệp vụ trung tâm. Khai thác luồng ảo Virtual Threads của Java 21, xử lý hàng ngàn tác vụ I/O đồng thời mà không bị nghẽn luồng hay tốn bộ nhớ hệ điều hành. |
+| **2** | **Nginx Edge Ingress** | Nginx Alpine Linux | SSL/TLS 1.3, HTTP/2, Gzip, Rate Limiting (`auth_limit 5r/m`, `api_limit 50r/s`) | Cổng biên bảo mật tiếp nhận lưu lượng mạng: Kết thúc mã hóa SSL, giải nén tài nguyên tĩnh, giới hạn tần suất truy cập theo địa chỉ IP chống DoS, và định tuyến sang cổng nội bộ `5001`. |
+| **3** | **Spring Boot 3.4 Core** | Java 21 LTS, Spring Boot 3.4.3, Project Loom | `spring.threads.virtual.enabled=true` | Tầng xử lý nghiệp vụ trung tâm. Khai thác luồng ảo Virtual Threads của Java 21, xử lý hàng ngàn tác vụ I/O đồng thời mà không bị nghẽn luồng hay tốn bộ nhớ hệ điều hành. |
 | **4** | **Dual-Transport Security** | Spring Security 6.x, JJWT 0.12.x | Bearer Header + HttpOnly Secure Cookie | Cơ chế xác thực phi trạng thái kép: Access Token (JWT, hạn 60 phút) truyền qua Header `Authorization: Bearer` cho API Client; Refresh Token (JWT, hạn 7 ngày) bọc trong Cookie `HttpOnly, Secure, SameSite=Lax` chống XSS. |
 | **5** | **PatientAccessGuard** | Aspect-Oriented Security Component | `@Component`, Spring AOP | Rào chắn phân quyền đối tượng BOLA/IDOR chuyên biệt cho y tế. Ngăn chặn bác sĩ hoặc người dùng truy cập trái phép bệnh án, xét nghiệm nếu không có quan hệ khám chữa bệnh (`CARE_RELATIONSHIP`). |
 | **6** | **WHRF SOTA Search Engine** | Vector Retrieval + Priority Queue Min-Heap | HNSW Cosine + Sigmoid Contrastive Sharpening | Động cơ tìm kiếm bác sĩ ngữ nghĩa đa tiêu chí: Kết hợp khoảng cách Cosine trên đồ thị HNSW với hàm làm sắc nét Sigmoid, điểm thưởng chuyên khoa, độ tin cậy đánh giá logarithm và phụ phí khám bệnh. |
 | **7** | **5-Stage Triage Pipeline** | Regex Engine + Vietnamese NegEx | 5 Stages: Hotline 115, Teen-code, NegEx, OOD, SBAR | Động cơ phân luồng triệu chứng 5 tầng: Phát hiện cấp cứu 115 (Stage 1), chuẩn hóa teen-code (Stage 2), bóc tách mệnh đề phủ định NegEx (Stage 3), chặn câu hỏi hành chính OOD (Stage 4), phân rã triệu chứng phức (Stage 5). |
 | **8** | **Clinical EMR Service** | JSONB + WHO ICD-10 & LOINC Standards | QĐ 7603/BYT (ICD-10) & QĐ 3280/BYT (LOINC) | Dịch vụ hồ sơ bệnh án điện tử hỗ trợ gợi ý chẩn đoán tự động theo danh mục ICD-10 quốc tế và chỉ số xét nghiệm LOINC của Bộ Y Tế Việt Nam, lưu trữ cấu trúc JSON trên bảng `appointments`. |
-| **9** | **Document OCR & Vision** | Google Gemini 2.5 Flash (3-Tier AI Router) Vision + Apache Tika | Multimodal LLM, Max 5 files/batch, 10MB/file | Trích xuất ký tự quang học (OCR) từ ảnh chụp đơn thuốc, phiếu xét nghiệm, giải nghĩa các chỉ số bất thường và tự động loại bỏ thông tin định danh cá nhân (PII De-identification). |
+| **9** | **Document OCR & Vision** | Google Gemini 3 Flash Preview (+ OpenRouter Fallback) & Apache PDFBox | Multimodal LLM, Max 10 pages/PDF, 10MB/file | Trích xuất ký tự quang học (OCR) từ ảnh chụp đơn thuốc, phiếu xét nghiệm, đối soát Vector-RAG V31, giải nghĩa chỉ số LOINC/CRITICAL_PANIC và tự động loại bỏ thông tin định danh cá nhân (PII De-identification). |
 | **10** | **Medical PII Privacy Shield** | Regex Classifier + Meddies-PII Schema | Nghị định 13/2023/NĐ-CP & HIPAA Privacy Rule | Dịch vụ khử định danh dữ liệu y tế nhạy cảm: Tự động phát hiện và che giấu (masking) tên bệnh nhân, số CMND/CCCD, mã BHYT, số điện thoại trước khi đưa vào mô hình AI. |
 | **11** | **Hybrid Caching Tier** | Caffeine Cache 3.x (L1) + Redis 7.x (L2) | TTL 60m (L1), TTL 24h (L2) | Kiến trúc Cache 2 tầng: Tầng L1 cục bộ trong JVM lưu trữ danh mục tra cứu tĩnh (ICD-10, chuyên khoa), tầng L2 Redis phân tán lưu trữ token đen và phân bổ slot lịch khám thời gian thực. |
 | **12** | **PostgreSQL 16 + pgvector** | PostgreSQL 16.x LTS, pgvector 0.7.x | HNSW Index: `m=24`, `ef_construction=128`, Cosine | Hệ quản trị cơ sở dữ liệu quan hệ chuẩn 3NF. Tích hợp chỉ mục HNSW vector 1536 chiều, kết hợp Full-Text Search tiếng Việt (`pg_trgm`) và hỗ trợ tính toán giao dịch ACID. |
-| **13** | **Private Supabase S3** | AWS S3 SDK v2, Supabase Storage | AES-256 at Rest, 15-Min HMAC-SHA256 Presigned | Kho lưu trữ tài liệu y tế bảo mật cấp ngân hàng. Tệp tin được mã hóa tĩnh (AES-256), khóa truy cập công khai và chỉ cho phép tải về thông qua URL ký số HMAC-SHA256 có hạn sử dụng 15 phút. |
-| **14** | **VNPay Gateway Adapter** | VNPay Sandbox / Production API | HMAC-SHA512 Checksum, IPN Webhook Idempotent | Tích hợp cổng thanh toán trực tuyến quốc gia qua giao thức HMAC-SHA512. Tự động xử lý thông báo biến động số dư tức thời (IPN Webhook) với khóa chống trùng lặp giao dịch (Idempotency Lock). |
+| **13** | **Private MinIO S3** | MinIO Java SDK (`cgr.dev/chainguard/minio`), Private Bucket | S3 Private Bucket (`medical-documents`), 15-Min Presigned URL | Kho lưu trữ tài liệu y tế tự chủ hạ tầng (`:9000/:9001`). Tệp tin khóa truy cập công khai và chỉ cho phép xem/tải thông qua Presigned GET URL có thời hạn 15 phút (900 giây). |
+| **14** | **Stripe & VietQR Gateway** | Stripe Checkout Sandbox & Mock VietQR API | Webhook Signature + V28 Refund Audit Trail | Tích hợp cổng thanh toán trực tuyến qua `PaymentGatewayRouter`. Tự động xử lý trạng thái thanh toán, đối soát hoàn tiền V28 và chống trùng lặp giao dịch. |
 | **15** | **Async Email Engine** | Spring Mail, Project Loom TaskExecutor | `@Async("mailExecutor")`, Email Outbox Table | Động cơ phát tán thư điện tử giao dịch (Kích hoạt tài khoản, mã OTP, xác nhận lịch khám, hoàn tiền) chạy nền không chặn, tự động ghi nhận vào hộp thư chờ (Email Outbox) nếu mạng gặp sự cố. |
 | **16** | **Audit Trail Logging** | Spring AOP, Event Listeners | HIPAA Security Rule & Nghị định 13/2023/NĐ-CP | Hệ thống ghi vết kiểm toán an ninh bất biến, tự động lưu lại định danh người thực hiện, hành động, tài nguyên tác động, địa chỉ IP và dấu thời gian cho mọi thao tác y tế. |
 
@@ -241,7 +237,7 @@ flowchart TB
   - *Lợi ích:* 
     1. Virtual Threads tự động unmount khỏi OS Carrier Threads khi gặp I/O chặn (Database query, Cloud AI call), giúp 1 máy chủ duy nhất xử lý hơn 10.000 kết nối đồng thời với RAM tiêu thụ $< 512\text{MB}$, triệt tiêu $100\%$ lỗi Thread Pool Starvation.
     2. Toàn bộ 17 bảng CSDL nằm trong một Transactional Boundary ACID duy nhất, loại bỏ hoàn toàn rủi ro sai lệch dữ liệu tài chính/lịch hẹn.
-    3. Quy trình CI/CD cực kỳ tinh gọn: 1 lệnh đóng gói Docker duy nhất, thời gian kiểm thử tự động 306 bài test trên GitHub Actions hoàn tất chỉ trong $15.14\text{s}$.
+    3. Quy trình CI/CD cực kỳ tinh gọn: 1 lệnh đóng gói Docker duy nhất, thời gian kiểm thử tự động toàn bộ **48 Test Classes / 457 tests** (`mvn -f backend/pom.xml clean test`) hoàn tất suite JUnit/Mockito chỉ trong **$16.404\text{s}$** (`35.798s` tổng build sạch).
   - *Hạn chế (Trade-off):* Không thể scale độc lập một module cụ thể. Tuy nhiên, đo đạc tải thực tế cho thấy CPU của Droplet chỉ tải tối đa $28\%$ khi chạy 500 Virtual Users k6.
 * **Cơ chế xác thực (Verification):** Kịch bản k6 Load Test với 500 VUs đồng thời đạt tỷ lệ lỗi **$0.00\%$** và thông lượng $> 500\text{ req/s}$.
 
@@ -339,7 +335,7 @@ flowchart TB
 
 ---
 
-###### ADR-006: Chính Sách Khử Định Danh PII Tự Động Đa Tầng (Nghị Định 13/2023/NĐ-CP) Và Lưu Trữ Supabase S3 Private Bucket Với Presigned URL 15 Phút
+###### ADR-006: Chính Sách Khử Định Danh PII Tự Động Đa Tầng (Nghị Định 13/2023/NĐ-CP) Và Lưu Trữ MinIO S3 Private Bucket Với Presigned URL 15 Phút
 
 * **Mã định danh:** `ADR-006`
 * **Tiêu đề:** Multi-Tier Medical PII De-Identification Pipeline and Private S3 Bucket with 15-Minute HMAC-SHA256 Presigned URLs.
@@ -350,14 +346,14 @@ flowchart TB
 * **Quyết định kiến trúc (Decision):**
   - Xây dựng quy trình xử lý an toàn dữ liệu khép kín:
     1. **Khử định danh PII ở tầng ứng dụng (`MedicalPiiService`):** Tự động phát hiện và che mờ (masking) 6 trường thông tin nhạy cảm trước khi gửi prompt phân tích OCR tới Cloud AI. Danh tính chỉ được hoàn nguyên cục bộ trên bộ nhớ RAM của máy chủ nội bộ. Giới hạn payload chuỗi đầu vào nghiêm ngặt $\le 20.000\text{ ký tự}$ chống tấn công tràn bộ đệm PII.
-    2. **Lưu trữ bảo mật S3 Private Bucket:** Chuyển đổi Supabase Storage sang trạng thái **Private $100\%$** (Flyway V20). Bảng CSDL `medical_documents` chỉ lưu trữ đường dẫn logic `storage_path` (ví dụ: `patient_docs/uuid/encrypted_lab.pdf`), tuyệt đối không lưu URL công khai.
+    2. **Lưu trữ bảo mật S3 Private Bucket:** Chuyển đổi MinIO S3 Storage sang trạng thái **Private $100\%$** (Flyway V20). Bảng CSDL `medical_documents` chỉ lưu trữ đường dẫn logic `storage_path` (ví dụ: `patient_docs/uuid/encrypted_lab.pdf`), tuyệt đối không lưu URL công khai.
     3. **Cấp phát URL ký số giới hạn thời gian:** Khi bác sĩ hoặc bệnh nhân hợp lệ cần xem tệp, hệ thống mới sinh ra một Presigned URL có chữ ký số HMAC-SHA256 với thời hạn tự hủy nghiêm ngặt **15 phút**.
 * **Phân tích đánh đổi & Hệ quả (Consequences & Trade-offs):**
   - *Lợi ích:* 
     1. Bảo vệ trọn vẹn quyền riêng tư của người bệnh, tuân thủ tuyệt đối quy định của pháp luật Việt Nam và quốc tế.
     2. Kẻ xấu dù có được liên kết tệp tin cũng không thể tải về sau khi hết hạn 15 phút.
   - *Hạn chế (Trade-off):* Không thể cache tệp tin trên CDN công khai (phù hợp tuyệt đối với bản chất dữ liệu y tế cá nhân).
-* **Cơ chế xác thực (Verification):** Kiểm tra an ninh tự động `SupabaseStorageServiceTest` xác nhận không có bất kỳ tệp tin nào có thể truy cập được thông qua HTTP GET công khai khi không có chữ ký số hợp lệ.
+* **Cơ chế xác thực (Verification):** Kiểm tra an ninh tự động `MinioStorageServiceTest` xác nhận không có bất kỳ tệp tin nào có thể truy cập được thông qua HTTP GET công khai khi không có chữ ký số hợp lệ.
 
 ---
 
@@ -465,7 +461,7 @@ graph TD
     subgraph Infrastructure_Tier["4. Infrastructure & Persistence Layer"]
         Repositories["Spring Data JPA Repositories (Native Queries + pgvector HNSW)"]
         Cache["TwoLayerCacheService (Caffeine L1 + Redis L2)"]
-        Storage["SupabaseStorageService (Private S3 Bucket + 15-min HMAC Signed URLs)"]
+        Storage["MinioStorageService (Private S3 Bucket + 15-min HMAC Signed URLs)"]
         Mail["EmailService (@Async mailExecutor + Email Outbox)"]
         RateLimit["SecurityRateLimiterService, TriageRateLimiterService"]
         FlywayEngine["Flyway Database Migration Engine (V1 - V24)"]
@@ -505,7 +501,7 @@ graph TD
 | **20** | `com.mediassist.model.dto` | `LoginRequest`, `RegisterRequest`, `AppointmentDto`, `CreateAppointmentRequest`, `ClinicalEncounterRequest`, `TriageRequest`, `TriageResponse`, `DocumentAnalysisResponse`, `DoctorDetailDto`, `CreatePaymentRequest`, `UserDto` | Các đối tượng vận chuyển dữ liệu (DTOs): Tách biệt mô hình hiển thị khỏi thực thể CSDL, tích hợp ràng buộc Jakarta Validation (`@NotBlank`, `@Email`, `@Size(max=20000)`). |
 | **21** | `com.mediassist.model.enums` | `Role`, `AppointmentStatus`, `PaymentStatus`, `OrderType`, `TriageUrgencyLevel`, `UserStatus` (6 Enums nghiệp vụ) | Hệ thống kiểu liệt kê nghiệp vụ chuẩn hóa toàn hệ thống. |
 | **22** | `com.mediassist.exception` | `GlobalExceptionHandler`, `AppException`, `ErrorCode` | Xử lý ngoại lệ tập trung: Đón bắt toàn bộ lỗi hệ thống, đóng gói thành phản hồi JSON `ApiResponse.error()` với mã lỗi chuẩn y tế (`SLOT_CONFLICT`, `FORBIDDEN_CARE_RELATIONSHIP`). |
-| **23** | `com.mediassist.storage` | `SupabaseStorageService`, `StorageService` | Tầng giao tiếp lưu trữ đám mây: Quản lý kết nối S3 với Supabase, thực thi ký số URL HMAC-SHA256 (hạn 15 phút), quản lý đường dẫn lưu trữ nội bộ riêng tư. |
+| **23** | `com.mediassist.storage` | `MinioStorageService`, `StorageService` | Tầng giao tiếp lưu trữ đám mây: Quản lý kết nối S3 với MinIO S3, thực thi ký số URL HMAC-SHA256 (hạn 15 phút), quản lý đường dẫn lưu trữ nội bộ riêng tư. |
 | **24** | `com.mediassist.mail` | `EmailService`, `MailOutbox` | Động cơ phát tán thư điện tử giao dịch: Khai thác luồng ảo Loom (`@Async("mailExecutor")`), tạo nội dung HTML và cơ chế lưu trữ thư chờ phát lại khi mạng gặp sự cố. |
 
 ### 2. Database Design
@@ -629,7 +625,7 @@ erDiagram
         UUID user_id FK, UK
         TEXT bio
         VARCHAR license_number UK
-        VARCHAR license_document_storage_path "Supabase Storage Key [V25]"
+        VARCHAR license_document_storage_path "MinIO S3 Object Key [V25]"
         DATE license_issued_date "Ngày cấp CCHN [V25]"
         TEXT scope_of_practice "Phạm vi chuyên môn [V25]"
         VARCHAR verification_status "UNSUBMITTED, PENDING_VERIFICATION, APPROVED, REJECTED [V25]"
@@ -823,7 +819,7 @@ erDiagram
 | **6** | `patient_profiles` | Hồ sơ hành chính y tế | `id` (UUID) | `user_id` -> `users(id)` | 50.000+ dòng | Hộ chiếu y tế EMR: Mã người bệnh, số CCCD/CMND, mã thẻ BHYT, nhóm máu, tiền sử bệnh mạn tính, dị ứng thuốc và liên hệ khẩn cấp. |
 | **7** | `appointments` | Lịch hẹn & Bệnh án EMR | `id` (UUID) | `patient_id`, `doctor_id`, `medical_document_id`, `triage_session_id` | 200.000+ dòng | Thực thể cốt lõi quản lý vòng đời lịch khám và lưu trữ hồ sơ bệnh án điện tử: Sinh hiệu, mã WHO ICD-10, LOINC, đơn thuốc và kế hoạch điều trị. |
 | **8** | `triage_sessions` | Phiên phân luồng triệu chứng | `id` (UUID) | `user_id` -> `users(id)` | 500.000+ dòng | Nhật ký các phiên phân luồng triệu chứng AI: Mô tả bệnh, phát hiện cấp cứu 115, mức độ khẩn cấp (Routine, Urgent, Emergency), và tóm tắt SBAR. |
-| **9** | `medical_documents` | Tài liệu y tế lưu trữ | `id` (UUID) | `user_id` -> `users(id)` | 100.000+ dòng | Lưu trữ siêu dữ liệu tài liệu y tế (đơn thuốc, phiếu xét nghiệm), trỏ tới khóa lưu trữ nội bộ riêng tư `storage_path` trên Supabase S3 Private Bucket. |
+| **9** | `medical_documents` | Tài liệu y tế lưu trữ | `id` (UUID) | `user_id` -> `users(id)` | 100.000+ dòng | Lưu trữ siêu dữ liệu tài liệu y tế (đơn thuốc, phiếu xét nghiệm), trỏ tới khóa lưu trữ nội bộ riêng tư `storage_path` trên MinIO S3 Private Bucket. |
 | **10** | `document_analyses` | Kết quả giải nghĩa OCR | `id` (UUID) | `document_id` -> `medical_documents(id)` | 100.000+ dòng | Kết quả bóc tách chỉ số cận lâm sàng và giải nghĩa y khoa thông minh của Gemini: Tóm tắt lâm sàng, bảng chỉ số bất thường và khuyến nghị chuyên khoa. |
 | **11** | `payment_transactions` | Sổ cái giao dịch tài chính | `id` (UUID) | `user_id` -> `users(id)` | 200.000+ dòng | Sổ cái giao dịch tài chính bất biến: Ghi nhận giao dịch nạp tiền, thanh toán viện phí VNPay/Mock, trạng thái hoàn tiền và mã giao dịch ngân hàng. |
 | **12** | `password_reset_tokens`| Token đặt lại mật khẩu | `id` (UUID) | `user_id` -> `users(id)` | 50.000+ dòng | Quản lý token đặt lại mật khẩu an toàn, chỉ lưu trữ mã băm một chiều SHA-256 (`token_hash`), thời hạn 15 phút chống lộ lọt dữ liệu. |
@@ -908,7 +904,7 @@ Hồ sơ học thuật, chứng chỉ hành nghề, trạng thái thẩm định
 | 3 | `bio` | `TEXT` | False | - | - | Tiểu sử chuyên môn, đề tài nghiên cứu, thành tựu lâm sàng và thế mạnh điều trị. |
 | 4 | `license_number` | `VARCHAR(255)` | False | UNIQUE | - | Số chứng chỉ hành nghề khám chữa bệnh do Bộ Y Tế hoặc Sở Y Tế cấp. |
 | 5 | `license_document_url` | `VARCHAR(255)` | False | - | - | Đường dẫn tương thích ngược xem bản scan CCHN. |
-| 6 | `license_document_storage_path` | `TEXT` | False | - | - | [V25] Object key nội bộ trong bucket Supabase Storage private (`doctor-licenses/{doctorId}/...`). |
+| 6 | `license_document_storage_path` | `TEXT` | False | - | - | [V25] Object key nội bộ trong bucket MinIO S3 Storage private (`doctor-licenses/{doctorId}/...`). |
 | 7 | `license_issued_date` | `DATE` | False | - | - | [V25] Ngày cấp chứng chỉ hành nghề theo quyết định của Bộ Y Tế / Sở Y Tế. |
 | 8 | `scope_of_practice` | `TEXT` | False | - | - | [V25] Phạm vi hoạt động chuyên môn theo CCHN được cơ quan y tế cấp phép. |
 | 9 | `verification_status` | `VARCHAR(30)` | False | - | `'UNSUBMITTED'` | [V25] Trạng thái thẩm định 4 mức: `UNSUBMITTED`, `PENDING_VERIFICATION`, `APPROVED`, `REJECTED`. |
@@ -1132,7 +1128,7 @@ Nhật ký các phiên phân luồng triệu chứng AI và cảnh báo khẩn c
 ---
 
 ##### 2.3.9 medical_documents Table
-Quản lý siêu dữ liệu các tệp tin hồ sơ bệnh án được lưu trữ riêng tư trên Supabase S3 (Flyway V1, V11, V20).
+Quản lý siêu dữ liệu các tệp tin hồ sơ bệnh án được lưu trữ riêng tư trên MinIO S3 (Flyway V1, V11, V20).
 
 ###### Table 2.3.9.A: medical_documents Column Specifications
 | No | Column Name | Data Type | Not Null | Key | Constraints & Default | Detailed Functional Description |
@@ -1142,7 +1138,7 @@ Quản lý siêu dữ liệu các tệp tin hồ sơ bệnh án được lưu tr
 | 3 | `file_name` | `VARCHAR(255)`| True | - | - | Tên gốc của tệp tin do người dùng tải lên (ví dụ: `ket_qua_xet_nghiem_mau.pdf`). |
 | 4 | `file_size_bytes` | `BIGINT` | True | - | - | Dung lượng tệp tin tính theo đơn vị Bytes (giới hạn tối đa 10MB per file). |
 | 5 | `content_type` | `VARCHAR(100)`| True | - | - | Kiểu định dạng MIME của tệp tin (`application/pdf`, `image/jpeg`, `image/png`). |
-| 6 | `storage_path` | `VARCHAR(500)`| False | - | - | Khóa lưu trữ nội bộ riêng tư trên Supabase S3 Bucket (Flyway V20). Loại bỏ hoàn toàn public URL. |
+| 6 | `storage_path` | `VARCHAR(500)`| False | - | - | Khóa lưu trữ nội bộ riêng tư trên MinIO S3 Bucket (Flyway V20). Loại bỏ hoàn toàn public URL. |
 | 7 | `status` | `VARCHAR(50)` | True | - | `'PROCESSED'` | Trạng thái xử lý của tệp tin: `UPLOADED`, `PROCESSING`, `PROCESSED`, `ERROR`. |
 | 8 | `created_at` | `TIMESTAMPTZ` | True | - | `CURRENT_TIMESTAMP` | Thời điểm tài liệu được tải lên hệ thống. |
 
@@ -3416,7 +3412,7 @@ sequenceDiagram
 
 ---
 
-#### 3.18 Medical Document Upload & Private Supabase S3 Storage
+#### 3.18 Medical Document Upload & Private MinIO S3 Storage
 
 ##### Context & Design Scope
 * **Tác nhân:** Bệnh nhân (Authenticated Patient).
@@ -3454,8 +3450,8 @@ classDiagram
 | Component Name | Architectural Layer | Responsibilities | Key Attributes & Method Signatures |
 | :--- | :--- | :--- | :--- |
 | `MedicalDocumentController` | Presentation (REST) | Cung cấp endpoint `POST /api/v1/documents/analyze`, xác thực định dạng MIME và kiểm tra giới hạn tải tệp. | `+ analyzeDocument(MultipartFile, List<MultipartFile>, Authentication): ResponseEntity<ApiResponse<DocumentAnalysisResponse>>` |
-| `MedicalDocumentAnalysisService` | Application Service | Lưu trữ tệp vào Supabase S3 Private Bucket, tạo bản ghi siêu dữ liệu trong bảng `medical_documents` và kích hoạt OCR. | `+ analyzeDocuments(List<MultipartFile>, String): DocumentAnalysisResponse` |
-| `StorageService` | Infrastructure Layer | Giao tiếp với Supabase S3 SDK, tạo đường dẫn nội bộ riêng tư và đẩy dữ liệu nhị phân. | `+ store(MultipartFile file, String path): String` |
+| `MedicalDocumentAnalysisService` | Application Service | Lưu trữ tệp vào MinIO S3 Private Bucket, tạo bản ghi siêu dữ liệu trong bảng `medical_documents` và kích hoạt OCR. | `+ analyzeDocuments(List<MultipartFile>, String): DocumentAnalysisResponse` |
+| `StorageService` | Infrastructure Layer | Giao tiếp với MinIO S3 SDK, tạo đường dẫn nội bộ riêng tư và đẩy dữ liệu nhị phân. | `+ store(MultipartFile file, String path): String` |
 
 ##### 3.18.2. Sequence Diagram: Multipart Upload & Private Storage Key Persistence
 ```mermaid
@@ -3465,7 +3461,7 @@ sequenceDiagram
     participant UI as React 18 SPA (DocumentSummarizerPage)
     participant Ctrl as MedicalDocumentController
     participant Svc as MedicalDocumentAnalysisService
-    participant S3 as Supabase S3 Private Storage
+    participant S3 as MinIO S3 Private Storage
     participant DB as PostgreSQL (medical_documents)
 
     Patient->>UI: Kéo thả tệp tin phiếu xét nghiệm máu (xet_nghiem.pdf, 4.2 MB), nhấn "Phân tích hồ sơ"
@@ -3490,7 +3486,7 @@ sequenceDiagram
 | **3** | Controller | Nội bộ | `validateBatchConstraints()` | `resolvedFiles` | Thẩm định số lượng tệp $\le 5$ và dung lượng $\le 10\text{MB}$. |
 | **4** | Controller | `MedicalDocumentAnalysisService` | `analyzeDocuments()` | `files, userEmail` | Khởi động quy trình lưu trữ và bóc tách. |
 | **5** | Service | Nội bộ | Tạo đường dẫn riêng tư | `userId, UUID` | `storagePath = "patients/{userId}/docs/{uuid}.ext"`. |
-| **6-7** | Service | Supabase S3 Client | `putObject()` | `storagePath, bytes` | Lưu dữ liệu vào Private S3 Bucket với mã hóa AES-256. |
+| **6-7** | Service | MinIO S3 Client | `putObject()` | `storagePath, bytes` | Lưu dữ liệu vào Private S3 Bucket với mã hóa AES-256. |
 | **8** | Service | `MedicalDocumentRepository` | `save(doc)` | `MedicalDocument` | `INSERT INTO medical_documents (storage_path=..., status='PROCESSED')`. |
 | **9-10**| Controller | Bệnh nhân | `200 OK` | `DocumentAnalysisResponse` | Trả về kết quả phân tích cho người dùng. |
 
@@ -3668,7 +3664,7 @@ classDiagram
     class MedicalDocumentFileAccessService {
         -MedicalDocumentRepository docRepo
         -PatientAccessGuard accessGuard
-        -SupabaseStorageService storageService
+        -MinioStorageService storageService
         +issueAccess(User actor, UUID documentId, boolean download) DocumentFileAccessDto
     }
 
@@ -3692,7 +3688,7 @@ sequenceDiagram
     participant Svc as MedicalDocumentFileAccessService
     participant Guard as PatientAccessGuard
     participant DB as PostgreSQL (appointments, audit_logs)
-    participant S3 as Supabase S3 Storage
+    participant S3 as MinIO S3 Storage
 
     Doctor->>UI: Bấm vào tệp xét nghiệm của bệnh nhân trong ca khám đang diễn ra
     UI->>Ctrl: GET /api/v1/documents/{id}/signed-url
@@ -3705,7 +3701,7 @@ sequenceDiagram
     Guard->>DB: INSERT INTO audit_logs (action='VIEW_PATIENT_RECORD', actor=doctorId, resource='medical_documents/'+id, ip_address=ip)
     Guard-->>Svc: Phân quyền Hợp lệ
     Svc->>S3: generatePresignedUrl(storagePath, Duration.ofMinutes(15))
-    S3-->>Svc: Presigned URL: "https://supabase.co/storage/v1/object/sign/medical-documents/...&token=HMAC_SHA256"
+    S3-->>Svc: Presigned URL: "http://localhost:9000/medical-documents/...?X-Amz-Algorithm=AWS4-HMAC-SHA256&token=HMAC_SHA256"
     Svc-->>Ctrl: DocumentFileAccessDto(signedUrl, expiresInSeconds=900)
     Ctrl-->>UI: 200 OK + DocumentFileAccessDto
     UI-->>Doctor: Tự động mở xem tệp PDF an toàn trong tab trình duyệt
@@ -3720,7 +3716,7 @@ sequenceDiagram
 | **4** | Service | `MedicalDocumentRepository` | `findById()` | `id` | Lấy siêu dữ liệu tài liệu và xác định chủ sở hữu `patientId`. |
 | **5-7** | Service | `PatientAccessGuard` | `assertCanAccessPatient()` | `doctorId, Role.DOCTOR, patientId` | `SELECT EXISTS(SELECT 1 FROM appointments WHERE doctor_id=? AND patient_id=? AND status IN (...))`. |
 | **8** | Guard | `AuditLogRepository` | `save(auditLog)` | `AuditLog` | `INSERT INTO audit_logs (action='VIEW_PATIENT_RECORD', ...)`. Tuân thủ HIPAA. |
-| **9-10**| Service | Supabase S3 Client | Sinh URL ký số HMAC | `storagePath, 15m` | Ký chuỗi URL với Access Secret Key, hạn sử dụng chính xác 900 giây. |
+| **9-10**| Service | MinIO S3 Client | Sinh URL ký số HMAC | `storagePath, 15m` | Ký chuỗi URL với Access Secret Key, hạn sử dụng chính xác 900 giây. |
 | **11-13**| Controller | Bác sĩ | `200 OK` | `DocumentFileAccessDto` | Trình duyệt mở xem tệp an toàn qua URL ký số. |
 
 ##### 3.20.3. Sequence Diagram: IDOR Breach Attempt Detection, Rejection & Audit Logging
@@ -4083,12 +4079,12 @@ sequenceDiagram
 
 ---
 
-#### 3.24 Doctor License Verification, Supabase Private Storage & Credential Vetting (Admin & Doctor Onboarding)
+#### 3.24 Doctor License Verification, MinIO S3 Private Storage & Credential Vetting (Admin & Doctor Onboarding)
 
 ##### Context & Design Scope
 * **Tác nhân:** Bác sĩ (`DOCTOR`) và Quản trị viên hệ thống (`ADMIN`).
 * **Mục tiêu:** Thiết lập quy trình thẩm định pháp lý y tế khép kín theo **Luật Khám bệnh, chữa bệnh 2023** và **Nghị định 13/2023/NĐ-CP**:
-  1. Bác sĩ hoàn tất Onboarding: Khai báo số CCHN, ngày cấp, phạm vi hoạt động chuyên môn, và tải tệp scan CCHN (PDF/ảnh) trực tiếp lên **Supabase Cloud Storage (Private Bucket)**.
+  1. Bác sĩ hoàn tất Onboarding: Khai báo số CCHN, ngày cấp, phạm vi hoạt động chuyên môn, và tải tệp scan CCHN (PDF/ảnh) trực tiếp lên **MinIO S3 Object Storage (Private Bucket)**.
   2. Quản trị viên đối soát hồ sơ qua **Document Inspector** bằng **Signed URL 15 phút (900s)** kèm bảng kiểm tra 4 tiêu chuẩn Bộ Y Tế.
   3. Quản lý vòng đời thẩm định 4 trạng thái (`UNSUBMITTED`, `PENDING_VERIFICATION`, `APPROVED`, `REJECTED`), lưu vết lý do từ chối phản hồi cho bác sĩ nộp lại.
 * **Cơ chế đồng bộ Vector pgvector HNSW tự động:** Khi Admin nhấn **Phê duyệt (Approve)**, hệ thống tự động gọi `DoctorSemanticSearchService.updateDoctorVector(doctor)` nén thông tin chuyên môn thành vector 1536 chiều, nạp thẳng vào đồ thị HNSW của `pgvector` và xóa cache 2 tầng L1/L2 (`doctors:verified`) để bác sĩ xuất hiện tức thời trên công cụ tìm kiếm ngữ nghĩa của bệnh nhân.
@@ -4145,9 +4141,9 @@ classDiagram
         +createSignedUrl(String storagePath, int expireSeconds) String
     }
 
-    class SupabaseStorageService {
+    class MinioStorageService {
         -RestTemplate restTemplate
-        -String supabaseUrl
+        -String minioUrl
         -String serviceRoleKey
         +uploadDoctorLicense(...) String
         +createSignedUrl(...) String
@@ -4171,7 +4167,7 @@ classDiagram
     AdminController --> AdminVettingService
     DoctorService --> StorageService
     AdminVettingService --> StorageService
-    StorageService <|.. SupabaseStorageService
+    StorageService <|.. MinioStorageService
     DoctorProfile --> VerificationStatus
 ```
 
@@ -4180,9 +4176,9 @@ classDiagram
 | :--- | :--- | :--- | :--- |
 | `DoctorController` | Presentation (REST) | Cung cấp endpoints cho bác sĩ: Tải scan CCHN (`POST /me/license-document`), xin Signed URL xem lại CCHN (`GET /me/license-document/view`), nộp hồ sơ (`PUT /me/profile`). | `+ uploadLicenseDocument(MultipartFile, UserPrincipal): ResponseEntity`<br>`+ getLicenseDocumentAccess(UserPrincipal): ResponseEntity` |
 | `AdminController` | Presentation (REST) | Cung cấp endpoints cho Admin: Xem CCHN thanh tra (`GET /{id}/license-document/view`), phê duyệt/từ chối (`POST /{id}/vet`), đồng bộ batch vector (`POST /sync-vectors`). | `+ getDoctorLicenseForAdmin(UUID, UserPrincipal): ResponseEntity`<br>`+ verifyDoctor(UUID, VetDoctorRequest, UserPrincipal): ResponseEntity` |
-| `DoctorService` | Application Service | Kiểm tra kích thước ($\le 10\text{MB}$), MIME type, upload Supabase Storage, lưu `license_document_storage_path`, ghi audit `UPLOAD_DOCTOR_LICENSE_DOCUMENT`. | `+ uploadDoctorLicense(UUID, MultipartFile): DoctorLicenseUploadResponseDto`<br>`+ getDoctorLicenseAccess(UUID): DocumentFileAccessDto` |
+| `DoctorService` | Application Service | Kiểm tra kích thước ($\le 10\text{MB}$), MIME type, upload MinIO S3 Storage, lưu `license_document_storage_path`, ghi audit `UPLOAD_DOCTOR_LICENSE_DOCUMENT`. | `+ uploadDoctorLicense(UUID, MultipartFile): DoctorLicenseUploadResponseDto`<br>`+ getDoctorLicenseAccess(UUID): DocumentFileAccessDto` |
 | `AdminVettingService` | Application Service | Cấp Signed URL 15 phút cho Admin (audit `ADMIN_VIEW_DOCTOR_LICENSE`), xử lý Approve (`verificationStatus = APPROVED`, sync pgvector, evict cache) hoặc Reject (lưu `rejection_reason`, gửi thông báo in-app). | `+ vetDoctor(UUID, VetDoctorRequest, UUID): DoctorDetailDto`<br>`+ getDoctorLicenseForAdmin(UUID, UUID): DocumentFileAccessDto` |
-| `SupabaseStorageService` | Infrastructure (Cloud) | Tương tác với Supabase Storage Private Bucket `medical-documents`: Upload tệp vào key `doctor-licenses/{doctorId}/{uuid}_{name}`, cấp URL ký số HMAC-SHA256 15 phút, fallback local. | `+ uploadDoctorLicense(byte[], String, String, UUID): String`<br>`+ createSignedUrl(String, int): String` |
+| `MinioStorageService` | Infrastructure (Cloud) | Tương tác với MinIO S3 Storage Private Bucket `medical-documents`: Upload tệp vào key `doctor-licenses/{doctorId}/{uuid}_{name}`, cấp URL ký số HMAC-SHA256 15 phút, fallback local. | `+ uploadDoctorLicense(byte[], String, String, UUID): String`<br>`+ createSignedUrl(String, int): String` |
 
 ##### 3.24.2. Sequence Diagram: Doctor CCHN Upload & Admin Verification Pipeline
 ```mermaid
@@ -4194,12 +4190,12 @@ sequenceDiagram
     participant A_UI as React SPA (/admin/doctors)
     participant Ctrl as Spring Boot API (Doctor & Admin Ctrl)
     participant Svc as Doctor & AdminVetting Service
-    participant Storage as Supabase Storage (Private Bucket)
+    participant Storage as MinIO S3 Object Storage (Private Bucket)
     participant Search as DoctorSemanticSearchService
     participant DB as PostgreSQL 16 (doctor_profiles, audit_logs)
     participant Notif as NotificationService
 
-    %% Giai đoạn 1: Bác sĩ tải CCHN lên Supabase Storage
+    %% Giai đoạn 1: Bác sĩ tải CCHN lên MinIO S3 Storage
     Doctor->>D_UI: Kéo-thả bản scan CCHN (PDF/ảnh < 10MB)
     D_UI->>Ctrl: POST /api/v1/doctors/me/license-document (MultipartFile)
     Ctrl->>Svc: uploadDoctorLicense(doctorUserId, file)
@@ -4221,7 +4217,7 @@ sequenceDiagram
     A_UI->>Ctrl: GET /api/v1/admin/doctors/{id}/license-document/view
     Ctrl->>Svc: getDoctorLicenseForAdmin(id, adminId)
     Svc->>Storage: createSignedUrl(storagePath, expireSeconds=900)
-    Storage-->>Svc: signedUrl ("https://...supabase.co/storage/v1/object/sign/...?token=...")
+    Storage-->>Svc: signedUrl ("https://...minio.co/storage/v1/object/sign/...?token=...")
     Svc->>DB: INSERT INTO audit_logs (action='ADMIN_VIEW_DOCTOR_LICENSE')
     Svc-->>Ctrl: DocumentFileAccessDto(signedUrl, expiresAt)
     Ctrl-->>A_UI: 200 OK
@@ -4244,10 +4240,10 @@ sequenceDiagram
 | Step (#) | Source | Target | Message / Method Call | Parameters / Payload | Database & System Action |
 | :---: | :--- | :--- | :--- | :--- | :--- |
 | **1-3** | Bác sĩ | `DoctorController` | `POST /me/license-document` | `MultipartFile` (PDF/JPEG/PNG) | Gửi tệp scan CCHN có mộc đỏ lên máy chủ. |
-| **4-5** | Service | `SupabaseStorageService` | `uploadDoctorLicense()` | `byte[], key, contentType` | Lưu tệp vào bucket private `medical-documents/doctor-licenses/...`. |
+| **4-5** | Service | `MinioStorageService` | `uploadDoctorLicense()` | `byte[], key, contentType` | Lưu tệp vào bucket private `medical-documents/doctor-licenses/...`. |
 | **6-7** | Service | PostgreSQL | Cập nhật key & Ghi Audit | `storagePath` | `UPDATE doctor_profiles SET license_document_storage_path=?`, ghi `audit_logs`. |
 | **8-10**| Bác sĩ | `DoctorController` | `PUT /me/profile` | `submitForVerification=true` | Chuyển trạng thái sang `PENDING_VERIFICATION` và hiển thị banner chờ duyệt. |
-| **11-16**| Admin | `AdminController` | `GET /{id}/license-document/view` | `doctorProfileId` | Tạo Signed URL 15 phút (900s) từ Supabase, ghi audit `ADMIN_VIEW_DOCTOR_LICENSE`. |
+| **11-16**| Admin | `AdminController` | `GET /{id}/license-document/view` | `doctorProfileId` | Tạo Signed URL 15 phút (900s) từ MinIO S3, ghi audit `ADMIN_VIEW_DOCTOR_LICENSE`. |
 | **17-18**| Admin | Document Inspector | Đối soát 4 tiêu chí Bộ Y Tế | Mộc đỏ, số CCHN, ngày cấp | Đối chiếu Cổng thông tin Quản lý hành nghề y tế quốc gia. |
 | **19-21**| Admin | `AdminController` | `POST /{id}/vet` | `approved=true` | Bắt đầu quy trình kích hoạt và đồng bộ vector. |
 | **22** | Service | `DoctorProfileRepository` | Cập nhật trạng thái duyệt | `verification_status='APPROVED'` | `UPDATE doctor_profiles SET verification_status='APPROVED', is_verified=true`. |
@@ -4283,7 +4279,7 @@ sequenceDiagram
 | **Chưa tải bản scan CCHN** | Duyệt bác sĩ nhưng `license_document_storage_path` null | `400 Bad Request` | `DOCTOR_LICENSE_NOT_FOUND` | "Bác sĩ chưa tải lên bản scan chứng chỉ hành nghề (CCHN)." |
 | **Trùng lặp số CCHN** | Số CCHN đã tồn tại ở tài khoản khác | `409 Conflict` | `LICENSE_EXISTS` | "Số chứng chỉ hành nghề này đã được đăng ký bởi một bác sĩ khác." |
 | **Không có quyền Admin** | User không có vai trò `ROLE_ADMIN` gọi API duyệt | `403 Forbidden` | `FORBIDDEN` | "Chỉ Quản trị viên hệ thống mới có quyền phê duyệt hồ sơ bác sĩ." |
-| **Supabase Storage lỗi** | Token hết hạn hoặc mạng gián đoạn | `503 Service Unavailable` | `STORAGE_SERVICE_UNAVAILABLE` | "Dịch vụ lưu trữ Supabase Storage tạm thời gián đoạn. Kích hoạt fallback lưu trữ nội bộ." |
+| **MinIO S3 Storage lỗi** | Token hết hạn hoặc mạng gián đoạn | `503 Service Unavailable` | `STORAGE_SERVICE_UNAVAILABLE` | "Dịch vụ lưu trữ MinIO S3 Storage tạm thời gián đoạn. Kích hoạt fallback lưu trữ nội bộ." |
 
 ---
 

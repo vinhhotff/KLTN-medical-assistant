@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import com.mediassist.model.entity.DoctorProfile;
 import com.mediassist.model.entity.Specialty;
 import com.mediassist.model.entity.User;
+import com.mediassist.util.DoctorDisplayUtils;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -35,11 +36,18 @@ public class DoctorDetailDto {
     private List<String> specialties;
     private String academicTitle;
     private String hospitalAffiliation;
+    private String city;
+    private String district;
+    private String clinicAddress;
+    private Double latitude;
+    private Double longitude;
     private String department;
     private String licenseIssuedBy;
     private Double rating;
     private Integer totalConsultations;
     private Integer reviewCount;
+    private Integer slotDurationMinutes;
+    private Integer bufferTimeMinutes;
     private String userStatus;
     private java.time.LocalDateTime createdAt;
 
@@ -54,7 +62,7 @@ public class DoctorDetailDto {
             dto.setFullName(u.getFullName());
             dto.setEmail(u.getEmail());
             dto.setPhone(u.getPhone());
-            dto.setAvatarUrl(u.getAvatarUrl());
+            dto.setAvatarUrl(DoctorDisplayUtils.sanitizeAvatarUrl(u.getAvatarUrl()));
             dto.setUserStatus(u.getStatus() != null ? u.getStatus().name() : "ACTIVE");
             dto.setCreatedAt(profile.getCreatedAt() != null ? profile.getCreatedAt() : u.getCreatedAt());
         }
@@ -76,11 +84,18 @@ public class DoctorDetailDto {
         dto.setScopeOfPractice(profile.getScopeOfPractice());
         dto.setAcademicTitle(profile.getAcademicTitle());
         dto.setHospitalAffiliation(profile.getHospitalAffiliation());
+        dto.setCity(profile.getCity());
+        dto.setDistrict(profile.getDistrict());
+        dto.setClinicAddress(profile.getClinicAddress());
+        dto.setLatitude(profile.getLatitude());
+        dto.setLongitude(profile.getLongitude());
         dto.setDepartment(profile.getDepartment());
         dto.setLicenseIssuedBy(profile.getLicenseIssuedBy());
         dto.setReviewCount(profile.getReviewCount() != null ? profile.getReviewCount() : 0);
         dto.setRating(profile.getReviewCount() != null && profile.getReviewCount() > 0 ? profile.getRating() : null);
         dto.setTotalConsultations(profile.getTotalConsultations() != null ? profile.getTotalConsultations() : 0);
+        dto.setSlotDurationMinutes(profile.getSlotDurationMinutes());
+        dto.setBufferTimeMinutes(profile.getBufferTimeMinutes());
         if (profile.getSpecialties() != null) {
             dto.setSpecialties(profile.getSpecialties().stream()
                     .map(Specialty::getName)
@@ -91,6 +106,18 @@ public class DoctorDetailDto {
 
     public UUID getId() { return id; }
     public void setId(UUID id) { this.id = id; }
+
+    public String getCity() { return city; }
+    public void setCity(String city) { this.city = city; }
+
+    public String getDistrict() { return district; }
+    public void setDistrict(String district) { this.district = district; }
+
+    public Double getLatitude() { return latitude; }
+    public void setLatitude(Double latitude) { this.latitude = latitude; }
+
+    public Double getLongitude() { return longitude; }
+    public void setLongitude(Double longitude) { this.longitude = longitude; }
 
     public UUID getProfileId() { return profileId; }
     public void setProfileId(UUID profileId) { this.profileId = profileId; }
@@ -136,6 +163,9 @@ public class DoctorDetailDto {
     public String getHospitalAffiliation() { return hospitalAffiliation; }
     public void setHospitalAffiliation(String hospitalAffiliation) { this.hospitalAffiliation = hospitalAffiliation; }
 
+    public String getClinicAddress() { return clinicAddress; }
+    public void setClinicAddress(String clinicAddress) { this.clinicAddress = clinicAddress; }
+
     public String getDepartment() { return department; }
     public void setDepartment(String department) { this.department = department; }
 
@@ -177,4 +207,10 @@ public class DoctorDetailDto {
 
     public java.time.LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(java.time.LocalDateTime createdAt) { this.createdAt = createdAt; }
+
+    public Integer getSlotDurationMinutes() { return slotDurationMinutes; }
+    public void setSlotDurationMinutes(Integer slotDurationMinutes) { this.slotDurationMinutes = slotDurationMinutes; }
+
+    public Integer getBufferTimeMinutes() { return bufferTimeMinutes; }
+    public void setBufferTimeMinutes(Integer bufferTimeMinutes) { this.bufferTimeMinutes = bufferTimeMinutes; }
 }

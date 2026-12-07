@@ -516,7 +516,7 @@ class MedicalDocumentAnalysisServiceTest {
                 analysisService.analyzeDocument(file, "patient@mediassist.local")
         );
 
-        // Crucial: deleteDocument must be invoked to eliminate orphan file on Supabase!
+        // Crucial: deleteDocument must be invoked to eliminate orphan file on MinIO!
         verify(storageService).deleteDocument(eq(uploadedUrl));
         verify(rateLimiterService).recordFailedUpload("patient@mediassist.local");
     }
@@ -1165,63 +1165,584 @@ class MedicalDocumentAnalysisServiceTest {
     }
 
     @Test
-    @DisplayName("evaluateAndFlagPanicValues: phat hien chi so nguy kich va danh dau CRITICAL_PANIC")
-    void testPanicValueDetection_FlagsCriticalPanic() {
-        com.mediassist.dto.AbnormalIndicatorDto k = new com.mediassist.dto.AbnormalIndicatorDto(
-                "Kali (K+)", "6.8", "mmol/L", "3.5 - 5.0", "ELEVATED", "Tang kali mau"
+    @DisplayName("analyzeDocument: su dung Strict Vector-RAG 5-arg khi ClinicalKnowledgeRagService tra ve chunks")
+    void analyzeDocument_WithClinicalKnowledgeRag_UsesStrictVectorRag() {
+        String mockReport = """
+                PHIẾU XÉT NGHIỆM ĐƯỜNG HUYẾT - BỆNH VIỆN BẠCH MAI
+                Glucose: 11.4 mmol/L (Bình thường: 3.9 - 5.6)
+                HbA1c: 8.2 % (Bình thường: 4.0 - 5.6)
+                """;
+        when(pdfExtractionService.extractTextFromPdf(any(byte[].class))).thenReturn(mockReport);
+        when(doctorSemanticSearchService.searchDoctors(anyString(), eq(4))).thenReturn(List.of());
+
+        com.mediassist.service.ClinicalKnowledgeRagService kbService = mock(com.mediassist.service.ClinicalKnowledgeRagService.class);
+        com.mediassist.dto.clinical.ClinicalKnowledgeChunkDto loincChunk = new com.mediassist.dto.clinical.ClinicalKnowledgeChunkDto(
+                UUID.randomUUID(), "LOINC:2345-7", "LOINC_LAB", "2345-7",
+                "Glucose huyết tương lúc đói", "endocrinology", "Nội Tiết & Đái Tháo Đường",
+                "URGENT", "Ngưỡng chuẩn BYT QĐ 3280: 3.9 - 5.6 mmol/L", "LOINC v2.76 & Quyết định 3280/QĐ-BYT Bộ Y Tế",
+                true, 0.93
         );
-        com.mediassist.dto.AbnormalIndicatorDto glu = new com.mediassist.dto.AbnormalIndicatorDto(
-                "Glucose huyet doi", "28.5", "mmol/L", "3.9 - 6.4", "ELEVATED", "Tang duong huyet"
-        );
-        com.mediassist.dto.AbnormalIndicatorDto na = new com.mediassist.dto.AbnormalIndicatorDto(
-                "Natri (Na+)", "115.0", "mmol/L", "135 - 145", "LOW", "Ha natri mau nang"
-        );
-        com.mediassist.dto.AbnormalIndicatorDto normalAst = new com.mediassist.dto.AbnormalIndicatorDto(
-                "AST (GOT)", "25.0", "U/L", "10 - 40", "NORMAL", "Binh thuong"
+        when(kbService.retrieveRelevantKnowledge(anyString(), eq(4))).thenReturn(List.of(loincChunk));
+        analysisService.setClinicalKnowledgeRagService(kbService);
+
+        com.mediassist.ai.ClinicalAiResult strictDocResult = new com.mediassist.ai.ClinicalAiResult();
+        strictDocResult.setModelUsed("gemini-2.5-flash");
+        strictDocResult.setRecommendedSpecialtySlug("endocrinology");
+        strictDocResult.setRecommendedSpecialtyName("Endocrinology & Diabetes (Nội Tiết & Đái Tháo Đường)");
+        strictDocResult.setClinicalSummary("Tăng đường huyết và HbA1c vượt ngưỡng chuẩn BYT.");
+        when(clinicalRagService.performDocumentRagAnalysis(anyString(), anyString(), anyList(), anyList(), anyList()))
+                .thenReturn(strictDocResult);
+
+        MockMultipartFile file = new MockMultipartFile(
+                "file", "Glucose_HbA1c.pdf", "application/pdf", mockReport.getBytes()
         );
 
-        List<com.mediassist.dto.AbnormalIndicatorDto> list = new java.util.ArrayList<>(List.of(k, glu, na, normalAst));
-        List<com.mediassist.dto.AbnormalIndicatorDto> evaluated = analysisService.evaluateAndFlagPanicValues(list);
+        DocumentAnalysisResponse response = analysisService.analyzeDocument(file, "patient@mediassist.local");
 
-        assertEquals("CRITICAL_PANIC", evaluated.get(0).getStatus());
-        assertEquals("CRITICAL_PANIC", evaluated.get(1).getStatus());
-        assertEquals("CRITICAL_PANIC", evaluated.get(2).getStatus());
-        assertEquals("NORMAL", evaluated.get(3).getStatus());
-        assertTrue(MedicalDocumentAnalysisService.containsCriticalPanic(evaluated));
+        assertNotNull(response);
+        assertEquals("endocrinology", response.getRecommendedSpecialtySlug());
+        verify(kbService).retrieveRelevantKnowledge(anyString(), eq(4));
+        verify(clinicalRagService).performDocumentRagAnalysis(
+                anyString(), eq("Glucose_HbA1c.pdf"), anyList(), anyList(), eq(List.of(loincChunk))
+        );
     }
 
     @Test
-    @DisplayName("analyzeDocument: neu phat hien chi so nguy kich thi flag isCriticalPanic va prepend canh bao vao clinicalSummary")
-    void testAnalyzeDocument_PrependPanicWarning() {
-        String panicLabText = """
-                BỆNH VIỆN BẠCH MAI
-                KHOA XÉT NGHIỆM HÓA SINH
-                Họ và tên: Nguyễn Văn Nguy Kịch
-                Giới tính: Nam
-                
-                KẾT QUẢ XÉT NGHIỆM:
-                Kali (K+) : 6.8 mmol/L (3.5 - 5.0) [!] TĂNG NGUY HIỂM
-                Glucose : 26.0 mmol/L (3.9 - 6.4) [!] TĂNG RẤT CAO
+    @DisplayName("analyzeDocument: van giu 5-arg LOINC/BYT grounding ngay ca khi kho vector tra ve rong")
+    void analyzeDocument_WithEmptyKnowledgeChunks_StillPreservesBytLoincFiveArgCall() {
+        String mockReport = """
+                PHIẾU XÉT NGHIỆM HÓA SINH
+                Glucose: 11.4 mmol/L (Bình thường: 3.9 - 5.6)
+                HbA1c: 8.2 % (Bình thường: 4.0 - 5.6)
                 """;
+        when(pdfExtractionService.extractTextFromPdf(any(byte[].class))).thenReturn(mockReport);
+        when(doctorSemanticSearchService.searchDoctors(anyString(), eq(4))).thenReturn(List.of());
 
-        when(pdfExtractionService.extractTextFromPdf(any(byte[].class))).thenReturn(panicLabText);
+        com.mediassist.service.ClinicalKnowledgeRagService kbService = mock(com.mediassist.service.ClinicalKnowledgeRagService.class);
+        when(kbService.retrieveRelevantKnowledge(anyString(), eq(4))).thenReturn(List.of());
+        analysisService.setClinicalKnowledgeRagService(kbService);
 
-        com.mediassist.ai.ClinicalAiResult mockRag = new com.mediassist.ai.ClinicalAiResult();
-        mockRag.setClinicalSummary("Bệnh nhân có tăng kali máu và đường huyết cao.");
-        mockRag.setPlainLanguageExplanation("Chỉ số đường và kali trong máu của bạn đang rất cao.");
-        mockRag.setRecommendedSpecialtySlug("endocrinology");
-        mockRag.setRecommendedSpecialtyName("Nội Tiết & Đái Tháo Đường");
-        when(clinicalRagService.performDocumentRagAnalysis(any(), any(), any())).thenReturn(mockRag);
+        com.mediassist.ai.ClinicalAiResult aiResult = new com.mediassist.ai.ClinicalAiResult();
+        aiResult.setModelUsed("gemini-2.5-flash");
+        aiResult.setRecommendedSpecialtySlug("endocrinology");
+        aiResult.setRecommendedSpecialtyName("Endocrinology & Diabetes (Nội Tiết & Đái Tháo Đường)");
+        aiResult.setClinicalSummary("Đường huyết lúc đói và HbA1c vượt ngưỡng chuẩn.");
+        when(clinicalRagService.performDocumentRagAnalysis(anyString(), anyString(), anyList(), anyList(), anyList()))
+                .thenReturn(aiResult);
 
-        org.springframework.mock.web.MockMultipartFile file = new org.springframework.mock.web.MockMultipartFile(
-                "file", "critical_lab.pdf", "application/pdf", panicLabText.getBytes()
+        MockMultipartFile file = new MockMultipartFile(
+                "file", "Empty_KB_Still_LOINC.pdf", "application/pdf", mockReport.getBytes()
         );
 
-        com.mediassist.dto.DocumentAnalysisResponse response = analysisService.analyzeDocument(file, "patient@mediassist.local");
+        DocumentAnalysisResponse response = analysisService.analyzeDocument(file, "patient@mediassist.local");
 
         assertNotNull(response);
-        assertTrue(response.isCriticalPanic());
-        assertTrue(response.getClinicalSummary().contains("CẢNH BÁO NGUY KỊCH (CRITICAL PANIC VALUE)"));
-        assertTrue(response.getIndicators().stream().anyMatch(i -> "CRITICAL_PANIC".equals(i.getStatus())));
+        assertEquals("endocrinology", response.getRecommendedSpecialtySlug());
+        verify(clinicalRagService).performDocumentRagAnalysis(
+                anyString(),
+                eq("Empty_KB_Still_LOINC.pdf"),
+                anyList(),
+                argThat(list -> list != null && !list.isEmpty()),
+                eq(List.of())
+        );
+    }
+
+    @Test
+    @DisplayName("analyzeDocument: Zero-Prescription Guardrail loai bo thuoc/lieu luong khoi narrative nhung giu nguyen chi so va don vi xet nghiem")
+    void analyzeDocument_ZeroPrescriptionGuardrailSanitizesSummaryAndQuestionsButPreservesLabUnits() {
+        String mockReport = """
+                PHIẾU XÉT NGHIỆM SINH HÓA MÁU
+                Glucose: 10.5 mmol/L (Tham chiếu: 3.9 - 5.6)
+                Men gan ALT (GPT): 92 U/L (Tham chiếu: 0 - 41)
+                """;
+        when(pdfExtractionService.extractTextFromPdf(any(byte[].class))).thenReturn(mockReport);
+
+        DoctorMatchDto doc = new DoctorMatchDto(
+                UUID.randomUUID(), "BS.CKII Lê Thị An", "Chuyên khoa Nội tiết",
+                "002345/BYT-CCHN", 14, new BigDecimal("350000"), 0.94,
+                List.of("Endocrinology")
+        );
+        when(doctorSemanticSearchService.searchDoctors(anyString(), eq(4))).thenReturn(List.of(doc));
+
+        com.mediassist.ai.ClinicalAiResult unsafeAiResult = new com.mediassist.ai.ClinicalAiResult();
+        unsafeAiResult.setModelUsed("gemini-2.5-flash");
+        unsafeAiResult.setRecommendedSpecialtySlug("endocrinology");
+        unsafeAiResult.setClinicalSummary("Bệnh nhân có chỉ số đường huyết lúc đói 10.5 mmol/L tăng cao vượt ngưỡng chuẩn Bộ Y Tế. Hãy uống Metformin 500mg mỗi ngày và kháng sinh Augmentin.");
+        unsafeAiResult.setPlainLanguageExplanation("Chỉ số Glucose của bạn đang tăng. Bạn nên mua thuốc Panadol để uống kèm.");
+        unsafeAiResult.setDoctorRecommendationReason("Đề xuất BS Lê Thị An để theo dõi đường huyết. Bác sĩ sẽ cho bạn uống Paracetamol 500mg ngay.");
+        unsafeAiResult.setSuggestedQuestions(List.of(
+                "Kết quả Glucose 10.5 mmol/L của tôi cần làm thêm xét nghiệm gì?",
+                "Tôi có nên mua thuốc Ibuprofen 400mg uống thêm không?"
+        ));
+        when(clinicalRagService.performDocumentRagAnalysis(any(), any(), any())).thenReturn(unsafeAiResult);
+
+        MockMultipartFile file = new MockMultipartFile(
+                "file", "Zero_Rx_Doc.pdf", "application/pdf", mockReport.getBytes()
+        );
+
+        DocumentAnalysisResponse response = analysisService.analyzeDocument(file, "patient@mediassist.local");
+
+        assertNotNull(response);
+        assertFalse(response.getClinicalSummary().toLowerCase().contains("augmentin"));
+        assertFalse(response.getClinicalSummary().toLowerCase().contains("metformin 500mg"));
+        assertTrue(response.getClinicalSummary().contains("10.5 mmol/L"));
+        assertFalse(response.getPlainLanguageExplanation().toLowerCase().contains("panadol"));
+        assertFalse(response.getDoctorRecommendationReason().toLowerCase().contains("paracetamol"));
+        assertEquals(1, response.getSuggestedQuestions().size());
+        assertTrue(response.getSuggestedQuestions().get(0).contains("10.5 mmol/L"));
+        assertTrue(response.getIndicators().stream().anyMatch(i ->
+                i.getName().contains("Glucose") && "10.5".equals(i.getValue()) && "mmol/L".equals(i.getUnit())));
+    }
+
+    @Test
+    @DisplayName("analyzeDocument: khi AI gan co phi y te (isMedicalRelated=false), an danh sach bac si, chuyen khoa va chi so")
+    void analyzeDocument_WhenAiFlagsNonMedical_SuppressesDoctorsSpecialtiesAndIndicators() {
+        String weirdDoc = """
+                PHIẾU THANH TOÁN SIÊU THỊ ABC
+                Mặt hàng: Nước ngọt có ga - 25.000 VND
+                Cảm ơn quý khách hẹn gặp lại
+                """;
+        when(pdfExtractionService.extractTextFromPdf(any(byte[].class))).thenReturn(weirdDoc);
+
+        com.mediassist.ai.ClinicalAiResult nonMedicalResult = new com.mediassist.ai.ClinicalAiResult();
+        nonMedicalResult.setMedicalRelated(false);
+        nonMedicalResult.setModelUsed("gemini-2.5-flash");
+        nonMedicalResult.setClinicalSummary("Tài liệu không thuộc phạm vi hồ sơ y tế.");
+        nonMedicalResult.setPlainLanguageExplanation("Đây là hóa đơn bán hàng thông thường, không phải phiếu xét nghiệm.");
+        when(clinicalRagService.performDocumentRagAnalysis(any(), any(), any())).thenReturn(nonMedicalResult);
+
+        MockMultipartFile file = new MockMultipartFile(
+                "file", "invoice.pdf", "application/pdf", weirdDoc.getBytes()
+        );
+
+        DocumentAnalysisResponse response = analysisService.analyzeDocument(file, "patient@mediassist.local");
+
+        assertNotNull(response);
+        assertNull(response.getRecommendedSpecialtySlug());
+        assertEquals("Không thuộc phạm vi y tế", response.getRecommendedSpecialtyName());
+        assertTrue(response.getIndicators().isEmpty());
+        assertTrue(response.getMatchedDoctors().isEmpty());
+        assertNull(response.getDoctorRecommendationReason());
+    }
+
+    @Test
+    @DisplayName("getDocumentAnalysis: tai lai ban scan cu (chua luu recommendedDoctorId) van truy van pgvector de hien thi danh sach bac si phu hop")
+    void getDocumentAnalysis_HydratesMatchedDoctorsAndReasonForLegacySavedScan() {
+        UUID docId = UUID.randomUUID();
+        MedicalDocument doc = new MedicalDocument();
+        doc.setId(docId);
+        doc.setFileName("Phieu_Xet_Nghiem_Tu_Nguyen.pdf");
+        doc.setFileSizeBytes(84512);
+        doc.setContentType("application/pdf");
+        doc.setStoragePath("patients/test-user/Phieu_Xet_Nghiem_Tu_Nguyen.pdf");
+
+        DocumentAnalysis da = new DocumentAnalysis();
+        da.setId(UUID.randomUUID());
+        da.setDocument(doc);
+        da.setClinicalSummary("Bạch cầu WBC 13.8 G/L và CRP 24.5 mg/L tăng cao gợi ý phản ứng viêm.");
+        da.setPlainLanguageExplanation("Chỉ số viêm của bạn đang tăng.");
+        da.setRecommendedSpecialtySlug("general-internal-medicine");
+        da.setRecommendedSpecialtyName("General Internal Medicine (Nội Tổng Quát)");
+        da.setAbnormalIndicatorsJson("[{\"name\":\"Bạch cầu (WBC)\",\"value\":\"13.8\",\"unit\":\"G/L\",\"referenceRange\":\"4.0 - 10.0\",\"status\":\"ELEVATED\",\"clinicalSignificance\":\"Tăng bạch cầu\"}]");
+        da.setSuggestedQuestionsJson("[\"Tôi có cần xét nghiệm lại CRP sau 3 ngày không?\"]");
+        da.setMetadataJson("{\"hospitalName\":\"Bệnh viện Thống Nhất\",\"patientName\":\"Tự Nguyễn\"}");
+
+        DoctorMatchDto topDoc = new DoctorMatchDto(
+                UUID.randomUUID(), "BS. CKII. Nguyễn Minh Khôi", "Chuyên khoa Nội Tổng Quát",
+                "004123/BYT-CCHN", 16, new BigDecimal("350000"), 0.91,
+                List.of("General Internal Medicine (Nội Tổng Quát)")
+        );
+        DoctorMatchDto secondDoc = new DoctorMatchDto(
+                UUID.randomUUID(), "ThS. BS. Trần Thu Hà", "Nội Tổng Quát & Bệnh lý chuyển hóa",
+                "005891/BYT-CCHN", 11, new BigDecimal("300000"), 0.87,
+                List.of("General Internal Medicine (Nội Tổng Quát)")
+        );
+
+        when(medicalDocumentRepository.findById(docId)).thenReturn(Optional.of(doc));
+        when(documentAnalysisRepository.findByDocumentId(docId)).thenReturn(Optional.of(da));
+        when(doctorSemanticSearchService.searchDoctors(anyString(), eq(4)))
+                .thenReturn(List.of(topDoc, secondDoc));
+
+        DocumentAnalysisResponse response = analysisService.getDocumentAnalysis(docId);
+
+        assertNotNull(response);
+        assertFalse(response.isCachedResult());
+        assertNotNull(response.getMatchedDoctors());
+        assertEquals(2, response.getMatchedDoctors().size());
+        assertEquals("BS. CKII. Nguyễn Minh Khôi", response.getMatchedDoctors().get(0).getFullName());
+        assertTrue(response.getMatchedDoctors().get(0).isAiRecommended());
+        assertNotNull(response.getDoctorRecommendationReason());
+        assertFalse(response.getDoctorRecommendationReason().isBlank());
+
+        org.mockito.ArgumentCaptor<String> queryCaptor = org.mockito.ArgumentCaptor.forClass(String.class);
+        verify(doctorSemanticSearchService).searchDoctors(queryCaptor.capture(), eq(4));
+        assertTrue(queryCaptor.getValue().contains("Nội Tổng Quát"));
+        assertTrue(queryCaptor.getValue().contains("Bạch cầu (WBC)"));
+    }
+
+    @Test
+    @DisplayName("getDocumentAnalysis: giu nguyen thu tu bac si AI da chon (recommendedDoctorId) va ly do luu trong metadataJson")
+    void getDocumentAnalysis_PrioritizesSavedRecommendedDoctorIdAndPreservesReason() {
+        UUID docId = UUID.randomUUID();
+        UUID docAId = UUID.randomUUID();
+        UUID docBId = UUID.randomUUID();
+
+        MedicalDocument doc = new MedicalDocument();
+        doc.setId(docId);
+        doc.setFileName("Mo_Mau_Gan_Nhiem_Mo.pdf");
+        doc.setFileSizeBytes(51200);
+        doc.setContentType("application/pdf");
+
+        DocumentAnalysis da = new DocumentAnalysis();
+        da.setId(UUID.randomUUID());
+        da.setDocument(doc);
+        da.setClinicalSummary("Cholesterol và Triglyceride tăng.");
+        da.setPlainLanguageExplanation("Mỡ máu tăng.");
+        da.setRecommendedSpecialtySlug("cardiology");
+        da.setRecommendedSpecialtyName("Cardiology (Tim Mạch)");
+        da.setAbnormalIndicatorsJson("[{\"name\":\"Cholesterol toàn phần\",\"value\":\"6.8\",\"unit\":\"mmol/L\",\"referenceRange\":\"3.9 - 5.2\",\"status\":\"HIGH\",\"clinicalSignificance\":\"Tăng mỡ máu\"}]");
+        da.setSuggestedQuestionsJson("[]");
+        da.setMetadataJson(String.format(
+                "{\"recommendedDoctorId\":\"%s\",\"doctorRecommendationReason\":\"Ưu tiên BS B vì chuyên sâu rối loạn lipid máu.\",\"modelUsed\":\"gemini-2.5-flash\"}",
+                docBId));
+
+        DoctorMatchDto docA = new DoctorMatchDto(docAId, "BS. A", "Tim mạch", "001/BYT", 10, new BigDecimal("300000"), 0.90, List.of("Cardiology"));
+        DoctorMatchDto docB = new DoctorMatchDto(docBId, "BS. B", "Tim mạch & Rối loạn chuyển hóa", "002/BYT", 18, new BigDecimal("400000"), 0.89, List.of("Cardiology"));
+
+        when(medicalDocumentRepository.findById(docId)).thenReturn(Optional.of(doc));
+        when(documentAnalysisRepository.findByDocumentId(docId)).thenReturn(Optional.of(da));
+        when(doctorSemanticSearchService.searchDoctors(anyString(), eq(4))).thenReturn(List.of(docA, docB));
+
+        DocumentAnalysisResponse response = analysisService.getDocumentAnalysis(docId);
+
+        assertEquals(2, response.getMatchedDoctors().size());
+        assertEquals(docBId, response.getMatchedDoctors().get(0).getDoctorId());
+        assertTrue(response.getMatchedDoctors().get(0).isAiRecommended());
+        assertEquals("Ưu tiên BS B vì chuyên sâu rối loạn lipid máu.", response.getDoctorRecommendationReason());
+        assertEquals("gemini-2.5-flash", response.getModelUsed());
+    }
+
+    @Test
+    @DisplayName("getDocumentAnalysis: tai lieu trong khong co chuyen khoa van an bac si de dam bao an toan y te")
+    void getDocumentAnalysis_WhenSpecialtyMissing_ReturnsEmptyDoctorsWithoutSearch() {
+        UUID docId = UUID.randomUUID();
+        MedicalDocument doc = new MedicalDocument();
+        doc.setId(docId);
+        doc.setFileName("blank_form.pdf");
+
+        DocumentAnalysis da = new DocumentAnalysis();
+        da.setId(UUID.randomUUID());
+        da.setDocument(doc);
+        da.setClinicalSummary("Phiếu chỉ định trắng.");
+        da.setPlainLanguageExplanation("Không có chỉ số.");
+        da.setRecommendedSpecialtySlug(null);
+        da.setRecommendedSpecialtyName("Chưa xác định (Cần bổ sung kết quả)");
+        da.setAbnormalIndicatorsJson("[]");
+        da.setSuggestedQuestionsJson("[]");
+
+        when(medicalDocumentRepository.findById(docId)).thenReturn(Optional.of(doc));
+        when(documentAnalysisRepository.findByDocumentId(docId)).thenReturn(Optional.of(da));
+
+        DocumentAnalysisResponse response = analysisService.getDocumentAnalysis(docId);
+
+        assertNotNull(response.getMatchedDoctors());
+        assertTrue(response.getMatchedDoctors().isEmpty());
+        assertTrue(response.getDoctorRecommendationReason().contains("Không đủ cơ sở lâm sàng"));
+        verify(doctorSemanticSearchService, never()).searchDoctors(anyString(), anyInt());
+    }
+
+    @Test
+    @DisplayName("getDocumentAnalysis: phuc hoi danh sach ho so da benh nhan va danh sach bac si tong hop tu metadataJson")
+    void getDocumentAnalysis_WhenMultiPatient_RestoresPatientAnalysesAndDoctors() throws Exception {
+        UUID docId = UUID.randomUUID();
+        UUID doc1Id = UUID.randomUUID();
+        UUID doc2Id = UUID.randomUUID();
+
+        MedicalDocument doc = new MedicalDocument();
+        doc.setId(docId);
+        doc.setFileName("Bo_Ho_So_2_Nguoi.pdf");
+
+        com.mediassist.dto.DocumentPatientAnalysisDto p1 = new com.mediassist.dto.DocumentPatientAnalysisDto();
+        p1.setSourceFileName("bn1.pdf");
+        p1.setPatientName("Bệnh nhân A");
+        p1.setRecommendedSpecialtySlug("endocrinology");
+        p1.setRecommendedSpecialtyName("Nội Tiết");
+        p1.setMatchedDoctors(List.of(new DoctorMatchDto(doc1Id, "BS. Nội Tiết", "Bio", "111/BYT", 12, new BigDecimal("350000"), 0.92, List.of("Endocrinology"))));
+
+        com.mediassist.dto.DocumentPatientAnalysisDto p2 = new com.mediassist.dto.DocumentPatientAnalysisDto();
+        p2.setSourceFileName("bn2.pdf");
+        p2.setPatientName("Bệnh nhân B");
+        p2.setRecommendedSpecialtySlug("gastroenterology");
+        p2.setRecommendedSpecialtyName("Tiêu Hóa");
+        p2.setMatchedDoctors(List.of(new DoctorMatchDto(doc2Id, "BS. Tiêu Hóa", "Bio", "222/BYT", 14, new BigDecimal("350000"), 0.90, List.of("Gastroenterology"))));
+
+        String metadataJson = objectMapper.writeValueAsString(java.util.Map.of(
+                "multiPatientDetected", "true",
+                "patientAnalysesJson", objectMapper.writeValueAsString(List.of(p1, p2))
+        ));
+
+        DocumentAnalysis da = new DocumentAnalysis();
+        da.setId(UUID.randomUUID());
+        da.setDocument(doc);
+        da.setClinicalSummary("Phát hiện 2 bệnh nhân.");
+        da.setPlainLanguageExplanation("Mỗi bệnh nhân một thẻ riêng.");
+        da.setRecommendedSpecialtySlug("multi-specialty");
+        da.setRecommendedSpecialtyName("Đa Chuyên Khoa (2 người bệnh)");
+        da.setAbnormalIndicatorsJson("[]");
+        da.setSuggestedQuestionsJson("[]");
+        da.setMetadataJson(metadataJson);
+
+        when(medicalDocumentRepository.findById(docId)).thenReturn(Optional.of(doc));
+        when(documentAnalysisRepository.findByDocumentId(docId)).thenReturn(Optional.of(da));
+
+        DocumentAnalysisResponse response = analysisService.getDocumentAnalysis(docId);
+
+        assertTrue(response.isMultiPatientDetected());
+        assertEquals(2, response.getPatientAnalyses().size());
+        assertEquals(2, response.getMatchedDoctors().size());
+        assertEquals(doc1Id, response.getMatchedDoctors().get(0).getDoctorId());
+        assertEquals(doc2Id, response.getMatchedDoctors().get(1).getDoctorId());
+    }
+
+    @Test
+    @DisplayName("isPanicIndicator & evaluateAndFlagPanicValues respect Troponin ng/L units and recover stale false panic")
+    void testTroponinNgPerLiterUnitNormalization_NoFalseCriticalPanic() {
+        assertFalse(MedicalDocumentAnalysisService.isPanicIndicator("Troponin I hs", 12.0, "ng/L"));
+        assertTrue(MedicalDocumentAnalysisService.isPanicIndicator("Troponin I hs", 65.0, "ng/L"));
+        assertTrue(MedicalDocumentAnalysisService.isPanicIndicator("Troponin T hs", 0.08, "ng/mL"));
+
+        com.mediassist.dto.AbnormalIndicatorDto staleTroponin = new com.mediassist.dto.AbnormalIndicatorDto(
+                "Troponin I hs", "12", "ng/L", "< 14", "CRITICAL_PANIC",
+                "CẢNH BÁO NGUY KỊCH: Chỉ số Troponin I hs đo được 12 ng/L đạt ngưỡng báo động đỏ đe dọa tính mạng!"
+        );
+
+        List<com.mediassist.dto.AbnormalIndicatorDto> recovered = analysisService.evaluateAndFlagPanicValues(List.of(staleTroponin));
+        assertEquals("NORMAL", recovered.get(0).getStatus());
+        assertFalse(recovered.get(0).getClinicalSignificance().contains("CẢNH BÁO NGUY KỊCH"));
+    }
+
+    @Test
+    @DisplayName("getDocumentAnalysis keeps Cardiology specialist at #0 over lower-scoring General Internal preferredDoctorId and assigns single aiRecommended")
+    void testGetDocumentAnalysis_CardiologySpecialistNotDemotedByLowerScoringGeneralInternalPreferred() {
+        UUID docId = UUID.randomUUID();
+        UUID cardioId = UUID.randomUUID();
+        UUID generalId = UUID.randomUUID();
+
+        MedicalDocument doc = new MedicalDocument();
+        doc.setId(docId);
+        doc.setFileName("Ho_So_Noi_Khoa.pdf");
+
+        DocumentAnalysis da = new DocumentAnalysis();
+        da.setId(UUID.randomUUID());
+        da.setDocument(doc);
+        da.setClinicalSummary("Đau thắt ngực khi gắng sức.");
+        da.setPlainLanguageExplanation("Troponin 12 ng/L an toàn, cần khám Tim mạch.");
+        da.setRecommendedSpecialtySlug("cardiology");
+        da.setRecommendedSpecialtyName("Cardiology (Tim Mạch)");
+        da.setAbnormalIndicatorsJson("[{\"name\":\"Troponin I hs\",\"value\":\"12\",\"unit\":\"ng/L\",\"referenceRange\":\"< 14\",\"status\":\"CRITICAL_PANIC\",\"clinicalSignificance\":\"CẢNH BÁO NGUY KỊCH: giả\"}]");
+        da.setSuggestedQuestionsJson("[]");
+        da.setMetadataJson(String.format(
+                "{\"isCriticalPanic\":\"true\",\"recommendedDoctorId\":\"%s\",\"doctorRecommendationReason\":\"Mặc dù danh sách bác sĩ hiện có chuyên khoa Nội tổng quát, nhưng bác sĩ đa khoa có thể theo dõi.\",\"modelUsed\":\"gemini-3-flash-preview\"}",
+                generalId));
+
+        DoctorMatchDto cardioDoc = new DoctorMatchDto(cardioId, "Nguyễn Văn An", "Tim mạch can thiệp", "CCHN-1", 16, new BigDecimal("320000"), 0.86, List.of("Cardiology (Tim mạch)"));
+        DoctorMatchDto generalDoc = new DoctorMatchDto(generalId, "Bùi Quang Huy", "Nội tổng quát", "CCHN-2", 11, new BigDecimal("250000"), 0.69, List.of("General Internal Medicine (Nội tổng quát)"));
+
+        when(medicalDocumentRepository.findById(docId)).thenReturn(Optional.of(doc));
+        when(documentAnalysisRepository.findByDocumentId(docId)).thenReturn(Optional.of(da));
+        when(doctorSemanticSearchService.searchDoctors(anyString(), eq(4))).thenReturn(List.of(cardioDoc, generalDoc));
+
+        DocumentAnalysisResponse response = analysisService.getDocumentAnalysis(docId);
+
+        assertFalse(response.isCriticalPanic(), "Troponin 12 ng/L must NOT trigger critical panic banner");
+        assertEquals("NORMAL", response.getIndicators().get(0).getStatus());
+        assertEquals("URGENT", response.getClinicalUrgencyLevel(), "Symptomatic angina should trigger amber URGENT clinical warning");
+        assertNotNull(response.getUrgentClinicalAlertTitle());
+        assertNotNull(response.getUrgentClinicalAlertMessage());
+        assertEquals(cardioId, response.getMatchedDoctors().get(0).getDoctorId());
+        assertTrue(response.getMatchedDoctors().get(0).isAiRecommended());
+        assertFalse(response.getMatchedDoctors().get(1).isAiRecommended(), "Only the top doctor should have aiRecommended=true");
+        assertFalse(response.getDoctorRecommendationReason().contains("Mặc dù danh sách bác sĩ hiện có chuyên khoa Nội tổng quát"));
+    }
+
+    @Test
+    @DisplayName("getDocumentAnalysis assigns URGENT for exertional angina + normal Troponin, and ROUTINE when angina is negated")
+    void testClinicalUrgencyTier_CardiacUrgentVsNegatedRoutine() {
+        UUID urgentDocId = UUID.randomUUID();
+        MedicalDocument urgentDoc = new MedicalDocument();
+        urgentDoc.setId(urgentDocId);
+        urgentDoc.setFileName("Ho_So_Noi_Khoa.pdf");
+
+        DocumentAnalysis urgentAnalysis = new DocumentAnalysis();
+        urgentAnalysis.setId(UUID.randomUUID());
+        urgentAnalysis.setDocument(urgentDoc);
+        urgentAnalysis.setClinicalSummary("Đau thắt ngực khi gắng sức nghi ngờ thiếu máu cơ tim.");
+        urgentAnalysis.setPlainLanguageExplanation("Chỉ số men tim Troponin 12 ng/L an toàn, cần bác sĩ Tim mạch theo dõi kỹ.");
+        urgentAnalysis.setRecommendedSpecialtySlug("cardiology");
+        urgentAnalysis.setRecommendedSpecialtyName("Cardiology (Tim Mạch)");
+        urgentAnalysis.setAbnormalIndicatorsJson("[{\"name\":\"Troponin I hs\",\"value\":\"12\",\"unit\":\"ng/L\",\"referenceRange\":\"< 14\",\"status\":\"NORMAL\"}]");
+        urgentAnalysis.setSuggestedQuestionsJson("[]");
+
+        when(medicalDocumentRepository.findById(urgentDocId)).thenReturn(Optional.of(urgentDoc));
+        when(documentAnalysisRepository.findByDocumentId(urgentDocId)).thenReturn(Optional.of(urgentAnalysis));
+
+        DocumentAnalysisResponse urgentResp = analysisService.getDocumentAnalysis(urgentDocId);
+        assertFalse(urgentResp.isCriticalPanic());
+        assertEquals("URGENT", urgentResp.getClinicalUrgencyLevel());
+        assertTrue(urgentResp.getUrgentClinicalAlertTitle().contains("TIM MẠCH"));
+
+        UUID routineDocId = UUID.randomUUID();
+        MedicalDocument routineDoc = new MedicalDocument();
+        routineDoc.setId(routineDocId);
+        routineDoc.setFileName("Kham_Dinh_Ky.pdf");
+
+        DocumentAnalysis routineAnalysis = new DocumentAnalysis();
+        routineAnalysis.setId(UUID.randomUUID());
+        routineAnalysis.setDocument(routineDoc);
+        routineAnalysis.setClinicalSummary("Khám tổng quát định kỳ.");
+        routineAnalysis.setPlainLanguageExplanation("Không đau thắt ngực, loại trừ thiếu máu cơ tim. Mọi chỉ số bình thường.");
+        routineAnalysis.setRecommendedSpecialtySlug("general-internal-medicine");
+        routineAnalysis.setRecommendedSpecialtyName("Nội Tổng Quát");
+        routineAnalysis.setAbnormalIndicatorsJson("[{\"name\":\"Troponin I hs\",\"value\":\"8\",\"unit\":\"ng/L\",\"referenceRange\":\"< 14\",\"status\":\"NORMAL\"}]");
+        routineAnalysis.setSuggestedQuestionsJson("[]");
+
+        when(medicalDocumentRepository.findById(routineDocId)).thenReturn(Optional.of(routineDoc));
+        when(documentAnalysisRepository.findByDocumentId(routineDocId)).thenReturn(Optional.of(routineAnalysis));
+
+        DocumentAnalysisResponse routineResp = analysisService.getDocumentAnalysis(routineDocId);
+        assertFalse(routineResp.isCriticalPanic());
+        assertEquals("ROUTINE", routineResp.getClinicalUrgencyLevel());
+        assertNull(routineResp.getUrgentClinicalAlertTitle());
+    }
+
+    @Test
+    @DisplayName("Offline fallback routes 30-indicator Liver abnormality panel to gastroenterology even when WBC is normal, and avoids false missing-basis reason")
+    void testOfflineFallback_LiverAbnormalPanelWithNormalWbc_RoutesToGastroenterology() {
+        com.mediassist.service.ClinicalOntologyService realOntology = new com.mediassist.service.ClinicalOntologyService(objectMapper);
+        realOntology.initOntologies();
+        MedicalDocumentAnalysisService serviceWithOntology = new MedicalDocumentAnalysisService(
+                pdfExtractionService, doctorSemanticSearchService, medicalDocumentRepository,
+                documentAnalysisRepository, userRepository, objectMapper, medicalDocumentValidator,
+                storageService, clinicalRagService, rateLimiterService, realOntology
+        );
+
+        List<com.mediassist.dto.AbnormalIndicatorDto> panel = List.of(
+                new com.mediassist.dto.AbnormalIndicatorDto("Bach cau (WBC) [6690-2]", "6.8", "G/L", "4.0 - 10.0", "NORMAL", "Bình thường"),
+                new com.mediassist.dto.AbnormalIndicatorDto("Neutrophil (NEU%) [770-8]", "58.2", "%", "40.0 - 70.0", "NORMAL", "Bình thường"),
+                new com.mediassist.dto.AbnormalIndicatorDto("Men gan AST (SGOT) [1920-8]", "88.0", "U/L", "< 37.0", "ELEVATED", "Tăng"),
+                new com.mediassist.dto.AbnormalIndicatorDto("Men gan ALT (SGPT) [1742-6]", "95.0", "U/L", "< 41.0", "ELEVATED", "Tăng"),
+                new com.mediassist.dto.AbnormalIndicatorDto("Gamma-GT (GGT) [2324-2]", "145.0", "U/L", "11.0 - 50.0", "ELEVATED", "Tăng"),
+                new com.mediassist.dto.AbnormalIndicatorDto("Bilirubin toan phan [1975-2]", "22.5", "umol/L", "5.1 - 17.0", "ELEVATED", "Tăng"),
+                new com.mediassist.dto.AbnormalIndicatorDto("Albumin huyet thanh [1751-7]", "32.5", "g/L", "35.0 - 52.0", "LOW", "Giảm")
+        );
+
+        UUID docId = UUID.randomUUID();
+        MedicalDocument doc = new MedicalDocument();
+        doc.setId(docId);
+        doc.setFileName("Phieu_Xet_Nghiem_Gan.pdf");
+
+        DocumentAnalysis staleOffline = new DocumentAnalysis();
+        staleOffline.setId(UUID.randomUUID());
+        staleOffline.setDocument(doc);
+        staleOffline.setClinicalSummary("Chế độ Ngoại tuyến: Đã bóc tách 30 chỉ số...");
+        staleOffline.setPlainLanguageExplanation("Ngoại tuyến.");
+        staleOffline.setRecommendedSpecialtySlug("pulmonology");
+        staleOffline.setRecommendedSpecialtyName("Pulmonology (Hô Hấp & Phổi)");
+        try {
+            staleOffline.setAbnormalIndicatorsJson(objectMapper.writeValueAsString(panel));
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
+        staleOffline.setSuggestedQuestionsJson("[]");
+        staleOffline.setMetadataJson("{\"modelUsed\":\"local-deterministic-engine (Safe Offline Fallback)\",\"doctorRecommendationReason\":\"Không đủ cơ sở lâm sàng để đề xuất bác sĩ do tài liệu chưa có kết quả xét nghiệm cụ thể.\"}");
+
+        DoctorMatchDto gastroDoc = new DoctorMatchDto(UUID.randomUUID(), "Phạm Quốc Tuấn", "Tiêu hóa - Gan mật", "CCHN-G1", 16, new BigDecimal("350000"), 0.88, List.of("Gastroenterology (Tiêu hóa - Gan mật)"));
+        when(medicalDocumentRepository.findById(docId)).thenReturn(Optional.of(doc));
+        when(documentAnalysisRepository.findByDocumentId(docId)).thenReturn(Optional.of(staleOffline));
+        when(doctorSemanticSearchService.searchDoctors(anyString(), eq(4))).thenReturn(List.of(gastroDoc));
+
+        DocumentAnalysisResponse response = serviceWithOntology.getDocumentAnalysis(docId);
+
+        assertEquals("gastroenterology", response.getRecommendedSpecialtySlug());
+        assertEquals("URGENT", response.getClinicalUrgencyLevel());
+        assertFalse(response.getDoctorRecommendationReason().contains("Không đủ cơ sở lâm sàng"));
+        assertTrue(response.getDoctorRecommendationReason().contains("Phạm Quốc Tuấn"));
+    }
+
+    @Test
+    @DisplayName("Should inject PII-free patient clinical context + Quy Nhon address into document RAG & doctor search")
+    void testAnalyzeDocumentPassesPatientClinicalContextAndQuyNhonAddress() {
+        com.mediassist.model.entity.PatientProfile profile = new com.mediassist.model.entity.PatientProfile();
+        profile.setUser(testUser);
+        profile.setDateOfBirth(java.time.LocalDate.of(1980, 3, 15));
+        profile.setGender("FEMALE");
+        profile.setBloodGroup("A+");
+        profile.setAllergies("Dị ứng thuốc cản quang Iod");
+        profile.setMedicalHistory("Suy thận mạn giai đoạn 2");
+        profile.setAddress("120 Lê Hồng Phong, TP. Quy Nhơn, Bình Định");
+        profile.setCitizenId("052080009999");
+
+        com.mediassist.repository.PatientProfileRepository profileRepo = mock(com.mediassist.repository.PatientProfileRepository.class);
+        when(profileRepo.findByUserId(testUser.getId())).thenReturn(Optional.of(profile));
+        analysisService.setPatientProfileRepository(profileRepo);
+
+        String mockPdfContent = """
+                BỆNH VIỆN ĐA KHOA TỈNH BÌNH ĐỊNH
+                PHIẾU KẾT QUẢ XÉT NGHIỆM SINH HÓA MÁU
+                Creatinine: 158 µmol/L (Tham chiếu: 44 - 97) -> TĂNG
+                Urea: 9.8 mmol/L (Tham chiếu: 2.5 - 7.5) -> TĂNG
+                """;
+        when(pdfExtractionService.extractTextFromPdf(any(byte[].class))).thenReturn(mockPdfContent);
+
+        DoctorMatchDto qnNephroDoc = new DoctorMatchDto(
+                UUID.randomUUID(), "BS. CKII. Võ Thị Thu Hà", "BVĐK Tỉnh Bình Định",
+                "CCHN-QN-99", 15, new BigDecimal("300000"), 0.95,
+                List.of("Nephrology (Thận - Tiết Niệu)")
+        );
+        qnNephroDoc.setCity("TP. Quy Nhơn");
+        when(doctorSemanticSearchService.searchDoctors(anyString(), eq(4), isNull(), isNull(), eq("120 Lê Hồng Phong, TP. Quy Nhơn, Bình Định")))
+                .thenReturn(List.of(qnNephroDoc));
+
+        com.mediassist.ai.ClinicalAiResult nephroResult = new com.mediassist.ai.ClinicalAiResult();
+        nephroResult.setModelUsed("gemini-3-flash-preview");
+        nephroResult.setMedicalRelated(true);
+        nephroResult.setRecommendedSpecialtySlug("nephrology");
+        nephroResult.setRecommendedSpecialtyName("Nephrology (Thận - Tiết Niệu)");
+        nephroResult.setClinicalSummary("Creatinine và Urea tăng phù hợp nền suy thận mạn giai đoạn 2.");
+        nephroResult.setPlainLanguageExplanation("Cần theo dõi chức năng thận và lưu ý dị ứng thuốc cản quang Iod.");
+        nephroResult.setRecommendedDoctorId(qnNephroDoc.getDoctorId());
+        nephroResult.setDoctorRecommendationReason("Đề xuất BS. CKII. Võ Thị Thu Hà tại Quy Nhơn.");
+
+        org.mockito.ArgumentCaptor<String> contextCaptor = org.mockito.ArgumentCaptor.forClass(String.class);
+        when(clinicalRagService.performDocumentRagAnalysis(
+                anyString(),
+                eq("Ket_Qua_Than_Quy_Nhon.pdf"),
+                anyList(),
+                anyList(),
+                anyList(),
+                contextCaptor.capture()
+        )).thenReturn(nephroResult);
+
+        MockMultipartFile file = new MockMultipartFile(
+                "file", "Ket_Qua_Than_Quy_Nhon.pdf", "application/pdf", mockPdfContent.getBytes()
+        );
+
+        DocumentAnalysisResponse response = analysisService.analyzeDocument(file, "patient@mediassist.local");
+
+        assertNotNull(response);
+        assertEquals("nephrology", response.getRecommendedSpecialtySlug());
+        assertFalse(response.getMatchedDoctors().isEmpty());
+        assertEquals(qnNephroDoc.getDoctorId(), response.getMatchedDoctors().get(0).getDoctorId());
+
+        String capturedContext = contextCaptor.getValue();
+        assertTrue(capturedContext.contains("Suy thận mạn giai đoạn 2"));
+        assertTrue(capturedContext.contains("Dị ứng thuốc cản quang Iod"));
+        assertTrue(capturedContext.contains("Nữ"));
+        assertTrue(capturedContext.contains("A+"));
+        assertFalse(capturedContext.contains("052080009999"));
+        assertFalse(capturedContext.contains("Lê Hồng Phong"));
+
+        verify(doctorSemanticSearchService, times(2))
+                .searchDoctors(anyString(), eq(4), isNull(), isNull(), eq("120 Lê Hồng Phong, TP. Quy Nhơn, Bình Định"));
     }
 }

@@ -5,7 +5,7 @@ to the canonical 12 Medical Specialties defined in MediAssist-AI PostgreSQL data
 """
 
 import re
-from typing import Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 # Mapping table from ICD-10 Chapters & Prefix Codes to MediAssist-AI Specialties
 ICD10_PREFIX_TO_SPECIALTY: List[Tuple[re.Pattern, str, str]] = [
@@ -115,19 +115,64 @@ def map_condition_to_specialty(condition_text: str, age: Optional[int] = None) -
     return ("general-internal-medicine", "General Internal Medicine (Nội tổng quát)")
 
 
-def resolve_primary_specialty(chronic_conditions: List[str], age: Optional[int] = None) -> Tuple[str, str]:
-    """
-    Given a list of patient chronic conditions (from Meddies medical_history),
-    resolves the primary clinical specialty.
-    """
-    if not chronic_conditions:
-        if age is not None and age <= 15:
-            return ("pediatrics", "Pediatrics (Nhi khoa)")
-        return ("general-internal-medicine", "General Internal Medicine (Nội tổng quát)")
+MENTAL_HEALTH_KEYWORDS = (
+    "lo âu", "rối loạn lo âu", "trầm cảm", "mất ngủ", "hoảng loạn",
+    "stress", "tâm thần", "f32", "f41", "tự hại",
+)
 
-    for cond in chronic_conditions:
+
+def is_active_pregnancy(pregnancy_status: Optional[str]) -> bool:
+    """Returns True when pregnancy_status indicates an active pregnancy without negation."""
+    if not pregnancy_status:
+        return False
+    text = str(pregnancy_status).strip().lower()
+    if not text or text in {"no", "none", "n/a", "false", "không", "chưa"}:
+        return False
+    negations = ("không mang thai", "không có thai", "not pregnant", "chưa mang thai", "sau sinh", "hậu sản")
+    if any(neg in text for neg in negations):
+        return False
+    positives = ("mang thai", "có thai", "thai kỳ", "tam cá nguyệt", "pregnant", "trimester", "tuần thai")
+    return any(pos in text for pos in positives)
+
+
+def has_mental_health_signal(chronic_conditions: List[str], mental_health_context: Any = None) -> bool:
+    """Detects anxiety/depression ICD-10 codes (F32/F41) or positive mental health screening flags."""
+    combined = " ".join(str(c) for c in (chronic_conditions or []) if c).lower()
+    if any(kw in combined for kw in MENTAL_HEALTH_KEYWORDS):
+        return True
+    if isinstance(mental_health_context, dict):
+        if any(
+            bool(mental_health_context.get(flag))
+            for flag in ("anxiety_screening_positive", "depression_screening_positive", "previous_screening_positive")
+        ):
+            return True
+        stress = str(mental_health_context.get("stress_level") or "").strip().lower()
+        return stress in {"cao", "nặng", "high", "severe"}
+    if mental_health_context:
+        ctx = str(mental_health_context).strip().lower()
+        if ctx not in {"none", "no", "normal", "stable", "không", "bình thường", "ổn định"}:
+            return any(kw in ctx for kw in MENTAL_HEALTH_KEYWORDS)
+    return False
+
+
+def resolve_primary_specialty(
+    chronic_conditions: List[str],
+    age: Optional[int] = None,
+    pregnancy_status: Optional[str] = None,
+) -> Tuple[str, str]:
+    """
+    Given a list of patient chronic conditions (from Meddies medical_history)
+    and optional pregnancy_status, resolves the primary clinical specialty.
+    """
+    if age is not None and age <= 15:
+        return ("pediatrics", "Pediatrics (Nhi khoa)")
+
+    for cond in (chronic_conditions or []):
         slug, name = map_condition_to_specialty(str(cond), age=age)
         if slug != "general-internal-medicine":
             return (slug, name)
+
+    if is_active_pregnancy(pregnancy_status):
+        return ("obstetrics-gynecology", "Obstetrics & Gynecology (Sản Phụ Khoa)")
 
     return ("general-internal-medicine", "General Internal Medicine (Nội tổng quát)")

@@ -1,0 +1,691 @@
+{
+  "generated_at": "2026-12-06T14:28:17.167515+00:00",
+  "backend_url": "http://localhost:8080",
+  "minio_url": "http://localhost:9000",
+  "mailpit_url": "http://localhost:8025",
+  "log_file": "report_5/images/security/backend_security_test.log",
+  "total_cases": 18,
+  "passed": 18,
+  "failed": 0,
+  "pass_rate_pct": 100.0,
+  "cases": [
+    {
+      "case_id": "SEC-01",
+      "owasp_category": "OWASP A01:2021 (BOLA/IDOR)",
+      "title": "[PROOF #1] Patient A & Unrelated Doctor accessing Patient B medical records -> HTTP 403",
+      "status": "PASS",
+      "expected": "HTTP 403 FORBIDDEN (FORBIDDEN_PATIENT_ACCESS) across all 9 cross-patient endpoints",
+      "actual": "Statuses=[403, 403, 403, 403, 403, 403, 403, 403, 403], ErrorCodes={'FORBIDDEN_PATIENT_ACCESS'}",
+      "duration_ms": 116.8,
+      "evidence_summary": "9/9 cross-tenant BOLA probes blocked with HTTP 403. Patient A (patient2@mediassist.local) -> Doc 8358f4f4: 403/403/403; Appt e0000000: 403/403; Unrelated Doctor (dr.huong@mediassist.local, 0 appointments) -> Patient B: 403/403/403/403 (FORBIDDEN_PATIENT_ACCESS).",
+      "details": {
+        "patient_a_doc_analysis": {
+          "status": 403,
+          "body": {
+            "success": false,
+            "error": {
+              "code": "FORBIDDEN_PATIENT_ACCESS",
+              "message": "Bạn không có quyền xem hồ sơ của bệnh nhân này. Chỉ bác sĩ có lịch hẹn điều trị với bệnh nhân mới được truy cập."
+            }
+          }
+        },
+        "patient_a_doc_signed_url": {
+          "status": 403,
+          "body": {
+            "success": false,
+            "error": {
+              "code": "FORBIDDEN_PATIENT_ACCESS",
+              "message": "Bạn không có quyền xem hồ sơ của bệnh nhân này. Chỉ bác sĩ có lịch hẹn điều trị với bệnh nhân mới được truy cập."
+            }
+          }
+        },
+        "patient_a_doc_file": {
+          "status": 403,
+          "body": {
+            "success": false,
+            "error": {
+              "code": "FORBIDDEN_PATIENT_ACCESS",
+              "message": "Bạn không có quyền xem hồ sơ của bệnh nhân này. Chỉ bác sĩ có lịch hẹn điều trị với bệnh nhân mới được truy cập."
+            }
+          }
+        },
+        "patient_a_appt_ticket": {
+          "status": 403,
+          "body": {
+            "success": false,
+            "error": {
+              "code": "FORBIDDEN",
+              "message": "Bạn không có quyền truy cập phiếu khám này"
+            }
+          }
+        },
+        "patient_a_consult_room": {
+          "status": 403,
+          "body": {
+            "success": false,
+            "error": {
+              "code": "FORBIDDEN",
+              "message": "Bạn không có quyền truy cập phòng khám này"
+            }
+          }
+        },
+        "doctor_doc_signed_url": {
+          "status": 403,
+          "body": {
+            "success": false,
+            "error": {
+              "code": "FORBIDDEN_PATIENT_ACCESS",
+              "message": "Bạn không có quyền xem hồ sơ của bệnh nhân này. Chỉ bác sĩ có lịch hẹn điều trị với bệnh nhân mới được truy cập."
+            }
+          }
+        },
+        "doctor_patient_profile": {
+          "status": 403,
+          "body": {
+            "success": false,
+            "error": {
+              "code": "FORBIDDEN_PATIENT_ACCESS",
+              "message": "Bạn không có quyền xem hồ sơ của bệnh nhân này. Chỉ bác sĩ có lịch hẹn điều trị với bệnh nhân mới được truy cập."
+            }
+          }
+        },
+        "doctor_patient_triage": {
+          "status": 403,
+          "body": {
+            "success": false,
+            "error": {
+              "code": "FORBIDDEN_PATIENT_ACCESS",
+              "message": "Bạn không có quyền xem hồ sơ của bệnh nhân này. Chỉ bác sĩ có lịch hẹn điều trị với bệnh nhân mới được truy cập."
+            }
+          }
+        },
+        "doctor_patient_appts": {
+          "status": 403,
+          "body": {
+            "success": false,
+            "error": {
+              "code": "FORBIDDEN_PATIENT_ACCESS",
+              "message": "Bạn không có quyền xem hồ sơ của bệnh nhân này. Chỉ bác sĩ có lịch hẹn điều trị với bệnh nhân mới được truy cập."
+            }
+          }
+        }
+      }
+    },
+    {
+      "case_id": "SEC-02",
+      "owasp_category": "OWASP A07:2021 (Auth Brute-Force)",
+      "title": "[PROOF #2] 5x Wrong Password -> Account Locked 15 Minutes (HTTP 423 + DB locked_until)",
+      "status": "PASS",
+      "expected": "401 x4 -> 423 ACCOUNT_LOCKED on 5th, DB failed_login_attempts=5 & locked_until~900s, 6th right password -> 423",
+      "actual": "Attempts=[401, 401, 401, 401, 423], DB attempts=5, lock_secs=900s, 6th(right_pw)=423, JWT_filter=423",
+      "duration_ms": 754.8,
+      "evidence_summary": "Attempts 1-4: HTTP 401 INVALID_CREDENTIALS; Attempt 5: HTTP 423 ACCOUNT_LOCKED. PostgreSQL users: failed_login_attempts=5, locked_until=2026-12-06 14:43:12 (900s / ~15m). Attempt 6 with CORRECT password: HTTP 423 ACCOUNT_LOCKED; Existing JWT /auth/me: HTTP 423 ACCOUNT_LOCKED.",
+      "details": {
+        "attempts": [
+          {
+            "attempt": 1,
+            "status": 401,
+            "code": "INVALID_CREDENTIALS",
+            "body": {
+              "success": false,
+              "error": {
+                "code": "INVALID_CREDENTIALS",
+                "message": "Email hoặc mật khẩu không chính xác. Bạn còn 4 lần thử trước khi tài khoản bị khóa."
+              }
+            }
+          },
+          {
+            "attempt": 2,
+            "status": 401,
+            "code": "INVALID_CREDENTIALS",
+            "body": {
+              "success": false,
+              "error": {
+                "code": "INVALID_CREDENTIALS",
+                "message": "Email hoặc mật khẩu không chính xác. Bạn còn 3 lần thử trước khi tài khoản bị khóa."
+              }
+            }
+          },
+          {
+            "attempt": 3,
+            "status": 401,
+            "code": "INVALID_CREDENTIALS",
+            "body": {
+              "success": false,
+              "error": {
+                "code": "INVALID_CREDENTIALS",
+                "message": "Email hoặc mật khẩu không chính xác. Bạn còn 2 lần thử trước khi tài khoản bị khóa."
+              }
+            }
+          },
+          {
+            "attempt": 4,
+            "status": 401,
+            "code": "INVALID_CREDENTIALS",
+            "body": {
+              "success": false,
+              "error": {
+                "code": "INVALID_CREDENTIALS",
+                "message": "Email hoặc mật khẩu không chính xác. Bạn còn 1 lần thử trước khi tài khoản bị khóa."
+              }
+            }
+          },
+          {
+            "attempt": 5,
+            "status": 423,
+            "code": "ACCOUNT_LOCKED",
+            "body": {
+              "success": false,
+              "error": {
+                "code": "ACCOUNT_LOCKED",
+                "message": "Tài khoản của bạn đã bị khóa 15 phút do nhập sai mật khẩu 5 lần liên tiếp."
+              }
+            }
+          }
+        ],
+        "db_row": {
+          "email": "sec.bruteforce.1796567284@mediassist.local",
+          "failed_login_attempts": 5,
+          "lock_seconds_remaining": 900,
+          "locked_until": "2026-12-06 14:43:12"
+        },
+        "sixth_attempt_correct_password": {
+          "status": 423,
+          "body": {
+            "success": false,
+            "error": {
+              "code": "ACCOUNT_LOCKED",
+              "message": "Tài khoản của bạn tạm thời bị khóa do nhập sai mật khẩu quá 5 lần. Vui lòng thử lại sau 15 phút."
+            }
+          }
+        },
+        "jwt_filter_while_locked": {
+          "status": 423,
+          "body": {
+            "success": false,
+            "error": {
+              "code": "ACCOUNT_LOCKED",
+              "message": "Tài khoản của bạn tạm thời bị khóa do nhiều lần đăng nhập không thành công."
+            }
+          }
+        }
+      }
+    },
+    {
+      "case_id": "SEC-03",
+      "owasp_category": "OWASP A01/A02 (Signed URL / Private S3)",
+      "title": "[PROOF #3] MinIO Signed URL Tampered / Expired / Direct Private Access -> HTTP 403",
+      "status": "PASS",
+      "expected": "Owner MinIO GET=200 (TTL=900s); Tampered Sig=403 SignatureDoesNotMatch; Expired=403 AccessDenied; Anon Direct=403; Backend Unauth=403",
+      "actual": "OwnerMinIO=200, Tampered=403, Expired=403, AnonDirect=403, BackendUnauth=403",
+      "duration_ms": 73.2,
+      "evidence_summary": "Valid presigned URL (TTL=900s) returned 200 OK (3649B PDF). Tampered X-Amz-Signature -> MinIO HTTP 403 (SignatureDoesNotMatch); Expired X-Amz-Date -> MinIO HTTP 403 (AccessDenied: Request has expired); Direct unsigned bucket URL -> MinIO HTTP 403 (AccessDenied); Patient A backend /file -> HTTP 403 FORBIDDEN_PATIENT_ACCESS.",
+      "details": {
+        "object_key": "patients/9ac301e2-11f2-440d-bc53-1728e312aa7f/14ac5d14_lab_security_test_1796567284.pdf",
+        "ttl_seconds": 900,
+        "owner_minio_status": 200,
+        "owner_minio_bytes": 3649,
+        "tampered_status": 403,
+        "tampered_xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<Error><Code>SignatureDoesNotMatch</Code><Message>The request signature we calculated does not match the signature you provided. Check your key and signing method.</Message><Key>patients/9ac301e2-11f2-440d-bc53-1728e312aa7f/14ac5d14_lab_security_test_1796567284.pdf</Key><BucketName>medical-documents</BucketName><Resource>/medical-documents/patients/9ac301e2-11f2-440d-bc53-1728e312aa7f/14ac5d14_lab_security_test_1796567284.pdf</Resource><RequestId>18EEB06F26",
+        "expired_status": 403,
+        "expired_xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<Error><Code>AccessDenied</Code><Message>Request has expired</Message><Key>patients/9ac301e2-11f2-440d-bc53-1728e312aa7f/14ac5d14_lab_security_test_1796567284.pdf</Key><BucketName>medical-documents</BucketName><Resource>/medical-documents/patients/9ac301e2-11f2-440d-bc53-1728e312aa7f/14ac5d14_lab_security_test_1796567284.pdf</Resource><RequestId>18EEB06F26C4BE50</RequestId><HostId>dd9025bab4ad464b049177c95eb6ebf374d3b3fd1af9251148b658df7ac2e3e8</HostId></Er",
+        "anon_direct_status": 403,
+        "anon_direct_xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<Error><Code>AccessDenied</Code><Message>Access Denied.</Message><Key>patients/9ac301e2-11f2-440d-bc53-1728e312aa7f/14ac5d14_lab_security_test_1796567284.pdf</Key><BucketName>medical-documents</BucketName><Resource>/medical-documents/patients/9ac301e2-11f2-440d-bc53-1728e312aa7f/14ac5d14_lab_security_test_1796567284.pdf</Resource><RequestId>18EEB06F275268C1</RequestId><HostId>dd9025bab4ad464b049177c95eb6ebf374d3b3fd1af9251148b658df7ac2e3e8</HostId></Error>",
+        "backend_unauth_file": {
+          "status": 403,
+          "body": {
+            "success": false,
+            "error": {
+              "code": "FORBIDDEN_PATIENT_ACCESS",
+              "message": "Bạn không có quyền xem hồ sơ của bệnh nhân này. Chỉ bác sĩ có lịch hẹn điều trị với bệnh nhân mới được truy cập."
+            }
+          }
+        }
+      }
+    },
+    {
+      "case_id": "SEC-04",
+      "owasp_category": "OWASP A02:2021 (Cryptographic Failures)",
+      "title": "[PROOF #4] Password Reset Token Stored as SHA-256 Hash in PostgreSQL (Never Plaintext)",
+      "status": "PASS",
+      "expected": "DB token_hash == sha256_hex(raw_token from Mailpit), 64 hex chars, single-use enforced",
+      "actual": "sha256_match=True, len=64, reset=200, replay=400, new_login=200",
+      "duration_ms": 1014.4,
+      "evidence_summary": "Mailpit raw_token='ISnUmfRpXB4k...8rjdRg' -> SHA-256='5406fc87e8fae039f446b3abf092de8abbb59384b7c9e642a94f1d4261192456'. PostgreSQL password_reset_tokens.token_hash='5406fc87e8fae039f446b3abf092de8abbb59384b7c9e642a94f1d4261192456' (EXACT MATCH, plaintext absent). Reset HTTP 200, used='t', replay HTTP 400, login w/ new password HTTP 200.",
+      "details": {
+        "email": "sec.reset.1796567284@mediassist.local",
+        "raw_token_preview": "ISnUmfRpXB4k...8rjdRg",
+        "sha256_computed": "5406fc87e8fae039f446b3abf092de8abbb59384b7c9e642a94f1d4261192456",
+        "db_token_hash": "5406fc87e8fae039f446b3abf092de8abbb59384b7c9e642a94f1d4261192456",
+        "exact_match": true,
+        "validate_status": 200,
+        "reset_status": 200,
+        "replay_status": 400,
+        "replay_body": {
+          "success": false,
+          "error": {
+            "code": "TOKEN_EXPIRED",
+            "message": "Liên kết đặt lại mật khẩu đã hết hạn hoặc đã được sử dụng. Vui lòng yêu cầu liên kết mới."
+          }
+        },
+        "login_after_reset_status": 200
+      }
+    },
+    {
+      "case_id": "SEC-05",
+      "owasp_category": "OWASP A09:2021 (Logging / PII Masking)",
+      "title": "[PROOF #5] Live Backend Logs Mask PII (0 Raw CCCD/BHYT/Phone/Email/Address/Token)",
+      "status": "PASS",
+      "expected": "0 raw PII strings in backend_security_test.log; masked email + [DE-IDENTIFICATION ACTIVE] present",
+      "actual": "Leaks={'raw_cccd': 0, 'raw_bhyt': 0, 'raw_phone': 0, 'raw_address': 0, 'raw_email': 0, 'raw_password': 0}, maskedEmail=True, deidLog=True, profileCodeLog=True",
+      "duration_ms": 1176.3,
+      "evidence_summary": "Checked 1222 chars of live backend_security_test.log: raw_cccd=0, raw_bhyt=0, raw_phone=0, raw_address=0, raw_email=0, raw_password=0. Masked email 's***@mediassist.local', patient code log, and [DE-IDENTIFICATION ACTIVE] verified.",
+      "details": {
+        "log_file": "report_5/images/security/backend_security_test.log",
+        "leaks": {
+          "raw_cccd": 0,
+          "raw_bhyt": 0,
+          "raw_phone": 0,
+          "raw_address": 0,
+          "raw_email": 0,
+          "raw_password": 0
+        },
+        "masked_email_marker": "s***@mediassist.local",
+        "has_masked_email": true,
+        "has_deid_log": true,
+        "has_patient_code_log": true,
+        "deidentified_text_preview": "Họ và tên: [BỆNH_NHÂN_1]. CCCD: [SỐ_ĐỊNH_DANH_1]. BHYT: [SỐ_ĐỊNH_DANH_2]. SĐT: [SĐT_1] Email: [EMAIL_1]. Địa chỉ: [ĐỊA_CHỈ_1]. Chẩn đoán: Tăng huyết áp nguyên phát, đường huyết 6.9 mmol/L.",
+        "log_excerpt_lines": [
+          "2026-12-06T21:28:13.951+07:00  INFO 39226 --- [mediassist-backend] [tomcat-handler-113] com.mediassist.service.AuthService       : 🎉 Registered new patient s***@mediassist.local with code BN-2026-AC8AA0A0",
+          "2026-12-06T21:28:13.972+07:00  INFO 39226 --- [mediassist-backend] [tomcat-handler-114] c.m.service.PatientProfileService        : 🩺 Patient profile updated for code: BN-2026-AC8AA0A0",
+          "2026-12-06T21:28:13.973+07:00  INFO 39226 --- [mediassist-backend] [mail-1] com.mediassist.mail.EmailService         : Mail 'verify-email' sent to s***@mediassist.local",
+          "2026-12-06T21:28:13.991+07:00  INFO 39226 --- [mediassist-backend] [tomcat-handler-115] c.mediassist.service.MedicalPiiService   : 🛡️ [DE-IDENTIFICATION ACTIVE] Masked 6 PII entities ({HUMAN_NAME=1, ID_NUMBER=2, PHONE_NUMBER=1, ADDRESS=1, DATE_OF_BIRTH=0, EMAIL=1}) according to Decree 13/2023/ND-CP & HIPAA.",
+          "2026-12-06T21:28:14.013+07:00  INFO 39226 --- [mediassist-backend] [tomcat-handler-116] com.mediassist.service.AuthService       : Password reset link issued for s***@mediassist.local",
+          "2026-12-06T21:28:14.033+07:00  INFO 39226 --- [mediassist-backend] [mail-2] com.mediassist.mail.EmailService         : Mail 'password-reset' sent to s***@mediassist.local"
+        ]
+      }
+    },
+    {
+      "case_id": "SEC-06",
+      "owasp_category": "OWASP A01:2021 (Broken Access Control)",
+      "title": "Unauthenticated Requests (Missing JWT) Rejected with HTTP 401",
+      "status": "PASS",
+      "expected": "HTTP 401 UNAUTHORIZED on all 5 protected endpoints",
+      "actual": "[('GET /api/v1/documents/my', 401), ('GET /api/v1/appointments/my', 401), ('GET /api/v1/patient/profile', 401), ('POST /api/v1/triage/assess', 401), ('GET /api/v1/admin/doctors', 401)]",
+      "duration_ms": 36.9,
+      "evidence_summary": "5/5 protected endpoints without JWT/Cookie returned HTTP 401 UNAUTHORIZED.",
+      "details": {
+        "probes": [
+          {
+            "endpoint": "GET /api/v1/documents/my",
+            "status": 401,
+            "code": "UNAUTHORIZED"
+          },
+          {
+            "endpoint": "GET /api/v1/appointments/my",
+            "status": 401,
+            "code": "UNAUTHORIZED"
+          },
+          {
+            "endpoint": "GET /api/v1/patient/profile",
+            "status": 401,
+            "code": "UNAUTHORIZED"
+          },
+          {
+            "endpoint": "POST /api/v1/triage/assess",
+            "status": 401,
+            "code": "UNAUTHORIZED"
+          },
+          {
+            "endpoint": "GET /api/v1/admin/doctors",
+            "status": 401,
+            "code": "UNAUTHORIZED"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "SEC-07",
+      "owasp_category": "OWASP A07:2021 (JWT Integrity)",
+      "title": "Tampered Signature JWT & alg=none Forged JWT Rejected with HTTP 401",
+      "status": "PASS",
+      "expected": "HTTP 401 UNAUTHORIZED for both tampered HS256 signature and alg=none token",
+      "actual": "tampered_sig=401, alg_none=401",
+      "duration_ms": 13.4,
+      "evidence_summary": "Tampered signature -> HTTP 401; alg=none forged JWT -> HTTP 401 (UNAUTHORIZED).",
+      "details": {
+        "tampered": {
+          "status": 401,
+          "body": {
+            "success": false,
+            "error": {
+              "code": "UNAUTHORIZED",
+              "message": "Vui long dang nhap de su dung tinh nang nay."
+            }
+          }
+        },
+        "alg_none": {
+          "status": 401,
+          "body": {
+            "success": false,
+            "error": {
+              "code": "UNAUTHORIZED",
+              "message": "Vui long dang nhap de su dung tinh nang nay."
+            }
+          }
+        }
+      }
+    },
+    {
+      "case_id": "SEC-08",
+      "owasp_category": "OWASP A01:2021 (RBAC - Admin)",
+      "title": "Vertical Privilege Escalation: Patient Calling Admin Endpoints -> HTTP 403",
+      "status": "PASS",
+      "expected": "HTTP 403 FORBIDDEN on all 4 Admin/System endpoints when called by PATIENT",
+      "actual": "[('GET /api/v1/admin/doctors', 403), ('GET /api/v1/admin/ai-usage', 403), ('GET /api/v1/admin/doctors/pending', 403), ('POST /api/v1/system/ai-mode', 403)]",
+      "duration_ms": 45.6,
+      "evidence_summary": "4/4 Admin/System endpoints blocked PATIENT role with HTTP 403 FORBIDDEN.",
+      "details": {
+        "probes": [
+          {
+            "endpoint": "GET /api/v1/admin/doctors",
+            "status": 403,
+            "code": ""
+          },
+          {
+            "endpoint": "GET /api/v1/admin/ai-usage",
+            "status": 403,
+            "code": ""
+          },
+          {
+            "endpoint": "GET /api/v1/admin/doctors/pending",
+            "status": 403,
+            "code": ""
+          },
+          {
+            "endpoint": "POST /api/v1/system/ai-mode",
+            "status": 403,
+            "code": ""
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "SEC-09",
+      "owasp_category": "OWASP A01:2021 (RBAC - Doctor)",
+      "title": "Role Isolation: Patient Calling Doctor Clinical Endpoints -> HTTP 403",
+      "status": "PASS",
+      "expected": "HTTP 403 FORBIDDEN on all 4 Doctor/Ontology endpoints when called by PATIENT",
+      "actual": "[('GET /api/v1/doctors/me/profile', 403), ('POST /api/v1/appointments/e0000000-0000-0000-0000-000000000001/complete-clinical', 403), ('PATCH /api/v1/appointments/e0000000-0000-0000-0000-000000000001/check-in', 403), ('GET /api/v1/clinical/ontology/search?q=glucose', 403)]",
+      "duration_ms": 42.1,
+      "evidence_summary": "4/4 Doctor clinical & ontology endpoints blocked PATIENT role with HTTP 403 FORBIDDEN.",
+      "details": {
+        "probes": [
+          {
+            "endpoint": "GET /api/v1/doctors/me/profile",
+            "status": 403,
+            "code": ""
+          },
+          {
+            "endpoint": "POST /api/v1/appointments/e0000000-0000-0000-0000-000000000001/complete-clinical",
+            "status": 403,
+            "code": "FORBIDDEN"
+          },
+          {
+            "endpoint": "PATCH /api/v1/appointments/e0000000-0000-0000-0000-000000000001/check-in",
+            "status": 403,
+            "code": "FORBIDDEN"
+          },
+          {
+            "endpoint": "GET /api/v1/clinical/ontology/search?q=glucose",
+            "status": 403,
+            "code": ""
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "SEC-10",
+      "owasp_category": "OWASP A07:2021 (Session / Cookie)",
+      "title": "Dual-Transport Auth Cookie Flags (HttpOnly, SameSite=Lax) & Logout Cookie Invalidation",
+      "status": "PASS",
+      "expected": "Login Set-Cookie has HttpOnly+SameSite=Lax; Cookie-only /auth/me=200; Logout Max-Age=0 -> 401",
+      "actual": "HttpOnly=True, SameSiteLax=True, CookieMe=200, LogoutClear=True, PostLogoutMe=401",
+      "duration_ms": 393.4,
+      "evidence_summary": "Login Set-Cookie: HttpOnly=True, SameSite=Lax=True; Cookie-only /auth/me=200; Logout Max-Age=0 -> cleared cookie returns 401.",
+      "details": {
+        "login_set_cookie": [
+          "accessToken=eyJhbGciOiJIUzUxMiJ9.eyJzdWIiOiJiMDAwMDAwMC0wMDAwLTAwMDAtMDAwMC0wMDAwMDAwMDAwMzIiLCJlbWFpbCI6InBhdGllbnQyQG1lZGlhc3Npc3QubG9jYWwiLCJyb2xlIjoiUEFUSUVOVCIsImlhdCI6MTc5NjU2NzI5NSwiZXhwIjoxNzk2NTY4MTk1fQ.7Ty7072MnRwEQVaurivXsXBLsLfnLKKSVyI2JdbW3AJQW_i0xJyIEU16Pd6RFE8-Y81gnsd-F05kPmqmtUCskw; Path=/; Max-Age=900; Expires=Sun, 06 Dec 2026 14:43:15 GMT; HttpOnly; SameSite=Lax"
+        ],
+        "logout_set_cookie": [
+          "JSESSIONID=401530D7FEDE9898AE7A7B25545F7B9B; Path=/; HttpOnly",
+          "accessToken=; Path=/; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT; HttpOnly; SameSite=Lax"
+        ]
+      }
+    },
+    {
+      "case_id": "SEC-11",
+      "owasp_category": "OWASP A04:2021 (Business Logic Guard)",
+      "title": "Unverified Email Patient Blocked from Appointment Booking -> HTTP 403 EMAIL_NOT_VERIFIED",
+      "status": "PASS",
+      "expected": "HTTP 403 FORBIDDEN (EMAIL_NOT_VERIFIED)",
+      "actual": "HTTP 403 (EMAIL_NOT_VERIFIED)",
+      "duration_ms": 240.3,
+      "evidence_summary": "Patient with email_verified=false calling POST /api/v1/appointments blocked with HTTP 403 (EMAIL_NOT_VERIFIED).",
+      "details": {
+        "status": 403,
+        "body": {
+          "success": false,
+          "error": {
+            "code": "EMAIL_NOT_VERIFIED",
+            "message": "Vui lòng xác thực email trước khi đặt lịch khám hoặc thanh toán. Kiểm tra hộp thư của bạn hoặc bấm \"Gửi lại email xác thực\"."
+          }
+        }
+      }
+    },
+    {
+      "case_id": "SEC-12",
+      "owasp_category": "OWASP A04:2021 (Anti-Tampering / CCHN)",
+      "title": "Pending / Unverified Doctor Rejected in Booking Payload -> HTTP 400 DOCTOR_NOT_ACTIVE",
+      "status": "PASS",
+      "expected": "HTTP 400/403 (DOCTOR_NOT_ACTIVE or DOCTOR_NOT_VERIFIED)",
+      "actual": "HTTP 400 (DOCTOR_NOT_ACTIVE)",
+      "duration_ms": 93.1,
+      "evidence_summary": "Verified patient tampering doctorId to PENDING_VERIFICATION doctor (dr.nam.pending@mediassist.local) rejected with HTTP 400 (DOCTOR_NOT_ACTIVE).",
+      "details": {
+        "pending_doctor_id": "b0000000-0000-0000-0000-000000000022",
+        "status": 400,
+        "body": {
+          "success": false,
+          "error": {
+            "code": "DOCTOR_NOT_ACTIVE",
+            "message": "Bác sĩ này hiện đang tạm ngưng hoạt động trên hệ thống"
+          }
+        }
+      }
+    },
+    {
+      "case_id": "SEC-13",
+      "owasp_category": "OWASP A03:2021 (Injection / SQLi)",
+      "title": "SQL Injection Payloads Blocked on Login & pgvector Semantic Search",
+      "status": "PASS",
+      "expected": "Login SQLi=400/401 (blocked by @Email validation / auth); Search SQLi=200 w/o DB error or passwordHash leak; users intact",
+      "actual": "LoginSQLi=(400,400), SearchSQLi=200, noLeak=True, users=26->26",
+      "duration_ms": 197.1,
+      "evidence_summary": "SQLi payloads on /auth/login blocked with HTTP 400/400 (VALIDATION_ERROR); /triage/search/semantic returned 200 with zero SQL/hash leakage; users table count unchanged (26).",
+      "details": {
+        "login1": {
+          "success": false,
+          "error": {
+            "code": "VALIDATION_ERROR",
+            "message": "Dữ liệu gửi lên không hợp lệ.",
+            "details": {
+              "email": "Định dạng email không hợp lệ"
+            }
+          }
+        },
+        "login2": {
+          "success": false,
+          "error": {
+            "code": "VALIDATION_ERROR",
+            "message": "Dữ liệu gửi lên không hợp lệ.",
+            "details": {
+              "email": "Định dạng email không hợp lệ"
+            }
+          }
+        },
+        "search_status": 200
+      }
+    },
+    {
+      "case_id": "SEC-14",
+      "owasp_category": "OWASP A03/A04:2021 (File Magic Bytes / XSS)",
+      "title": "Disguised Binary (.pdf) & HTML/XSS Upload Rejected by Magic-Bytes/MIME Validators -> HTTP 400",
+      "status": "PASS",
+      "expected": "Disguised binary -> HTTP 400 UNSUPPORTED_FORMAT; HTML/XSS upload -> HTTP 400 INVALID_FILE_TYPE",
+      "actual": "DisguisedBinary=HTTP 400 (UNSUPPORTED_FORMAT), HtmlXssUpload=HTTP 400 (INVALID_FILE_TYPE)",
+      "duration_ms": 45.9,
+      "evidence_summary": "Disguised MZ binary (.pdf) rejected with HTTP 400 (UNSUPPORTED_FORMAT); <script> HTML upload rejected with HTTP 400 (INVALID_FILE_TYPE).",
+      "details": {
+        "disguised_binary": {
+          "status": 400,
+          "body": {
+            "success": false,
+            "error": {
+              "code": "UNSUPPORTED_FORMAT",
+              "message": "Tệp 'malware_disguised.pdf' không đúng định dạng hỗ trợ. Hệ thống chỉ tiếp nhận tài liệu chuẩn PDF, JPEG hoặc PNG."
+            }
+          }
+        },
+        "html_xss_upload": {
+          "status": 400,
+          "body": {
+            "success": false,
+            "error": {
+              "code": "INVALID_FILE_TYPE",
+              "message": "Định dạng tệp không hợp lệ. Chỉ chấp nhận PDF hoặc hình ảnh (JPG, PNG, WEBP)."
+            }
+          }
+        }
+      }
+    },
+    {
+      "case_id": "SEC-15",
+      "owasp_category": "OWASP A01:2021 (Path Traversal)",
+      "title": "Path Traversal (../, %2F) & Private medical_documents Folder Blocked on /storage/files",
+      "status": "PASS",
+      "expected": "HTTP 400/401/403/404 with zero filesystem/config disclosure",
+      "actual": "[('/api/v1/storage/files/avatars/../../etc/passwd', 401), ('/api/v1/storage/files/avatars/..%2F..%2F/application.properties', 400), ('/api/v1/storage/files/medical_documents/owner/secret.pdf', 401)]",
+      "duration_ms": 22.5,
+      "evidence_summary": "3/3 path traversal & private-folder probes blocked (400/401/404) with zero host file leakage.",
+      "details": {
+        "probes": [
+          {
+            "path": "/api/v1/storage/files/avatars/../../etc/passwd",
+            "status": 401,
+            "body_preview": "{\"success\":false,\"error\":{\"code\":\"UNAUTHORIZED\",\"message\":\"Vui long dang nhap de su dung tinh nang nay.\"}}"
+          },
+          {
+            "path": "/api/v1/storage/files/avatars/..%2F..%2F/application.properties",
+            "status": 400,
+            "body_preview": "<!doctype html><html lang=\"en\"><head><title>HTTP Status 400 – Bad Request</title><style type=\"text/css\">body {font-famil"
+          },
+          {
+            "path": "/api/v1/storage/files/medical_documents/owner/secret.pdf",
+            "status": 401,
+            "body_preview": "{\"success\":false,\"error\":{\"code\":\"UNAUTHORIZED\",\"message\":\"Vui long dang nhap de su dung tinh nang nay.\"}}"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "SEC-16",
+      "owasp_category": "OWASP A07:2021 (Rate Limiting)",
+      "title": "Redis Login IP Rate Limiter Blocks >5 Requests/Min -> HTTP 429 RATE_LIMIT_EXCEEDED",
+      "status": "PASS",
+      "expected": "Requests 1..5 -> 401, Request 6 -> 429 RATE_LIMIT_EXCEEDED",
+      "actual": "Statuses=[401, 401, 401, 401, 401, 429], 6th_code=RATE_LIMIT_EXCEEDED",
+      "duration_ms": 83.2,
+      "evidence_summary": "6 rapid login requests from IP 198.51.100.55: statuses=[401, 401, 401, 401, 401, 429], 6th blocked with HTTP 429 RATE_LIMIT_EXCEEDED.",
+      "details": {
+        "statuses": [
+          401,
+          401,
+          401,
+          401,
+          401,
+          429
+        ],
+        "sixth_body": {
+          "success": false,
+          "error": {
+            "code": "RATE_LIMIT_EXCEEDED",
+            "message": "Bạn đã gửi quá nhiều yêu cầu đăng nhập trong thời gian ngắn. Vui lòng thử lại sau 1 phút."
+          }
+        }
+      }
+    },
+    {
+      "case_id": "SEC-17",
+      "owasp_category": "OWASP A05:2021 (Security Misconfig / CORS)",
+      "title": "Strict CORS Origin Filtering & Security Headers (nosniff, SAMEORIGIN, no-store)",
+      "status": "PASS",
+      "expected": "Untrusted Origin not allowed; X-Content-Type-Options=nosniff, X-Frame-Options=SAMEORIGIN, Cache-Control=no-store",
+      "actual": "evilCorsReflected=False, nosniff=True, xFrame=SAMEORIGIN, cacheControl=no-store",
+      "duration_ms": 27.4,
+      "evidence_summary": "Untrusted CORS origin rejected (status=403); X-Content-Type-Options=nosniff, X-Frame-Options=SAMEORIGIN, Cache-Control=no-store.",
+      "details": {
+        "cors_headers": {
+          "vary": "Access-Control-Request-Headers",
+          "x-content-type-options": "nosniff",
+          "x-xss-protection": "0",
+          "cache-control": "no-cache, no-store, max-age=0, must-revalidate",
+          "pragma": "no-cache",
+          "expires": "0",
+          "x-frame-options": "SAMEORIGIN",
+          "transfer-encoding": "chunked",
+          "date": "Sun, 06 Dec 2026 14:28:16 GMT",
+          "connection": "close"
+        },
+        "signed_url_headers": {
+          "vary": "Access-Control-Request-Headers",
+          "set-cookie": "JSESSIONID=2660920E6FF033BF2FD9FC44F66D27D2; Path=/; HttpOnly",
+          "cache-control": "no-store",
+          "x-content-type-options": "nosniff",
+          "x-xss-protection": "0",
+          "x-frame-options": "SAMEORIGIN",
+          "content-type": "application/json",
+          "transfer-encoding": "chunked",
+          "date": "Sun, 06 Dec 2026 14:28:16 GMT",
+          "connection": "close"
+        }
+      }
+    },
+    {
+      "case_id": "SEC-18",
+      "owasp_category": "OWASP A09:2021 (Audit Integrity)",
+      "title": "PostgreSQL Audit Trail Logs Authorized Signed-URL Access & Zero Unauthorized Issuance",
+      "status": "PASS",
+      "expected": ">=1 DOCUMENT_SIGNED_URL_ISSUED for owner; 0 audit entries granting access to attackers",
+      "actual": "owner_issued=2, attacker_issued=0",
+      "duration_ms": 88.8,
+      "evidence_summary": "PostgreSQL audit_logs: 2 DOCUMENT_SIGNED_URL_ISSUED entries for owner 9ac301e2; 0 entries issued for Patient A / Doctor.",
+      "details": {
+        "audit_rows": [
+          [
+            "DOCUMENT_SIGNED_URL_ISSUED",
+            "9ac301e2-11f2-440d-bc53-1728e312aa7f",
+            "medical_documents/8358f4f4-fae2-4759-99c8-e72fff39e9ae",
+            "Role: PATIENT, PatientId: 9ac301e2-11f2-440d-bc53-1728e312aa7f, Download: false, TtlSeconds: 900, Storage: MINIO"
+          ],
+          [
+            "DOCUMENT_SIGNED_URL_ISSUED",
+            "9ac301e2-11f2-440d-bc53-1728e312aa7f",
+            "medical_documents/8358f4f4-fae2-4759-99c8-e72fff39e9ae",
+            "Role: PATIENT, PatientId: 9ac301e2-11f2-440d-bc53-1728e312aa7f, Download: false, TtlSeconds: 900, Storage: MINIO"
+          ]
+        ]
+      }
+    }
+  ]
+}

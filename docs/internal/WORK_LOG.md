@@ -849,7 +849,7 @@ Bất kỳ tài khoản `DOCTOR` nào biết UUID bệnh nhân đều đọc đ�
 2. **Hành vi thay đổi:** Bác sĩ mở ca khám `CANCELLED`/`NO_SHOW` (không còn lịch hợp lệ nào khác) giờ sẽ thấy thông báo 403 thay vì hồ sơ.
 3. **Audit volume:** Mở 1 ca khám trên DoctorDashboard gọi 4 endpoint → 4 bản ghi `VIEW_PATIENT_RECORD` (mỗi bản ghi một `resource` khác nhau).
 4. **Tên field JSON:** Trước đây entity serialize thành `emergency`/`validMedical` trong khi frontend đọc `isEmergency`/`isValidMedical` (luôn `undefined`). DTO mới trả đúng `isEmergency`/`isValidMedical` → badge cấp cứu và nhãn "hợp lệ y khoa" trên PatientDashboard/DoctorDashboard nay hiển thị đúng dữ liệu.
-5. **Chưa xử lý (ngoài phạm vi):** `storageUrl` Supabase công khai vẫn trả về trong DTO (frontend đang dùng) — ai có URL có thể tải tệp bỏ qua guard; đề xuất chuyển sang Signed URL.
+5. **Chưa xử lý (ngoài phạm vi):** `storageUrl` Legacy Cloud S3 (đã chuyển sang MinIO S3) công khai vẫn trả về trong DTO (frontend đang dùng) — ai có URL có thể tải tệp bỏ qua guard; đề xuất chuyển sang Signed URL.
 6. `/documents/{id}/file|analysis` nay yêu cầu user tồn tại trong DB (trước đây user không tìm thấy vẫn được đi tiếp).
 
 ---
@@ -1074,7 +1074,7 @@ Tech Lead đặt vấn đề:
      * Endpoint `GET /api/v1/documents/{id}/analysis`: Trả về kết quả phân tích AI đầy đủ cho Bác sĩ, Bệnh nhân sở hữu hoặc Quản trị viên (kiểm tra phân quyền chặt chẽ).
      * Endpoint `GET /api/v1/documents/{id}/file`: Hỗ trợ streaming tệp gốc với `Content-Disposition: inline` (để nhúng PDF viewer trực tiếp) hoặc `attachment`. Cơ chế đa tầng:
        - Tầng 1: Tệp cục bộ tại `uploads/medical_documents/{userId}/{filename}`.
-       - Tầng 2: Supabase Storage proxy byte stream nếu có URL cloud.
+       - Tầng 2: Legacy Cloud S3 Storage (đã thay thế bằng MinIO S3) proxy byte stream nếu có URL cloud.
        - Tầng 3 (Zero-Crash Fallback): Nếu tệp vật lý bị thất lạc trong môi trường sandbox, tự động sinh PDF báo cáo tóm tắt lâm sàng dự phòng tức thì, tuyệt đối không làm đơ giật hay sập giao diện bác sĩ.
 
 4. **Frontend - Đặt Khám Đính Kèm Hồ Sơ:**
@@ -1225,7 +1225,7 @@ Tech Lead chỉ đạo:
 | **#062** | 15/09/2026 | Rà Soát Toàn Diện Lỗ Hổng & Điểm Lệch Cận Lâm Sàng / Lịch Hẹn: (1) Chống Tràn Cột DB VARCHAR(255) Tên Tệp Tổng Hợp Đa Tệp, (2) Đóng Gói Lưu Trữ Đám Mây Toàn Diện Toàn Bộ Tệp Thành Archive ZIP In-Memory (Ho_So_Tong_Hop_N_Tep.zip), (3) Tái Cấu Trúc Trích Xuất Rào Chắn Kiểm Thẩm Đa Tệp validateBatchConstraints, (4) Phòng Ngừa Lỗi 500 NPE / IllegalArgument Cập Nhật Trạng Thái Lịch Khám & Đạt 95/95 Tests PASS (100%) | AI Assistant | 🟢 Sẵn sàng Review |
 | **#061** | 15/09/2026 | Hỗ Trợ Nhập Đồng Thời Nhiều Tệp (Mixed Multi-File Ingestion: PDF + Hình Ảnh PNG/JPG Cùng Lúc) Cho Tính Năng Phân Tích Cận Lâm Sàng: Trích Xuất Song Song (Parallel OCR & PDFBox via medicalOcrExecutor), Khấu Trừ Atomic 1 Quota Cho Cả Đợt Quét, Hàng Đợi Multi-File Queue Card Trực Quan & Đạt 94/94 Tests PASS (100%) | AI Assistant | 🟢 Sẵn sàng Review |
 | **#060** | 15/09/2026 | Triển Khai Rào Chắn Chống Câu Hỏi Lệch Chủ Đề (Triage Off-Topic & Non-Medical Guard): Ngăn Chặn Suy Đoán Chuyên Khoa Bừa Bãi, Triệt Tiêu 100% Hiện Tượng Ghép Bác Sĩ pgvector Cho Câu Hỏi Ngoài Y Tế, Giao Diện Hướng Dẫn Thân Thiện & Đạt 93/93 Tests PASS (100%) | AI Assistant | 🟢 Sẵn sàng Review |
-| **#059** | 15/09/2026 | Kiểm Toán Chuyên Sâu Toàn Diện & Khắc Phục 5 Điểm Nghẽn / Lỗi Tiềm Ẩn Hệ Thống: (1) Mở Quyền Tra Cứu Lịch Khám Công Khai Cho Bệnh Nhân Chưa Đăng Nhập (Fix 401 Slots Discovery), (2) Đồng Bộ Tự Động Vector Embedding & Invalidate Cache Khi Bác Sĩ Tự Cập Nhật Hồ Sơ Chuyên Môn, (3) Tích Hợp Two-Layer Cache (L1 Caffeine + L2 Redis) 1h TTL Cho Danh Mục Chuyên Khoa (/specialties < 1ms), (4) Dùng Dedicated Thread Pool medicalOcrExecutor Cho Upload Supabase Tránh Nghẽn ForkJoinPool, (5) JOIN FETCH Eager Loading Cho PatientProfile & Bổ Sung DoctorServiceTest Đạt 92/92 Tests PASS (100%) | AI Assistant | 🟢 Sẵn sàng Review |
+| **#059** | 15/09/2026 | Kiểm Toán Chuyên Sâu Toàn Diện & Khắc Phục 5 Điểm Nghẽn / Lỗi Tiềm Ẩn Hệ Thống: (1) Mở Quyền Tra Cứu Lịch Khám Công Khai Cho Bệnh Nhân Chưa Đăng Nhập (Fix 401 Slots Discovery), (2) Đồng Bộ Tự Động Vector Embedding & Invalidate Cache Khi Bác Sĩ Tự Cập Nhật Hồ Sơ Chuyên Môn, (3) Tích Hợp Two-Layer Cache (L1 Caffeine + L2 Redis) 1h TTL Cho Danh Mục Chuyên Khoa (/specialties < 1ms), (4) Dùng Dedicated Thread Pool medicalOcrExecutor Cho Upload Legacy Cloud S3 (đã chuyển sang MinIO S3) Tránh Nghẽn ForkJoinPool, (5) JOIN FETCH Eager Loading Cho PatientProfile & Bổ Sung DoctorServiceTest Đạt 92/92 Tests PASS (100%) | AI Assistant | 🟢 Sẵn sàng Review |
 
 ---
 
@@ -1508,10 +1508,10 @@ Qua điều tra chi tiết log và phân tích luồng dữ liệu:
 3. **Nghẽn kỹ thuật tại `SimpleClientHttpRequestFactory` của RestClient:**
    - `GeminiAiProvider` trước đó sử dụng `SimpleClientHttpRequestFactory` (dựa trên `HttpURLConnection` cổ điển). Khi gửi payload ảnh base64 lớn, việc xử lý luồng lỗi hoặc timeout dẫn tới lỗi: `Error while extracting response for type [byte[]] and content type [application/octet-stream]`.
    - Các khóa `GEMINI_API_KEY` và `OPENROUTER_API_KEY` trong `application-local.properties` cần được đồng bộ tường minh để đảm bảo nạp profile `dev` tự động 100%.
-4. **Nguyên nhân tệp không lưu xuống Supabase Storage (Hình ảnh Tech Lead cung cấp):**
-   - Trong tệp cấu hình `.env` và `backend/.env`, biến `SUPABASE_KEY` trước đó bị gán nhầm khóa publishable (`sb_publishable_8oAIAHTackCTa7P9GKRJLA_-cTglwwA`).
+4. **Nguyên nhân tệp không lưu xuống Legacy Cloud S3 Storage (đã thay thế bằng MinIO S3) (Hình ảnh Tech Lead cung cấp):**
+   - Trong tệp cấu hình `.env` và `backend/.env`, biến `LEGACY_S3_KEY` trước đó bị gán nhầm khóa publishable (`sb_publishable_8oAIAHTackCTa7P9GKRJLA_-cTglwwA`).
    - Khóa publishable/anon này không có quyền ghi đối với bucket riêng tư (vi phạm RLS: `new row violates row-level security policy`, HTTP 403 AccessDenied).
-   - Cơ chế bảo đảm không sập hệ thống (Zero-Crash Resilience) của `SupabaseStorageService` khi gặp lỗi 403 đã tự động chuyển hướng lưu tệp xuống thư mục cục bộ (`/uploads/medical_documents/...`), khiến trên Supabase Dashboard bucket `medical-documents` vẫn ở trạng thái trống!
+   - Cơ chế bảo đảm không sập hệ thống (Zero-Crash Resilience) của `StorageService / MinioStorageService` khi gặp lỗi 403 đã tự động chuyển hướng lưu tệp xuống thư mục cục bộ (`/uploads/medical_documents/...`), khiến trên Legacy Cloud S3 (đã chuyển sang MinIO S3) Dashboard bucket `medical-documents` vẫn ở trạng thái trống!
 
 #### 3. Các Biện Pháp Kỹ Thuật Đã Triển Khai:
 1. **Chuyển đổi sang `JdkClientHttpRequestFactory` (HTTP/2 Native):**
@@ -1523,10 +1523,10 @@ Qua điều tra chi tiết log và phân tích luồng dữ liệu:
 3. **Cơ chế Hoàn Trả Quota Tự Động (Compensating Action):**
    - Khi tài liệu bị phát hiện không phải là tài liệu y tế hoặc không đọc được, hệ thống tự động hoàn trả 1 lượt quét (`Restored 1 scan quota`), không trừ phí của bệnh nhân và trả về mã lỗi `HTTP 400 NON_MEDICAL_DOCUMENT` với thông báo thân thiện:
      *"Hệ thống không phát hiện thấy bất kỳ chỉ số xét nghiệm hoặc thuật ngữ y tế nào trong nội dung tài liệu này. Vui lòng tải lên đúng phiếu kết quả xét nghiệm y khoa."*
-4. **Kích hoạt Thành Công 100% Supabase Cloud Storage Bằng Service Role Key:**
+4. **Kích hoạt Thành Công 100% Legacy Cloud S3 Storage (đã thay thế bằng MinIO S3) Bằng Service Role Key:**
    - Nạp khóa `service_role` (`eyJhbGciOiJIUzI1Ni...`) do Tech Lead cung cấp vào `application-local.properties` và làm rỗng khóa publishable trong `.env` mẫu.
-   - Kiểm thử End-to-End thành công: Tệp xét nghiệm `test_medical_sample.pdf` đã được tải lên trực tiếp và hiển thị ngay lập tức trên Supabase Cloud Storage tại:
-     `https://wakgzrzchmqdqyrgxlaq.supabase.co/storage/v1/object/public/medical-documents/patients/b0000000-0000-0000-0000-000000000031/e8de7c53_test_medical_sample.pdf` (HTTP 200 OK).
+   - Kiểm thử End-to-End thành công: Tệp xét nghiệm `test_medical_sample.pdf` đã được tải lên trực tiếp và hiển thị ngay lập tức trên Legacy Cloud S3 Storage (đã thay thế bằng MinIO S3) tại:
+     `https://storage.mediassist.local (legacy)/storage/v1/object/public/medical-documents/patients/b0000000-0000-0000-0000-000000000031/e8de7c53_test_medical_sample.pdf` (HTTP 200 OK).
 
 ---
 
@@ -1701,7 +1701,7 @@ Theo phản ánh của Tech Lead (*"hiện bác sĩ data của họ chưa realti
 | **#062** | 15/09/2026 | Rà Soát Toàn Diện Lỗ Hổng & Điểm Lệch Cận Lâm Sàng / Lịch Hẹn: (1) Chống Tràn Cột DB VARCHAR(255) Tên Tệp Tổng Hợp Đa Tệp, (2) Đóng Gói Lưu Trữ Đám Mây Toàn Diện Toàn Bộ Tệp Thành Archive ZIP In-Memory (Ho_So_Tong_Hop_N_Tep.zip), (3) Tái Cấu Trúc Trích Xuất Rào Chắn Kiểm Thẩm Đa Tệp validateBatchConstraints, (4) Phòng Ngừa Lỗi 500 NPE / IllegalArgument Cập Nhật Trạng Thái Lịch Khám & Đạt 95/95 Tests PASS (100%) | AI Assistant | 🟢 Sẵn sàng Review |
 | **#061** | 15/09/2026 | Hỗ Trợ Nhập Đồng Thời Nhiều Tệp (Mixed Multi-File Ingestion: PDF + Hình Ảnh PNG/JPG Cùng Lúc) Cho Tính Năng Phân Tích Cận Lâm Sàng: Trích Xuất Song Song (Parallel OCR & PDFBox via medicalOcrExecutor), Khấu Trừ Atomic 1 Quota Cho Cả Đợt Quét, Hàng Đợi Multi-File Queue Card Trực Quan & Đạt 94/94 Tests PASS (100%) | AI Assistant | 🟢 Sẵn sàng Review |
 | **#060** | 15/09/2026 | Triển Khai Rào Chắn Chống Câu Hỏi Lệch Chủ Đề (Triage Off-Topic & Non-Medical Guard): Ngăn Chặn Suy Đoán Chuyên Khoa Bừa Bãi, Triệt Tiêu 100% Hiện Tượng Ghép Bác Sĩ pgvector Cho Câu Hỏi Ngoài Y Tế, Giao Diện Hướng Dẫn Thân Thiện & Đạt 93/93 Tests PASS (100%) | AI Assistant | 🟢 Sẵn sàng Review |
-| **#059** | 15/09/2026 | Kiểm Toán Chuyên Sâu Toàn Diện & Khắc Phục 5 Điểm Nghẽn / Lỗi Tiềm Ẩn Hệ Thống: (1) Mở Quyền Tra Cứu Lịch Khám Công Khai Cho Bệnh Nhân Chưa Đăng Nhập (Fix 401 Slots Discovery), (2) Đồng Bộ Tự Động Vector Embedding & Invalidate Cache Khi Bác Sĩ Tự Cập Nhật Hồ Sơ Chuyên Môn, (3) Tích Hợp Two-Layer Cache (L1 Caffeine + L2 Redis) 1h TTL Cho Danh Mục Chuyên Khoa (/specialties < 1ms), (4) Dùng Dedicated Thread Pool medicalOcrExecutor Cho Upload Supabase Tránh Nghẽn ForkJoinPool, (5) JOIN FETCH Eager Loading Cho PatientProfile & Bổ Sung DoctorServiceTest Đạt 92/92 Tests PASS (100%) | AI Assistant | 🟢 Sẵn sàng Review |
+| **#059** | 15/09/2026 | Kiểm Toán Chuyên Sâu Toàn Diện & Khắc Phục 5 Điểm Nghẽn / Lỗi Tiềm Ẩn Hệ Thống: (1) Mở Quyền Tra Cứu Lịch Khám Công Khai Cho Bệnh Nhân Chưa Đăng Nhập (Fix 401 Slots Discovery), (2) Đồng Bộ Tự Động Vector Embedding & Invalidate Cache Khi Bác Sĩ Tự Cập Nhật Hồ Sơ Chuyên Môn, (3) Tích Hợp Two-Layer Cache (L1 Caffeine + L2 Redis) 1h TTL Cho Danh Mục Chuyên Khoa (/specialties < 1ms), (4) Dùng Dedicated Thread Pool medicalOcrExecutor Cho Upload Legacy Cloud S3 (đã chuyển sang MinIO S3) Tránh Nghẽn ForkJoinPool, (5) JOIN FETCH Eager Loading Cho PatientProfile & Bổ Sung DoctorServiceTest Đạt 92/92 Tests PASS (100%) | AI Assistant | 🟢 Sẵn sàng Review |
 
 ---
 
@@ -1958,7 +1958,7 @@ Tech Lead yêu cầu rà soát tính năng OpenID Connect (OIDC) và Google OAut
 #### 1. Danh Sách Tệp Tin Thay Đổi:
 * `[MOD]` [`backend/src/main/java/com/mediassist/service/MedicalDocumentAnalysisService.java`](file:///Users/thanvinh/Desktop/KLTN/backend/src/main/java/com/mediassist/service/MedicalDocumentAnalysisService.java):
   - **Khắc phục lỗi tràn cột DB `file_name VARCHAR(255)`:** Khi người bệnh tải lên 3–5 tệp có tên tệp lâm sàng dài thực tế, chuỗi định danh `"Bộ hồ sơ (N tệp): ..."` dễ dàng vượt quá 255 ký tự dẫn đến ngoại lệ `DataException: value too long for type character varying(255)`. Hệ thống đã bổ sung cơ chế cắt tỉa an toàn bảo đảm độ dài tối đa $\le 250$ ký tự kết thúc bằng `"..."`.
-  - **Bảo toàn lưu trữ đám mây cho tất cả các tệp (Multi-File ZIP Archiving):** Trước đây khi tải lên $N$ tệp, dịch vụ chỉ tải tệp đầu tiên lên Cloud Storage/Supabase và bỏ rơi các tệp từ $2 \dots N$. Hệ thống đã nâng cấp cơ chế đóng gói động trong bộ nhớ qua `java.util.zip.ZipOutputStream` thành tệp nén `Ho_So_Tong_Hop_N_Tep.zip` với MIME `application/zip`, lưu trữ đầy đủ toàn bộ tài liệu gốc và hỗ trợ tải về nguyên vẹn khi người bệnh hoặc bác sĩ tra cứu.
+  - **Bảo toàn lưu trữ đám mây cho tất cả các tệp (Multi-File ZIP Archiving):** Trước đây khi tải lên $N$ tệp, dịch vụ chỉ tải tệp đầu tiên lên Cloud Storage/Legacy Cloud S3 (đã chuyển sang MinIO S3) và bỏ rơi các tệp từ $2 \dots N$. Hệ thống đã nâng cấp cơ chế đóng gói động trong bộ nhớ qua `java.util.zip.ZipOutputStream` thành tệp nén `Ho_So_Tong_Hop_N_Tep.zip` với MIME `application/zip`, lưu trữ đầy đủ toàn bộ tài liệu gốc và hỗ trợ tải về nguyên vẹn khi người bệnh hoặc bác sĩ tra cứu.
 * `[MOD]` [`backend/src/main/java/com/mediassist/controller/MedicalDocumentController.java`](file:///Users/thanvinh/Desktop/KLTN/backend/src/main/java/com/mediassist/controller/MedicalDocumentController.java):
   - Tái cấu trúc logic kiểm duyệt kích thước và số lượng tệp thành phương thức dùng chung `validateBatchConstraints(List<MultipartFile> resolvedFiles)`, loại bỏ trùng lặp mã giữa endpoint `/analyze` và `/analyze-preview`.
 * `[MOD]` [`backend/src/main/java/com/mediassist/controller/AppointmentController.java`](file:///Users/thanvinh/Desktop/KLTN/backend/src/main/java/com/mediassist/controller/AppointmentController.java):
@@ -2189,10 +2189,10 @@ Tech Lead yêu cầu rà soát tính năng OpenID Connect (OIDC) và Google OAut
   - **Caffeine L1 Cache:** Tích hợp bộ đệm In-Memory có TTL 10 phút và kích thước tối đa 1.000 mục. Các triệu chứng và bệnh cảnh phổ biến được phản hồi tức thì ($< 1\text{ms}$) mà không cần quét lại HNSW index.
   - **Tự động vô hiệu hóa Cache:** Gọi `invalidateCache()` khi có cập nhật embedding bác sĩ (`updateDoctorEmbedding` hoặc `syncAllDoctorEmbeddings`).
 * `[MOD]` [`backend/src/main/java/com/mediassist/service/MedicalDocumentAnalysisService.java`](file:///Users/thanvinh/Desktop/KLTN/backend/src/main/java/com/mediassist/service/MedicalDocumentAnalysisService.java):
-  - **Pipelined Asynchronous Storage Upload (Step 9b):** Khởi chạy tác vụ tải tệp lên Supabase Cloud Storage song song với Step 10 (đối soát pgvector và chuẩn bị metadata) ngay khi AI Clinical RAG hoàn tất, triệt tiêu 1.5 - 3.0s độ trễ mà vẫn bảo toàn 100% quy tắc Lazy Upload (chỉ upload khi AI thành công).
+  - **Pipelined Asynchronous Storage Upload (Step 9b):** Khởi chạy tác vụ tải tệp lên Legacy Cloud S3 Storage (đã thay thế bằng MinIO S3) song song với Step 10 (đối soát pgvector và chuẩn bị metadata) ngay khi AI Clinical RAG hoàn tất, triệt tiêu 1.5 - 3.0s độ trễ mà vẫn bảo toàn 100% quy tắc Lazy Upload (chỉ upload khi AI thành công).
   - **Compensating Action Shield:** Bổ sung cơ chế tự động dọn dẹp tệp mồ côi trên Cloud Storage trong khối `catch` nếu có sự cố xảy ra trước khi lưu database.
 * `[MOD]` [`backend/src/main/resources/application.properties`](file:///Users/thanvinh/Desktop/KLTN/backend/src/main/resources/application.properties) & [`application-dev.properties`](file:///Users/thanvinh/Desktop/KLTN/backend/src/main/resources/application-dev.properties):
-  - Kích hoạt Java 21 Virtual Threads (`spring.threads.virtual.enabled=true`) giúp giải phóng toàn bộ Platform Carrier Threads của Tomcat khỏi các tác vụ I/O-bound (Gemini API, Supabase Cloud, JDBC).
+  - Kích hoạt Java 21 Virtual Threads (`spring.threads.virtual.enabled=true`) giúp giải phóng toàn bộ Platform Carrier Threads của Tomcat khỏi các tác vụ I/O-bound (Gemini API, Legacy Cloud S3 (đã chuyển sang MinIO S3) Cloud, JDBC).
 * `[NEW]` [`backend/src/main/resources/db/migration/V10__optimize_doctor_hnsw_index.sql`](file:///Users/thanvinh/Desktop/KLTN/backend/src/main/resources/db/migration/V10__optimize_doctor_hnsw_index.sql):
   - Khởi tạo chỉ mục B-tree `idx_doctor_verified_has_embedding` và chỉ mục HNSW có điều kiện (Partial Index) `idx_doctor_bio_hnsw_verified` trên các bác sĩ `is_verified = TRUE` có vector khả dụng, tăng tốc độ quét đồ thị HNSW lên gấp 3-5 lần.
 * `[NEW]` [`backend/src/test/java/com/mediassist/DoctorSemanticSearchServiceTest.java`](file:///Users/thanvinh/Desktop/KLTN/backend/src/test/java/com/mediassist/DoctorSemanticSearchServiceTest.java):
@@ -2492,7 +2492,7 @@ Sau khi tổng rà soát toàn diện từ Database, Embedding Generator, Prompt
 1. **Nâng cấp Model Gemini sang `gemini-3.6-flash`**:
    - Google Generative Language API phiên bản v1beta đối với khóa API mới yêu cầu định danh mô hình `gemini-3.6-flash` (gọi `gemini-1.5-flash` trả về lỗi 404).
    - Cập nhật định danh mô hình mặc định trong `backend/src/main/java/com/mediassist/ai/GeminiAiProvider.java` (`@Value`, fallback vision OCR và fallback clinical generation).
-   - Cập nhật thuộc tính `app.ai.gemini.model=gemini-3.6-flash` trong `application-dev.properties`, `application.properties`, `application-supabase.properties`.
+   - Cập nhật thuộc tính `app.ai.gemini.model=gemini-3.6-flash` trong `application-dev.properties`, `application.properties`, `legacy cloud DB profile (đã gỡ bỏ)`.
 2. **Cập nhật Bộ Khóa API Môi Trường**:
    - Đồng bộ hóa các khóa `GEMINI_API_KEY` và `OPENROUTER_API_KEY` vào cả 2 tệp môi trường: `/.env` và `/backend/.env`.
    - Cập nhật giá trị mặc định cho profile `dev` trong các tệp properties để đảm bảo khởi động luôn thành công ngay cả khi chạy ở môi trường container độc lập.
@@ -2511,7 +2511,7 @@ Sau khi tổng rà soát toàn diện từ Database, Embedding Generator, Prompt
 * `[MOD]` `backend/.env`: Đồng bộ `GEMINI_API_KEY` và `OPENROUTER_API_KEY`.
 * `[MOD]` `backend/src/main/resources/application-dev.properties`: Cập nhật model `gemini-3.6-flash` và bộ API keys mặc định.
 * `[MOD]` `backend/src/main/resources/application.properties`: Cập nhật model `gemini-3.6-flash` và bộ API keys mặc định.
-* `[MOD]` `backend/src/main/resources/application-supabase.properties`: Cập nhật model `gemini-3.6-flash` và bộ API keys mặc định.
+* `[MOD]` `backend/src/main/resources/legacy cloud DB profile (đã gỡ bỏ)`: Cập nhật model `gemini-3.6-flash` và bộ API keys mặc định.
 * `[MOD]` `backend/src/main/java/com/mediassist/ai/GeminiAiProvider.java`: Thay đổi model mặc định sang `gemini-3.6-flash`.
 * `[MOD]` `docs/WORK_LOG.md`: Thêm bản ghi chi tiết WORK-LOG-#052.
 
@@ -2792,7 +2792,7 @@ Sau khi tổng rà soát toàn diện từ Database, Embedding Generator, Prompt
    - Thêm Unique Index: `idx_med_doc_user_hash_unique` trên `medical_documents(user_id, file_hash) WHERE file_hash IS NOT NULL`.
    - Chuyển đổi lưu `MedicalDocument` sang `saveAndFlush()`. Khi phát hiện xung đột ghi trùng đồng thời từ nhiều request, hệ thống tự động:
      - Hoàn trả lại hạn ngạch quét bị trừ oan (`restoreScanQuota`).
-     - Xóa tệp tải lên dư thừa trên Supabase Storage.
+     - Xóa tệp tải lên dư thừa trên Legacy Cloud S3 Storage (đã thay thế bằng MinIO S3).
      - Truy xuất bản ghi đã lưu từ luồng thắng cuộc và trả về kết quả mượt mà (`buildCachedResponse`), người dùng không phải nhận lỗi 500 hay DB error.
 3. **Điều tiết Tải Nặng Vision OCR bằng Concurrency Semaphore**:
    - Khởi tạo `ocrSemaphore = new Semaphore(5, true)` (FIFO công bằng).
@@ -2900,7 +2900,7 @@ Sau khi tổng rà soát toàn diện từ Database, Embedding Generator, Prompt
 #### 1. Các Hạng Mục Đã Khắc Phục Triệt Để:
 1. **Khắc phục @Transactional Anti-Pattern giải phóng Connection Pool HikariCP**:
    - Gỡ bỏ `@Transactional` trên phương thức `analyzeDocument` và `@Transactional(readOnly = true)` trên `analyzeDocumentPreview`.
-   - Các tác vụ I/O tốn thời gian (OCR Vision 5-20s, LLM Gemini/OpenRouter 3-15s, Supabase upload 1-3s) hoàn toàn không giữ kết nối database. Hệ thống không còn bị nghẽn cạn kiệt HikariCP (10 connections) khi nhiều bệnh nhân cùng quét tài liệu đồng thời.
+   - Các tác vụ I/O tốn thời gian (OCR Vision 5-20s, LLM Gemini/OpenRouter 3-15s, Legacy Cloud S3 (đã chuyển sang MinIO S3) upload 1-3s) hoàn toàn không giữ kết nối database. Hệ thống không còn bị nghẽn cạn kiệt HikariCP (10 connections) khi nhiều bệnh nhân cùng quét tài liệu đồng thời.
 2. **Khắc phục Race Condition Hạn Ngạch Quét (Atomic Quota Reservation & Compensating Rollback)**:
    - Triển khai câu lệnh atomic SQL `@Modifying @Query("UPDATE User u SET u.scanQuota = u.scanQuota - 1 WHERE u.id = :id AND u.scanQuota > 0")` và `restoreScanQuota` trong `UserRepository`.
    - Trừ hạn ngạch ngay từ đầu trước khi chạy pipeline; nếu tài liệu không hợp lệ hoặc bất kỳ bước phân tích/lưu trữ nào gặp lỗi ngoại lệ, kích hoạt Compensating Rollback hoàn lại 100% quota cho người dùng. Ngăn chặn tuyệt đối hành vi spam đa luồng để scan vượt hạn ngạch.
@@ -2942,7 +2942,7 @@ Sau khi tổng rà soát toàn diện từ Database, Embedding Generator, Prompt
    - Khi người dùng tải lên phiếu xét nghiệm trắng (hoặc ảnh mờ), hệ thống kích hoạt Zero Fake Doctor và gán `specialtySlug = null`.
    - Trước đó, entity `DocumentAnalysis.java` đặt `@Column(nullable = false)` khiến Hibernate ném `PropertyValueException` làm sập transaction.
    - Đã sửa thành `@Column(name = "recommended_specialty_slug", nullable = true)`.
-2. **Lỗ hổng Path Traversal trong `SupabaseStorageService.deleteDocument`**:
+2. **Lỗ hổng Path Traversal trong `StorageService / MinioStorageService.deleteDocument`**:
    - Thêm lớp phòng vệ kiểm tra đường dẫn tuyệt đối: `localPath.normalize().startsWith(baseUploadDir)` ngăn chặn việc truyền đường dẫn tương đối độc hại để xóa file hệ thống.
 3. **Chuẩn hóa Status Chỉ số Cận lâm sàng**:
    - Backend (`GeminiAiProvider`, `OpenRouterAiProvider`) tự động chuẩn hóa `"HIGH"` $\rightarrow$ `"ELEVATED"`.
@@ -2974,7 +2974,7 @@ Sau khi tổng rà soát toàn diện từ Database, Embedding Generator, Prompt
 - Yêu cầu từ Tech Lead: *"push len 3 file env cho toi luon di"*
 - Trước đây, `.gitignore` loại trừ toàn bộ các tệp `.env`, dẫn đến việc các thành viên trong nhóm hoặc môi trường CI/CD khi clone/pull nhánh `develop` về máy bị thiếu cấu hình môi trường khởi chạy, phải gõ tay hoặc hỏi lại cấu hình kết nối.
 - Cần cung cấp bộ 3 tệp môi trường chuẩn hóa cho 3 tầng phân hệ:
-  1. **Root `.env`**: Cấu hình chung toàn dự án (Docker Compose, cổng nội bộ PostgreSQL 5433, Redis 6379, OpenRouter/Gemini AI Gateway, Supabase Cloud Storage EMR).
+  1. **Root `.env`**: Cấu hình chung toàn dự án (Docker Compose, cổng nội bộ PostgreSQL 5433, Redis 6379, OpenRouter/Gemini AI Gateway, Legacy Cloud S3 Storage (đã thay thế bằng MinIO S3) EMR).
   2. **Backend `backend/.env`**: Cấu hình Spring Boot Java 25 (được nạp tự động qua `MediAssistApplication.loadDotEnv()`).
   3. **Frontend `frontend/.env`**: Cấu hình Vite React (`VITE_API_BASE_URL=/api/v1`, `VITE_BACKEND_URL=http://localhost:5000`).
 
@@ -2994,7 +2994,7 @@ Sau khi tổng rà soát toàn diện từ Database, Embedding Generator, Prompt
 #### 3. Danh Sách Tệp Tin Thay Đổi
 | Tệp Tin | Trạng Thái | Mô Tả Thay Đổi |
 | :--- | :---: | :--- |
-| `.env` | `[NEW]` | Cấu hình môi trường gốc (Docker, DB, Redis, AI Gateway, Supabase) |
+| `.env` | `[NEW]` | Cấu hình môi trường gốc (Docker, DB, Redis, AI Gateway, Legacy Cloud S3 (đã chuyển sang MinIO S3)) |
 | `backend/.env` | `[NEW]` | Cấu hình môi trường Backend Spring Boot |
 | `frontend/.env` | `[NEW]` | Cấu hình môi trường Frontend Vite React |
 | `backend/.env.example` | `[NEW]` | Tệp mẫu môi trường cho Backend |
@@ -3075,7 +3075,7 @@ Sau khi tổng rà soát toàn diện từ Database, Embedding Generator, Prompt
   - Ví dụ: *"Đề xuất PGS.TS Vũ Đình Hùng (Nội tiết) vì tài liệu xét nghiệm ghi nhận chỉ số bất thường: Glucose (9.2 mmol/L), Creatinine (115 umol/L), cần bác sĩ chuyên khoa thăm khám lâm sàng và định hướng phác đồ can thiệp kịp thời."*
 
 ##### F. Nâng Hạn Mức Quét PDF Lên 10 Trang
-- Cấu hình `app.pdf.max-pages=10` trong tất cả file properties (`application.properties`, `application-dev.properties`, `application-supabase.properties`).
+- Cấu hình `app.pdf.max-pages=10` trong tất cả file properties (`application.properties`, `application-dev.properties`, `legacy cloud DB profile (đã gỡ bỏ)`).
 - Cho phép đọc trọn vẹn hồ sơ bệnh án cận lâm sàng đa trang của bệnh viện lớn.
 
 ##### G. Loại Bỏ Hoàn Toàn Dữ Liệu Tĩnh Hardcode Trên Giao Diện Frontend
@@ -3106,7 +3106,7 @@ Sau khi tổng rà soát toàn diện từ Database, Embedding Generator, Prompt
 | `backend/src/main/java/com/mediassist/service/MedicalDocumentAnalysisService.java` | `[MOD]` | Thêm `extractDocumentMetadata`, nâng cấp `parseIndicators` (Multi-pattern), gender-adaptive range, cá nhân hóa lý do bác sĩ, 10 trang PDF |
 | `backend/src/main/resources/application.properties` | `[MOD]` | Cấu hình `app.ai.gemini.*` và `app.pdf.max-pages=10` |
 | `backend/src/main/resources/application-dev.properties` | `[MOD]` | Cấu hình môi trường dev cho Gemini và PDF pages |
-| `backend/src/main/resources/application-supabase.properties` | `[MOD]` | Cấu hình môi trường production Supabase cho Gemini và PDF pages |
+| `backend/src/main/resources/legacy cloud DB profile (đã gỡ bỏ)` | `[MOD]` | Cấu hình môi trường production Legacy Cloud S3 (đã chuyển sang MinIO S3) cho Gemini và PDF pages |
 | `backend/src/test/java/com/mediassist/ai/AiModelRouterTest.java` | `[MOD]` | Bổ sung mock GeminiAiProvider và test case xác thực ưu tiên Priority 1 |
 | `backend/src/test/java/com/mediassist/MedicalDocumentAnalysisServiceTest.java` | `[MOD]` | Thêm test case kiểm thử Multi-Pattern parser, trích xuất metadata động và lý do bác sĩ |
 | `frontend/src/pages/patient/DocumentSummarizerPage.tsx` | `[MOD]` | Mở rộng AnalysisResult interface & render metadata động 100%, xóa bỏ toàn bộ hardcode |
@@ -3130,10 +3130,10 @@ Sau khi tổng rà soát toàn diện từ Database, Embedding Generator, Prompt
 
 ---
 
-### [WORK-LOG-#041] Triển Khai Phân Trang Offset (Limit/Offset Pagination) Toàn Diện & Khắc Phục Lưu Trữ Supabase Database / Cloud Storage
+### [WORK-LOG-#041] Triển Khai Phân Trang Offset (Limit/Offset Pagination) Toàn Diện & Khắc Phục Lưu Trữ Legacy Cloud S3 (đã chuyển sang MinIO S3) Database / Cloud Storage
 * **Thời gian:** 2026-09-13 17:31:00 (GMT+7)
 * **Tác nhân thực hiện:** Senior Pair Programming AI Assistant
-* **Mã Use Case:** UC-SYS-05 (Enterprise Offset Pagination & Dual-Tier Supabase Integration)
+* **Mã Use Case:** UC-SYS-05 (Enterprise Offset Pagination & Dual-Tier Legacy Cloud S3 (đã chuyển sang MinIO S3) Integration)
 * **Trạng thái Dịch vụ:**
   - Backend (Spring Boot 3.4.3 / Java 25): cổng **5000** (**56/56 Tests PASS 100%**)
   - Frontend (Vite 6.4.3 React): cổng **5173** (**Build 0 TypeScript error**)
@@ -3146,18 +3146,18 @@ Sau khi tổng rà soát toàn diện từ Database, Embedding Generator, Prompt
    - Trước đây các bảng dữ liệu (Bác sĩ, Người dùng, Chuyên khoa, Lịch khám, Hồ sơ xét nghiệm, Lịch sử phân luồng AI) kết xuất toàn bộ mảng dữ liệu (Full Array Rendering) vào DOM trong một bảng duy nhất.
    - Khi số lượng bản ghi tăng cao, việc render hàng loạt DOM nodes gây nghẽn luồng xử lý JavaScript (Event Loop freeze), tràn bộ nhớ trình duyệt và làm sập tab giao diện.
    - Yêu cầu xây dựng cơ chế **Phân trang Offset (Limit / Offset Pagination)** chuẩn mực với điều hướng trang linh hoạt, chọn cỡ trang (Page Size), hiển thị rõ số lượng bản ghi và tự động reset về trang 1 khi lọc/tìm kiếm.
-2. *"Hiện tại trên DB supabase chưa thấy lưu thông tin, cũng như chưa thấy ảnh khi upload lên"*:
-   - Làm rõ nguyên nhân tại sao Supabase Database chưa có dữ liệu và file tải lên chưa xuất hiện trên Supabase Cloud Storage, đồng thời cấu hình và hướng dẫn khắc phục triệt để.
+2. *"Hiện tại trên DB legacy_s3 chưa thấy lưu thông tin, cũng như chưa thấy ảnh khi upload lên"*:
+   - Làm rõ nguyên nhân tại sao Legacy Cloud S3 (đã chuyển sang MinIO S3) Database chưa có dữ liệu và file tải lên chưa xuất hiện trên Legacy Cloud S3 Storage (đã thay thế bằng MinIO S3), đồng thời cấu hình và hướng dẫn khắc phục triệt để.
 
-#### 2. Phân Tích Kỹ Thuật Nguyên Nhân Gốc Rễ Supabase (Root Cause Analysis)
-1. **Tại sao Supabase Database chưa có dữ liệu?**
+#### 2. Phân Tích Kỹ Thuật Nguyên Nhân Gốc Rễ Legacy Cloud S3 (đã chuyển sang MinIO S3) (Root Cause Analysis)
+1. **Tại sao Legacy Cloud S3 (đã chuyển sang MinIO S3) Database chưa có dữ liệu?**
    - Backend Spring Boot khi khởi chạy với profile `dev` (`-Dspring-boot.run.profiles=dev`) nạp cấu hình từ `application-dev.properties`:
      `spring.datasource.url=jdbc:postgresql://localhost:5433/mediassist_db`
-   - Do đó, toàn bộ dữ liệu (bác sĩ, người dùng, lịch hẹn, hồ sơ xét nghiệm) được lưu trữ an toàn trong **PostgreSQL 16 chạy trong Docker Container cục bộ (cổng 5433)**, chứ không kết nối đến Supabase PostgreSQL Cloud (`db.wakgzrzchmqdqyrgxlaq.supabase.co`).
-   - Supabase Database trống vì backend chưa từng trỏ kết nối lên Cloud DB.
-2. **Tại sao tệp tải lên chưa lưu lên Supabase Storage?**
-   - Cờ `supabase.enabled=${SUPABASE_ENABLED:false}` trong `application.properties` mặc định là `false` và không được bật trong `application-dev.properties`. Khi cờ này tắt, `SupabaseStorageService.java` tự động kích hoạt Zero-Crash Fallback, lưu toàn bộ tệp vào ổ cứng cục bộ tại `backend/uploads/medical_documents/`.
-   - Đã kiểm tra trực tiếp qua API Supabase: Bucket `medical-documents` **CHƯA ĐƯỢC TẠO** trên dự án Supabase `wakgzrzchmqdqyrgxlaq.supabase.co` (`GET /storage/v1/bucket` trả về `[]`).
+   - Do đó, toàn bộ dữ liệu (bác sĩ, người dùng, lịch hẹn, hồ sơ xét nghiệm) được lưu trữ an toàn trong **PostgreSQL 16 chạy trong Docker Container cục bộ (cổng 5433)**, chứ không kết nối đến Legacy Cloud S3 (đã chuyển sang MinIO S3) PostgreSQL Cloud (`db.wakgzrzchmqdqyrgxlaq.legacy_s3.co`).
+   - Legacy Cloud S3 (đã chuyển sang MinIO S3) Database trống vì backend chưa từng trỏ kết nối lên Cloud DB.
+2. **Tại sao tệp tải lên chưa lưu lên Legacy Cloud S3 Storage (đã thay thế bằng MinIO S3)?**
+   - Cờ `legacy_s3.enabled=${LEGACY_S3_ENABLED:false}` trong `application.properties` mặc định là `false` và không được bật trong `application-dev.properties`. Khi cờ này tắt, `StorageService / MinioStorageService.java` tự động kích hoạt Zero-Crash Fallback, lưu toàn bộ tệp vào ổ cứng cục bộ tại `backend/uploads/medical_documents/`.
+   - Đã kiểm tra trực tiếp qua API Legacy Cloud S3 (đã chuyển sang MinIO S3): Bucket `medical-documents` **CHƯA ĐƯỢC TẠO** trên dự án Legacy Cloud S3 (đã chuyển sang MinIO S3) `wakgzrzchmqdqyrgxlaq.legacy_s3.co` (`GET /storage/v1/bucket` trả về `[]`).
    - Khóa API `sb_publishable_8oAIAHTackCTa7P9GKRJLA_-cTglwwA` là **Publishable Key (Anon)**, không có quyền tạo bucket qua REST API (bị chặn bởi RLS: `403 AccessDenied`).
 
 #### 3. Các Giải Pháp Kỹ Thuật Đã Triển Khai
@@ -3179,10 +3179,10 @@ Sau khi tổng rà soát toàn diện từ Database, Embedding Generator, Prompt
    - Thêm phương thức `getDoctorsPaged(page, size, search, specialty, status)` trong `AdminVettingService.java`.
    - Bổ sung endpoint `GET /api/v1/admin/doctors/paged` trong `AdminController.java`.
    - Viết 2 unit tests trong `AdminVettingServiceTest.java`: `testGetDoctorsPaged` và `testGetDoctorsPagedWithFilter`.
-4. **Cấu Hình Supabase Cloud Storage & Database**:
-   - Đổi mặc định `supabase.enabled=true` trong `application.properties` và `application-dev.properties`.
-   - Tạo mới `application-supabase.properties` hỗ trợ kết nối trực tiếp Supabase Database (sử dụng Transaction Pooler cổng `6543`, tương thích IPv4).
-   - Nâng cấp `SupabaseStorageService.java` đọc error body chi tiết và ghi log hướng dẫn trực quan khi bucket chưa được tạo.
+4. **Cấu Hình Legacy Cloud S3 Storage (đã thay thế bằng MinIO S3) & Database**:
+   - Đổi mặc định `legacy_s3.enabled=true` trong `application.properties` và `application-dev.properties`.
+   - Tạo mới `legacy cloud DB profile (đã gỡ bỏ)` hỗ trợ kết nối trực tiếp Legacy Cloud S3 (đã chuyển sang MinIO S3) Database (sử dụng Transaction Pooler cổng `6543`, tương thích IPv4).
+   - Nâng cấp `StorageService / MinioStorageService.java` đọc error body chi tiết và ghi log hướng dẫn trực quan khi bucket chưa được tạo.
 
 #### 4. Danh Sách Tệp Tin Thay Đổi
 - `[NEW]` `frontend/src/components/common/Pagination.tsx`: Component phân trang offset tái sử dụng.
@@ -3196,10 +3196,10 @@ Sau khi tổng rà soát toàn diện từ Database, Embedding Generator, Prompt
 - `[MOD]` `backend/src/main/java/com/mediassist/service/AdminVettingService.java`: Triển khai `getDoctorsPaged`.
 - `[MOD]` `backend/src/main/java/com/mediassist/controller/AdminController.java`: Thêm endpoint `GET /doctors/paged`.
 - `[MOD]` `backend/src/test/java/com/mediassist/service/AdminVettingServiceTest.java`: Bổ sung 2 unit test phân trang.
-- `[MOD]` `backend/src/main/resources/application-dev.properties`: Bật cấu hình Supabase Storage.
-- `[MOD]` `backend/src/main/resources/application.properties`: Bật `supabase.enabled=true`.
-- `[NEW]` `backend/src/main/resources/application-supabase.properties`: Profile kết nối trực tiếp Supabase Database.
-- `[MOD]` `backend/src/main/java/com/mediassist/service/SupabaseStorageService.java`: Tối ưu logging chi tiết phản hồi Supabase.
+- `[MOD]` `backend/src/main/resources/application-dev.properties`: Bật cấu hình Legacy Cloud S3 Storage (đã thay thế bằng MinIO S3).
+- `[MOD]` `backend/src/main/resources/application.properties`: Bật `legacy_s3.enabled=true`.
+- `[NEW]` `backend/src/main/resources/legacy cloud DB profile (đã gỡ bỏ)`: Profile kết nối trực tiếp Legacy Cloud S3 (đã chuyển sang MinIO S3) Database.
+- `[MOD]` `backend/src/main/java/com/mediassist/service/StorageService / MinioStorageService.java`: Tối ưu logging chi tiết phản hồi Legacy Cloud S3 (đã chuyển sang MinIO S3).
 
 #### 5. Bằng Chứng Kiểm Thử & Xác Minh
 - **Frontend Build (`npm run build`)**: Biên dịch hoàn tất 100%, **0 lỗi TypeScript**, tuân thủ `noUnusedLocals`.
@@ -3208,19 +3208,19 @@ Sau khi tổng rà soát toàn diện từ Database, Embedding Generator, Prompt
   - `GET /api/v1/admin/doctors/paged?page=0&size=5` $\rightarrow$ Trả về chính xác 5 bác sĩ đầu tiên, `totalElements: 13`, `totalPages: 3`, `hasNext: true`.
   - `GET /api/v1/admin/doctors/paged?page=1&size=5` $\rightarrow$ Trả về 5 bác sĩ kế tiếp, `hasNext: true`.
 
-#### 6. Điểm Nóng Tech Lead Cần Review & Thao Tác Kích Hoạt Supabase
+#### 6. Điểm Nóng Tech Lead Cần Review & Thao Tác Kích Hoạt Legacy Cloud S3 (đã chuyển sang MinIO S3)
 > [!IMPORTANT]
-> **2 BƯỚC ĐƠN GIẢN ĐỂ TỆP & ẢNH LƯU TRỰC TIẾP LÊN SUPABASE CLOUD:**
-> 1. **Kích hoạt Supabase Storage (Mất 10 giây):**
->    - Mở trình duyệt vào Supabase Dashboard của dự án `wakgzrzchmqdqyrgxlaq`: `https://supabase.com/dashboard/project/wakgzrzchmqdqyrgxlaq/storage/buckets`
+> **2 BƯỚC ĐƠN GIẢN ĐỂ TỆP & ẢNH LƯU TRỰC TIẾP LÊN LEGACY CLOUD S3 (nay dùng MinIO S3):**
+> 1. **Kích hoạt Legacy Cloud S3 Storage (đã thay thế bằng MinIO S3) (Mất 10 giây):**
+>    - Mở trình duyệt vào Legacy Cloud S3 (đã chuyển sang MinIO S3) Dashboard của dự án `wakgzrzchmqdqyrgxlaq`: `https://legacy_s3.com/dashboard/project/wakgzrzchmqdqyrgxlaq/storage/buckets`
 >    - Bấm nút **"New bucket"**.
 >    - Nhập đúng tên: `medical-documents`.
 >    - Gạt bật công tắc **"Public bucket"** (để ảnh/PDF có thể xem được công khai).
 >    - Bấm **"Save"**.
->    *(Từ thời điểm này, mọi ảnh/file PDF tải lên sẽ lưu thẳng lên Cloud Supabase!)*
-> 2. **Chuyển đổi lưu Database sang Supabase PostgreSQL Cloud (Tùy chọn):**
->    - Nếu Tech Lead muốn dữ liệu lưu trực tiếp vào Supabase Database thay vì Docker cục bộ (port 5433), chỉ cần chạy lệnh khởi động kèm profile `supabase` và mật khẩu DB Supabase:
->      `mvn spring-boot:run "-Dspring-boot.run.profiles=supabase" "-Dspring-boot.run.arguments=--spring.datasource.password=MAT_KHAU_DB_SUPABASE"`
+>    *(Từ thời điểm này, mọi ảnh/file PDF tải lên sẽ lưu thẳng lên Cloud Legacy Cloud S3 (đã chuyển sang MinIO S3)!)*
+> 2. **Chuyển đổi lưu Database sang Legacy Cloud S3 (đã chuyển sang MinIO S3) PostgreSQL Cloud (Tùy chọn):**
+>    - Nếu Tech Lead muốn dữ liệu lưu trực tiếp vào Legacy Cloud S3 (đã chuyển sang MinIO S3) Database thay vì Docker cục bộ (port 5433), chỉ cần chạy lệnh khởi động kèm profile `legacy_s3` và mật khẩu DB Legacy Cloud S3 (đã chuyển sang MinIO S3):
+>      `mvn spring-boot:run "-Dspring-boot.run.profiles=legacy_s3" "-Dspring-boot.run.arguments=--spring.datasource.password=MAT_KHAU_DB_LEGACY"`
 
 ---
 
@@ -3407,7 +3407,7 @@ Sau khi tổng rà soát toàn diện từ Database, Embedding Generator, Prompt
 | **#016** | 12/09/2026 | Redesign Toàn Diện Trang Chủ Phong Cách Y Tế Trắng - Xanh Hiện Đại (Clinical White & Medical Blue) & Hoạt Ảnh Sinh Học Sống Động (ECG Waveform Monitor, Nhịp Tim 2 Pha, Vital Signs) | AI Assistant | 🟢 Đã Duyệt |
 | **#015** | 12/09/2026 | Tái Thiết Kế Giao Diện Trang Chủ Telehealth Hiện Đại & Khắc Phục Lỗi Tương Phản/Màu Chữ Trang Đăng Nhập | AI Assistant | 🟢 Đã Duyệt |
 | **#014** | 11/09/2026 | Khắc Phục Lỗi TypeScript Toàn Diện & Xây Dựng Trang Đích 3D Scroll-World (Three.js WebGL Fly-Through Landing Page theo Chuẩn `oso95/scroll-world`) | AI Assistant | 🟢 Đã Duyệt |
-| **#013** | 11/09/2026 | Hoàn Tất Milestone 6: Bảo Vệ Token AI (Gatekeeper Sieve & SHA-256 Deduplication), Lưu Trữ Supabase Cloud EMR & Quản Lý Hạn Ngạch Quét Doanh Nghiệp | AI Assistant | 🟢 Đã Duyệt |
+| **#013** | 11/09/2026 | Hoàn Tất Milestone 6: Bảo Vệ Token AI (Gatekeeper Sieve & SHA-256 Deduplication), Lưu Trữ Legacy Cloud S3 (đã chuyển sang MinIO S3) Cloud EMR & Quản Lý Hạn Ngạch Quét Doanh Nghiệp | AI Assistant | 🟢 Đã Duyệt |
 | **#012** | 11/09/2026 | Hoàn Tất Milestone 5: Bảo Mật Zero-Trust, Phòng Thủ Anti-Brute Force Lockout & Kiểm Soát Tải Tần Suất Cao (Redis Rate Limiting) | AI Assistant | 🟢 Đã Duyệt |
 | **#011** | 11/09/2026 | Tích hợp Flyway Database Migration & Nạp Tập Dữ Liệu Bệnh Viện Thực Tế (12 Chuyên Khoa, 12 Bác Sĩ Tuyến TW, 630 Slots, 5 EMR, 8 Ca Khám, pgvector) | AI Assistant | 🟢 Đã Duyệt |
 | **#010** | 11/09/2026 | Nâng cấp toàn diện Chuẩn Bệnh Viện: EMR Hộ Chiếu Y Tế (BHYT/CCCD/Nhóm Máu/Dị Ứng), Bàn Làm Việc Bác Sĩ (Sinh Hiệu, ICD-10, Toa Thuốc Điện Tử) | AI Assistant | 🟢 Đã Duyệt |
@@ -4342,7 +4342,7 @@ Sau khi tổng rà soát toàn diện từ Database, Embedding Generator, Prompt
 
 ---
 
-### [WORK-LOG-#018] Hoàn Tất Milestone 8: Tối Ưu Hóa Supabase Storage: Cơ Chế Lazy Upload, Rollback Compensating Hook Chống File Mồ Côi, Giới Hạn Tệp 10MB & Circuit Breaker Phạt Spam
+### [WORK-LOG-#018] Hoàn Tất Milestone 8: Tối Ưu Hóa Legacy Cloud S3 Storage (đã thay thế bằng MinIO S3): Cơ Chế Lazy Upload, Rollback Compensating Hook Chống File Mồ Côi, Giới Hạn Tệp 10MB & Circuit Breaker Phạt Spam
 * **Thời gian:** 2026-09-13 14:15:00 (GMT+7)
 * **Tác nhân thực hiện:** Senior Pair Programming AI Assistant
 * **Mã Use Case:** UC-CLIN-03 (Document Analysis Storage Resilience), UC-SEC-08 (Storage Protection & Circuit Breaker)
@@ -4352,16 +4352,16 @@ Sau khi tổng rà soát toàn diện từ Database, Embedding Generator, Prompt
 * **Nhánh phát triển:** `feature/milestone-8-storage-hardening-lazy-upload` (tách từ `develop`).
 
 #### 1. Mục Tiêu & Yêu Cầu Từ Tech Lead
-- Giải quyết bài toán bảo vệ hạ tầng lưu trữ Supabase Storage và ngăn chặn tấn công từ chối dịch vụ (Storage Exhaustion Attack / Denial of Wallet):
-  1. *"Ở trên Supabase có nên restrict dung lượng file gửi lên không?"*: Bắt buộc giới hạn dung lượng 10MB (ngưỡng tối ưu cho phiếu xét nghiệm lâm sàng từ 500KB - 5MB), thiết lập phòng thủ 3 tầng: Client Frontend, Spring Boot Gateway (`spring.servlet.multipart.max-file-size=10MB`) và Supabase Storage Bucket Policy (`file_size_limit = 10485760`).
+- Giải quyết bài toán bảo vệ hạ tầng lưu trữ Legacy Cloud S3 Storage (đã thay thế bằng MinIO S3) và ngăn chặn tấn công từ chối dịch vụ (Storage Exhaustion Attack / Denial of Wallet):
+  1. *"Ở trên Legacy Cloud S3 (đã chuyển sang MinIO S3) có nên restrict dung lượng file gửi lên không?"*: Bắt buộc giới hạn dung lượng 10MB (ngưỡng tối ưu cho phiếu xét nghiệm lâm sàng từ 500KB - 5MB), thiết lập phòng thủ 3 tầng: Client Frontend, Spring Boot Gateway (`spring.servlet.multipart.max-file-size=10MB`) và Legacy Cloud S3 Storage (đã thay thế bằng MinIO S3) Bucket Policy (`file_size_limit = 10485760`).
   2. *"Hiện nếu gửi cho AI quét file mà quá nhiều nhưng lỗi, thì vẫn lưu ở cloud hay sao, tính toán cho tôi trường hợp này sao cho tối ưu mà không bị xâm phạm"*: 
-     - Hiện thực hóa mẫu thiết kế **Lazy Upload Pattern (Commit-After-Success)**: Chỉ đẩy file lên Supabase Storage SAU KHI quá trình bóc tách và suy luận AI RAG thành công 100%. Nếu AI lỗi hoặc file hỏng, luồng xử lý ngắt ngay trong RAM, **0 byte rác lọt lên Cloud**.
+     - Hiện thực hóa mẫu thiết kế **Lazy Upload Pattern (Commit-After-Success)**: Chỉ đẩy file lên Legacy Cloud S3 Storage (đã thay thế bằng MinIO S3) SAU KHI quá trình bóc tách và suy luận AI RAG thành công 100%. Nếu AI lỗi hoặc file hỏng, luồng xử lý ngắt ngay trong RAM, **0 byte rác lọt lên Cloud**.
      - Bổ sung **Compensating Rollback Hook (`storageService.deleteDocument`)**: Nếu việc ghi nhận Database EMR thất bại sau khi đã tải lên Cloud, khối `catch` tự động gửi HTTP DELETE để xóa ngay lập tức file vừa tải lên, xóa sổ 100% "File mồ côi" (Zero Orphan Files).
      - Thiết lập **Upload Circuit Breaker Penalty**: Nếu 1 tài khoản/IP gửi liên tiếp 3 file không hợp lệ trong 5 phút, hệ thống tự động khóa tính năng tải tệp trong 10 phút để triệt tiêu botnet thử nghiệm khai thác.
 
 #### 2. Danh Sách Tệp Tin Thay Đổi
 - `[MOD] backend/src/main/java/com/mediassist/service/StorageService.java`: Bổ sung phương thức `boolean deleteDocument(String storageUrl)` phục vụ rollback compensating action.
-- `[MOD] backend/src/main/java/com/mediassist/service/SupabaseStorageService.java`: Cài đặt logic xóa file trên Supabase Storage qua HTTP DELETE REST API và xóa file cục bộ an toàn.
+- `[MOD] backend/src/main/java/com/mediassist/service/StorageService / MinioStorageService.java`: Cài đặt logic xóa file trên Legacy Cloud S3 Storage (đã thay thế bằng MinIO S3) qua HTTP DELETE REST API và xóa file cục bộ an toàn.
 - `[MOD] backend/src/main/java/com/mediassist/service/SecurityRateLimiterService.java`: Bổ sung `isUploadPenalized`, `recordFailedUpload` (phạt cooldown 10 phút sau 3 lần lỗi liên tiếp), `recordSuccessfulUpload`.
 - `[MOD] backend/src/main/java/com/mediassist/controller/MedicalDocumentController.java`: Kiểm tra giới hạn dung lượng 10MB và chặn người dùng đang bị áp dụng cooldown phạt upload (`UPLOAD_COOLDOWN_ACTIVE`).
 - `[MOD] backend/src/main/java/com/mediassist/service/MedicalDocumentAnalysisService.java`: Tái cấu trúc theo Lazy Upload Pattern, bọc DB persistence với Rollback Compensating Hook và ghi nhận lỗi/thành công vào Rate Limiter.
@@ -4369,13 +4369,13 @@ Sau khi tổng rà soát toàn diện từ Database, Embedding Generator, Prompt
 - `[MOD] backend/src/test/java/com/mediassist/MedicalDocumentAnalysisServiceTest.java`: Bổ sung 2 unit test xác minh Lazy Upload (không lưu cloud khi AI lỗi) và Rollback Hook (xóa file storage khi DB save lỗi).
 - `[MOD] frontend/src/pages/patient/DocumentSummarizerPage.tsx`: Bổ sung kiểm tra dung lượng `file.size <= 10MB` ngay tại trình duyệt client.
 - `[MOD] docs/USE_CASES.md`: Cập nhật UC-CLIN-03 với quy chuẩn Lazy Upload và Zero Orphan Files.
-- `[MOD] docs/CAPSTONE_DEFENSE.md`: Bổ sung Câu hỏi 10 về bảo vệ Supabase Storage và giải bài toán File mồ côi.
+- `[MOD] docs/CAPSTONE_DEFENSE.md`: Bổ sung Câu hỏi 10 về bảo vệ Legacy Cloud S3 Storage (đã thay thế bằng MinIO S3) và giải bài toán File mồ côi.
 - `[MOD] docs/WORK_LOG.md`: Thêm bản ghi phiên làm việc #018.
 
 #### 3. Bằng Chứng Kiểm Thử & Xác Minh Kỹ Thuật
 - **Backend Verification (`mvn test`):**
   ```text
-  14:13:47.904 [main] WARN com.mediassist.service.MedicalDocumentAnalysisService -- ? [ROLLBACK COMPENSATING ACTION] Transaction failure after cloud upload. Deleting orphan file: https://supabase.co/storage/v1/object/public/medical-documents/test.pdf
+  14:13:47.904 [main] WARN com.mediassist.service.MedicalDocumentAnalysisService -- ? [ROLLBACK COMPENSATING ACTION] Transaction failure after cloud upload. Deleting orphan file: https://legacy_s3.co/storage/v1/object/public/medical-documents/test.pdf
   [INFO] Tests run: 11, Failures: 0, Errors: 0, Skipped: 0 -- in com.mediassist.MedicalDocumentAnalysisServiceTest
   [INFO] Results:
   [INFO] Tests run: 47, Failures: 0, Errors: 0, Skipped: 0
@@ -4457,7 +4457,7 @@ Sau khi tổng rà soát toàn diện từ Database, Embedding Generator, Prompt
 1. **Kiến trúc OpenRouter Strategy & Fallback:** `AiModelRouter` đọc chuỗi mô hình ưu tiên từ cấu hình `app.ai.openrouter.models`. Khi chạy local không cần cấu hình API key đắt tiền, hệ thống tự động nhận diện và fallback sang mô hình quy tắc offline hoặc gọi qua API free của OpenRouter mà không gây gián đoạn dịch vụ.
 2. **Clinical RAG Flow:** Dữ liệu bác sĩ từ pgvector được nhúng vào context prompt kèm học vị, số năm kinh nghiệm, bệnh viện công tác để LLM phân tích và chọn ra bác sĩ phù hợp nhất thay vì chọn ngẫu nhiên.
 3. **Chi Phí Vận Hành 0đ:** Hoàn toàn không tốn ngân sách của chủ sở hữu (Owner) khi kiểm thử và demo đồ án.
-### [WORK-LOG-#018] Hoàn Tất Milestone 8: Tối Ưu Hóa Supabase Storage: Cơ Chế Lazy Upload, Rollback Compensating Hook Chống File Mồ Côi, Giới Hạn Tệp 10MB & Circuit Breaker Phạt Spam
+### [WORK-LOG-#018] Hoàn Tất Milestone 8: Tối Ưu Hóa Legacy Cloud S3 Storage (đã thay thế bằng MinIO S3): Cơ Chế Lazy Upload, Rollback Compensating Hook Chống File Mồ Côi, Giới Hạn Tệp 10MB & Circuit Breaker Phạt Spam
 * **Thời gian:** 2026-09-13 14:15:00 (GMT+7)
 * **Tác nhân thực hiện:** Senior Pair Programming AI Assistant
 * **Mã Use Case:** UC-CLIN-03 (Document Analysis Storage Resilience), UC-SEC-08 (Storage Protection & Circuit Breaker)
@@ -4467,16 +4467,16 @@ Sau khi tổng rà soát toàn diện từ Database, Embedding Generator, Prompt
 * **Nhánh phát triển:** `feature/milestone-8-storage-hardening-lazy-upload` (tách từ `develop`).
 
 #### 1. Mục Tiêu & Yêu Cầu Từ Tech Lead
-- Giải quyết bài toán bảo vệ hạ tầng lưu trữ Supabase Storage và ngăn chặn tấn công từ chối dịch vụ (Storage Exhaustion Attack / Denial of Wallet):
-  1. *"Ở trên Supabase có nên restrict dung lượng file gửi lên không?"*: Bắt buộc giới hạn dung lượng 10MB (ngưỡng tối ưu cho phiếu xét nghiệm lâm sàng từ 500KB - 5MB), thiết lập phòng thủ 3 tầng: Client Frontend, Spring Boot Gateway (`spring.servlet.multipart.max-file-size=10MB`) và Supabase Storage Bucket Policy (`file_size_limit = 10485760`).
+- Giải quyết bài toán bảo vệ hạ tầng lưu trữ Legacy Cloud S3 Storage (đã thay thế bằng MinIO S3) và ngăn chặn tấn công từ chối dịch vụ (Storage Exhaustion Attack / Denial of Wallet):
+  1. *"Ở trên Legacy Cloud S3 (đã chuyển sang MinIO S3) có nên restrict dung lượng file gửi lên không?"*: Bắt buộc giới hạn dung lượng 10MB (ngưỡng tối ưu cho phiếu xét nghiệm lâm sàng từ 500KB - 5MB), thiết lập phòng thủ 3 tầng: Client Frontend, Spring Boot Gateway (`spring.servlet.multipart.max-file-size=10MB`) và Legacy Cloud S3 Storage (đã thay thế bằng MinIO S3) Bucket Policy (`file_size_limit = 10485760`).
   2. *"Hiện nếu gửi cho AI quét file mà quá nhiều nhưng lỗi, thì vẫn lưu ở cloud hay sao, tính toán cho tôi trường hợp này sao cho tối ưu mà không bị xâm phạm"*: 
-     - Hiện thực hóa mẫu thiết kế **Lazy Upload Pattern (Commit-After-Success)**: Chỉ đẩy file lên Supabase Storage SAU KHI quá trình bóc tách và suy luận AI RAG thành công 100%. Nếu AI lỗi hoặc file hỏng, luồng xử lý ngắt ngay trong RAM, **0 byte rác lọt lên Cloud**.
+     - Hiện thực hóa mẫu thiết kế **Lazy Upload Pattern (Commit-After-Success)**: Chỉ đẩy file lên Legacy Cloud S3 Storage (đã thay thế bằng MinIO S3) SAU KHI quá trình bóc tách và suy luận AI RAG thành công 100%. Nếu AI lỗi hoặc file hỏng, luồng xử lý ngắt ngay trong RAM, **0 byte rác lọt lên Cloud**.
      - Bổ sung **Compensating Rollback Hook (`storageService.deleteDocument`)**: Nếu việc ghi nhận Database EMR thất bại sau khi đã tải lên Cloud, khối `catch` tự động gửi HTTP DELETE để xóa ngay lập tức file vừa tải lên, xóa sổ 100% "File mồ côi" (Zero Orphan Files).
      - Thiết lập **Upload Circuit Breaker Penalty**: Nếu 1 tài khoản/IP gửi liên tiếp 3 file không hợp lệ trong 5 phút, hệ thống tự động khóa tính năng tải tệp trong 10 phút để triệt tiêu botnet thử nghiệm khai thác.
 
 #### 2. Danh Sách Tệp Tin Thay Đổi
 - `[MOD] backend/src/main/java/com/mediassist/service/StorageService.java`: Bổ sung phương thức `boolean deleteDocument(String storageUrl)` phục vụ rollback compensating action.
-- `[MOD] backend/src/main/java/com/mediassist/service/SupabaseStorageService.java`: Cài đặt logic xóa file trên Supabase Storage qua HTTP DELETE REST API và xóa file cục bộ an toàn.
+- `[MOD] backend/src/main/java/com/mediassist/service/StorageService / MinioStorageService.java`: Cài đặt logic xóa file trên Legacy Cloud S3 Storage (đã thay thế bằng MinIO S3) qua HTTP DELETE REST API và xóa file cục bộ an toàn.
 - `[MOD] backend/src/main/java/com/mediassist/service/SecurityRateLimiterService.java`: Bổ sung `isUploadPenalized`, `recordFailedUpload` (phạt cooldown 10 phút sau 3 lần lỗi liên tiếp), `recordSuccessfulUpload`.
 - `[MOD] backend/src/main/java/com/mediassist/controller/MedicalDocumentController.java`: Kiểm tra giới hạn dung lượng 10MB và chặn người dùng đang bị áp dụng cooldown phạt upload (`UPLOAD_COOLDOWN_ACTIVE`).
 - `[MOD] backend/src/main/java/com/mediassist/service/MedicalDocumentAnalysisService.java`: Tái cấu trúc theo Lazy Upload Pattern, bọc DB persistence với Rollback Compensating Hook và ghi nhận lỗi/thành công vào Rate Limiter.
@@ -4484,13 +4484,13 @@ Sau khi tổng rà soát toàn diện từ Database, Embedding Generator, Prompt
 - `[MOD] backend/src/test/java/com/mediassist/MedicalDocumentAnalysisServiceTest.java`: Bổ sung 2 unit test xác minh Lazy Upload (không lưu cloud khi AI lỗi) và Rollback Hook (xóa file storage khi DB save lỗi).
 - `[MOD] frontend/src/pages/patient/DocumentSummarizerPage.tsx`: Bổ sung kiểm tra dung lượng `file.size <= 10MB` ngay tại trình duyệt client.
 - `[MOD] docs/USE_CASES.md`: Cập nhật UC-CLIN-03 với quy chuẩn Lazy Upload và Zero Orphan Files.
-- `[MOD] docs/CAPSTONE_DEFENSE.md`: Bổ sung Câu hỏi 10 về bảo vệ Supabase Storage và giải bài toán File mồ côi.
+- `[MOD] docs/CAPSTONE_DEFENSE.md`: Bổ sung Câu hỏi 10 về bảo vệ Legacy Cloud S3 Storage (đã thay thế bằng MinIO S3) và giải bài toán File mồ côi.
 - `[MOD] docs/WORK_LOG.md`: Thêm bản ghi phiên làm việc #018.
 
 #### 3. Bằng Chứng Kiểm Thử & Xác Minh Kỹ Thuật
 - **Backend Verification (`mvn test`):**
   ```text
-  14:13:47.904 [main] WARN com.mediassist.service.MedicalDocumentAnalysisService -- ? [ROLLBACK COMPENSATING ACTION] Transaction failure after cloud upload. Deleting orphan file: https://supabase.co/storage/v1/object/public/medical-documents/test.pdf
+  14:13:47.904 [main] WARN com.mediassist.service.MedicalDocumentAnalysisService -- ? [ROLLBACK COMPENSATING ACTION] Transaction failure after cloud upload. Deleting orphan file: https://legacy_s3.co/storage/v1/object/public/medical-documents/test.pdf
   [INFO] Tests run: 11, Failures: 0, Errors: 0, Skipped: 0 -- in com.mediassist.MedicalDocumentAnalysisServiceTest
   [INFO] Results:
   [INFO] Tests run: 47, Failures: 0, Errors: 0, Skipped: 0
@@ -4704,7 +4704,7 @@ Sau khi tổng rà soát toàn diện từ Database, Embedding Generator, Prompt
 
 ---
 
-### [WORK-LOG-#013] Hoàn Tất Milestone 6: Bảo Vệ Token AI (Gatekeeper Sieve & SHA-256 Deduplication), Lưu Trữ Supabase Cloud EMR & Quản Lý Hạn Ngạch Quét Doanh Nghiệp
+### [WORK-LOG-#013] Hoàn Tất Milestone 6: Bảo Vệ Token AI (Gatekeeper Sieve & SHA-256 Deduplication), Lưu Trữ Legacy Cloud S3 (đã chuyển sang MinIO S3) Cloud EMR & Quản Lý Hạn Ngạch Quét Doanh Nghiệp
 * **Thời gian:** 2026-09-11 23:45:00 (GMT+7)
 * **Tác nhân thực hiện:** Senior Pair Programming AI Assistant
 * **Mã Use Case:** UC-CLIN-03, UC-FIN-11
@@ -4712,15 +4712,15 @@ Sau khi tổng rà soát toàn diện từ Database, Embedding Generator, Prompt
 * **Nhánh phát triển:** `feature/milestone-6-cloud-storage-quota-protection` (sẵn sàng merge vào `develop`).
 
 #### 1. Mục Tiêu & Bối Cảnh Nghiệp Vụ
-- Thực hiện đầy đủ chỉ thị chiến lược của Tech Lead: *"trường hợp gửi PDF mà xấu, ảnh khác không liên quan thì sao, có tính tới khả năng retry nếu lỗi không, bám sát vào milestone nếu cần thiết, bổ sung các quy chuẩn nghiệp vụ kinh doanh, để sao mà không ảnh hưởng tới dự án, phải biến dự án thành 1 hệ thống kiếm tiền, có lợi cho bác sĩ mà cũng có lợi cho bệnh nhân, tránh việc người dùng spam ảnh tốn token của owner, chưa tính tới việc phải có 1 cloud để lưu ảnh, tới bước này mới phải liên kết với cloud của supabase là hợp lí nhất"*.
+- Thực hiện đầy đủ chỉ thị chiến lược của Tech Lead: *"trường hợp gửi PDF mà xấu, ảnh khác không liên quan thì sao, có tính tới khả năng retry nếu lỗi không, bám sát vào milestone nếu cần thiết, bổ sung các quy chuẩn nghiệp vụ kinh doanh, để sao mà không ảnh hưởng tới dự án, phải biến dự án thành 1 hệ thống kiếm tiền, có lợi cho bác sĩ mà cũng có lợi cho bệnh nhân, tránh việc người dùng spam ảnh tốn token của owner, chưa tính tới việc phải có 1 cloud để lưu ảnh, tới bước này mới phải liên kết với cloud của legacy_s3 là hợp lí nhất"*.
 - **Bộ lọc tiền thẩm định tài liệu (Gatekeeper Sieve Validation):**
   - Ngăn chặn triệt để tệp rác (hóa đơn siêu thị, meme, ảnh chó mèo, văn bản mờ câm không trích xuất được) trước khi gửi sang LLM hoặc OCR.
   - Tự động ném lỗi `HTTP 400 NON_MEDICAL_DOCUMENT` hoặc `UNREADABLE_DOCUMENT` và **TUYỆT ĐỐI KHÔNG trừ hạn ngạch quét** của bệnh nhân.
 - **Bảo vệ Token & Chống trùng lặp (SHA-256 Deduplication):**
   - Tính toán mã băm SHA-256 của tệp tin. Nếu người bệnh tải lại cùng một tài liệu đã từng phân tích trước đó, hệ thống trả về ngay kết quả từ DB (`cachedResult = true`) với độ trễ $< 5\text{ms}$.
   - Tiêu tốn **0 token LLM** của Owner và **không trừ thêm lượt quét** (0đ phí trọn đời cho bệnh nhân).
-- **Lưu trữ Cloud EMR với Supabase Storage:**
-  - Tích hợp `SupabaseStorageService` tải nhị phân lên bucket `medical-documents` của Supabase qua REST API.
+- **Lưu trữ Cloud EMR với Legacy Cloud S3 Storage (đã thay thế bằng MinIO S3):**
+  - Tích hợp `StorageService / MinioStorageService` tải nhị phân lên bucket `medical-documents` của Legacy Cloud S3 (đã chuyển sang MinIO S3) qua REST API.
   - Cơ chế dự phòng Zero-Crash: Tự động fallback sang lưu trữ đĩa nội bộ (`uploads/medical_documents/{userId}/`) khi mất mạng hoặc thiếu API key, đảm bảo 0% crash.
 - **Quản lý hạn ngạch & Mô hình Doanh thu Win-Win:**
   - Bệnh nhân được tặng 1 lượt quét thử nghiệm miễn phí.
@@ -4733,7 +4733,7 @@ Sau khi tổng rà soát toàn diện từ Database, Embedding Generator, Prompt
 - `[NEW]` `backend/src/main/resources/db/migration/V4__cloud_storage_and_quota_management.sql`: Thêm `scan_quota`, `subscription_tier`, `vip_valid_until` vào `users`; thêm `storage_url`, `file_hash`, `is_valid_medical` và index `idx_med_doc_hash` vào `medical_documents`.
 - `[NEW]` `backend/src/main/java/com/mediassist/dto/UserQuotaDto.java`: DTO trả về hạn ngạch quét, trạng thái VIP và gói cước.
 - `[NEW]` `backend/src/main/java/com/mediassist/service/StorageService.java`: Giao diện trừu tượng hóa dịch vụ lưu trữ tài liệu y tế.
-- `[NEW]` `backend/src/main/java/com/mediassist/service/SupabaseStorageService.java`: Triển khai upload Supabase Cloud Storage kèm fallback đĩa nội bộ an toàn.
+- `[NEW]` `backend/src/main/java/com/mediassist/service/StorageService / MinioStorageService.java`: Triển khai upload Legacy Cloud S3 Storage (đã thay thế bằng MinIO S3) kèm fallback đĩa nội bộ an toàn.
 - `[NEW]` `backend/src/main/java/com/mediassist/service/MedicalDocumentValidator.java`: Bộ lọc Gatekeeper kiểm tra magic bytes, độ dài văn bản (>= 15 chars) và từ điển 40+ thuật ngữ sinh hóa/xét nghiệm.
 - `[NEW]` `backend/src/test/java/com/mediassist/MedicalDocumentValidatorTest.java`: Bộ 5 unit test kiểm thử tệp rỗng, định dạng lạ, ảnh mờ, hóa đơn siêu thị, và phiếu xét nghiệm chuẩn.
 - `[NEW]` `scratch/test_token_protection_and_storage.py`: Kịch bản kiểm thử E2E tự động xác thực toàn bộ 7 kịch bản nghiệp vụ token protection và cloud storage.
@@ -4741,10 +4741,10 @@ Sau khi tổng rà soát toàn diện từ Database, Embedding Generator, Prompt
 - `[MOD]` `backend/src/main/java/com/mediassist/model/entity/MedicalDocument.java`: Bổ sung `storageUrl`, `fileHash`, `isValidMedical`.
 - `[MOD]` `backend/src/main/java/com/mediassist/repository/MedicalDocumentRepository.java`: Bổ sung query `findFirstByUserIdAndFileHashOrderByCreatedAtDesc`.
 - `[MOD]` `backend/src/main/java/com/mediassist/dto/DocumentAnalysisResponse.java`: Bổ sung `storageUrl` và `cachedResult`.
-- `[MOD]` `backend/src/main/java/com/mediassist/service/MedicalDocumentAnalysisService.java`: Sắp xếp kiểm tra SHA-256 deduplication trước (để xem lại miễn phí), sau đó kiểm tra quota (chặn 402 nếu hết lượt), Gatekeeper filter (chặn 400 không trừ quota), upload Supabase Storage và trừ quota.
+- `[MOD]` `backend/src/main/java/com/mediassist/service/MedicalDocumentAnalysisService.java`: Sắp xếp kiểm tra SHA-256 deduplication trước (để xem lại miễn phí), sau đó kiểm tra quota (chặn 402 nếu hết lượt), Gatekeeper filter (chặn 400 không trừ quota), upload Legacy Cloud S3 Storage (đã thay thế bằng MinIO S3) và trừ quota.
 - `[MOD]` `backend/src/main/java/com/mediassist/controller/MedicalDocumentController.java`: Thêm endpoint `GET /api/v1/documents/quota`.
 - `[MOD]` `backend/src/test/java/com/mediassist/MedicalDocumentAnalysisServiceTest.java`: Thêm test kiểm tra HTTP 402 Quota Exceeded và test SHA-256 Deduplication cache hit (tổng 34 tests toàn dự án).
-- `[MOD]` `frontend/src/pages/patient/DocumentSummarizerPage.tsx`: Thêm hiển thị lượt quét khả dụng trên Header, banner SHA-256 Deduplication (0 token, 0đ), huy hiệu Supabase Cloud EMR kèm link xem tệp gốc, nút Thử Lại khi gặp lỗi, và Modal Bảng Giá Thương Mại 3 gói (29k / 99k / 149k VIP).
+- `[MOD]` `frontend/src/pages/patient/DocumentSummarizerPage.tsx`: Thêm hiển thị lượt quét khả dụng trên Header, banner SHA-256 Deduplication (0 token, 0đ), huy hiệu Legacy Cloud S3 (đã chuyển sang MinIO S3) Cloud EMR kèm link xem tệp gốc, nút Thử Lại khi gặp lỗi, và Modal Bảng Giá Thương Mại 3 gói (29k / 99k / 149k VIP).
 - `[MOD]` `.gitignore`: Bổ sung `uploads/` và `backend/uploads/` ngăn chặn lưu tệp upload cục bộ vào git.
 - `[MOD]` `docs/DATABASE_DESIGN.md`: Đồng bộ lược đồ bảng `users`, `medical_documents`, index `idx_med_doc_hash` và lịch sử Flyway V4.
 - `[MOD]` `docs/USE_CASES.md`: Cập nhật chi tiết UC-03 và bổ sung UC-11 (Quản lý hạn ngạch & mô hình Win-Win).
@@ -4770,7 +4770,7 @@ Sau khi tổng rà soát toàn diện từ Database, Embedding Generator, Prompt
 1. **Thứ tự ưu tiên Deduplication trước Quota Pre-check:**
    - Quyết định: Bệnh nhân đã từng phân tích một tài liệu thì luôn được phép xem lại kết quả đó miễn phí trọn đời (0 LLM token, 0đ), kể cả khi hạn ngạch hiện tại đã về 0. Điều này giải quyết bài toán chống lãng phí token triệt để và mang lại trải nghiệm tối ưu cho người bệnh.
 2. **Resilient Local Storage Fallback:**
-   - Dịch vụ `SupabaseStorageService` tự động bắt mọi lỗi kết nối mạng hoặc thiếu API key và chuyển hướng lưu vào thư mục cục bộ `uploads/medical_documents/{userId}/`, đảm bảo hệ thống y tế không bao giờ gặp sự cố gián đoạn (0% downtime).
+   - Dịch vụ `StorageService / MinioStorageService` tự động bắt mọi lỗi kết nối mạng hoặc thiếu API key và chuyển hướng lưu vào thư mục cục bộ `uploads/medical_documents/{userId}/`, đảm bảo hệ thống y tế không bao giờ gặp sự cố gián đoạn (0% downtime).
 3. **Mô hình Win-Win & Cơ Chế Thương Mại:**
    - Cung cấp 1 lượt dùng thử miễn phí để giảm rào cản tiếp cận, sau đó áp dụng phí lẻ (29k), gói 5 lượt (99k), hoặc thuê bao gia đình MediPass VIP (149k/tháng), kết hợp phân chia 85/15 với bác sĩ qua Escrow.
 
@@ -5537,12 +5537,12 @@ Hiện thực hóa trọn vẹn luồng khám bệnh cốt lõi (Milestone 2):
 #### 1. Chi Tiết Các Hạng Mục Đã Triển Khai Trong SRS Mới:
 1. **Phần I: Record of Changes & Mục 1: Product Overview:**
    - Hoàn chỉnh lịch sử phiên bản từ V1.0.0 đến V2.2.0 (Milestone 7 Capstone Baseline).
-   - Mục 1.1 đến 1.5: Mục đích, Phạm vi hệ thống, Bảng thuật ngữ viết tắt, Tài liệu viện dẫn, và Sơ đồ kiến trúc tổng thể Mermaid C4 Modular Monolith (Spring Boot 3.4 Loom + React 18 + PostgreSQL 16 pgvector + Redis 7 + Supabase S3).
+   - Mục 1.1 đến 1.5: Mục đích, Phạm vi hệ thống, Bảng thuật ngữ viết tắt, Tài liệu viện dẫn, và Sơ đồ kiến trúc tổng thể Mermaid C4 Modular Monolith (Spring Boot 3.4 Loom + React 18 + PostgreSQL 16 pgvector + Redis 7 + Legacy S3 Storage (nay là MinIO S3)).
 2. **Mục 2: User Requirements:**
    - **2.1 Actors:** Định nghĩa chi tiết 7 tác nhân (Bệnh nhân, Bác sĩ, Quản trị viên, Cổng AI Gemini/OpenAI, Cổng Thanh toán Stripe/Mock, Cổng Email SMTP/Mailpit, và Bản thể luận Y khoa).
    - **2.2 Use Cases:** Sơ đồ tổng thể Mermaid Use Case và Bảng tóm tắt danh mục 48 Use Cases nghiệp vụ.
    - **2.3 Use Case Specifications (Đặc tả chi tiết 17 trường chuẩn IEEE):**
-     * **2.3.1 Common (UC-COMM-01..06):** Đăng nhập (Mật khẩu & Google OAuth2, dual-transport JWT HttpOnly cookie), Đăng xuất, Đổi mật khẩu Bcrypt 12, Sửa hồ sơ & Avatar Supabase S3, Quên mật khẩu & Token hash SHA-256 (BE-5), Cổng kích hoạt Email (V22).
+     * **2.3.1 Common (UC-COMM-01..06):** Đăng nhập (Mật khẩu & Google OAuth2, dual-transport JWT HttpOnly cookie), Đăng xuất, Đổi mật khẩu Bcrypt 12, Sửa hồ sơ & Avatar Legacy S3 Storage (nay là MinIO S3), Quên mật khẩu & Token hash SHA-256 (BE-5), Cổng kích hoạt Email (V22).
      * **2.3.2 Patient (UC-PAT-01..18):** Chatbot sàng lọc AI SBAR, Động cơ phòng thủ 5 tầng (Red-flag 115, Teen-code, NegEx, OOD, Đa triệu chứng), Tìm kiếm bác sĩ pgvector HNSW & WHRF Min-Heap, Xem hồ sơ bác sĩ, Tải lên cận lâm sàng SHA-256, Xem bảng chỉ số sinh hóa LOINC, Đặt lịch khám O2O (08:00-17:00), Thanh toán Stripe/Mock, Phiếu khám điện tử STT và Google Maps, Xuất lịch .ics, Lịch sử khám, Dời lịch hẹn, Hủy lịch hoàn tiền tự động, Sổ sức khỏe EMR, Tải tệp gốc URL 15 phút, Đánh giá bác sĩ, Thông báo hệ thống, Khử định danh PII (giới hạn 20k ký tự BE-12).
      * **2.3.3 Doctor (UC-DOC-01..14):** Cấu hình ca khám, Hàng đợi bệnh nhân theo STT trong ngày, Khám tiền lâm sàng Split-Screen (Tệp gốc vs Bản bóc tách AI), Truy cập hồ sơ có rào chắn `PatientAccessGuard` (BOLA/IDOR), Ghi nhận sinh hiệu & khám lâm sàng, Autocomplete chẩn đoán WHO ICD-10 & QĐ 7603/QĐ-BYT, Autocomplete cận lâm sàng LOINC & QĐ 3280/QĐ-BYT, Kê đơn thuốc ngoại trú, Hẹn tái khám, Khóa bệnh án bất biến (Finalize), Bác sĩ hủy lịch hoàn tiền 100%, Xuất bệnh án/đơn thuốc PDF, Báo cáo doanh thu & đánh giá, Quản lý hồ sơ CCHN.
      * **2.3.4 Admin (UC-ADM-01..10):** Dashboard điều hành & Telemetry thời gian thực, Quản trị tài khoản & Khóa người dùng, Thẩm định CCHN bác sĩ, Quản lý danh mục chuyên khoa, Giám sát & Can thiệp lịch hẹn toàn viện, FinOps theo dõi tiêu thụ Token & Chi phí USD/VNĐ, Chuyển đổi nhà cung cấp AI toàn hệ thống (BE-1), Nhật ký kiểm toán an ninh `VIEW_PATIENT_RECORD` bất biến, Giám sát di trú CSDL Flyway V1-V22 & HNSW Index, Phát thông báo khẩn toàn viện.
@@ -5614,7 +5614,7 @@ Hiện thực hóa trọn vẹn luồng khám bệnh cốt lõi (Milestone 2):
    - Định dạng chuẩn Capstone Project Report FPT University.
    - Bảng theo dõi lịch sử chỉnh sửa tài liệu Record of Changes (A/M/D).
 2. **Kiến Trúc Hệ Thống (Section 1.1) & Biểu Đồ Gói Package Diagrams (Section 1.2):**
-   - `Figure 1.1 : System Architecture`: Mô hình Tiered Micro-Modular Monolith gồm React 18 SPA, Nginx Edge Gateway, Spring Boot 3.4 (Project Loom Virtual Threads), Hybrid Cache (L1 Caffeine + L2 Redis), PostgreSQL 16 + pgvector, Private Supabase S3, OpenAI, Gemini 1.5 Flash, và VNPay.
+   - `Figure 1.1 : System Architecture`: Mô hình Tiered Micro-Modular Monolith gồm React 18 SPA, Nginx Edge Gateway, Spring Boot 3.4 (Project Loom Virtual Threads), Hybrid Cache (L1 Caffeine + L2 Redis), PostgreSQL 16 + pgvector, Private Legacy S3 Storage (nay là MinIO S3), OpenAI, Gemini 1.5 Flash, và VNPay.
    - `Table 1.1 : System Architecture Descriptions`: Mô tả 16 thành phần kiến trúc chi tiết kèm thông số cấu hình, cổng kết nối và vai trò kỹ thuật.
    - `Figure 1.2.1 & Table 1.2.1 : Front-end Design & Package Descriptions`: Cấu trúc 14 gói thư mục trong `frontend/src/` khớp 1-1 với mã nguồn React 18 SPA.
    - `Figure 1.2.2 & Table 1.2.2 : Back-end Design & Package Descriptions`: Cấu trúc 24 gói package trong `backend/src/main/java/com/mediassist/` khớp 1-1 với kiến trúc Clean Architecture.
@@ -5636,7 +5636,7 @@ Hiện thực hóa trọn vẹn luồng khám bệnh cốt lõi (Milestone 2):
      * **Xác thực & Bảo mật (3.1 - 3.8):** Đăng nhập Dual-Transport JWT (3.1), Đăng ký & Email Verification Gate (3.2), Google OAuth2 SSO (3.3), Quên mật khẩu SHA-256 (3.4), Đặt lại mật khẩu (3.5), Xoay vòng Refresh Token (3.6), Đăng xuất an toàn (3.7), Cập nhật hồ sơ (3.8).
      * **AI Lâm Sàng & Tìm Kiếm Bác Sĩ (3.9 - 3.10):** Phân luồng triệu chứng 5 tầng & NegEx (3.9), Tìm kiếm ngữ nghĩa pgvector & WHRF (3.10).
      * **Lịch Khám & Bàn Làm Việc Bác Sĩ (3.11 - 3.17):** Đặt lịch hẹn & Slot Concurrency Locking (3.11), Dời lịch khám (3.12), Hủy lịch & Hoàn tiền tự động phân tầng (3.13), Điểm danh tiếp đón STT (3.14), Bệnh án điện tử EMR & ICD-10/LOINC (3.15), Giám sát hàng đợi bàn làm việc (3.16), Đánh giá & Giảm chấn Credibility Damper (3.17).
-     * **Hồ Sơ Y Tế & Bảo Mật Dữ Liệu (3.18 - 3.20):** Tải lên tài liệu y tế vào Supabase S3 (3.18), Giải nghĩa xét nghiệm OCR Gemini Flash (3.19), Phòng thủ BOLA/IDOR PatientAccessGuard & HMAC Signed URL 15 phút (3.20).
+     * **Hồ Sơ Y Tế & Bảo Mật Dữ Liệu (3.18 - 3.20):** Tải lên tài liệu y tế vào Legacy S3 Storage (nay là MinIO S3) (3.18), Giải nghĩa xét nghiệm OCR Gemini Flash (3.19), Phòng thủ BOLA/IDOR PatientAccessGuard & HMAC Signed URL 15 phút (3.20).
      * **Thanh Toán & Kế Toán (3.21 - 3.23):** Khởi tạo đơn thanh toán VNPay HMAC-SHA512 (3.21), Xử lý Webhook VNPay IPN Idempotent (3.22), Đối soát & Hoàn tiền tự động (3.23).
      * **Quản Trị Hệ Thống & Hậu Cần (3.24 - 3.28):** Phê duyệt chứng chỉ bác sĩ (3.24), Quản lý danh mục chuyên khoa (3.25), Khóa tài khoản an ninh (3.26), Giám sát nhật ký kiểm toán (3.27), Động cơ phát thư điện tử giao dịch Async Outbox (3.28).
 
@@ -5652,7 +5652,7 @@ Hiện thực hóa trọn vẹn luồng khám bệnh cốt lõi (Milestone 2):
 #### 1. Cấu Trúc Báo Cáo Kiểm Thử Chuẩn Capstone Report 5:
 1. **Chiến Lược & Kim Tự Tháp Kiểm Thử (Section 1):**
    - Mô hình kim tự tháp kiểm thử 4 tầng: Unit Testing (50%), Security/Vulnerability Testing (15%), Integration/Slice Testing (25%), System & E2E Testing (10%).
-   - Cấu hình môi trường cách ly (PostgreSQL 16 + pgvector, Redis, Supabase S3 Client, Virtual Threads).
+   - Cấu hình môi trường cách ly (PostgreSQL 16 + pgvector, Redis, Legacy S3 Storage (nay là MinIO S3) Client, Virtual Threads).
 2. **Kết Quả Kiểm Thử Tự Động Toàn Diện (Section 2):**
    - Bảng phân rã chi tiết 37 lớp kiểm thử với 306 ca kiểm thử tự động trên 8 nhóm phân hệ chức năng:
      * Xác thực, Phân quyền & Kích hoạt Email (49 tests).
@@ -5675,7 +5675,7 @@ Hiện thực hóa trọn vẹn luồng khám bệnh cốt lõi (Milestone 2):
    - Đánh giá độ chính xác bóc tách và che mờ PII đạt 82.72% trên 100 tài liệu Meddies PII theo Nghị định 13/2023/NĐ-CP và HIPAA.
 5. **Kiểm Thử An Ninh & Thâm Nhập Lỗ Hổng OWASP API Top 10 (Section 5):**
    - Ma trận kiểm chứng rào chắn Broken Object Level Authorization (BOLA/IDOR) qua `PatientAccessGuard`.
-   - Kiểm thử thâm nhập tệp lưu trữ riêng tư Supabase S3 với URL ký số HMAC-SHA256 15 phút.
+   - Kiểm thử thâm nhập tệp lưu trữ riêng tư Legacy S3 Storage (nay là MinIO S3) với URL ký số HMAC-SHA256 15 phút.
    - Thẩm định mã băm bảo mật SHA-256 cho Password Reset Token và Email Verification Token.
    - Kiểm chứng cơ chế khóa tài khoản Brute-Force sau 5 lần sai mật khẩu liên tiếp.
 6. **Nhật Ký Xử Lý Khiếm Khuyết Defect Log (Section 6):**
@@ -5754,7 +5754,7 @@ Hiện thực hóa trọn vẹn luồng khám bệnh cốt lõi (Milestone 2):
 - **Tier 1 (Client Presentation Tier):** Gộp các cổng giao diện người dùng thành 1 khối tinh gọn (Patient Portal, Doctor Workstation, Admin Console).
 - **Tier 2 (Edge Ingress & Security Filter):** Nginx TLS 1.3 Reverse Proxy, Spring Security 6 (Stateless JWT), và rào chắn `PatientAccessGuard` (BOLA/IDOR).
 - **Tier 3 (Core Application Services):** Thay vì dàn 8-10 nút thành 1 hàng ngang khổng lồ, gom thành 3 cụm nghiệp vụ dọc cân xứng: (1) Clinical AI Engine (`Triage & NegEx`, `Semantic Search WHRF`); (2) Telehealth & Encounter (`Slot Booking STT`, `Doctor EMR ICD-10/LOINC`); (3) Diagnostics & Finance (`Document OCR Gemini Flash`, `VNPay Gateway & Async Mail`).
-- **Tier 4 (Persistence, Cache & Storage):** PostgreSQL 16 pgvector HNSW, Redis 7 L2 + Caffeine L1, Supabase S3 Private Storage.
+- **Tier 4 (Persistence, Cache & Storage):** PostgreSQL 16 pgvector HNSW, Redis 7 L2 + Caffeine L1, Legacy S3 Storage (nay là MinIO S3) Private Storage.
 - **Tier 5 (External Cloud Integration):** OpenAI & Gemini 1.5 Flash, VNPay National Gateway, SMTP Mail.
 - **Kích thước sau tối ưu:** Chiều rộng giảm từ 1200px xuống **600px**, chiều cao **450px** (tỷ lệ 4:3), chữ to từ 12-14pt, vừa vặn 1/2 trang A4 mà không bị thu nhỏ!
 

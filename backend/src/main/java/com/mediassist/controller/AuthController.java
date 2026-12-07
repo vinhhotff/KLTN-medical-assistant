@@ -21,10 +21,12 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.time.Duration;
 
@@ -51,15 +53,10 @@ public class AuthController {
     @Operation(summary = "Đăng nhập với Email và Mật khẩu")
     public ResponseEntity<ApiResponse<AuthResponse>> login(
             @Valid @RequestBody LoginRequest request,
-            jakarta.servlet.http.HttpServletRequest servletRequest,
+            HttpServletRequest servletRequest,
             HttpServletResponse response
     ) {
-        String clientIp = servletRequest.getHeader("X-Forwarded-For");
-        if (clientIp != null && !clientIp.isBlank()) {
-            clientIp = clientIp.split(",")[0].trim();
-        } else {
-            clientIp = servletRequest.getRemoteAddr();
-        }
+        String clientIp = ClientRequestInfo.clientIp(servletRequest);
 
         if (!rateLimiterService.allowLoginAttempt(clientIp)) {
             throw new com.mediassist.common.AppException(
@@ -72,7 +69,7 @@ public class AuthController {
         AuthResponse authResponse = authService.login(request);
 
         // Set Secure HttpOnly Cookie with SameSite=Lax for access token (Dual-Transport)
-        attachAccessTokenCookie(response, authResponse.getToken());
+        attachAccessTokenCookie(servletRequest, response, authResponse.getToken());
 
         return ResponseEntity.ok(ApiResponse.success(authResponse, "Đăng nhập thành công"));
     }
@@ -86,13 +83,13 @@ public class AuthController {
     ) {
         requireRegistrationRateLimit(servletRequest);
         AuthResponse authResponse = authService.register(request);
-        attachAccessTokenCookie(response, authResponse.getToken());
+        attachAccessTokenCookie(servletRequest, response, authResponse.getToken());
 
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ApiResponse.success(authResponse, "Đăng ký tài khoản bệnh nhân thành công"));
     }
 
-    @PostMapping("/register/doctor")
+    @PostMapping(value = "/register/doctor", consumes = MediaType.APPLICATION_JSON_VALUE)
     @Operation(summary = "Đăng ký tài khoản bác sĩ mới (chờ thẩm định CCHN)")
     public ResponseEntity<ApiResponse<AuthResponse>> registerDoctor(
             @Valid @RequestBody DoctorRegisterRequest request,
@@ -101,7 +98,25 @@ public class AuthController {
     ) {
         requireRegistrationRateLimit(servletRequest);
         AuthResponse authResponse = authService.registerDoctor(request);
-        attachAccessTokenCookie(response, authResponse.getToken());
+        attachAccessTokenCookie(servletRequest, response, authResponse.getToken());
+
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(ApiResponse.success(authResponse,
+                        "Đăng ký tài khoản bác sĩ thành công. Vui lòng kiểm tra email để xác thực tài khoản."));
+    }
+
+    @PostMapping(value = "/register/doctor", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @Operation(summary = "Đăng ký tài khoản bác sĩ mới kèm tải ảnh đại diện / CCHN trực tiếp (multipart/form-data)")
+    public ResponseEntity<ApiResponse<AuthResponse>> registerDoctorMultipart(
+            @Valid @ModelAttribute DoctorRegisterRequest request,
+            @RequestParam(value = "avatar", required = false) MultipartFile avatar,
+            @RequestParam(value = "license", required = false) MultipartFile license,
+            HttpServletRequest servletRequest,
+            HttpServletResponse response
+    ) {
+        requireRegistrationRateLimit(servletRequest);
+        AuthResponse authResponse = authService.registerDoctor(request, avatar, license);
+        attachAccessTokenCookie(servletRequest, response, authResponse.getToken());
 
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ApiResponse.success(authResponse,
@@ -122,10 +137,13 @@ public class AuthController {
 
     @PostMapping("/logout")
     @Operation(summary = "Đăng xuất tài khoản và xóa HttpOnly Cookie")
-    public ResponseEntity<ApiResponse<Void>> logout(HttpServletResponse response) {
+    public ResponseEntity<ApiResponse<Void>> logout(
+            HttpServletRequest servletRequest,
+            HttpServletResponse response
+    ) {
         ResponseCookie cookie = ResponseCookie.from("accessToken", "")
                 .httpOnly(true)
-                .secure(cookieSecure)
+                .secure(isSecureRequest(servletRequest))
                 .path("/")
                 .maxAge(0)
                 .sameSite("Lax")
@@ -215,10 +233,20 @@ public class AuthController {
         }
     }
 
-    private void attachAccessTokenCookie(HttpServletResponse response, String token) {
+    private boolean isSecureRequest(HttpServletRequest request) {
+        if (cookieSecure) {
+            return true;
+        }
+        if (request == null) {
+            return false;
+        }
+        return request.isSecure() || "https".equalsIgnoreCase(request.getHeader("X-Forwarded-Proto"));
+    }
+
+    private void attachAccessTokenCookie(HttpServletRequest servletRequest, HttpServletResponse response, String token) {
         ResponseCookie cookie = ResponseCookie.from("accessToken", token)
                 .httpOnly(true)
-                .secure(cookieSecure)
+                .secure(isSecureRequest(servletRequest))
                 .path("/")
                 .maxAge(Duration.ofMinutes(15))
                 .sameSite("Lax")

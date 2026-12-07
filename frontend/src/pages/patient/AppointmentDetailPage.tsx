@@ -1,14 +1,13 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ChevronLeft, CalendarPlus, MapPin, QrCode, Hospital, Check, Stethoscope, FileText, MessageSquare, ExternalLink } from 'lucide-react';
+import { ChevronLeft, CalendarPlus, MapPin, Hospital, Check, Stethoscope, FileText, MessageSquare, ExternalLink, RotateCcw } from 'lucide-react';
 import { api, EMAIL_NOT_VERIFIED_MESSAGE, isEmailNotVerified } from '../../services/api';
 import { Button, ErrorState, Modal, Skeleton, useToast, cn } from '../../components/ui';
 import { SlotPicker, slotStart, type DoctorSlot } from '../../components/booking/SlotPicker';
-import { AdmissionTicketModal } from '../../components/patient/AdmissionTicketModal';
 import { getApiErrorMessage } from '../../utils/apiError';
 import { datePart, todayLocal } from '../../utils/date';
 import { formatVnd } from '../../utils/display';
-import { APPOINTMENT_STATUS_LABEL, URGENCY_LABEL, initialsOf, type AppointmentItem, type UrgencyLevel } from '../../types/patient';
+import { APPOINTMENT_STATUS_LABEL, URGENCY_LABEL, computeRefundPreview, initialsOf, type AppointmentItem, type UrgencyLevel } from '../../types/patient';
 
 const fmtDate = (iso: string) => {
   const s = new Date(iso).toLocaleDateString('vi-VN', { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' });
@@ -58,7 +57,6 @@ export const AppointmentDetailPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
 
-  const [showTicket, setShowTicket] = useState(false);
   const [paying, setPaying] = useState(false);
 
   const [cancelOpen, setCancelOpen] = useState(false);
@@ -120,11 +118,12 @@ export const AppointmentDetailPage: React.FC = () => {
   }
 
   const status = APPOINTMENT_STATUS_LABEL[apt.status];
-  const active = apt.status === 'SCHEDULED' || apt.status === 'CHECKED_IN';
+  const active = apt.status === 'SCHEDULED';
   const canChange = apt.status === 'SCHEDULED' && (daysLeft ?? 0) >= 0;
   const done = apt.status === 'COMPLETED';
   const location = [apt.clinicRoom && `Phòng ${apt.clinicRoom}`, apt.clinicFloor, apt.clinicBuilding].filter(Boolean).join(' · ');
   const urgency = apt.triageUrgencyLevel as UrgencyLevel | undefined;
+  const refundPreview = computeRefundPreview(apt.scheduledStart, apt.feeAmount, apt.paymentStatus);
 
   const handlePay = async () => {
     if (paying) return;
@@ -148,8 +147,16 @@ export const AppointmentDetailPage: React.FC = () => {
     if (!cancelReason.trim() || cancelling) return;
     try {
       setCancelling(true);
-      await api.patch(`/appointments/${apt.id}/status`, { status: 'CANCELLED', notes: cancelReason.trim() });
-      toast.success('Đã hủy lịch khám.');
+      const res = await api.patch(`/appointments/${apt.id}/status`, { status: 'CANCELLED', notes: cancelReason.trim() });
+      const updated = res.data?.data as AppointmentItem | undefined;
+      if (updated?.paymentStatus === 'REFUNDED') {
+        const amtText = formatVnd(updated.refundAmount) ?? '';
+        toast.success(`Đã hủy lịch khám & hoàn tiền ${amtText} (${updated.refundPercentage ?? 100}%) về tài khoản thanh toán.`);
+      } else if (updated?.refundPolicyNote) {
+        toast.success(`Đã hủy lịch khám. ${updated.refundPolicyNote}.`);
+      } else {
+        toast.success('Đã hủy lịch khám.');
+      }
       setCancelOpen(false);
       setCancelReason('');
       await load();
@@ -188,9 +195,13 @@ export const AppointmentDetailPage: React.FC = () => {
 
   const events = [
     apt.createdAt && { label: 'Đặt lịch khám', at: apt.createdAt, note: apt.triageSessionId ? 'từ kết quả trợ lý AI' : undefined },
-    apt.checkedInAt && { label: 'Đã check-in tại bệnh viện', at: apt.checkedInAt },
     done && { label: 'Khám xong', at: apt.scheduledEnd || apt.scheduledStart },
-    apt.status === 'CANCELLED' && { label: 'Đã hủy', at: undefined, note: apt.cancellationReason },
+    apt.status === 'CANCELLED' && { label: 'Đã hủy', at: undefined, note: apt.cancellationReason || undefined },
+    apt.paymentStatus === 'REFUNDED' && {
+      label: `Đã hoàn tiền${apt.refundAmount != null ? ` ${formatVnd(apt.refundAmount) ?? ''}` : ''} (${apt.refundPercentage ?? 100}%)`,
+      at: apt.refundedAt || undefined,
+      note: apt.refundPolicyNote || undefined,
+    },
   ].filter(Boolean) as { label: string; at?: string; note?: string }[];
 
   return (
@@ -201,7 +212,7 @@ export const AppointmentDetailPage: React.FC = () => {
       <section className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 grid grid-cols-1 lg:grid-cols-[1fr_340px] gap-6">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="px-2 py-0.5 rounded-md bg-indigo-50 border border-indigo-200 text-xs font-code text-indigo-800">{apt.appointmentCode}</span>
+            <span className="px-2 py-0.5 rounded-md bg-teal-50 border border-teal-200 text-xs font-code text-teal-800">{apt.appointmentCode}</span>
             {status && <span className={cn('px-2 py-0.5 rounded-full border text-xs font-semibold', status.className)}>{status.text}</span>}
           </div>
           <h1 className="mt-3 font-display text-2xl sm:text-3xl font-bold text-slate-900">{fmtDate(apt.scheduledStart)}</h1>
@@ -221,7 +232,7 @@ export const AppointmentDetailPage: React.FC = () => {
               <p className="font-semibold text-slate-900 truncate">{apt.doctorName}</p>
               {apt.doctorEmail && <p className="text-sm text-slate-500 truncate">{apt.doctorEmail}</p>}
             </div>
-            <Link to={`/patient/doctors?doctorId=${encodeURIComponent(apt.doctorId)}`} className="text-sm font-medium text-indigo-700 underline underline-offset-2 shrink-0">
+            <Link to={`/patient/doctors/${encodeURIComponent(apt.doctorId)}`} className="text-sm font-medium text-teal-700 underline underline-offset-2 shrink-0">
               Xem hồ sơ bác sĩ
             </Link>
           </div>
@@ -260,28 +271,14 @@ export const AppointmentDetailPage: React.FC = () => {
         {/* In-person visit card (O2O) */}
         <div className="rounded-xl border border-slate-200 p-4 space-y-4">
           <div className="flex items-center gap-3">
-            <span className="w-10 h-10 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center">
+            <span className="w-10 h-10 rounded-lg bg-teal-50 text-teal-600 flex items-center justify-center">
               <Hospital className="w-5 h-5" />
             </span>
             <div>
               <p className="font-semibold text-slate-900">Khám trực tiếp tại bệnh viện</p>
-              <p className="text-sm text-slate-500">{location || 'Phòng khám sẽ hiện trên phiếu khám'}</p>
+              <p className="text-sm text-slate-500">{location || 'Chưa xếp phòng'}</p>
             </div>
           </div>
-          {(apt.sttNumber || apt.queueNumber) && (
-            <p className="text-sm text-slate-700">
-              Số thứ tự: <strong className="text-slate-900">{apt.sttNumber || apt.queueNumber}</strong>
-            </p>
-          )}
-          {active && (
-            <button
-              type="button"
-              onClick={() => setShowTicket(true)}
-              className="w-full inline-flex items-center justify-center gap-2 py-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold transition cursor-pointer"
-            >
-              <QrCode className="w-4 h-4" /> Xem phiếu khám (QR check-in)
-            </button>
-          )}
           {apt.clinicMapUrl && (
             <a
               href={apt.clinicMapUrl}
@@ -292,19 +289,34 @@ export const AppointmentDetailPage: React.FC = () => {
               <MapPin className="w-4 h-4" /> Chỉ đường <ExternalLink className="w-3.5 h-3.5" />
             </a>
           )}
-          <div className="pt-3 border-t border-slate-200 flex items-center justify-between gap-2 text-sm">
-            <span className="text-slate-500">Phí khám</span>
-            <span className="text-right">
-              <strong className="text-slate-900">{formatVnd(apt.feeAmount) ?? 'Liên hệ'}</strong>
-              {' · '}
-              {apt.paymentStatus === 'PAID' ? (
-                <span className="text-emerald-700">Đã thanh toán</span>
-              ) : apt.paymentStatus === 'REFUNDED' ? (
-                <span className="text-slate-600">Đã hoàn tiền</span>
-              ) : (
-                <span className="text-orange-700">Chưa thanh toán</span>
-              )}
-            </span>
+          <div className="pt-3 border-t border-slate-200 space-y-1.5 text-sm">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-slate-500">Phí khám</span>
+              <span className="text-right">
+                <strong className="text-slate-900">{formatVnd(apt.feeAmount) ?? 'Liên hệ'}</strong>
+                {' · '}
+                {apt.paymentStatus === 'PAID' ? (
+                  <span className="text-emerald-700">Đã thanh toán</span>
+                ) : apt.paymentStatus === 'REFUNDED' ? (
+                  <span className="text-teal-700 font-medium">
+                    Đã hoàn tiền{apt.refundPercentage != null ? ` (${apt.refundPercentage}%)` : ''}
+                  </span>
+                ) : (
+                  <span className="text-orange-700">Chưa thanh toán</span>
+                )}
+              </span>
+            </div>
+            {apt.paymentStatus === 'REFUNDED' && (apt.refundAmount != null || apt.refundPolicyNote) && (
+              <p className="text-xs text-teal-700 bg-teal-50 border border-teal-200 rounded-lg px-2.5 py-1.5">
+                {apt.refundAmount != null ? `Số tiền hoàn: ${formatVnd(apt.refundAmount) ?? apt.refundAmount}. ` : ''}
+                {apt.refundPolicyNote || ''}
+              </p>
+            )}
+            {apt.paymentStatus === 'PAID' && apt.status === 'CANCELLED' && apt.refundPolicyNote && (
+              <p className="text-xs text-slate-600 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5">
+                {apt.refundPolicyNote}
+              </p>
+            )}
           </div>
           {active && apt.paymentStatus === 'UNPAID' && apt.feeAmount ? (
             <Button onClick={handlePay} loading={paying} variant="secondary" className="w-full !rounded-lg">
@@ -348,7 +360,7 @@ export const AppointmentDetailPage: React.FC = () => {
               <ul className="mt-3 divide-y divide-slate-100">
                 {apt.preVisitInstructions.map((s) => (
                   <li key={s} className="flex items-start gap-3 py-3 text-sm text-slate-800">
-                    <Check className="w-4 h-4 mt-0.5 text-indigo-600 shrink-0" /> {s}
+                    <Check className="w-4 h-4 mt-0.5 text-teal-600 shrink-0" /> {s}
                   </li>
                 ))}
               </ul>
@@ -376,7 +388,7 @@ export const AppointmentDetailPage: React.FC = () => {
               <ul className="mt-3 space-y-2">
                 {apt.triageSessionId && (
                   <li className="flex items-start gap-3 p-3 rounded-xl border border-slate-200">
-                    <MessageSquare className="w-4 h-4 mt-0.5 text-indigo-600 shrink-0" />
+                    <MessageSquare className="w-4 h-4 mt-0.5 text-teal-600 shrink-0" />
                     <span className="min-w-0">
                       <span className="block text-sm font-medium text-slate-900">Phiên trợ lý AI</span>
                       {urgency && <span className="block text-xs text-slate-500">Mức độ: {URGENCY_LABEL[urgency] ?? urgency}</span>}
@@ -409,7 +421,7 @@ export const AppointmentDetailPage: React.FC = () => {
               <ol className="mt-3 space-y-3">
                 {events.map((e, i) => (
                   <li key={e.label} className="flex gap-3">
-                    <span className={cn('mt-1.5 w-2 h-2 rounded-full shrink-0', i === events.length - 1 ? 'bg-indigo-600' : 'bg-slate-400')} />
+                    <span className={cn('mt-1.5 w-2 h-2 rounded-full shrink-0', i === events.length - 1 ? 'bg-teal-600' : 'bg-slate-400')} />
                     <span className="text-sm">
                       <span className="block font-medium text-slate-900">{e.label}</span>
                       <span className="block text-xs text-slate-500">
@@ -423,8 +435,6 @@ export const AppointmentDetailPage: React.FC = () => {
           )}
         </aside>
       </div>
-
-      {showTicket && <AdmissionTicketModal appointment={apt} isOpen={showTicket} onClose={() => setShowTicket(false)} />}
 
       <Modal
         open={cancelOpen}
@@ -443,6 +453,35 @@ export const AppointmentDetailPage: React.FC = () => {
           </>
         }
       >
+        {refundPreview ? (
+          <div
+            className={`mb-4 p-3.5 rounded-xl border text-xs space-y-1.5 ${
+              refundPreview.percentage === 100
+                ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
+                : refundPreview.percentage === 80
+                  ? 'bg-amber-50 border-amber-200 text-amber-900'
+                  : 'bg-rose-50 border-rose-200 text-rose-900'
+            }`}
+          >
+            <div className="flex items-center justify-between font-bold">
+              <span className="inline-flex items-center gap-1.5">
+                <RotateCcw className="w-3.5 h-3.5" />
+                Chính sách hoàn tiền tự động
+              </span>
+              <span>{refundPreview.percentage}%</span>
+            </div>
+            <p className="text-[11px] opacity-90">{refundPreview.hoursRemainingLabel}</p>
+            <p className="font-medium">{refundPreview.tierLabel}</p>
+            <div className="pt-1.5 border-t border-current/15 flex items-center justify-between">
+              <span>Số tiền dự kiến hoàn trả:</span>
+              <strong className="text-sm tabular-nums">{formatVnd(refundPreview.refundAmount) ?? '0 đ'}</strong>
+            </div>
+          </div>
+        ) : (
+          <div className="mb-4 p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600">
+            Lịch hẹn này chưa thanh toán trực tuyến — bạn có thể hủy lịch hoàn toàn miễn phí.
+          </div>
+        )}
         <label htmlFor="cancel-reason" className="block text-sm font-medium text-slate-800 mb-1.5">
           Lý do hủy
         </label>
@@ -490,7 +529,7 @@ export const AppointmentDetailPage: React.FC = () => {
           id="reschedule-reason"
           value={rescheduleReason}
           onChange={(e) => setRescheduleReason(e.target.value)}
-          className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500"
         />
       </Modal>
     </div>
@@ -498,7 +537,7 @@ export const AppointmentDetailPage: React.FC = () => {
 };
 
 const BackLink: React.FC = () => (
-  <Link to="/patient" className="inline-flex items-center gap-1 text-sm font-medium text-indigo-700 hover:text-indigo-900">
+  <Link to="/patient" className="inline-flex items-center gap-1 text-sm font-medium text-teal-700 hover:text-teal-900">
     <ChevronLeft className="w-4 h-4" /> Lịch hẹn của tôi
   </Link>
 );

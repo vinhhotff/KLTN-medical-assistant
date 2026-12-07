@@ -371,7 +371,7 @@ Where:
 - Renders Split-Screen interface: Original scan viewer on left, structured biomarker table with LOINC codes on right.
 
 ##### 3.2.5.4 15-Minute HMAC Signed URLs via Private S3 Cloud Storage
-- In accordance with Flyway V20 security hardening: Medical documents are stored strictly under internal keys (`storage_path`) in private Supabase S3 bucket `medical-documents`.
+- In accordance with Flyway V20 security hardening: Medical documents are stored strictly under internal keys (`storage_path`) in private MinIO S3 bucket `medical-documents`.
 - External file access is issued strictly via temporary 15-minute HMAC-SHA256 signed URLs (`createSignedUrl(path, 900)`). Public URLs are permanently disabled.
 
 ##### 3.2.5.5 AI Analysis Quota Management & Package Purchase

@@ -22,6 +22,7 @@ import {
 import { api } from '../../services/api';
 import { Pagination } from '../../components/common/Pagination';
 import { formatRating, formatVnd } from '../../utils/display';
+import { stripDuplicateAcademicTitle } from '../../utils/doctorDisplay';
 import { getApiErrorMessage } from '../../utils/apiError';
 import { devLog } from '../../utils/logger';
 import { EmptyState, ErrorState, SkeletonTable } from '../../components/ui';
@@ -132,16 +133,25 @@ export const DoctorManagementPage: React.FC = () => {
   const [rejectingDoctor, setRejectingDoctor] = useState<Doctor | null>(null);
   const [rejectionReason, setRejectionReason] = useState('');
 
-  // Xem tệp CCHN lưu trên Supabase Storage
+  // Xem tệp CCHN lưu trên MinIO Storage (S3)
   const [inspectingDoctor, setInspectingDoctor] = useState<Doctor | null>(null);
   const [inspectUrl, setInspectUrl] = useState<string | null>(null);
   const [loadingDocUrl, setLoadingDocUrl] = useState(false);
+  const [vettingChecks, setVettingChecks] = useState({
+    cchnMatched: false,
+    sealVerified: false,
+    specialtyMatched: false,
+  });
+
+  const allVettingChecked =
+    vettingChecks.cchnMatched && vettingChecks.sealVerified && vettingChecks.specialtyMatched;
 
   const handleInspectLicense = async (doctor: Doctor) => {
     try {
       setLoadingDocUrl(true);
       setInspectingDoctor(doctor);
       setInspectUrl(null);
+      setVettingChecks({ cchnMatched: false, sealVerified: false, specialtyMatched: false });
       const res = await api.get(`/admin/doctors/${doctor.profileId}/license-document/view`);
       const access = res.data?.data;
       if (access?.url) {
@@ -151,7 +161,7 @@ export const DoctorManagementPage: React.FC = () => {
         setInspectingDoctor(null);
       }
     } catch (err) {
-      showNotification('error', getApiErrorMessage(err, 'Không thể lấy liên kết xem tệp CCHN từ Supabase.'));
+      showNotification('error', getApiErrorMessage(err, 'Không thể lấy liên kết xem tệp CCHN từ MinIO Storage.'));
       setInspectingDoctor(null);
     } finally {
       setLoadingDocUrl(false);
@@ -379,7 +389,7 @@ export const DoctorManagementPage: React.FC = () => {
             className="px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-sm font-semibold hover:bg-slate-50 flex items-center gap-2 shadow-xs transition disabled:opacity-60"
             title="Đồng bộ lại toàn bộ Vector Embedding 1536 chiều vào pgvector"
           >
-            <Cpu className={`w-4 h-4 text-indigo-600 ${syncingAllVectors ? 'animate-spin' : ''}`} />
+            <Cpu className={`w-4 h-4 text-teal-600 ${syncingAllVectors ? 'animate-spin' : ''}`} />
             {syncingAllVectors ? 'Đang đồng bộ...' : 'Đồng bộ AI Vector Toàn Bộ'}
           </button>
 
@@ -594,12 +604,12 @@ export const DoctorManagementPage: React.FC = () => {
                             <div>
                               <div className="flex items-center gap-1.5">
                                 {doc.academicTitle && (
-                                  <span className="text-xs px-1.5 py-0.2 rounded bg-indigo-50 text-indigo-700 font-semibold border border-indigo-100">
+                                  <span className="text-xs px-1.5 py-0.2 rounded bg-teal-50 text-teal-700 font-semibold border border-teal-100">
                                     {doc.academicTitle}
                                   </span>
                                 )}
                                 <span className="font-bold text-slate-900 hover:text-emerald-700 cursor-pointer" onClick={() => setSelectedDoctorView(doc)}>
-                                  {doc.fullName}
+                                  {stripDuplicateAcademicTitle(doc.fullName, doc.academicTitle)}
                                 </span>
                               </div>
                               <p className="text-xs text-slate-500 mt-0.5">{doc.email}</p>
@@ -696,7 +706,7 @@ export const DoctorManagementPage: React.FC = () => {
                           <div className="flex items-center justify-end gap-1.5">
                             <button
                               onClick={() => setSelectedDoctorView(doc)}
-                              className="p-1.5 text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition"
+                              className="p-1.5 text-slate-500 hover:text-teal-600 hover:bg-teal-50 rounded-lg transition"
                               title="Xem chi tiết hồ sơ"
                             >
                               <Eye className="w-4 h-4" />
@@ -713,7 +723,7 @@ export const DoctorManagementPage: React.FC = () => {
                             <button
                               onClick={() => handleSyncVector(doc)}
                               disabled={actionLoading === doc.profileId}
-                              className="p-1.5 text-slate-500 hover:text-purple-600 hover:bg-purple-50 rounded-lg transition"
+                              className="p-1.5 text-slate-500 hover:text-cyan-600 hover:bg-cyan-50 rounded-lg transition"
                               title="Đồng bộ lại AI Vector pgvector"
                             >
                               <Cpu className={`w-4 h-4 ${actionLoading === doc.profileId ? 'animate-spin' : ''}`} />
@@ -787,11 +797,13 @@ export const DoctorManagementPage: React.FC = () => {
                           <div>
                             <div className="flex items-center gap-1.5">
                               {doc.academicTitle && (
-                                <span className="text-xs px-1.5 py-0.2 rounded bg-indigo-50 text-indigo-700 font-semibold border border-indigo-100">
+                                <span className="text-xs px-1.5 py-0.2 rounded bg-teal-50 text-teal-700 font-semibold border border-teal-100">
                                   {doc.academicTitle}
                                 </span>
                               )}
-                              <h4 className="font-bold text-slate-900 text-base">{doc.fullName}</h4>
+                              <h4 className="font-bold text-slate-900 text-base">
+                                {stripDuplicateAcademicTitle(doc.fullName, doc.academicTitle)}
+                              </h4>
                             </div>
                             <p className="text-xs text-slate-500">{doc.email} • {doc.phone || 'Chưa có SĐT'}</p>
                           </div>
@@ -814,7 +826,7 @@ export const DoctorManagementPage: React.FC = () => {
                             className="inline-flex items-center gap-1 text-[11px] font-semibold text-teal-700 hover:text-teal-900 hover:underline mt-1 cursor-pointer"
                           >
                             <Eye className="w-3 h-3" />
-                            <span>Xem bản scan CCHN (Supabase)</span>
+                            <span>Xem bản scan CCHN (MinIO S3)</span>
                           </button>
                         </div>
                         <div>
@@ -923,11 +935,13 @@ export const DoctorManagementPage: React.FC = () => {
                 <div>
                   <div className="flex items-center gap-2">
                     {selectedDoctorView.academicTitle && (
-                      <span className="text-xs px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 font-bold border border-indigo-200">
+                      <span className="text-xs px-2 py-0.5 rounded bg-teal-50 text-teal-700 font-bold border border-teal-200">
                         {selectedDoctorView.academicTitle}
                       </span>
                     )}
-                    <h2 className="text-xl font-extrabold text-slate-900">{selectedDoctorView.fullName}</h2>
+                    <h2 className="text-xl font-extrabold text-slate-900">
+                      {stripDuplicateAcademicTitle(selectedDoctorView.fullName, selectedDoctorView.academicTitle)}
+                    </h2>
                   </div>
                   <p className="text-xs text-slate-500 mt-1 flex items-center gap-3">
                     <span>{selectedDoctorView.email}</span>
@@ -1091,7 +1105,7 @@ export const DoctorManagementPage: React.FC = () => {
         </div>
       )}
 
-      {/* MODAL 5: INSPECT CCHN DOCUMENT MODAL (SUPABASE CLOUD STORAGE) */}
+      {/* MODAL 5: INSPECT CCHN DOCUMENT MODAL (MinIO S3 Storage) */}
       {inspectingDoctor && (
         <div className="fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white w-full max-w-4xl max-h-[92vh] rounded-3xl border border-slate-200 shadow-2xl overflow-hidden flex flex-col animate-scaleUp">
@@ -1130,11 +1144,64 @@ export const DoctorManagementPage: React.FC = () => {
               </div>
             </div>
 
+            {!inspectingDoctor.isVerified && (
+              <div className="p-4 bg-amber-50/70 border-b border-amber-200 flex items-start gap-2.5 text-xs text-amber-900">
+                <ShieldCheck className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
+                <div className="flex-1">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <strong>Checklist Thẩm Định Bắt Buộc Trước Khi Duyệt (Giới hạn đồ án: đối chiếu thủ công):</strong>
+                    <a
+                      href="https://dichvucong.moh.gov.vn"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-amber-300 text-amber-800 hover:bg-amber-100 font-semibold transition"
+                    >
+                      <ExternalLink className="w-3 h-3" />
+                      <span>Tra cứu Cổng CCHN Bộ Y Tế</span>
+                    </a>
+                  </div>
+                  <div className="mt-2 space-y-1.5 text-slate-700">
+                    <label className="flex items-center gap-2 cursor-pointer select-none">
+                      <input
+                        type="checkbox"
+                        checked={vettingChecks.cchnMatched}
+                        onChange={(e) => setVettingChecks((prev) => ({ ...prev, cchnMatched: e.target.checked }))}
+                        className="rounded border-amber-400 text-emerald-600 focus:ring-emerald-500"
+                      />
+                      <span>
+                        Đã đối chiếu số hiệu CCHN (<strong>{inspectingDoctor.licenseNumber || 'Chưa rõ'}</strong>) &amp; ngày cấp trên Cổng thông tin Bộ Y Tế / Sở Y Tế.
+                      </span>
+                    </label>
+                    <label className="flex items-center gap-2 cursor-pointer select-none">
+                      <input
+                        type="checkbox"
+                        checked={vettingChecks.sealVerified}
+                        onChange={(e) => setVettingChecks((prev) => ({ ...prev, sealVerified: e.target.checked }))}
+                        className="rounded border-amber-400 text-emerald-600 focus:ring-emerald-500"
+                      />
+                      <span>Đã kiểm tra bản scan có con dấu đỏ, chữ ký người có thẩm quyền cấp chứng chỉ.</span>
+                    </label>
+                    <label className="flex items-center gap-2 cursor-pointer select-none">
+                      <input
+                        type="checkbox"
+                        checked={vettingChecks.specialtyMatched}
+                        onChange={(e) => setVettingChecks((prev) => ({ ...prev, specialtyMatched: e.target.checked }))}
+                        className="rounded border-amber-400 text-emerald-600 focus:ring-emerald-500"
+                      />
+                      <span>
+                        Đã xác nhận phạm vi hành nghề khớp với chuyên khoa bác sĩ đăng ký ({inspectingDoctor.specialties?.join(', ') || 'Chưa chọn'}).
+                      </span>
+                    </label>
+                  </div>
+                </div>
+              </div>
+            )}
+
             <div className="flex-1 p-4 overflow-auto bg-slate-100/70 flex items-center justify-center min-h-[420px]">
               {loadingDocUrl ? (
                 <div className="flex flex-col items-center gap-2 text-slate-500">
                   <div className="w-6 h-6 border-2 border-teal-600 border-t-transparent rounded-full animate-spin" />
-                  <p className="text-xs">Đang sinh signed URL bảo mật từ Supabase Storage...</p>
+                  <p className="text-xs">Đang sinh signed URL bảo mật từ MinIO Storage (S3)...</p>
                 </div>
               ) : inspectUrl ? (
                 inspectUrl.includes('.pdf') || inspectUrl.includes('application%2Fpdf') || inspectUrl.includes('format=pdf') ? (
@@ -1158,20 +1225,59 @@ export const DoctorManagementPage: React.FC = () => {
               )}
             </div>
 
-            <div className="px-6 py-3.5 border-t border-slate-200 bg-slate-50 flex items-center justify-between">
+            <div className="px-6 py-3.5 border-t border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-2">
               <span className="text-xs text-slate-500">
-                Lưu trữ Supabase Private Bucket · Signed URL tạm thời 15 phút.
+                Lưu trữ MinIO Private Bucket (S3) · Signed URL tạm thời 15 phút.
               </span>
-              <button
-                type="button"
-                onClick={() => {
-                  setInspectingDoctor(null);
-                  setInspectUrl(null);
-                }}
-                className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold transition cursor-pointer"
-              >
-                Đóng
-              </button>
+              <div className="flex items-center gap-2 flex-wrap">
+                {!inspectingDoctor.isVerified && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const doc = inspectingDoctor;
+                        setInspectingDoctor(null);
+                        setInspectUrl(null);
+                        setRejectingDoctor(doc);
+                        setRejectionReason('');
+                      }}
+                      className="inline-flex items-center gap-1 px-4 py-2 text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 rounded-xl transition border border-rose-200 cursor-pointer"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                      <span>Từ Chối</span>
+                    </button>
+                    <button
+                      type="button"
+                      disabled={!allVettingChecked || actionLoading === inspectingDoctor.profileId}
+                      title={
+                        allVettingChecked
+                          ? 'Phê duyệt hồ sơ bác sĩ'
+                          : 'Vui lòng tích đủ 3 mục checklist thẩm định CCHN trước khi phê duyệt'
+                      }
+                      onClick={() => {
+                        const doc = inspectingDoctor;
+                        setInspectingDoctor(null);
+                        setInspectUrl(null);
+                        void handleApproveVetting(doc);
+                      }}
+                      className="inline-flex items-center gap-1 px-5 py-2 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 disabled:cursor-not-allowed rounded-xl transition shadow-xs cursor-pointer"
+                    >
+                      <Check className="w-3.5 h-3.5" />
+                      <span>Xác Nhận Đạt Chuẩn &amp; Phê Duyệt</span>
+                    </button>
+                  </>
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setInspectingDoctor(null);
+                    setInspectUrl(null);
+                  }}
+                  className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold transition cursor-pointer"
+                >
+                  Đóng
+                </button>
+              </div>
             </div>
           </div>
         </div>

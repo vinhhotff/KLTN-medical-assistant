@@ -1,0 +1,135 @@
+{
+  "total_evaluated": 100,
+  "schema_coverage_counts": {
+    "current_medications": 36,
+    "traditional_medicines": 96,
+    "allergies": 30,
+    "pregnancy_status": 100,
+    "bmi_or_blood_type": 100,
+    "lifestyle": 100,
+    "health_literacy_level": 100,
+    "dialect": 89,
+    "transportation_access": 100
+  },
+  "schema_coverage_pct": {
+    "current_medications": 36.0,
+    "traditional_medicines": 96.0,
+    "allergies": 30.0,
+    "pregnancy_status": 100.0,
+    "bmi_or_blood_type": 100.0,
+    "lifestyle": 100.0,
+    "health_literacy_level": 100.0,
+    "dialect": 89.0,
+    "transportation_access": 100.0
+  },
+  "pharmacological_safety": {
+    "polypharmacy_3plus_drugs": 5,
+    "western_ddi_signals_count": 0,
+    "western_ddi_samples": [],
+    "western_herbal_co_usage_count": 15,
+    "allergy_flagged_count": 30,
+    "pregnancy_active_obgyn_recovered": 1,
+    "pregnancy_teratogenic_drug_signals": 0
+  },
+  "dialect_narrative_defense": {
+    "narratives_evaluated": 100,
+    "narratives_with_negex_clauses": 100,
+    "negex_presence_pct": 100.0,
+    "red_flag_115_triggers": 13,
+    "red_flag_trigger_pct": 13.0,
+    "top_dialects": {
+      "Giọng Nam": {
+        "count": 26,
+        "negex_clauses": 26,
+        "red_flags": 5
+      },
+      "Giọng Bắc": {
+        "count": 16,
+        "negex_clauses": 16,
+        "red_flags": 2
+      },
+      "Unknown": {
+        "count": 11,
+        "negex_clauses": 11,
+        "red_flags": 1
+      },
+      "Giọng Trung": {
+        "count": 9,
+        "negex_clauses": 9,
+        "red_flags": 0
+      },
+      "Khmer Krom (Khmer Nam Bộ)": {
+        "count": 6,
+        "negex_clauses": 6,
+        "red_flags": 0
+      },
+      "Giọng Huế": {
+        "count": 4,
+        "negex_clauses": 4,
+        "red_flags": 2
+      },
+      "Nùng Cháo": {
+        "count": 4,
+        "negex_clauses": 4,
+        "red_flags": 0
+      },
+      "Hmông Hoa (Hmông Lềnh)": {
+        "count": 2,
+        "negex_clauses": 2,
+        "red_flags": 0
+      },
+      "Giọng Nghệ An": {
+        "count": 2,
+        "negex_clauses": 2,
+        "red_flags": 0
+      },
+      "Hrê Quảng Ngãi": {
+        "count": 2,
+        "negex_clauses": 2,
+        "red_flags": 0
+      },
+      "Triều Châu (Teochew)": {
+        "count": 1,
+        "negex_clauses": 1,
+        "red_flags": 0
+      },
+      "Nùng An": {
+        "count": 1,
+        "negex_clauses": 1,
+        "red_flags": 0
+      }
+    }
+  },
+  "adaptive_and_telehealth": {
+    "health_literacy_distribution": {
+      "Thấp": 34,
+      "Trung bình": 51,
+      "Cao": 15
+    },
+    "self_medication_distribution": {
+      "Không bao giờ": 15,
+      "Thường xuyên": 22,
+      "Đôi khi": 63
+    },
+    "mental_health_signal_count": 24,
+    "recommended_consultation_mode": {
+      "IN_PERSON": 36,
+      "ONLINE": 64
+    },
+    "specialty_distribution": {
+      "gastroenterology": 14,
+      "orthopedics": 7,
+      "general-internal-medicine": 40,
+      "obstetrics-gynecology": 1,
+      "neurology": 3,
+      "cardiology": 10,
+      "endocrinology": 3,
+      "ent": 2,
+      "nephrology": 6,
+      "dermatology": 8,
+      "pulmonology": 1,
+      "pediatrics": 5
+    }
+  },
+  "source": "HuggingFace datasets-server (Meddies/meddies-persona-vie)"
+}

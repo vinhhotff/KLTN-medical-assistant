@@ -109,6 +109,111 @@ test.describe('Document scanner', () => {
     await page.getByRole('button', { name: /Mô phỏng thanh toán thành công/ }).click();
     await expect(page.getByText('Giao dịch chưa được xác nhận.')).toBeVisible();
   });
+
+  test('non-medical scan response suppresses doctor booking button and doctor cards', async ({ page }) => {
+    await installMockApi(page, {
+      role: 'PATIENT',
+      overrides: {
+        'GET /documents/quota': { body: QUOTA_OK },
+        'POST /documents/analyze': {
+          body: {
+            success: true,
+            data: {
+              documentId: 'doc-non-med-1',
+              fileName: 'receipt.pdf',
+              fileSizeBytes: 2048,
+              contentType: 'application/pdf',
+              clinicalSummary: 'Tài liệu tải lên không thuộc phạm vi hồ sơ y tế hoặc phiếu kết quả xét nghiệm lâm sàng.',
+              plainLanguageExplanation: '⚠️ Tài liệu này không phải là phiếu xét nghiệm hay hồ sơ y tế hợp lệ.',
+              indicators: [],
+              recommendedSpecialtySlug: null,
+              recommendedSpecialtyName: 'Không thuộc phạm vi y tế',
+              suggestedQuestions: ['Bạn có kết quả xét nghiệm nào cần hệ thống phân tích không?'],
+              matchedDoctors: [],
+              hasFile: false,
+              cachedResult: false,
+              modelUsed: 'gemini-2.5-flash',
+              doctorRecommendationReason: null,
+              isCriticalPanic: false,
+            },
+          },
+        },
+      },
+    });
+
+    await page.goto('/patient/documents');
+    await pick(page, [pdf('receipt.pdf')]);
+    await page.getByRole('button', { name: /Phân tích 1 tệp/ }).click();
+
+    await expect(page.getByText('Không thuộc phạm vi y tế')).toBeVisible({ timeout: 5000 });
+    await expect(page.getByRole('link', { name: /Đặt lịch với bác sĩ/ })).toHaveCount(0);
+    await expect(page.locator('#matched-doctors ul li')).toHaveCount(0);
+  });
+
+  test('opening a saved scan via focusId renders matched doctors and profile link', async ({ page }) => {
+    await installMockApi(page, {
+      role: 'PATIENT',
+      overrides: {
+        'GET /documents/quota': { body: QUOTA_OK },
+        'GET /documents/saved-doc-1/analysis': {
+          body: {
+            success: true,
+            data: {
+              documentId: 'saved-doc-1',
+              fileName: 'Phieu_Xet_Nghiem_Tu_Nguyen.pdf',
+              fileSizeBytes: 84512,
+              contentType: 'application/pdf',
+              clinicalSummary: 'Bạch cầu WBC 13.8 G/L và CRP 24.5 mg/L tăng cao.',
+              plainLanguageExplanation: 'Chỉ số viêm của bạn đang tăng nhẹ, nên khám Nội Tổng Quát.',
+              indicators: [
+                {
+                  name: 'Bạch cầu (WBC)',
+                  value: '13.8',
+                  unit: 'G/L',
+                  referenceRange: '4.0 - 10.0',
+                  status: 'ELEVATED',
+                  clinicalSignificance: 'Tăng bạch cầu gợi ý phản ứng viêm.',
+                },
+              ],
+              recommendedSpecialtySlug: 'general-internal-medicine',
+              recommendedSpecialtyName: 'General Internal Medicine (Nội Tổng Quát)',
+              suggestedQuestions: ['Tôi có cần xét nghiệm lại CRP sau 3 ngày không?'],
+              matchedDoctors: [
+                {
+                  doctorId: 'doc-saved-1',
+                  fullName: 'BS.CKII Lê Hoàng Quân',
+                  bio: 'Chuyên khoa Nội Tổng Quát',
+                  licenseNumber: '004123/BYT-CCHN',
+                  yearsOfExperience: 16,
+                  consultationFee: 450000,
+                  similarityScore: 0.92,
+                  specialties: ['General Internal Medicine (Nội Tổng Quát)'],
+                  academicTitle: 'BS.CKII',
+                  hospitalAffiliation: 'Bệnh viện Thống Nhất',
+                  rating: 4.9,
+                  reviewCount: 28,
+                  aiRecommended: true,
+                  aiRecommendationReason: 'Phù hợp chuyên khoa Nội Tổng Quát với 16 năm kinh nghiệm.',
+                },
+              ],
+              hasFile: true,
+              cachedResult: false,
+              doctorRecommendationReason: 'Phù hợp chuyên khoa Nội Tổng Quát với 16 năm kinh nghiệm.',
+              isCriticalPanic: false,
+            },
+          },
+        },
+      },
+    });
+
+    await page.goto('/patient/documents?focusId=saved-doc-1');
+
+    await expect(page.getByRole('heading', { name: 'Phieu_Xet_Nghiem_Tu_Nguyen.pdf' })).toBeVisible({ timeout: 15000 });
+    await expect(page.getByRole('link', { name: /Đặt lịch với bác sĩ/ })).toBeVisible();
+    await expect(page.locator('#matched-doctors ul li')).toHaveCount(1);
+    await expect(page.locator('#matched-doctors')).toContainText('BS.CKII Lê Hoàng Quân');
+    await expect(page.locator('#matched-doctors a[href="/patient/doctors/doc-saved-1"]')).toBeVisible();
+  });
 });
 
 test.describe('Package prices come from the backend (review P0-4)', () => {

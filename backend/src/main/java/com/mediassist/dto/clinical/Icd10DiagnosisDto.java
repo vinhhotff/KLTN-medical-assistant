@@ -11,11 +11,19 @@ public class Icd10DiagnosisDto {
     private String specialtySlug;
     private String specialtyName;
     private List<String> commonSymptoms;
+    private String urgencyHint;
+    private String initialGuidance;
 
     public Icd10DiagnosisDto() {}
 
     public Icd10DiagnosisDto(String code, String nameVi, String nameEn, String chapter,
                              String specialtySlug, String specialtyName, List<String> commonSymptoms) {
+        this(code, nameVi, nameEn, chapter, specialtySlug, specialtyName, commonSymptoms, "ROUTINE", "");
+    }
+
+    public Icd10DiagnosisDto(String code, String nameVi, String nameEn, String chapter,
+                             String specialtySlug, String specialtyName, List<String> commonSymptoms,
+                             String urgencyHint, String initialGuidance) {
         this.code = code;
         this.nameVi = nameVi;
         this.nameEn = nameEn;
@@ -23,6 +31,8 @@ public class Icd10DiagnosisDto {
         this.specialtySlug = specialtySlug;
         this.specialtyName = specialtyName;
         this.commonSymptoms = commonSymptoms;
+        this.urgencyHint = urgencyHint;
+        this.initialGuidance = initialGuidance;
     }
 
     public String getCode() { return code; }
@@ -45,4 +55,10 @@ public class Icd10DiagnosisDto {
 
     public List<String> getCommonSymptoms() { return commonSymptoms; }
     public void setCommonSymptoms(List<String> commonSymptoms) { this.commonSymptoms = commonSymptoms; }
+
+    public String getUrgencyHint() { return urgencyHint; }
+    public void setUrgencyHint(String urgencyHint) { this.urgencyHint = urgencyHint; }
+
+    public String getInitialGuidance() { return initialGuidance; }
+    public void setInitialGuidance(String initialGuidance) { this.initialGuidance = initialGuidance; }
 }

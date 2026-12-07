@@ -83,5 +83,5 @@ Mỗi một trong **28 luồng nghiệp vụ** (từ Đăng ký, Đăng nhập, 
 #### ❓ Câu 5: Thiết kế lưu trữ Private Cloud S3 bảo vệ dữ liệu hình ảnh của bệnh nhân như thế nào?
 > **Trả lời:** *"Theo thiết kế tại Flyway V20:  
 > - Bảng `medical_documents` **chỉ lưu đường dẫn khóa nội bộ `storage_path`**, tuyệt đối không lưu URL công khai.  
-> - Bucket Supabase Storage được cấu hình ở chế độ riêng tư (Private Bucket).  
+> - Bucket MinIO S3 Storage được cấu hình ở chế độ riêng tư (Private Bucket).  
 > - Khi bệnh nhân hoặc bác sĩ hợp lệ yêu cầu xem ảnh, hệ thống thông qua `MedicalDocumentFileAccessService` mới sinh ra một **URL ký số HMAC-SHA256 thời hạn 15 phút (Presigned URL)**. Sau 15 phút, URL tự động vô hiệu hóa, ngăn chặn hoàn toàn việc sao chép liên kết chia sẻ trái phép ra bên ngoài."*

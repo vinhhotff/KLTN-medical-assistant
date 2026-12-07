@@ -55,7 +55,7 @@ import static org.mockito.Mockito.*;
 class MedicalDocumentFileEndpointTest {
 
     private static final String OBJECT_KEY = "patients/owner/abcd1234_xet-nghiem.pdf";
-    private static final String SIGNED = "https://demo.supabase.co/storage/v1/object/sign/medical-documents/" + OBJECT_KEY + "?token=t";
+    private static final String SIGNED = "http://localhost:9000/medical-documents/" + OBJECT_KEY + "?X-Amz-Expires=900";
 
     @Mock private MedicalDocumentRepository medicalDocumentRepository;
     @Mock private UserRepository userRepository;
@@ -114,8 +114,8 @@ class MedicalDocumentFileEndpointTest {
     }
 
     @Test
-    @DisplayName("GET /file với tệp Supabase → 302 tới signed URL mới và ghi audit")
-    void file_SupabaseObject_RedirectsToSignedUrl() {
+    @DisplayName("GET /file với tệp MinIO → 302 tới signed URL mới và ghi audit")
+    void file_MinioObject_RedirectsToSignedUrl() {
         givenDocument(OBJECT_KEY);
         when(storageService.createSignedUrl(OBJECT_KEY, true, "xet-nghiem.pdf"))
                 .thenReturn(new StorageService.SignedUrl(SIGNED + "&download=xet-nghiem.pdf", Instant.now().plusSeconds(900), 900));
@@ -155,7 +155,7 @@ class MedicalDocumentFileEndpointTest {
     }
 
     @Test
-    @DisplayName("GET /file khi Supabase không khả dụng → 503 STORAGE_UNAVAILABLE, KHÔNG sinh PDF giả, không audit")
+    @DisplayName("GET /file khi MinIO không khả dụng → 503 STORAGE_UNAVAILABLE, KHÔNG sinh PDF giả, không audit")
     void file_StorageDown_Returns503NeverFakePdf() {
         givenDocument(OBJECT_KEY);
         when(storageService.createSignedUrl(OBJECT_KEY, false, "xet-nghiem.pdf"))

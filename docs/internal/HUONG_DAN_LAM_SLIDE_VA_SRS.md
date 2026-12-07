@@ -67,7 +67,7 @@ Tệp nguồn: [`docs/CAPSTONE_PRESENTATION_SLIDES.md`](./CAPSTONE_PRESENTATION_
 * **02:30 - 05:30 (Slide 4 - 6):** Kiến trúc C4, Rào chắn đạo đức y tế và CSDL Flyway.
 * **05:30 - 10:00 (Slide 7 - 13):** **Trọng tâm bảo vệ:** Lệch ngữ nghĩa, kho dữ liệu Meddies 150k ca, Động cơ phòng thủ 5 tầng "Bao Đầu Vào", Vietnamese NegEx, HNSW Session Tuning và kết quả Benchmark.
 * **10:00 - 13:00 (Slide 14 - 19):** Hiện thực hóa phân hệ doanh nghiệp: OCR song song, Khử PII, Two-Layer Cache, Bàn khám Bác sĩ, FinOps Token.
-* **13:00 - 15:00 (Slide 20 - 24):** Kịch bản Live Demo 5 phút, Kiểm thử 306/306 tests, Khả năng mở rộng 16GB RAM và Kết luận.
+* **13:00 - 15:00 (Slide 20 - 24):** Kịch bản Live Demo 5 phút, Kiểm thử **395/395 tests (`47` classes)**, Khả năng mở rộng 16GB RAM và Kết luận.
 
 ---
 
@@ -96,10 +96,10 @@ Nếu giảng viên yêu cầu nộp bản **Software Requirement Specification 
 * **NFR-PERF-01..05:** Độ trễ L1 Caffeine $< 1\text{ms}$, L2 Redis $< 3\text{ms}$, HNSW Index Scan $< 12\text{ms}$ (Thực tế đạt $0.72\text{ms}$).
 * **NFR-AVAIL-01..02:** Uptime $\ge 99.9\%$, chịu tải $\ge 500$ Virtual Users không tràn connection pool.
 * **NFR-SEC-01..03:** Bcrypt cost 12, HttpOnly Secure Cookie, Khử PII tuân thủ Nghị định 13/2023/NĐ-CP và HIPAA Safe Harbor.
-* **NFR-MAINT-01:** **306/306 Unit & Integration Tests PASS 100% (`mvn test`)**, 0 lỗi TypeScript.
+* **NFR-MAINT-01:** **395/395 Unit & Integration Tests trên 47 Classes PASS 100% (`mvn clean test`)**, 0 lỗi TypeScript (`2,357 modules`).
 
 ### 3. Trích xuất Ma Trận Truy Vết Yêu Cầu (RTM - Mục 5.5):
-Copy trực tiếp bảng mục 5.5 trong `SRS_MediAssist_AI.md` vào phần Phụ lục (Appendix) của báo cáo SRS để chứng minh mọi yêu cầu đều có Use Case, Migration SQL và Unit Test tương ứng (306/306 tests PASS 100%).
+Copy trực tiếp bảng mục 5.5 trong `SRS_MediAssist_AI.md` vào phần Phụ lục (Appendix) của báo cáo SRS để chứng minh mọi yêu cầu đều có Use Case, Migration SQL và Unit Test tương ứng (**395/395 tests PASS 100%**).
 
 ---
 
@@ -178,14 +178,14 @@ python scripts/run_meddies_pipeline.py --samples 50
 ```
 Script sẽ quét trực tiếp CSDL PostgreSQL, tính toán và in ra ngay bảng Top-1 (23.2%), Recall@3 (33.0%) và Latency (0.72ms).
 
-### 2. Kiểm chứng 306 bài test Backend tự động (15 giây):
+### 2. Kiểm chứng 395 bài test Backend tự động (47 Test Classes):
 ```bash
-cd backend && mvn test
+mvn -f backend/pom.xml clean test
 ```
-Toàn bộ 306 tests PASS 100% (xanh hoàn toàn).
+Toàn bộ 395 tests trên 47 Test Classes PASS 100% (xanh hoàn toàn, 0 lỗi).
 
-### 3. Kiểm chứng chất lượng Frontend sạch 100% (3 giây):
+### 3. Kiểm chứng chất lượng Frontend sạch 100%:
 ```bash
-cd frontend && npm run build
+npm --prefix frontend run build
 ```
-Biên dịch 2307 modules với 0 lỗi TypeScript dưới strict mode.
+Biên dịch **2,357 modules** với 0 lỗi TypeScript dưới strict mode (trong `5.25s`).

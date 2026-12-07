@@ -214,10 +214,10 @@ export const AdminDashboard: React.FC = () => {
       {/* KPI Cards Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
         {/* Card 1: Users & Doctors */}
-        <div className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-xs hover:border-indigo-200 hover:-translate-y-0.5 transition duration-200">
+        <div className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-xs hover:border-teal-200 hover:-translate-y-0.5 transition duration-200">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Nhân Lực Y Tế</span>
-            <div className="p-2.5 bg-indigo-50 text-indigo-600 rounded-xl">
+            <div className="p-2.5 bg-teal-50 text-teal-600 rounded-xl">
               <Users className="w-5 h-5" />
             </div>
           </div>
@@ -263,7 +263,7 @@ export const AdminDashboard: React.FC = () => {
               <CheckCircle2 className="w-3 h-3" /> {stats?.completedAppointmentsCount ?? 0} hoàn thành
             </span>
             <span className="text-slate-500 font-medium flex items-center gap-1">
-              <Clock className="w-3 h-3 text-indigo-500" /> {stats?.scheduledAppointmentsCount ?? 0} chờ khám
+              <Clock className="w-3 h-3 text-teal-500" /> {stats?.scheduledAppointmentsCount ?? 0} chờ khám
             </span>
           </div>
         </div>
@@ -325,7 +325,7 @@ export const AdminDashboard: React.FC = () => {
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-6 border-b border-slate-100">
           <div>
             <div className="flex items-center gap-2">
-              <span className="p-2 rounded-xl bg-purple-50 text-purple-700">
+              <span className="p-2 rounded-xl bg-teal-50 text-teal-700">
                 <Cpu className="w-5 h-5" />
               </span>
               <h3 className="text-xl font-black text-slate-900 tracking-tight">
@@ -347,7 +347,7 @@ export const AdminDashboard: React.FC = () => {
                   onClick={() => setAiDaysFilter(days)}
                   className={`px-3 py-1.5 rounded-lg transition cursor-pointer ${
                     aiDaysFilter === days
-                      ? 'bg-white text-purple-700 shadow-xs'
+                      ? 'bg-white text-teal-700 shadow-xs'
                       : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
@@ -360,7 +360,7 @@ export const AdminDashboard: React.FC = () => {
 
         {aiLoading ? (
           <div className="py-16 flex flex-col items-center justify-center gap-3 text-slate-400">
-            <RefreshCw className="w-8 h-8 animate-spin text-purple-600" />
+            <RefreshCw className="w-8 h-8 animate-spin text-teal-600" />
             <span className="text-sm font-medium">Đang tính toán chi phí AI và token usage...</span>
           </div>
         ) : (
@@ -371,7 +371,7 @@ export const AdminDashboard: React.FC = () => {
               <div className="bg-slate-50/70 p-4 rounded-2xl border border-slate-200/80">
                 <div className="flex items-center justify-between text-slate-500 text-xs font-bold uppercase tracking-wider">
                   <span>📊 Tổng Requests</span>
-                  <Activity className="w-4 h-4 text-purple-600" />
+                  <Activity className="w-4 h-4 text-teal-600" />
                 </div>
                 <div className="text-2xl font-black text-slate-900 mt-2 font-mono">
                   {aiStats?.totalRequests?.toLocaleString('vi-VN') ?? 0}
@@ -383,9 +383,9 @@ export const AdminDashboard: React.FC = () => {
               <div className="bg-slate-50/70 p-4 rounded-2xl border border-slate-200/80">
                 <div className="flex items-center justify-between text-slate-500 text-xs font-bold uppercase tracking-wider">
                   <span>🔤 Tổng Token</span>
-                  <Layers className="w-4 h-4 text-indigo-600" />
+                  <Layers className="w-4 h-4 text-teal-600" />
                 </div>
-                <div className="text-2xl font-black text-indigo-900 mt-2 font-mono">
+                <div className="text-2xl font-black text-teal-900 mt-2 font-mono">
                   {aiStats?.totalTokens?.toLocaleString('vi-VN') ?? 0}
                 </div>
                 <span className="text-[11px] text-slate-500 mt-1 block">Prompt + Completion</span>
@@ -471,7 +471,7 @@ export const AdminDashboard: React.FC = () => {
                 <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
                   <div>
                     <h4 className="font-bold text-sm text-slate-900 flex items-center gap-2">
-                      <TrendingUp className="w-4 h-4 text-purple-600" />
+                      <TrendingUp className="w-4 h-4 text-teal-600" />
                       Xu Hướng Tiêu Thụ Theo Ngày
                     </h4>
                     <p className="text-xs text-slate-500 mt-0.5">Biến thiên qua {aiDaysFilter} ngày</p>
@@ -483,7 +483,7 @@ export const AdminDashboard: React.FC = () => {
                       type="button"
                       onClick={() => setAiChartMetric('tokens')}
                       className={`px-3 py-1 rounded-lg transition cursor-pointer ${
-                        aiChartMetric === 'tokens' ? 'bg-white text-purple-700 shadow-xs' : 'text-slate-600'
+                        aiChartMetric === 'tokens' ? 'bg-white text-teal-700 shadow-xs' : 'text-slate-600'
                       }`}
                     >
                       Token
@@ -492,7 +492,7 @@ export const AdminDashboard: React.FC = () => {
                       type="button"
                       onClick={() => setAiChartMetric('cost')}
                       className={`px-3 py-1 rounded-lg transition cursor-pointer ${
-                        aiChartMetric === 'cost' ? 'bg-white text-purple-700 shadow-xs' : 'text-slate-600'
+                        aiChartMetric === 'cost' ? 'bg-white text-teal-700 shadow-xs' : 'text-slate-600'
                       }`}
                     >
                       Chi Phí ($)
@@ -532,9 +532,9 @@ export const AdminDashboard: React.FC = () => {
                           type="monotone"
                           dataKey={aiChartMetric === 'tokens' ? 'tokens' : 'costUsd'}
                           name={aiChartMetric === 'tokens' ? 'Tokens Sử Dụng' : 'Chi Phí ($ USD)'}
-                          stroke="#7c3aed"
+                          stroke="#0d9488"
                           strokeWidth={2.5}
-                          dot={{ r: 3, fill: '#7c3aed' }}
+                          dot={{ r: 3, fill: '#0d9488' }}
                           activeDot={{ r: 6 }}
                         />
                       </LineChart>
@@ -547,7 +547,7 @@ export const AdminDashboard: React.FC = () => {
               <div className="bg-slate-50/50 p-5 rounded-2xl border border-slate-200 flex flex-col justify-between">
                 <div>
                   <h4 className="font-bold text-sm text-slate-900 flex items-center gap-2 mb-1">
-                    <PieChartIcon className="w-4 h-4 text-purple-600" />
+                    <PieChartIcon className="w-4 h-4 text-teal-600" />
                     Phân Bổ Theo Dịch Vụ
                   </h4>
                   <p className="text-xs text-slate-500 mb-3">Triage vs Phân Tích Cận Lâm Sàng</p>
@@ -573,7 +573,7 @@ export const AdminDashboard: React.FC = () => {
                             {aiStats.serviceStats.map((entry, idx) => (
                               <Cell 
                                 key={`cell-${idx}`} 
-                                fill={entry.service.includes('TRIAGE') ? '#8b5cf6' : '#0ea5e9'} 
+                                fill={entry.service.includes('TRIAGE') ? '#0f766e' : '#0ea5e9'} 
                               />
                             ))}
                           </Pie>
@@ -598,7 +598,7 @@ export const AdminDashboard: React.FC = () => {
                       return (
                         <div key={s.service} className="p-2.5 rounded-xl bg-white border border-slate-200 flex items-center justify-between">
                           <div className="flex items-center gap-2">
-                            <span className={`w-2.5 h-2.5 rounded-full ${isTriage ? 'bg-purple-500' : 'bg-sky-500'}`} />
+                            <span className={`w-2.5 h-2.5 rounded-full ${isTriage ? 'bg-teal-500' : 'bg-sky-500'}`} />
                             <div>
                               <span className="font-bold text-slate-800">
                                 {isTriage ? 'Triage Triệu Chứng' : 'Cận Lâm Sàng'}
@@ -628,7 +628,7 @@ export const AdminDashboard: React.FC = () => {
         <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold text-slate-500 uppercase">PostgreSQL + pgvector</span>
-            <Database className="w-5 h-5 text-indigo-600" />
+            <Database className="w-5 h-5 text-teal-600" />
           </div>
           <div className="mt-4 flex items-baseline gap-2">
             <span className="inline-block w-2.5 h-2.5 rounded-full bg-emerald-500" />
@@ -675,7 +675,7 @@ export const AdminDashboard: React.FC = () => {
           <div>
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center gap-2">
-                <ShieldCheck className="w-5 h-5 text-indigo-600" />
+                <ShieldCheck className="w-5 h-5 text-teal-600" />
                 <h3 className="font-bold text-base text-slate-900">
                   Hàng Đợi Duyệt Hồ Sơ Bác Sĩ
                 </h3>
@@ -708,7 +708,7 @@ export const AdminDashboard: React.FC = () => {
                     </div>
                     <Link
                       to="/admin/doctors"
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-semibold transition shadow-xs"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-teal-600 hover:bg-teal-700 text-white rounded-lg text-xs font-semibold transition shadow-xs"
                     >
                       <UserCheck className="w-3.5 h-3.5" /> Thẩm Định
                     </Link>
@@ -720,7 +720,7 @@ export const AdminDashboard: React.FC = () => {
           <div className="mt-4 pt-4 border-t border-slate-100 flex justify-end">
             <Link
               to="/admin/doctors"
-              className="text-xs font-bold text-indigo-600 hover:text-indigo-700 flex items-center gap-1"
+              className="text-xs font-bold text-teal-600 hover:text-teal-700 flex items-center gap-1"
             >
               Xem toàn bộ danh bạ bác sĩ <ArrowRight className="w-3.5 h-3.5" />
             </Link>
@@ -732,14 +732,14 @@ export const AdminDashboard: React.FC = () => {
           <div>
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center gap-2">
-                <Clock className="w-5 h-5 text-indigo-600" />
+                <Clock className="w-5 h-5 text-teal-600" />
                 <h3 className="font-bold text-base text-slate-900">
                   Dòng Hoạt Động Gần Nhất (Live Audit Trail)
                 </h3>
               </div>
               <Link
                 to="/admin/audit-logs"
-                className="text-xs font-bold text-indigo-600 hover:text-indigo-700 flex items-center gap-1"
+                className="text-xs font-bold text-teal-600 hover:text-teal-700 flex items-center gap-1"
               >
                 Xem tất cả <ArrowRight className="w-3.5 h-3.5" />
               </Link>
@@ -779,7 +779,7 @@ export const AdminDashboard: React.FC = () => {
           </div>
           <div className="mt-4 pt-4 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
             <span>Tuân thủ lưu vết chuẩn Y Tế</span>
-            <Link to="/admin/audit-logs" className="font-bold text-indigo-600 hover:underline">
+            <Link to="/admin/audit-logs" className="font-bold text-teal-600 hover:underline">
               Tra cứu đầy đủ log &rarr;
             </Link>
           </div>

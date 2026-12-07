@@ -19,6 +19,7 @@ frontend/.env.*
 .mediassist/
 backend/src/main/resources/application-local.properties
 **/application-local.properties
+nginx/.htpasswd
 
 # Logs
 logs
@@ -58,3 +59,9 @@ backend/uploads/
 frontend/ux-audit/
 frontend/playwright-report/
 frontend/test-results/
+
+# Large local Meddies 150k datasets & Parquet shards (exceed GitHub 100MB limit)
+data/meddies/parquet/
+data/meddies/*.parquet
+data/meddies/persona_full_*.jsonl
+data/meddies/persona_full_*.json

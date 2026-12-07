@@ -60,10 +60,16 @@ test.describe('Admin actions require a reason / valid input', () => {
 
 test.describe('Doctor profile', () => {
   test('load failure shows an error instead of a pre-filled fake profile', async ({ page }) => {
-    await installMockApi(page, { role: 'DOCTOR', overrides: { 'GET /doctors/22222222-2222-2222-2222-222222222222': { status: 500 } } });
+    await installMockApi(page, {
+      role: 'DOCTOR',
+      overrides: {
+        'GET /doctors/me/profile': { status: 500 },
+        'GET /doctors/22222222-2222-2222-2222-222222222222': { status: 500 },
+      },
+    });
     await page.goto('/doctor/profile');
     await expect(page.getByRole('alert')).toBeVisible();
-    await expect(page.getByRole('button', { name: /Lưu thay đổi/ })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /Lưu thông tin/ })).toHaveCount(0);
     await expect(page.getByText('008921/BYT-CCHN')).toHaveCount(0);
   });
 
@@ -73,14 +79,26 @@ test.describe('Doctor profile', () => {
       role: 'DOCTOR',
       calls,
       overrides: {
-        'GET /doctors/22222222-2222-2222-2222-222222222222': {
-          body: { success: true, data: { id: 'x', licenseNumber: 'CCHN-1', consultationFee: 200000, yearsOfExperience: 4, specialties: ['Tim mạch', 'Tiêu hóa'] } },
+        'GET /doctors/me/profile': {
+          body: {
+            success: true,
+            data: {
+              id: 'x',
+              licenseNumber: 'CCHN-1',
+              licenseIssuedBy: 'Bộ Y Tế',
+              hospitalAffiliation: 'BV Tâm Đức',
+              phone: '0901234567',
+              consultationFee: 200000,
+              yearsOfExperience: 4,
+              specialties: ['Tim mạch', 'Tiêu hóa'],
+            },
+          },
         },
       },
     });
     await page.goto('/doctor/profile');
     await expect(page.locator('#dp-fee')).toHaveValue('200000');
-    await page.getByRole('button', { name: /Lưu thay đổi/ }).click();
+    await page.getByRole('button', { name: /Lưu thông tin/ }).click();
     await expect.poll(() => calls.some((c) => c.method === 'PUT' && c.path === '/doctors/me/profile')).toBe(true);
     const body = calls.find((c) => c.method === 'PUT')?.body as { specialtySlugs: string[] };
     expect(body.specialtySlugs.sort()).toEqual(['tieu-hoa', 'tim-mach']);
@@ -137,5 +155,65 @@ test.describe('Admin lists: skeleton, error + "Thử lại" (review P1-7)', () =
     await expect(page.getByTestId('skeleton-table')).toBeVisible();
     await expect(page.getByText(/Đang tải dữ liệu/)).toHaveCount(0);
     await expect(page.getByText('Chưa có phiên phân luồng nào')).toBeVisible();
+  });
+
+  test('audit log quick-filter narrows to attention events cleanly', async ({ page }) => {
+    await installMockApi(page, {
+      role: 'ADMIN',
+      overrides: {
+        'GET /admin/audit-logs': {
+          body: {
+            success: true,
+            data: [
+              { ...AUDIT_LOG, action: 'UPDATE_USER_STATUS' },
+              {
+                id: 'al-2', userId: '33333333-3333-3333-3333-333333333333', userEmail: 'patient@mediassist.local',
+                action: 'PATIENT_REGISTERED', resource: 'users/2', ipAddress: '127.0.0.1',
+                metadata: 'routine', createdAt: '2026-10-12T07:00:00',
+              },
+            ],
+          },
+        },
+      },
+    });
+    await page.goto('/admin/audit-logs');
+    await expect(page.getByRole('cell', { name: /Đổi trạng thái tài khoản/ })).toBeVisible();
+    await expect(page.getByRole('cell', { name: /Bệnh nhân đăng ký/ })).toBeVisible();
+
+    await page.getByRole('button', { name: /Cần chú ý/ }).click();
+    await expect(page.getByRole('cell', { name: /Đổi trạng thái tài khoản/ })).toBeVisible();
+    await expect(page.getByRole('cell', { name: /Bệnh nhân đăng ký/ })).toHaveCount(0);
+  });
+
+  test('admin triage supervision table filters seeded clinical sessions', async ({ page }) => {
+    await installMockApi(page, {
+      role: 'ADMIN',
+      overrides: {
+        'GET /admin/triage-sessions': {
+          body: {
+            success: true,
+            data: [
+              {
+                id: 'tr-1', patientName: 'Lê Thị Hoa', patientEmail: 'hoa@mediassist.local',
+                symptomsText: 'Đau thượng vị sau ăn', emergency: false, urgencyLevel: 'ROUTINE',
+                primarySpecialty: 'Tiêu hóa', createdAt: '2026-10-12T08:00:00',
+              },
+              {
+                id: 'tr-2', patientName: 'Trần Văn Nam', patientEmail: 'nam@mediassist.local',
+                symptomsText: 'Đau ngực dữ dội lan tay trái', emergency: true, urgencyLevel: 'EMERGENCY',
+                primarySpecialty: 'Tim mạch', createdAt: '2026-10-12T09:00:00',
+              },
+            ],
+          },
+        },
+      },
+    });
+    await page.goto('/admin/triage');
+    await expect(page.getByText('Đau thượng vị sau ăn')).toBeVisible();
+    await expect(page.getByText('Đau ngực dữ dội lan tay trái')).toBeVisible();
+
+    await page.getByRole('textbox').first().fill('thượng vị');
+    await expect(page.getByText('Đau thượng vị sau ăn')).toBeVisible();
+    await expect(page.getByText('Đau ngực dữ dội lan tay trái')).toHaveCount(0);
   });
 });

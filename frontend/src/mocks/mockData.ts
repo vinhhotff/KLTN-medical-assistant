@@ -236,24 +236,20 @@ export interface MockAppointment {
   paymentStatus: string;
   feeAmount: number | null;
   consultationNotes?: string | null;
-  queueNumber?: string | null;
   clinicRoom?: string | null;
   clinicFloor?: string | null;
   clinicBuilding?: string | null;
   clinicAddress?: string | null;
   qrCodeData?: string | null;
   chiefComplaint?: string | null;
-  vitalSignsJson?: string | null;
   icd10Code?: string | null;
   icdCode?: string | null;
   icdVersion?: string | null;
   icd10Name?: string | null;
-  prescriptionJson?: string | null;
   treatmentPlan?: string | null;
   followUpDate?: string | null;
   medicalDocumentId?: string | null;
   triageSessionId?: string | null;
-  checkedInAt?: string | null;
   cancellationReason?: string | null;
   createdAt: string;
 }
@@ -275,22 +271,18 @@ export const MOCK_APPOINTMENTS: MockAppointment[] = [
     paymentStatus: 'UNPAID',
     feeAmount: 450000,
     consultationNotes: 'Bệnh nhân tái khám tăng huyết áp, thỉnh thoảng tức ngực khi leo cầu thang',
-    queueNumber: 'STT 01',
     clinicRoom: 'Phòng 204 - Khu Khám Tim Mạch Yêu Cầu',
     clinicFloor: 'Tầng 2',
     clinicBuilding: 'Tòa nhà A - BV Đại Học Y Dược TP.HCM',
     clinicAddress: '215 Hồng Bàng, Quận 5, TP.HCM',
     qrCodeData: 'MEDIPASS:APT-0001:TSBS-AN:20261027',
     chiefComplaint: 'Đau tức ngực trái khi gắng sức 3 ngày nay',
-    vitalSignsJson: '{"bloodPressure":"140/90","heartRate":82,"temperature":36.8,"weight":58,"height":160}',
     icd10Code: null,
     icd10Name: null,
-    prescriptionJson: null,
     treatmentPlan: null,
     followUpDate: null,
     medicalDocumentId: null,
     triageSessionId: null,
-    checkedInAt: null,
     createdAt: atToday(7, 0, -2),
   },
   {
@@ -305,26 +297,22 @@ export const MOCK_APPOINTMENTS: MockAppointment[] = [
     doctorEmail: 'dr.tuan@mediassist.local',
     scheduledStart: atToday(10, 0, 0),
     scheduledEnd: atToday(10, 30, 0),
-    status: 'CHECKED_IN',
+    status: 'SCHEDULED',
     paymentStatus: 'PAID',
     feeAmount: 350000,
     consultationNotes: 'Đau vùng thượng vị sau bữa ăn dầu mỡ, đầy trướng bụng kéo dài 1 tuần',
-    queueNumber: 'STT 04',
     clinicRoom: 'Phòng 108 - Trung Tâm Nội Soi Tiêu Hóa',
     clinicFloor: 'Tầng 1',
     clinicBuilding: 'Khu Khám Bệnh - BV Chợ Rẫy TP.HCM',
     clinicAddress: '201B Nguyễn Chí Thanh, Quận 5, TP.HCM',
     qrCodeData: 'MEDIPASS:APT-0002:BSCK2-TUAN:20261027',
     chiefComplaint: 'Ợ chua, rát thượng vị sau ăn',
-    vitalSignsJson: '{"bloodPressure":"120/80","heartRate":76,"temperature":37.0}',
     icd10Code: null,
     icd10Name: null,
-    prescriptionJson: null,
     treatmentPlan: null,
     followUpDate: null,
     medicalDocumentId: null,
     triageSessionId: 'tr-1',
-    checkedInAt: atToday(9, 45, 0),
     createdAt: atToday(7, 0, -1),
   },
   {
@@ -344,18 +332,12 @@ export const MOCK_APPOINTMENTS: MockAppointment[] = [
     feeAmount: 450000,
     consultationNotes: 'Huyết áp kiểm soát tốt. Tiếp tục duy trì phác đồ hiện tại.',
     chiefComplaint: 'Hồi hộp, mệt mỏi, đo huyết áp tại nhà 145/90 mmHg',
-    vitalSignsJson: '{"bloodPressure":"135/85","heartRate":78,"temperature":36.7,"spo2":98,"bmi":22.6}',
     icd10Code: 'I10',
     icd10Name: 'Tăng huyết áp vô căn (nguyên phát)',
-    prescriptionJson: JSON.stringify([
-      { drugName: 'Amlodipin 5mg', activeIngredient: 'Amlodipine', dosage: '1 viên sáng sau ăn', quantity: 30, unit: 'viên', days: 30 },
-      { drugName: 'Bisoprolol 2.5mg', activeIngredient: 'Bisoprolol hemifumarate', dosage: '1 viên sáng', quantity: 30, unit: 'viên', days: 30 },
-    ]),
     treatmentPlan: 'Hạn chế ăn mặn (<5g muối/ngày), tập thể dục nhẹ nhàng 30p mỗi ngày. Tái khám sau 1 tháng mang theo sổ theo dõi huyết áp.',
     followUpDate: localDate(new Date(Date.now() + 23 * 86400000)),
     medicalDocumentId: null,
     triageSessionId: null,
-    checkedInAt: atToday(7, 50, -7),
     createdAt: atToday(7, 0, -9),
   },
   {
@@ -375,15 +357,12 @@ export const MOCK_APPOINTMENTS: MockAppointment[] = [
     feeAmount: 400000,
     consultationNotes: 'Tầm soát viêm phế quản do thời tiết giao mùa',
     chiefComplaint: 'Ho khan có đờm trắng loãng về đêm',
-    vitalSignsJson: null,
     icd10Code: null,
     icd10Name: null,
-    prescriptionJson: null,
     treatmentPlan: null,
     followUpDate: null,
     medicalDocumentId: null,
     triageSessionId: null,
-    checkedInAt: null,
     createdAt: atToday(7, 0, -1),
   },
 ];

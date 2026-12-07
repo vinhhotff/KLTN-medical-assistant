@@ -131,6 +131,46 @@ class AiModelRouterTest {
 
         assertThat(result).isNotNull();
         assertThat(result.getModelUsed()).contains("Deterministic");
+        assertThat(result.isFallbackUsed()).isTrue();
+        assertThat(result.getRotationTrace()).contains("local-deterministic-engine [FALLBACK]");
+        assertThat(result.getErrorMessage()).contains("Connection timeout");
         verify(deterministicFallbackAiProvider).generateClinicalAnalysis(anyString(), anyString(), eq("deterministic-offline"));
+    }
+
+    @Test
+    @DisplayName("Should skip Gemini when runtime-disabled and rotate directly to OpenRouter with trace")
+    void shouldHonorRuntimeGeminiDisableAndRecordRotationTrace() {
+        aiModelRouter.setGeminiRuntimeEnabled(false);
+        when(openRouterAiProvider.isAvailable()).thenReturn(true);
+
+        ClinicalAiResult openRouterResult = new ClinicalAiResult();
+        openRouterResult.setModelUsed("google/gemini-2.0-flash-exp:free");
+        when(openRouterAiProvider.generateTriageAnalysis(anyString(), anyString(), eq("google/gemini-2.0-flash-exp:free")))
+                .thenReturn(openRouterResult);
+
+        ClinicalAiResult result = aiModelRouter.routeTriageAnalysis("sys", "user");
+
+        assertThat(result.isFallbackUsed()).isTrue();
+        assertThat(result.getRotationTrace()).contains("[ADMIN_DISABLED]").contains("google/gemini-2.0-flash-exp:free [OK]");
+        assertThat(aiModelRouter.getLlmModeLabel()).isEqualTo("DEGRADED");
+        verify(geminiAiProvider, never()).generateTriageAnalysis(anyString(), anyString(), any());
+    }
+
+    @Test
+    @DisplayName("Should force deterministic offline LLM engine without external calls when forceOfflineLlm is enabled")
+    void shouldForceOfflineLlmWithoutRemoteCalls() {
+        aiModelRouter.setForceOfflineLlm(true);
+        ClinicalAiResult offlineResult = new ClinicalAiResult();
+        offlineResult.setModelUsed("local-deterministic-engine (Safe Offline Fallback)");
+        when(deterministicFallbackAiProvider.generateTriageAnalysis(anyString(), anyString(), eq("deterministic-offline")))
+                .thenReturn(offlineResult);
+
+        ClinicalAiResult result = aiModelRouter.routeTriageAnalysis("sys", "user");
+
+        assertThat(aiModelRouter.getLlmModeLabel()).isEqualTo("OFFLINE");
+        assertThat(result.isFallbackUsed()).isTrue();
+        assertThat(result.getRotationTrace()).contains("[FORCED_OFFLINE]").contains("local-deterministic-engine [FALLBACK]");
+        verify(geminiAiProvider, never()).generateTriageAnalysis(anyString(), anyString(), any());
+        verify(openRouterAiProvider, never()).generateTriageAnalysis(anyString(), anyString(), anyString());
     }
 }

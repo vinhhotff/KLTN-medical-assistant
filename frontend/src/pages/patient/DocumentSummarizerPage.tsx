@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import {
   UploadCloud,
   FileText,
@@ -35,6 +35,7 @@ import {
   ArrowDown,
   Check,
   Loader2,
+  ShieldCheck,
 } from 'lucide-react';
 import { api, EMAIL_NOT_VERIFIED_MESSAGE, EMAIL_NOT_VERIFIED_TOOLTIP, isEmailNotVerified } from '../../services/api';
 import { useEmailVerification } from '../../hooks/useEmailVerification';
@@ -48,6 +49,7 @@ import { useScanPackages } from '../../hooks/useScanPackages';
 import { getApiErrorMessage, isQuotaError, isRetryableError } from '../../utils/apiError';
 import { devLog } from '../../utils/logger';
 import { formatRating, formatVnd } from '../../utils/display';
+import { formatDoctorDisplayName } from '../../utils/doctorDisplay';
 
 /** Accepted upload types: extension → MIME types browsers report for it. */
 const ACCEPTED_TYPES: Record<string, string[]> = {
@@ -100,8 +102,67 @@ const PACKAGE_DISPLAY: Record<PackageCode, { tag: string; badge?: string; highli
   },
 };
 import { Link, useSearchParams } from 'react-router-dom';
-import type { PatientDocumentItem } from '../../types/patient';
+import type { PatientDocumentItem, PatientProfileData } from '../../types/patient';
 import { placeOnRange } from '../../utils/labRange';
+
+const DOC_PROFILE_PLACEHOLDERS = new Set([
+  'chưa ghi nhận',
+  'chua ghi nhan',
+  'chưa xác định',
+  'chua xac dinh',
+  'không',
+  'khong',
+  'không có',
+  'khong co',
+  'chưa có',
+  'chua co',
+  'none',
+  'n/a',
+  'na',
+  '-',
+  '—',
+]);
+
+const normalizeProfileText = (value: string) =>
+  value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[đĐ]/g, 'd')
+    .toLowerCase()
+    .trim();
+
+const isMeaningfulProfileField = (value?: string | null): value is string => {
+  if (!value) return false;
+  const trimmed = value.trim();
+  if (!trimmed) return false;
+  return !DOC_PROFILE_PLACEHOLDERS.has(trimmed.toLowerCase()) && !DOC_PROFILE_PLACEHOLDERS.has(normalizeProfileText(trimmed));
+};
+
+const DOC_CITY_RULES: { keywords: string[]; label: string }[] = [
+  { keywords: ['quy nhon', 'binh dinh'], label: 'Quy Nhơn' },
+  { keywords: ['ho chi minh', 'tphcm', 'tp hcm', 'hcm', 'sai gon'], label: 'TP. Hồ Chí Minh' },
+  { keywords: ['ha noi', 'hanoi'], label: 'Hà Nội' },
+  { keywords: ['da nang', 'danang'], label: 'Đà Nẵng' },
+  { keywords: ['can tho'], label: 'Cần Thơ' },
+  { keywords: ['hai phong'], label: 'Hải Phòng' },
+  { keywords: ['nha trang', 'khanh hoa'], label: 'Nha Trang' },
+  { keywords: ['hue', 'thua thien hue'], label: 'Huế' },
+  { keywords: ['da lat', 'lam dong'], label: 'Đà Lạt' },
+  { keywords: ['binh duong', 'thu dau mot'], label: 'Bình Dương' },
+];
+
+const extractProfileCityLabel = (address?: string | null): string | null => {
+  if (!isMeaningfulProfileField(address)) return null;
+  const norm = normalizeProfileText(address);
+  for (const rule of DOC_CITY_RULES) {
+    if (rule.keywords.some((kw) => norm.includes(kw))) return rule.label;
+  }
+  const parts = address
+    .split(',')
+    .map((p) => p.trim())
+    .filter(Boolean);
+  return parts.length > 1 ? parts[parts.length - 1] : address.trim();
+};
 
 interface AbnormalIndicator {
   name: string;
@@ -154,6 +215,9 @@ interface DocumentPatientAnalysis {
   suggestedQuestions: string[];
   isCriticalPanic?: boolean;
   criticalPanic?: boolean;
+  clinicalUrgencyLevel?: 'CRITICAL_PANIC' | 'URGENT' | 'ROUTINE';
+  urgentClinicalAlertTitle?: string;
+  urgentClinicalAlertMessage?: string;
 }
 
 interface AnalysisResult {
@@ -187,6 +251,9 @@ interface AnalysisResult {
   patientAnalyses?: DocumentPatientAnalysis[];
   isCriticalPanic?: boolean;
   criticalPanic?: boolean;
+  clinicalUrgencyLevel?: 'CRITICAL_PANIC' | 'URGENT' | 'ROUTINE';
+  urgentClinicalAlertTitle?: string;
+  urgentClinicalAlertMessage?: string;
 }
 
 interface UserQuota {
@@ -218,30 +285,40 @@ export const DocumentSummarizerPage: React.FC = () => {
   const [analysisStage, setAnalysisStage] = useState(0);
   const [activePatientIndex, setActivePatientIndex] = useState<number>(0);
 
+  const loadDocumentAnalysis = useCallback(async (docId: string) => {
+    try {
+      setLoadingFocusDoc(true);
+      setError(null);
+      setAnalysisSuccessNotification(null);
+      setActivePatientIndex(0);
+      setIndicatorFilter('all');
+      const res = await api.get(`/documents/${docId}/analysis`);
+      if (res.data?.data) {
+        setAnalysis(res.data.data);
+        setTimeout(() => {
+          const el = document.getElementById('analysis-results');
+          el?.scrollIntoView({ behavior: 'smooth' });
+        }, 200);
+      }
+    } catch (err) {
+      devLog.warn('Could not load analysis for focusId:', docId, err);
+      toast.error(getApiErrorMessage(err, 'Không mở được kết quả phân tích của tài liệu này.'));
+    } finally {
+      setLoadingFocusDoc(false);
+    }
+  }, [toast]);
+
+  const handleOpenRecentDocument = useCallback((docId: string) => {
+    setSearchParams({ focusId: docId }, { replace: true });
+    void loadDocumentAnalysis(docId);
+  }, [loadDocumentAnalysis, setSearchParams]);
+
   // Auto-load document if focusId is present in URL
   useEffect(() => {
     if (focusId) {
-      const loadFocusDocument = async () => {
-        try {
-          setLoadingFocusDoc(true);
-          const res = await api.get(`/documents/${focusId}/analysis`);
-          if (res.data?.data) {
-            setAnalysis(res.data.data);
-            setTimeout(() => {
-              const el = document.getElementById('analysis-results');
-              el?.scrollIntoView({ behavior: 'smooth' });
-            }, 300);
-          }
-        } catch (err) {
-          devLog.warn('Could not load analysis for focusId:', focusId, err);
-          toast.error(getApiErrorMessage(err, 'Không mở được kết quả phân tích của tài liệu này.'));
-        } finally {
-          setLoadingFocusDoc(false);
-        }
-      };
-      loadFocusDocument();
+      void loadDocumentAnalysis(focusId);
     }
-  }, [focusId]);
+  }, [focusId, loadDocumentAnalysis]);
 
   // Progressive Visual Pipeline Stepper Timer
   useEffect(() => {
@@ -472,6 +549,46 @@ export const DocumentSummarizerPage: React.FC = () => {
       fetchQuota();
     }
   }, [user]);
+
+  const [patientProfile, setPatientProfile] = useState<PatientProfileData | null>(null);
+  const [profileLoaded, setProfileLoaded] = useState(false);
+
+  useEffect(() => {
+    if (!user) {
+      setPatientProfile(null);
+      setProfileLoaded(false);
+      return;
+    }
+    let cancelled = false;
+    api
+      .get('/patient/profile')
+      .then((res) => {
+        if (cancelled) return;
+        if (res.data?.data) setPatientProfile(res.data.data as PatientProfileData);
+      })
+      .catch(() => undefined)
+      .finally(() => {
+        if (!cancelled) setProfileLoaded(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [user?.id]);
+
+  const syncedProfileFields = useMemo(() => {
+    if (!patientProfile) return [];
+    const fields: string[] = [];
+    if (isMeaningfulProfileField(patientProfile.medicalHistory)) fields.push('Tiền sử bệnh');
+    if (isMeaningfulProfileField(patientProfile.allergies)) fields.push('Dị ứng');
+    if (isMeaningfulProfileField(patientProfile.bloodGroup)) {
+      fields.push(`Nhóm máu (${patientProfile.bloodGroup.trim()})`);
+    }
+    const city = extractProfileCityLabel(patientProfile.address);
+    if (city) fields.push(`Khu vực: ${city}`);
+    return fields;
+  }, [patientProfile]);
+
+  const hasUnfilledProfileFields = profileLoaded && syncedProfileFields.length < 4;
 
   // Booking from analysis results (shared BookingModal, attaches medicalDocumentId)
   const [bookingDoctor, setBookingDoctor] = useState<BookableDoctor | null>(null);
@@ -848,7 +965,7 @@ Kết luận: Thiểu năng tuần hoàn não, rối loạn tiền đình trung 
                   >
                     <Printer className="w-4 h-4" /> In kết quả
                   </button>
-                  {displaySpecialtyName && (
+                  {displaySpecialtySlug && displayDoctors.length > 0 && (
                     <a
                       href="#matched-doctors"
                       className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-sm font-semibold transition"
@@ -881,6 +998,41 @@ Kết luận: Thiểu năng tuần hoàn não, rối loạn tiền đình trung 
                         className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-rose-700 hover:bg-rose-800 text-white text-xs font-bold transition shadow-xs cursor-pointer"
                       >
                         Gọi Cấp cứu 115
+                      </a>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {!isCriticalPanic && analysis.clinicalUrgencyLevel === 'URGENT' && analysis.urgentClinicalAlertMessage && (
+                <div
+                  className="flex items-start gap-3.5 p-4 sm:p-5 rounded-2xl bg-amber-50 border-2 border-amber-400 shadow-xs text-amber-950"
+                  role="status"
+                >
+                  <div className="p-2.5 rounded-xl bg-amber-500 text-white shrink-0 shadow-xs">
+                    <TriangleAlert className="w-6 h-6" />
+                  </div>
+                  <div className="space-y-1.5 flex-1 min-w-0">
+                    <h3 className="font-bold text-base sm:text-lg text-amber-900 tracking-tight">
+                      {analysis.urgentClinicalAlertTitle || 'CẢNH BÁO NGUY CƠ LÂM SÀNG — CẦN KHÁM CHUYÊN KHOA SỚM (URGENT)'}
+                    </h3>
+                    <p className="text-sm sm:text-base font-medium text-amber-900 leading-relaxed">
+                      {analysis.urgentClinicalAlertMessage}
+                    </p>
+                    <div className="pt-2 flex flex-wrap gap-2">
+                      {displaySpecialtySlug && displayDoctors.length > 0 && (
+                        <a
+                          href="#matched-doctors"
+                          className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold transition shadow-xs cursor-pointer"
+                        >
+                          <Stethoscope className="w-3.5 h-3.5" /> Đặt lịch bác sĩ chuyên khoa sớm
+                        </a>
+                      )}
+                      <a
+                        href="tel:115"
+                        className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg border border-amber-400 bg-white hover:bg-amber-100 text-amber-900 text-xs font-bold transition cursor-pointer"
+                      >
+                        Gọi 115 nếu đau lúc nghỉ / khó thở
                       </a>
                     </div>
                   </div>
@@ -1149,7 +1301,7 @@ Kết luận: Thiểu năng tuần hoàn não, rối loạn tiền đình trung 
                   {/* Matched doctors (pgvector) — booking attaches medicalDocumentId */}
                   <section id="matched-doctors" className="space-y-3 scroll-mt-6">
                     <h2 className="font-semibold text-slate-900">
-                      Bác sĩ phù hợp {displaySpecialtyName ? `· ${displaySpecialtyName}` : ''}
+                      Bác sĩ phù hợp {displaySpecialtySlug && displaySpecialtyName ? `· ${displaySpecialtyName}` : ''}
                     </h2>
                     {displayDoctors.length > 0 && displayIndicators.length > 0 ? (
                       <ul className="space-y-2">
@@ -1164,8 +1316,7 @@ Kết luận: Thiểu năng tuần hoàn não, rối loạn tiền đình trung 
                             >
                               <div className="flex-1 min-w-0">
                                 <p className="font-semibold text-slate-900">
-                                  {doc.academicTitle ? `${doc.academicTitle} ` : ''}
-                                  {doc.fullName}
+                                  {formatDoctorDisplayName(doc.fullName, doc.academicTitle)}
                                 </p>
                                 {sub.length > 0 && <p className="text-xs text-slate-500">{sub.join(' · ')}</p>}
                                 <p className="mt-1 flex flex-wrap items-center gap-2 text-xs">
@@ -1183,18 +1334,28 @@ Kết luận: Thiểu năng tuần hoàn não, rối loạn tiền đình trung 
                                 </p>
                                 {doc.aiRecommendationReason && <p className="mt-1.5 text-xs text-slate-600">{doc.aiRecommendationReason}</p>}
                               </div>
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  handleOpenBooking(
-                                    doc,
-                                    isMulti ? `Bệnh nhân: ${displayPatientName} (${displayFileName}) - ${displaySummary.slice(0, 140)}...` : undefined,
-                                  )
-                                }
-                                className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-sm font-semibold transition cursor-pointer shrink-0"
-                              >
-                                <CalendarDays className="w-4 h-4" /> Đặt lịch
-                              </button>
+                              <div className="flex items-center gap-2 shrink-0">
+                                {(doc.doctorId || doc.id) && (
+                                  <Link
+                                    to={`/patient/doctors/${encodeURIComponent(doc.doctorId || doc.id || '')}`}
+                                    className="px-3 py-2 rounded-lg border border-slate-200 text-sm font-medium text-slate-800 hover:bg-slate-50 transition"
+                                  >
+                                    Hồ sơ
+                                  </Link>
+                                )}
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    handleOpenBooking(
+                                      doc,
+                                      isMulti ? `Bệnh nhân: ${displayPatientName} (${displayFileName}) - ${displaySummary.slice(0, 140)}...` : undefined,
+                                    )
+                                  }
+                                  className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-sm font-semibold transition cursor-pointer shrink-0"
+                                >
+                                  <CalendarDays className="w-4 h-4" /> Đặt lịch
+                                </button>
+                              </div>
                             </li>
                           );
                         })}
@@ -1208,7 +1369,7 @@ Kết luận: Thiểu năng tuần hoàn não, rối loạn tiền đình trung 
                             Chưa tìm được bác sĩ phù hợp cho kết quả này.{' '}
                             <Link
                               to={`/patient/doctors${displaySpecialtySlug || displaySpecialtyName ? `?specialty=${encodeURIComponent(displaySpecialtySlug || displaySpecialtyName || '')}` : ''}`}
-                              className="font-medium text-indigo-700 underline underline-offset-2"
+                              className="font-medium text-teal-700 underline underline-offset-2"
                             >
                               Tìm bác sĩ theo chuyên khoa
                             </Link>
@@ -1237,7 +1398,12 @@ Kết luận: Thiểu năng tuần hoàn não, rối loạn tiền đình trung 
                         className="mt-3 w-full inline-flex items-center justify-center gap-2 py-2.5 rounded-lg border border-slate-200 text-sm font-medium text-slate-800 hover:bg-slate-50 transition cursor-pointer"
                         title="Mở tệp gốc bằng liên kết tạm thời (hết hạn sau 15 phút)"
                       >
-                        Xem ảnh gốc <ExternalLink className="w-3.5 h-3.5" />
+                        {analysis.contentType?.includes('pdf')
+                          ? 'Xem tệp PDF gốc'
+                          : analysis.contentType?.startsWith('image/')
+                            ? 'Xem ảnh gốc'
+                            : 'Xem tệp gốc'}{' '}
+                        <ExternalLink className="w-3.5 h-3.5" />
                       </button>
                     ) : (
                       <p className="mt-3 text-center text-xs text-slate-500">Tệp gốc không được lưu cho lượt quét này.</p>
@@ -1263,16 +1429,49 @@ Kết luận: Thiểu năng tuần hoàn não, rối loạn tiền đình trung 
                   )}
 
                   {displaySpecialtyName && (
-                    <div className="rounded-2xl border border-indigo-200 bg-indigo-50 p-5">
-                      <p className="text-[11px] font-semibold uppercase tracking-wider text-indigo-700">Nên trao đổi với</p>
+                    <div className="rounded-2xl border border-teal-200 bg-teal-50 p-5">
+                      <p className="text-[11px] font-semibold uppercase tracking-wider text-teal-700">Nên trao đổi với</p>
                       <p className="mt-1 font-display text-xl font-bold text-slate-900">{displaySpecialtyName}</p>
-                      {displaySpecialtyReason && <p className="mt-1.5 text-sm text-indigo-800">{displaySpecialtyReason}</p>}
+                      {displaySpecialtyReason && <p className="mt-1.5 text-sm text-teal-800">{displaySpecialtyReason}</p>}
                       <Link
                         to={`/patient/doctors?specialty=${encodeURIComponent(displaySpecialtySlug || displaySpecialtyName)}`}
-                        className="mt-4 w-full inline-flex items-center justify-center gap-2 py-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold transition"
+                        className="mt-4 w-full inline-flex items-center justify-center gap-2 py-2.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold transition"
                       >
                         <Search className="w-4 h-4" /> Tìm bác sĩ phù hợp
                       </Link>
+                    </div>
+                  )}
+
+                  {user && recentDocs.length > 0 && (
+                    <div className="bg-white rounded-2xl border border-slate-200 p-5">
+                      <h2 className="font-semibold text-slate-900">Tài liệu gần đây</h2>
+                      <ul className="mt-2 divide-y divide-slate-100">
+                        {recentDocs.map((d) => {
+                          const isCurrent = d.id === analysis.documentId;
+                          return (
+                            <li key={d.id}>
+                              <button
+                                type="button"
+                                onClick={() => handleOpenRecentDocument(d.id)}
+                                className={`w-full text-left flex items-center gap-3 py-2.5 px-2 -mx-2 rounded-lg transition cursor-pointer group ${
+                                  isCurrent ? 'bg-teal-50/80 text-teal-900' : 'hover:bg-slate-50'
+                                }`}
+                              >
+                                <span className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
+                                  isCurrent ? 'bg-teal-600 text-white' : 'bg-teal-50 text-teal-700'
+                                }`}>
+                                  <FileText className="w-4 h-4" />
+                                </span>
+                                <span className="flex-1 min-w-0">
+                                  <span className="block text-xs font-medium text-slate-900 truncate group-hover:text-teal-800">{d.fileName}</span>
+                                  <span className="block text-[11px] text-slate-500">{new Date(d.createdAt).toLocaleDateString('vi-VN')}</span>
+                                </span>
+                                <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
+                              </button>
+                            </li>
+                          );
+                        })}
+                      </ul>
                     </div>
                   )}
                 </aside>
@@ -1295,6 +1494,41 @@ Kết luận: Thiểu năng tuần hoàn não, rối loạn tiền đình trung 
 
           <div className="grid grid-cols-1 lg:grid-cols-[1fr_300px] gap-5 items-start">
             <div className="space-y-5 min-w-0">
+              {user && (
+                <div className="flex flex-wrap items-center justify-between gap-2.5 px-4 py-2.5 rounded-xl bg-teal-50/70 border border-teal-200/80 text-xs">
+                  <div className="flex flex-wrap items-center gap-2 min-w-0">
+                    <span className="inline-flex items-center gap-1.5 font-semibold text-teal-900">
+                      <ShieldCheck className="w-4 h-4 text-teal-700 shrink-0" aria-hidden />
+                      AI tự động đối chiếu hồ sơ khi đọc phiếu &amp; gợi ý bác sĩ:
+                    </span>
+                    {syncedProfileFields.length > 0 ? (
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {syncedProfileFields.map((item) => (
+                          <span
+                            key={item}
+                            className="inline-flex items-center px-2 py-0.5 rounded-full bg-white border border-teal-200 text-slate-700 font-medium"
+                          >
+                            {item}
+                          </span>
+                        ))}
+                      </div>
+                    ) : (
+                      profileLoaded && (
+                        <span className="text-slate-600">Chưa có Tiền sử bệnh, Dị ứng, Nhóm máu hoặc Khu vực.</span>
+                      )
+                    )}
+                  </div>
+                  {hasUnfilledProfileFields && (
+                    <Link
+                      to="/patient/profile"
+                      className="font-semibold text-teal-800 hover:text-teal-950 underline underline-offset-2 shrink-0"
+                    >
+                      Cập nhật hồ sơ
+                    </Link>
+                  )}
+                </div>
+              )}
+
               {/* Drop zone */}
               <div
                 aria-busy={analyzing || undefined}
@@ -1584,7 +1818,11 @@ Kết luận: Thiểu năng tuần hoàn não, rối loạn tiền đình trung 
                     <ul className="mt-2 divide-y divide-slate-100">
                       {recentDocs.map((d) => (
                         <li key={d.id}>
-                          <Link to={`/patient/documents?focusId=${d.id}`} className="flex items-center gap-3 py-3 group">
+                          <button
+                            type="button"
+                            onClick={() => handleOpenRecentDocument(d.id)}
+                            className="w-full text-left flex items-center gap-3 py-3 group cursor-pointer hover:bg-slate-50 rounded-lg px-2 -mx-2 transition"
+                          >
                             <span className="w-9 h-9 rounded-lg bg-teal-50 text-teal-700 flex items-center justify-center shrink-0">
                               <FileText className="w-4 h-4" />
                             </span>
@@ -1593,7 +1831,7 @@ Kết luận: Thiểu năng tuần hoàn não, rối loạn tiền đình trung 
                               <span className="block text-xs text-slate-500">{new Date(d.createdAt).toLocaleDateString('vi-VN')}</span>
                             </span>
                             <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
-                          </Link>
+                          </button>
                         </li>
                       ))}
                     </ul>
@@ -1787,13 +2025,13 @@ Kết luận: Thiểu năng tuần hoàn não, rối loạn tiền đình trung 
                   disabled={methodLocked}
                   className={`p-3 rounded-xl border text-xs font-bold flex flex-col items-center gap-1.5 transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
                     paymentMethod === 'STRIPE'
-                      ? 'border-indigo-600 bg-indigo-50/70 text-indigo-950 shadow-xs ring-2 ring-indigo-500/20'
+                      ? 'border-teal-600 bg-teal-50/70 text-teal-950 shadow-xs ring-2 ring-teal-500/20'
                       : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
                   }`}
                 >
-                  <CreditCard className="w-4 h-4 text-indigo-600" />
+                  <CreditCard className="w-4 h-4 text-teal-600" />
                   <span>Stripe Sandbox</span>
-                  <span className="text-[9px] text-indigo-700 font-normal">Thẻ Visa/Master</span>
+                  <span className="text-[9px] text-teal-700 font-normal">Thẻ Visa/Master</span>
                 </button>
                 <button
                   type="button"
@@ -1847,27 +2085,27 @@ Kết luận: Thiểu năng tuần hoàn não, rối loạn tiền đình trung 
 
             {/* Simulated Payment Details */}
             {paymentMethod === 'STRIPE' ? (
-              <div className="p-4 bg-gradient-to-br from-indigo-50/70 to-slate-50 rounded-2xl border border-indigo-200/80 space-y-3">
+              <div className="p-4 bg-gradient-to-br from-teal-50/70 to-slate-50 rounded-2xl border border-teal-200/80 space-y-3">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <div className="p-1.5 bg-indigo-600 text-white rounded-lg">
+                    <div className="p-1.5 bg-teal-600 text-white rounded-lg">
                       <CreditCard className="w-4 h-4" />
                     </div>
-                    <span className="text-xs font-bold text-indigo-950">Cổng Thanh Toán Quốc Tế Stripe Sandbox</span>
+                    <span className="text-xs font-bold text-teal-950">Cổng Thanh Toán Quốc Tế Stripe Sandbox</span>
                   </div>
-                  <span className="px-2 py-0.5 bg-indigo-100 text-indigo-800 rounded-full text-[10px] font-bold">
+                  <span className="px-2 py-0.5 bg-teal-100 text-teal-800 rounded-full text-[10px] font-bold">
                     Test Mode
                   </span>
                 </div>
-                <div className="p-3 bg-white/90 rounded-xl border border-indigo-100 space-y-2 text-xs text-slate-700">
+                <div className="p-3 bg-white/90 rounded-xl border border-teal-100 space-y-2 text-xs text-slate-700">
                   <p className="font-semibold text-slate-900 flex items-center gap-1.5">
-                    <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
+                    <Sparkles className="w-3.5 h-3.5 text-teal-600" />
                     Hỗ trợ thẻ thử nghiệm (Stripe Sandbox Cards):
                   </p>
                   <div className="grid grid-cols-2 gap-2 text-[11px] font-mono">
                     <div className="bg-slate-50 p-2 rounded-lg border border-slate-200">
                       <span className="text-slate-400 block text-[10px]">Số thẻ test</span>
-                      <strong className="text-indigo-950">4242 4242 4242 4242</strong>
+                      <strong className="text-teal-950">4242 4242 4242 4242</strong>
                     </div>
                     <div className="bg-slate-50 p-2 rounded-lg border border-slate-200">
                       <span className="text-slate-400 block text-[10px]">Hạn dùng / CVC</span>
@@ -1934,7 +2172,7 @@ Kết luận: Thiểu năng tuần hoàn não, rối loạn tiền đình trung 
                 aria-busy={processingPayment || undefined}
                 className={`px-5 py-2.5 text-sm font-bold text-white rounded-xl transition shadow-xs flex items-center gap-2 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed ${
                   paymentMethod === 'STRIPE'
-                    ? 'bg-indigo-600 hover:bg-indigo-700'
+                    ? 'bg-teal-600 hover:bg-teal-700'
                     : 'bg-teal-600 hover:bg-teal-700'
                 }`}
               >

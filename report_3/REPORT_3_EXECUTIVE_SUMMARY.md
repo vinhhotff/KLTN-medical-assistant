@@ -47,7 +47,7 @@ Báo cáo **Report 3 (SRS – Software Requirements Specification)** là văn b�
 3. **Tuân thủ Pháp lý Dữ liệu Cá nhân & Nghị định 13/2023/NĐ-CP:**
    - Dịch vụ **`MedicalPiiService`** tự động nhận diện và che mờ 6 nhóm thông tin nhạy cảm (Họ tên, CCCD 12 số, Mã BHYT, SĐT, Địa chỉ, Ngày sinh) trước khi gửi ra Cloud AI.
    - Giới hạn payload chuỗi `@Size(max = 20000)` chống tấn công làm tràn bộ đệm PII.
-   - Toàn bộ ảnh xét nghiệm và đơn thuốc lưu trữ tại Private Supabase S3 Bucket, chỉ cấp phát qua **URL ký số HMAC-SHA256 thời hạn 15 phút**.
+   - Toàn bộ ảnh xét nghiệm và đơn thuốc lưu trữ tại Private MinIO S3 Bucket, chỉ cấp phát qua **URL ký số HMAC-SHA256 thời hạn 15 phút**.
 
 ---
 
@@ -76,4 +76,4 @@ Báo cáo **Report 3 (SRS – Software Requirements Specification)** là văn b�
 > **Trả lời:** *"Nhóm xây dựng quy trình phòng thủ 3 bước:  
 > - **Bước 1 (Client-Side Check):** Kiểm tra định dạng file (PNG, JPG, PDF) và dung lượng tối đa 10MB trước khi upload.  
 > - **Bước 2 (Gatekeeper Sieve):** Kiểm tra Magic Bytes nhị phân và quét sơ bộ từ khóa y tế. Nếu người dùng tải lên ảnh meme hoặc hóa đơn siêu thị, bộ lọc lập tức từ chối và hoàn trả lại hạn ngạch quét cho tài khoản.  
-> - **Bước 3 (Lazy Upload):** Tệp chỉ được ghi lên Supabase Storage khi AI phân tích thành công. Nếu xảy ra sự cố, file tạm bị hủy ngay lập tức, đảm bảo **Zero Orphan Files** trên Cloud."*
+> - **Bước 3 (Lazy Upload):** Tệp chỉ được ghi lên MinIO S3 Storage khi AI phân tích thành công. Nếu xảy ra sự cố, file tạm bị hủy ngay lập tức, đảm bảo **Zero Orphan Files** trên Cloud."*

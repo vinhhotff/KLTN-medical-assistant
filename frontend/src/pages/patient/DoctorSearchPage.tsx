@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
-import { useSearchParams } from 'react-router-dom';
-import { Search, Calendar, BadgeCheck, CheckCircle2, Building2, Star, Filter, Sparkles, Loader2, Zap, PowerOff, Wrench } from 'lucide-react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Search, Calendar, Clock, TriangleAlert, BadgeCheck, CheckCircle2, Building2, MapPin, Navigation, Star, Filter, Sparkles, Loader2, Zap, PowerOff, Wrench, User } from 'lucide-react';
 import gsap from 'gsap';
 import { useGSAP } from '@gsap/react';
 import { api } from '../../services/api';
@@ -15,8 +15,11 @@ import { EmptyState, ErrorState, SkeletonList, useToast } from '../../components
 import { ENABLE_DEMO_AI_TOGGLE, ENABLE_DEV_TOOLS } from '../../config/app';
 import { useDemoToolsHotkey } from '../../hooks/useDemoToolsHotkey';
 import { formatRating, formatVnd } from '../../utils/display';
+import { getDoctorAvatar, handleDoctorAvatarError, stripDuplicateAcademicTitle } from '../../utils/doctorDisplay';
 import { getApiErrorMessage } from '../../utils/apiError';
 import { devLog } from '../../utils/logger';
+import type { PatientProfileData } from '../../types/patient';
+import { getDoctorAvailabilityDisplay, type DoctorAvailabilityFields } from '../../types/doctor';
 
 interface AiModeStatus {
   forcedOfflineSimulation: boolean;
@@ -28,7 +31,7 @@ interface AiModeStatus {
   message?: string;
 }
 
-interface DoctorDetail extends ClinicalDefenseMeta {
+interface DoctorDetail extends ClinicalDefenseMeta, DoctorAvailabilityFields {
   id: string;
   doctorId?: string;
   profileId?: string;
@@ -44,16 +47,64 @@ interface DoctorDetail extends ClinicalDefenseMeta {
   verified?: boolean;
   academicTitle?: string | null;
   hospitalAffiliation?: string | null;
+  clinicAddress?: string | null;
   department?: string | null;
   licenseIssuedBy?: string | null;
   rating?: number | null;
   totalConsultations?: number | null;
   reviewCount?: number | null;
   similarityScore?: number;
+  city?: string | null;
+  district?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
+  distanceKm?: number | null;
 }
 
 /** Semantic search returns DoctorMatchDto (doctorId) while /doctors returns DoctorDetailDto (id). */
 const normalizeDoctor = (d: DoctorDetail): DoctorDetail => ({ ...d, id: d.id || d.doctorId || '' });
+
+const CITY_OPTIONS: { value: string; keywords: string[] }[] = [
+  { value: 'TP. Quy Nhơn', keywords: ['quy nhon', 'binh dinh'] },
+  { value: 'TP. Hồ Chí Minh', keywords: ['ho chi minh', 'tphcm', 'tp hcm', 'hcm', 'sai gon'] },
+  { value: 'Hà Nội', keywords: ['ha noi', 'hanoi'] },
+  { value: 'Đà Nẵng', keywords: ['da nang', 'danang'] },
+  { value: 'Cần Thơ', keywords: ['can tho'] },
+  { value: 'Hải Phòng', keywords: ['hai phong'] },
+  { value: 'Nha Trang', keywords: ['nha trang', 'khanh hoa'] },
+  { value: 'Huế', keywords: ['hue', 'thua thien hue'] },
+  { value: 'Đà Lạt', keywords: ['da lat', 'lam dong'] },
+  { value: 'Bình Dương', keywords: ['binh duong', 'thu dau mot'] },
+];
+
+const normalizeGeoText = (value?: string | null): string =>
+  (value || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[đĐ]/g, 'd')
+    .toLowerCase()
+    .replace(/^(thanh pho|tp\.?|tinh)\s+/i, '')
+    .trim();
+
+const matchCityOptionFromAddress = (address?: string | null): string | null => {
+  const norm = normalizeGeoText(address);
+  if (!norm) return null;
+  for (const opt of CITY_OPTIONS) {
+    if (opt.keywords.some((kw) => norm.includes(kw))) {
+      return opt.value;
+    }
+  }
+  return null;
+};
+
+const doctorMatchesLocationCity = (d: DoctorDetail, selectedCity: string): boolean => {
+  if (!selectedCity || selectedCity === 'GPS') return true;
+  const normSelected = normalizeGeoText(selectedCity);
+  const matchedOpt = CITY_OPTIONS.find((opt) => opt.value === selectedCity);
+  const needles = matchedOpt ? Array.from(new Set([normSelected, ...matchedOpt.keywords])) : [normSelected];
+  const fields = [d.city, d.clinicAddress, d.hospitalAffiliation].map((f) => normalizeGeoText(f)).filter(Boolean);
+  return fields.some((field) => needles.some((needle) => field.includes(needle)));
+};
 
 export const DoctorSearchPage: React.FC = () => {
   const { user } = useAuthStore();
@@ -76,13 +127,22 @@ export const DoctorSearchPage: React.FC = () => {
     },
     { scope: rootRef }
   );
-  const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const queryDoctorId = searchParams.get('doctorId');
+  const shouldAutoBook = searchParams.get('book') === '1';
   const querySpecialty = searchParams.get('specialty');
+  const initialMode = searchParams.get('mode') === 'ONLINE' ? 'ONLINE' : 'IN_PERSON';
+  const autoBookedIdRef = useRef<string | null>(null);
 
   const [doctors, setDoctors] = useState<DoctorDetail[]>([]);
   const [specialtiesList, setSpecialtiesList] = useState<{ id: string; name: string; slug: string }[]>([]);
   const [selectedSpecialty, setSelectedSpecialty] = useState<string>('ALL');
+  const [locationCity, setLocationCity] = useState<string>('');
+  const [isProfileAutoLocation, setIsProfileAutoLocation] = useState(false);
+  const userChangedLocationRef = useRef(false);
+  const [gpsCoords, setGpsCoords] = useState<{ lat: number; lng: number } | null>(null);
+  const [locatingGps, setLocatingGps] = useState(false);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
@@ -102,6 +162,29 @@ export const DoctorSearchPage: React.FC = () => {
   const [bookingDoctor, setBookingDoctor] = useState<DoctorDetail | null>(null);
   const [viewingReviewsDoctor, setViewingReviewsDoctor] = useState<DoctorDetail | null>(null);
 
+  const handleDetectGps = () => {
+    if (!navigator.geolocation) {
+      toast.info('Trình duyệt không hỗ trợ định vị GPS.');
+      return;
+    }
+    setLocatingGps(true);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        userChangedLocationRef.current = true;
+        setIsProfileAutoLocation(false);
+        setGpsCoords({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+        setLocationCity('GPS');
+        setLocatingGps(false);
+        toast.success('Đã xác định vị trí GPS hiện tại để ưu tiên bác sĩ gần bạn.');
+      },
+      () => {
+        setLocatingGps(false);
+        toast.info('Không thể truy cập GPS. Bạn có thể chọn tỉnh/thành phố thủ công.');
+      },
+      { timeout: 8000 }
+    );
+  };
+
   const executeSemanticSearch = useCallback(async (query: string) => {
     const trimmed = query.trim();
     if (trimmed.length < 3 || !user) {
@@ -110,9 +193,14 @@ export const DoctorSearchPage: React.FC = () => {
     }
     try {
       setSearchingSemantic(true);
-      const res = await api.get('/triage/search/semantic', {
-        params: { query: trimmed, limit: 12 }
-      });
+      const params: Record<string, string | number> = { query: trimmed, limit: 12 };
+      if (gpsCoords && locationCity === 'GPS') {
+        params.latitude = gpsCoords.lat;
+        params.longitude = gpsCoords.lng;
+      } else if (locationCity && locationCity !== 'GPS') {
+        params.location = locationCity;
+      }
+      const res = await api.get('/triage/search/semantic', { params });
       setSemanticResults(Array.isArray(res.data?.data) ? res.data.data.map(normalizeDoctor) : null);
       setSemanticQuery(trimmed);
     } catch (err) {
@@ -122,7 +210,7 @@ export const DoctorSearchPage: React.FC = () => {
     } finally {
       setSearchingSemantic(false);
     }
-  }, [user]);
+  }, [user, gpsCoords, locationCity]);
 
   const loadAiModeStatus = useCallback(async () => {
     try {
@@ -193,6 +281,27 @@ export const DoctorSearchPage: React.FC = () => {
     if (canToggleAiMode) loadAiModeStatus();
   }, [canToggleAiMode, loadAiModeStatus]);
 
+  // Auto-select patient's city from their profile address if they haven't manually chosen a location yet
+  useEffect(() => {
+    if (user?.role !== 'PATIENT') return;
+    let cancelled = false;
+    api
+      .get('/patient/profile')
+      .then((res) => {
+        if (cancelled || userChangedLocationRef.current) return;
+        const p = res.data?.data as PatientProfileData | undefined;
+        const matchedCity = matchCityOptionFromAddress(p?.address);
+        if (matchedCity) {
+          setLocationCity(matchedCity);
+          setIsProfileAutoLocation(true);
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [user?.id, user?.role]);
+
   // ?specialty=<slug|name> coming from the triage assistant
   useEffect(() => {
     if (!querySpecialty || specialtiesList.length === 0) return;
@@ -201,13 +310,24 @@ export const DoctorSearchPage: React.FC = () => {
     if (match) setSelectedSpecialty(match.name);
   }, [querySpecialty, specialtiesList]);
 
-  // Auto-open booking modal if navigated with ?doctorId=...
+  // Navigate to Facebook-style profile by default for ?doctorId=...; only auto-open BookingModal once when ?book=1
   useEffect(() => {
-    if (queryDoctorId && doctors.length > 0 && !bookingDoctor) {
-      const targetDoc = doctors.find((d) => d.id === queryDoctorId || d.profileId === queryDoctorId);
-      if (targetDoc) setBookingDoctor(targetDoc);
+    if (!queryDoctorId) {
+      autoBookedIdRef.current = null;
+      return;
     }
-  }, [queryDoctorId, doctors]);
+    if (!shouldAutoBook) {
+      navigate(`/patient/doctors/${encodeURIComponent(queryDoctorId)}`, { replace: true });
+      return;
+    }
+    if (doctors.length > 0 && autoBookedIdRef.current !== queryDoctorId) {
+      const targetDoc = doctors.find((d) => d.id === queryDoctorId || d.profileId === queryDoctorId);
+      if (targetDoc) {
+        autoBookedIdRef.current = queryDoctorId;
+        setBookingDoctor(targetDoc);
+      }
+    }
+  }, [queryDoctorId, shouldAutoBook, doctors, navigate]);
 
   // Defense metadata comes from the raw API list (not filteredDoctors) so the specialty
   // filter never hides it; it is dropped as soon as the query changes or falls under 3 chars.
@@ -226,22 +346,24 @@ export const DoctorSearchPage: React.FC = () => {
       const matchesSpecialty =
         selectedSpecialty === 'ALL' ||
         d.specialties?.some((s) => s.toLowerCase().includes(selectedSpecialty.toLowerCase()));
-      if (semanticResults !== null) return matchesSpecialty;
+      const matchesLocation = doctorMatchesLocationCity(d, locationCity);
+      if (semanticResults !== null) return matchesSpecialty && matchesLocation;
 
       const term = searchTerm.toLowerCase();
       const matchesSearch =
         d.fullName?.toLowerCase().includes(term) ||
         d.bio?.toLowerCase().includes(term) ||
         d.hospitalAffiliation?.toLowerCase().includes(term) ||
+        d.clinicAddress?.toLowerCase().includes(term) ||
         d.department?.toLowerCase().includes(term) ||
         d.specialties?.some((s) => s.toLowerCase().includes(term));
-      return matchesSearch && matchesSpecialty;
+      return matchesSearch && matchesSpecialty && matchesLocation;
     });
-  }, [displaySource, selectedSpecialty, semanticResults, searchTerm]);
+  }, [displaySource, selectedSpecialty, locationCity, semanticResults, searchTerm]);
 
   useEffect(() => {
     setPage(1);
-  }, [searchTerm, selectedSpecialty, semanticResults]);
+  }, [searchTerm, selectedSpecialty, locationCity, semanticResults]);
 
   const paginatedDoctors = useMemo(() => {
     const start = (page - 1) * pageSize;
@@ -346,6 +468,60 @@ export const DoctorSearchPage: React.FC = () => {
         </div>
       </div>
 
+      {/* Location / GPS Proximity Toolbar */}
+      <div className="gsap-doc-search flex flex-wrap items-center gap-2.5">
+        <div className="bg-white px-3 py-2 rounded-2xl border border-slate-200/90 shadow-2xs flex items-center gap-2">
+          <MapPin className="w-4 h-4 text-teal-600 flex-shrink-0" aria-hidden />
+          <select
+            aria-label="Chọn khu vực ưu tiên"
+            value={locationCity}
+            onChange={(e) => {
+              const val = e.target.value;
+              userChangedLocationRef.current = true;
+              setIsProfileAutoLocation(false);
+              if (val !== 'GPS') setGpsCoords(null);
+              setLocationCity(val);
+            }}
+            className="text-xs font-semibold text-slate-700 bg-transparent outline-none cursor-pointer"
+          >
+            <option value="">Tất cả khu vực</option>
+            {gpsCoords && <option value="GPS">Vị trí GPS hiện tại</option>}
+            {CITY_OPTIONS.map((opt) => (
+              <option key={opt.value} value={opt.value}>
+                {opt.value}
+              </option>
+            ))}
+          </select>
+        </div>
+        <button
+          type="button"
+          onClick={handleDetectGps}
+          disabled={locatingGps}
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-2xl bg-teal-50 hover:bg-teal-100 text-teal-700 border border-teal-200 text-xs font-semibold transition cursor-pointer disabled:opacity-50"
+          title="Tìm bác sĩ gần vị trí GPS hiện tại"
+        >
+          <Navigation className="w-3.5 h-3.5" />
+          <span>{locatingGps ? 'Đang định vị...' : 'Gần tôi (GPS)'}</span>
+        </button>
+        {isProfileAutoLocation && locationCity && locationCity !== 'GPS' && (
+          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-2xl bg-teal-50/80 border border-teal-200 text-xs">
+            <span className="font-semibold text-teal-800">Theo địa chỉ hồ sơ</span>
+            <button
+              type="button"
+              onClick={() => {
+                userChangedLocationRef.current = true;
+                setIsProfileAutoLocation(false);
+                setGpsCoords(null);
+                setLocationCity('');
+              }}
+              className="font-semibold text-teal-700 hover:text-teal-900 underline underline-offset-2 cursor-pointer"
+            >
+              Xem tất cả khu vực
+            </button>
+          </div>
+        )}
+      </div>
+
       <ClinicalDefenseBar defense={defense} />
 
       {loading ? (
@@ -359,28 +535,45 @@ export const DoctorSearchPage: React.FC = () => {
         />
       ) : (
         <div className="space-y-4">
-          {paginatedDoctors.map((doc) => {
+          {paginatedDoctors.map((doc, idx) => {
             const fee = formatVnd(doc.consultationFee);
             const rating = formatRating(doc.rating, doc.reviewCount);
+            const displayName = stripDuplicateAcademicTitle(doc.fullName, doc.academicTitle);
+            const availability = getDoctorAvailabilityDisplay(doc);
             return (
               <div
                 key={doc.id}
                 className="bg-white rounded-3xl border border-slate-200/90 p-5 sm:p-6 shadow-sm hover:-translate-y-0.5 hover:shadow-md transition-all duration-300 flex flex-col md:flex-row md:items-center justify-between gap-5"
               >
                 <div className="flex items-start gap-4">
-                  <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-teal-50 text-teal-700 border border-teal-200/80 shadow-2xs flex items-center justify-center font-display font-bold text-xl flex-shrink-0" aria-hidden>
-                    {doc.fullName.trim().split(' ').pop()?.charAt(0)}
-                  </div>
+                  <Link to={`/patient/doctors/${encodeURIComponent(doc.id)}`} className="shrink-0">
+                    <img
+                      src={getDoctorAvatar(doc, idx)}
+                      alt={displayName}
+                      onError={(e) => handleDoctorAvatarError(e, doc.fullName, idx)}
+                      loading="lazy"
+                      className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl object-cover border border-teal-200/80 shadow-2xs bg-teal-50 flex-shrink-0 hover:border-teal-400 transition"
+                    />
+                  </Link>
                   <div className="space-y-1.5 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
                       {doc.academicTitle && (
                         <span className="px-2 py-0.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 border border-slate-200">{doc.academicTitle}</span>
                       )}
-                      <h2 className="font-display text-base font-bold text-slate-900">{doc.fullName}</h2>
+                      <h2 className="font-display text-base font-bold text-slate-900">
+                        <Link to={`/patient/doctors/${encodeURIComponent(doc.id)}`} className="hover:text-teal-700 transition">
+                          {displayName}
+                        </Link>
+                      </h2>
                       {doc.similarityScore != null && (
                         <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-teal-50 text-teal-700 border border-teal-200 flex items-center gap-1">
                           <Sparkles className="w-3 h-3" />
                           Phù hợp {(doc.similarityScore * 100).toFixed(0)}%
+                        </span>
+                      )}
+                      {doc.distanceKm != null && (
+                        <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-sky-50 text-sky-700 border border-sky-200 flex items-center gap-1 tabular-nums">
+                          <MapPin className="w-3 h-3" />~{doc.distanceKm.toFixed(1)} km
                         </span>
                       )}
                     </div>
@@ -395,17 +588,75 @@ export const DoctorSearchPage: React.FC = () => {
                       </span>
                     </div>
 
-                    {doc.hospitalAffiliation && (
-                      <div className="flex flex-wrap items-center gap-2 text-xs text-slate-700 font-medium">
-                        <span className="inline-flex items-center gap-1 text-teal-800 font-semibold">
-                          <Building2 className="w-3.5 h-3.5 text-teal-600 flex-shrink-0" />
-                          {doc.hospitalAffiliation}
-                        </span>
-                        {doc.department && (
-                          <>
-                            <span className="text-slate-300">•</span>
-                            <span className="text-slate-600">{doc.department}</span>
-                          </>
+                    {availability && (
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {availability.warningBadgeText && (
+                          <span
+                            title={availability.detailWarning ?? undefined}
+                            className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold border ${
+                              availability.warningTone === 'rose'
+                                ? 'bg-rose-50 text-rose-800 border-rose-200'
+                                : 'bg-amber-50 text-amber-800 border-amber-200'
+                            }`}
+                          >
+                            <TriangleAlert className="w-3 h-3 shrink-0" aria-hidden />
+                            {availability.warningBadgeText}
+                          </span>
+                        )}
+                        {availability.nextSlotText && (
+                          <span
+                            className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold border ${
+                              availability.slotTone === 'emerald'
+                                ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                                : 'bg-sky-50 text-sky-800 border-sky-200'
+                            }`}
+                          >
+                            <Clock className="w-3 h-3 shrink-0" aria-hidden />
+                            Slot trống kế tiếp: {availability.nextSlotText}
+                          </span>
+                        )}
+                        {availability.slotsTodayText && (
+                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-teal-50 text-teal-800 border border-teal-200">
+                            {availability.slotsTodayText}
+                          </span>
+                        )}
+                        {!availability.nextSlotText &&
+                          availability.detailWarning &&
+                          availability.detailWarning !== availability.warningBadgeText && (
+                            <span className="text-xs text-slate-600">{availability.detailWarning}</span>
+                          )}
+                      </div>
+                    )}
+
+                    {(doc.hospitalAffiliation || doc.clinicAddress) && (
+                      <div className="space-y-1 text-xs text-slate-700 font-medium">
+                        {doc.hospitalAffiliation && (
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="inline-flex items-center gap-1 text-teal-800 font-semibold">
+                              <Building2 className="w-3.5 h-3.5 text-teal-600 flex-shrink-0" />
+                              {doc.hospitalAffiliation}
+                            </span>
+                            {doc.department && (
+                              <>
+                                <span className="text-slate-300">•</span>
+                                <span className="text-slate-600">{doc.department}</span>
+                              </>
+                            )}
+                          </div>
+                        )}
+                        {doc.clinicAddress && (
+                          <div className="flex flex-wrap items-center gap-1.5 text-slate-600 font-normal">
+                            <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0" aria-hidden />
+                            <span>{doc.clinicAddress}</span>
+                            <a
+                              href={`https://maps.google.com/?q=${encodeURIComponent(doc.clinicAddress)}`}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="text-teal-700 font-semibold hover:underline ml-1"
+                            >
+                              Chỉ đường
+                            </a>
+                          </div>
                         )}
                       </div>
                     )}
@@ -446,13 +697,21 @@ export const DoctorSearchPage: React.FC = () => {
                       <span className="text-sm font-semibold text-slate-600">Liên hệ</span>
                     )}
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => setBookingDoctor(doc)}
-                    className="inline-flex items-center gap-2 px-5 py-2.5 bg-teal-600 hover:bg-teal-700 text-white rounded-xl text-sm font-bold transition shadow-xs cursor-pointer"
-                  >
-                    <Calendar className="w-4 h-4" /> Đặt khám
-                  </button>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <Link
+                      to={`/patient/doctors/${encodeURIComponent(doc.id)}`}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2.5 border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 rounded-xl text-sm font-semibold transition"
+                    >
+                      <User className="w-4 h-4 text-slate-500" /> Xem hồ sơ
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => setBookingDoctor(doc)}
+                      className="inline-flex items-center gap-2 px-5 py-2.5 bg-teal-600 hover:bg-teal-700 text-white rounded-xl text-sm font-bold transition shadow-xs cursor-pointer"
+                    >
+                      <Calendar className="w-4 h-4" /> Đặt khám
+                    </button>
+                  </div>
                 </div>
               </div>
             );
@@ -472,7 +731,20 @@ export const DoctorSearchPage: React.FC = () => {
         </div>
       )}
 
-      <BookingModal open={bookingDoctor !== null} doctor={bookingDoctor} onClose={() => setBookingDoctor(null)} />
+      <BookingModal
+        open={bookingDoctor !== null}
+        doctor={bookingDoctor}
+        initialConsultationType={initialMode}
+        onClose={() => {
+          setBookingDoctor(null);
+          if (searchParams.has('book') || searchParams.has('doctorId')) {
+            const next = new URLSearchParams(searchParams);
+            next.delete('book');
+            next.delete('doctorId');
+            setSearchParams(next, { replace: true });
+          }
+        }}
+      />
 
       {/* Doctor Reviews List Modal */}
       {viewingReviewsDoctor && (

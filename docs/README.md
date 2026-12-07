@@ -33,7 +33,7 @@ Toàn bộ tài liệu của dự án MediAssist-AI được tổ chức theo c�
 │ • Report 2: Requirements Analysis & Domain Modeling (ISO 29148 / DDD 7 Bounded Contexts)│
 │ • Report 3: Software Requirements Specification (IEEE 830 / 49 Use Cases)              │
 │ • Report 4: Software Design Document (IEEE 1016 / 5-Tier Architecture / C4 Model)       │
-│ • Report 5: Software Test Report & Verification (IEEE 829 / 338 Tests / k6 500 VUs)     │
+│ • Report 5: Software Test Report & Verification (IEEE 829 / 457 Tests / 48 Classes)     │
 ├─────────────────────────────────────────────────────────────────────────────────────────┤
 │ TẦNG 2: HỒ SƠ LUẬN CHỨNG Y HỌC & KỊCH BẢN PHẢN BIỆN HỘI ĐỒNG (ACADEMIC DEFENSE DOSSIER)  │
 │ • CLINICAL_GROUNDING_AND_EVIDENCE_DEFENSE.md (Biện Luận SOTA AMIE Nature 2024, Luật KCB)│
@@ -43,7 +43,7 @@ Toàn bộ tài liệu của dự án MediAssist-AI được tổ chức theo c�
 │ • STORYTELLING.md (Bối Cảnh Y Tế Việt Nam, Nỗi Đau 4 Điểm Nghẽn & Chuyển Đổi Số O2O)    │
 ├─────────────────────────────────────────────────────────────────────────────────────────┤
 │ TẦNG 3: ĐẶC TẢ KIẾN TRÚC KỸ THUẬT & GIẢI THUẬT CHUYÊN SÂU (ENGINEERING DEEP DIVES)      │
-│ • DATABASE_DESIGN.md (CSDL 17 Bảng Chuẩn 3NF, pgvector HNSW & 22 Flyway Migrations)     │
+│ • DATABASE_DESIGN.md (CSDL 20 Bảng Chuẩn 3NF, pgvector HNSW & 32 Flyway Migrations)     │
 │ • ENTERPRISE_ALGORITHMS_AND_RESILIENCE.md (5 Thuật Toán Độc Quyền: WHRF, XFetch, P99)  │
 │ • DOCUMENT_SCAN_PIPELINE.md (Kiến Trúc OCR Đa Phương Thức & Clinical RAG Gateway)       │
 │ • MASTER_TRACEABILITY_INDEX.md (Ma Trận Truy Vết 1-1: Use Cases ➔ Code ➔ DB ➔ Tests)    │
@@ -97,7 +97,7 @@ Dành cho Hội đồng Tiến sĩ chấm điểm tính sáng tạo, độ tin c
 Dành cho các chuyên gia CNTT và Kỹ sư phần mềm thẩm định kiến trúc và mã nguồn:
 
 * [**`docs/DATABASE_DESIGN.md`**](#database_design):  
-  Đặc tả CSDL PostgreSQL 16 chuẩn 3NF gồm 17 bảng dữ liệu, cấu hình chỉ mục đồ thị vector `pgvector` HNSW 1536 chiều, 4 phân hệ ERD Crow's Foot chuẩn mực, và lộ trình 22 bản di trú Flyway (`V1` – `V22`).
+  Đặc tả CSDL PostgreSQL 16 chuẩn 3NF gồm 20 bảng dữ liệu, cấu hình chỉ mục đồ thị vector `pgvector` HNSW 1536 chiều, 4 phân hệ ERD Crow's Foot chuẩn mực, và lộ trình 32 bản di trú Flyway (`V1` – `V32`).
 * [**`docs/ENTERPRISE_ALGORITHMS_AND_RESILIENCE.md`**](#algorithms_resilience):  
   Chứng minh toán học và cài đặt 5 giải thuật độc quyền:
   1. *Hedged Requests & Speculative Failover:* Triệt tiêu 95% độ trễ đuôi, giảm P99 từ $25.4\text{s} \rightarrow 1.8\text{s}$.
@@ -106,9 +106,9 @@ Dành cho các chuyên gia CNTT và Kỹ sư phần mềm thẩm định kiến 
   4. *XFetch Probabilistic Cache Renewal:* Chống sập Cache Stampede dưới áp lực $100.000\text{ CCU}$.
   5. *WHRF-SOTA Min-Heap Re-ranking:* Tái xếp hạng đa tiêu chí bác sĩ với Credibility Damper chống đánh giá ảo.
 * [**`docs/DOCUMENT_SCAN_PIPELINE.md`**](#scan_pipeline):  
-  Kiến trúc đa luồng bóc tách OCR phiếu xét nghiệm bằng Gemini 1.5 Flash Vision, che mờ PII theo Nghị định 13/2023/NĐ-CP và cấp URL ký số 15 phút.
+  Kiến trúc đa luồng bóc tách OCR phiếu xét nghiệm bằng Gemini 3 Flash Vision, che mờ PII theo Nghị định 13/2023/NĐ-CP và cấp URL ký số 15 phút trên MinIO S3 Private Storage.
 * [**`docs/MASTER_TRACEABILITY_INDEX.md`**](#traceability_index):  
-  Ma trận truy vết toàn diện liên kết 1-1 giữa: **49 Use Cases $\longleftrightarrow$ Lớp Controller / Service $\longleftrightarrow$ Bảng CSDL $\longleftrightarrow$ 338 Test Cases $\longleftrightarrow$ Báo Cáo Khóa Luận**.
+  Ma trận truy vết toàn diện liên kết 1-1 giữa: **Use Cases $\longleftrightarrow$ Lớp Controller / Service $\longleftrightarrow$ Bảng CSDL (`V1–V32`) $\longleftrightarrow$ 457 Unit Tests / 126 Test Cases (48 Test Classes) $\longleftrightarrow$ Báo Cáo Khóa Luận**.
 * [**`docs/USE_CASES.md`**](./USE_CASES.md):  
   Đặc tả chi tiết 49 Ca sử dụng (Use Cases) phân bổ cho 4 nhóm tác nhân (Bệnh nhân, Bác sĩ, Lễ tân, Quản trị viên).
 

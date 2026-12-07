@@ -40,7 +40,7 @@ public class MedicalDocument {
     /**
      * Khóa đối tượng lưu trữ (KHÔNG phải URL công khai).
      * - Bắt đầu bằng "/uploads/": tệp local (fallback dev).
-     * - Còn lại: object key trong bucket Supabase PRIVATE, chỉ xem qua signed URL ngắn hạn.
+     * - Còn lại: object key trong bucket MinIO PRIVATE, chỉ xem qua signed URL ngắn hạn.
      */
     @Column(name = "storage_path")
     private String storagePath;

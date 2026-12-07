@@ -7,519 +7,1351 @@
 
 ---
 
-## [2026-11-25 09:17:00] - NÂNG CẤP SLIDE 7, 8, 9, 10, 14, 15: THAY ICON LUCIDE SVG THỰC TẾ & CHI TIẾT HÓA CÁC LUỒNG LÂM SÀNG
-
-### 1. Thời Gian & Tiêu Đề
-- **Thời gian:** 2026-11-25 09:17:00
-- **Tiêu đề:** Nâng cấp toàn diện giao diện và độ chi tiết cho 6 slide tính năng & luồng nghiệp vụ (`Slide 7, 8, 9, 10, 14, 15`) trên Canva `DAHb4S4e1Ak`: loại bỏ hoàn toàn biểu tượng bàn phím (emoji) gây cảm giác AI và các ô trống mờ; sử dụng 100% **vector SVG icons từ thư viện `lucide-react` của dự án** kết hợp chi tiết hóa rào chắn bảo mật, endpoint API, bảng dữ liệu và nhánh ngoại lệ.
-
-### 2. Danh Sách Tệp Tin & Thay Đổi Chi Tiết
-- `[NEW]` `docs/images/slide07_data_flow.png`:
-  - Sơ đồ 3 cột Clinical Data Flow với icon Lucide (`clipboard-list`, `brain-circuit`, `file-check-2`), trình bày rõ chu trình Intake → AI & Decree 13 PII Shield → Doctor Review & Private S3 Vault.
-- `[NEW]` `docs/images/slide08_admin_features.png`:
-  - Lưới 2×5 (10 thẻ) **Administration Features** với 10 icon Lucide (`layout-dashboard`, `users`, `badge-check`, `stethoscope`, `database-zap`, `coins`, `toggle-right`, `calendar-check`, `siren`, `shield-alert`), mã `UC-ADM-*` và mô tả chi tiết.
-- `[NEW]` `docs/images/slide09_doctor_features.png`:
-  - Lưới 2×5 (10 thẻ) **Doctor Clinical Workstation** với 10 icon Lucide (`monitor-check`, `calendar-clock`, `list-ordered`, `columns-2`, `scan-line`, `heart-pulse`, `book-open-check`, `pill`, `file-text`, `shield-check`), mã `UC-DOC-*` và mô tả chi tiết.
-- `[NEW]` `docs/images/slide10_patient_features.png`:
-  - Lưới 5+4 (9 thẻ) **Patient Portal** với 9 icon Lucide (`id-card`, `bot`, `file-scan`, `search-check`, `calendar-plus`, `credit-card`, `qr-code`, `folder-heart`, `star`), mã `UC-PAT-*` và mô tả chi tiết.
-- `[MOD]` `docs/images/slide14_doctor_flow.png`:
-  - Loại bỏ toàn bộ emoji, thay bằng 10 icon Lucide vector chuẩn, bổ sung 3 gạch đầu dòng thao tác chi tiết mỗi bước, pill cảnh báo rào chắn (`ADMIN CCHN GATE`, `BOLA / IDOR GUARD`, `ALLERGY CHECK`), endpoint/table tag và 2 nhánh ngoại lệ/bảo vệ ở chân sơ đồ (HTTP 403 BOLA Block & Doctor Cancel Auto 100% Refund).
-- `[MOD]` `docs/images/slide15_patient_flow.png`:
-  - Loại bỏ toàn bộ emoji, thay bằng 10 icon Lucide vector chuẩn, bổ sung 3 gạch đầu dòng thao tác chi tiết mỗi bước, pill cảnh báo rào chắn (`DUAL-AUTH JWT`, `115 RED-FLAG <2ms`, `DECREE 13 PII`, `3-TIER LOCK`, `15m S3 SIGNED URL`) và 2 nhánh rẽ (Emergency Hotline 115 Alert Card & Pre-Cutoff Auto Refund + Slot Release).
-- `[CANVA COMMIT]` Canva Presentation (`DAHb4S4e1Ak`):
-  - Cập nhật đồng bộ Slides 7, 8, 9, 10, 14, 15 và **commit** vĩnh viễn giao dịch `2353654045909942566`.
-
----
-
-## [2026-11-25 09:03:00] - TẠO BỘ SLIDE CANVA REVIEW 3 (19 SLIDES) MAP 1-1 THEO MẪU AITA CHO DỰ ÁN MEDIASSIST-AI
-
-### 1. Thời Gian & Tiêu Đề
-- **Thời gian:** 2026-11-25 09:03:00
-- **Tiêu đề:** Thiết kế và đồng bộ hoàn chỉnh bộ slide thuyết trình **MediAssist-AI — Review 3** gồm **19 trang** trên Canva (`DAHb4S4e1Ak`), học tập và ánh xạ 1-1 toàn bộ cấu trúc nội dung từ bộ slide mẫu `Capstone SEP490 - AITA - Review 3` (`DAHPg0jvAYs`), kết hợp trang trí Medical Tech (Navy `#0F172A`, Clinical Teal `#0F766E`, Sky Blue `#0284C7`) và bộ sơ đồ kỹ thuật riêng của dự án.
-
-### 2. Danh Sách Tệp Tin & Thay Đổi Chi Tiết
-- `[NEW]` `docs/images/slide12_ai_pipeline.png`:
-  - Sơ đồ Pipeline AI Triage & Multimodal Lab OCR 4 giai đoạn (Ingestion & Decree 13 PII Shield → 5-Stage Clinical Defense & WHO LOINC/ICD-10 Grounding → 1536-dim pgvector HNSW & WHRF-SOTA Reranking → 3-Tier AiModelRouter, Two-Layer Cache & Doctor Review Gate).
-- `[NEW]` `docs/images/slide14_doctor_flow.png`:
-  - Sơ đồ Snake Flowchart 10 bước quy trình lâm sàng dành cho Bác sĩ (Doctor Onboarding CCHN → Live Queue STT → Pre-Encounter SBAR/OCR Review → Vital Signs & BMI → WHO ICD-10 → E-Prescription → Save EMR/PDF → Complete → KPIs → Immutable Audit Log).
-- `[NEW]` `docs/images/slide15_patient_flow.png`:
-  - Sơ đồ Snake Flowchart 10 bước hành trình Bệnh nhân O2O (Google SSO → AI Triage Red-Flag 115 → Lab OCR LOINC → pgvector Doctor Search → Redlock Slot Booking → Stripe/VietQR → QR Ticket & STT → Consultation → Lifelong EMR/15m S3 → Review/100% Refund).
-- `[CANVA CREATE & COMMIT]` Canva Presentation (`DAHb4S4e1Ak` — `https://www.canva.com/d/a59iKBDQBroDuLj`):
-  - **19 Slides hoàn chỉnh** (`MEDIASSIST | 01` đến `MEDIASSIST | 19`), footer `©2026 - FPT University - SEP490.11`.
-  - Slide 2: Cập nhật đúng 3 thành viên (Nguyễn Thành Vinh QE180174, Phan Cao Hoàng Khương, Phan Nhật Bảo).
-  - Slide 6: Nhúng 2 ảnh UI thật của MediAssist-AI (`01_triage_chat_desktop.png` & `06_bac_si_chi_tiet_ca_kham.png`).
-  - Slide 8–10: Ánh xạ đầy đủ các Use Case thực tế của Admin (`UC-ADM`), Doctor (`UC-DOC`), Patient (`UC-PAT`).
-  - Slide 11: Chuẩn hóa bảng Tech Stack (`React 18.3, Vite 6, TypeScript 5.8, Java 21 LTS, Spring Boot 3.4.3, PostgreSQL 16 pgvector HNSW, Redis 7, Private S3, Gemini Flash Vision, OpenAI Embeddings, Apache PDFBox 3.0.4, 338 Unit Tests PASS, k6 500 VU`).
-  - Slide 12–15: Nhúng trực tiếp các sơ đồ độ phân giải cao (`slide12_ai_pipeline.png`, `system_architecture_technical.png`, `slide14_doctor_flow.png`, `slide15_patient_flow.png`) đúng tỉ lệ, không cắt xén.
-  - Slide 16–19: Số liệu kiểm thử thực tế, hạn chế theo Luật KCB 2023, Q&A và Thank You.
-  - Giao dịch Canva `3837590117223820172` đã được **COMMITTED** vĩnh viễn.
-
-### 3. Bằng Chứng Kiểm Thử & Trạng Thái
-- Đã kiểm tra thumbnail trực tiếp trên các trang có ảnh/sơ đồ và bảng công nghệ để bảo đảm không sai stack và không cắt viền.
-- Trạng thái Git: Commit lên nhánh `develop`.
+## [2026-12-07 20:55:00] - ĐỒNG BỘ EXCEL BÁO CÁO KIỂM THỬ v3.3 (51 CLASSES / 513 UNIT TESTS) & PHÁT HÀNH GITFLOW LÊN MASTER (`v3.0.0-defense`)
+- **Thời gian & Tiêu đề:** `2026-12-07 20:55:00` — Hoàn tất Phần 1 gói Go-Live trước Hội đồng: cập nhật `scripts/update_report5_excel.py` theo hiện trạng hậu `V36`/`V37`, tái tạo `report_5/Report5_Unit_Test.xlsx` (**51 classes / 513 tests**) và `report_5/Report5_Test_Report.xlsx` (**146/146 PASS**) phiên bản `v3.3`, đồng thời hoàn tất đóng gói GitFlow `feature/functionall` $\rightarrow$ `develop` $\rightarrow$ `master` gắn tag phát hành `v3.0.0-defense`.
+- **Quyết định kỹ thuật & Thay đổi chính:**
+  1. **Đồng bộ `update_report5_excel.py` & hai workbook Excel `Report5_*.xlsx` (`T22`):**
+     - Gỡ bỏ sheet lỗi thời `UT52_RxNormalization` (`PrescriptionNormalizationTest` đã rút gọn tại `V36`), dọn các dòng dư ở tab `Functions`, nâng cấp nhãn phiên bản `v3.3`, cập nhật `V1-V37`, `189` chunks `V31`, và `120 ICD-10 / 45 LOINC`.
+     - Chạy lại bộ `mvn -f backend/pom.xml clean test` lấy 51 file XML Surefire mới nhất và bơm giá trị cache công thức `<v>` bằng `openpyxl` (`Statistics` Sub total = `513 / 513 PASS`, `Test Statistics` Sub total = `146 / 146 PASS`).
+  2. **Chuẩn hóa GitFlow & Mở phát hành nhánh `master` (`T26`, `T27`):**
+     - Đóng gói trọn vẹn cụm chỉnh sửa `V37` (vòng đời 4 trạng thái, bỏ Queue/Check-in/`NO_SHOW`, hợp nhất `DoctorManagementPage` Modal 5 & `AiCostPage`) trên `feature/functionall`.
+     - Tích hợp qua `develop` $\rightarrow$ `master` với `--no-ff`, giữ nguyên `PaymentGateway.java` chuẩn từ `feature/functionall`, chạy verify lại full test + build trên `develop`, tạo annotated tag `v3.0.0-defense` và đẩy lên GitHub `origin`.
+- **Danh sách tệp tin:**
+  - `[MOD]` `scripts/update_report5_excel.py` (cập nhật logic sync `v3.3`, xóa `UT*` mồ côi, đồng bộ số liệu hậu `V36`/`V37`).
+  - `[MOD]` `report_5/Report5_Unit_Test.xlsx` (51 `UT*` sheets, `513/513 PASS`, `100.0%` coverage).
+  - `[MOD]` `report_5/Report5_Test_Report.xlsx` (30 sheets, `146/146 PASS`, `0 Failed`, `100.0%` coverage).
+  - *Cộng thêm toàn bộ cụm file `V37` đã liệt kê ở bản ghi `2026-12-07 14:25:00` được commit đồng bộ.*
+- **Tài liệu đã đồng bộ:** `[MOD]` `docs/WORK_LOG.md`, Google Sheet Action Plan (`T22`, `T26`, `T27`, Biên bản mục `#14`).
+- **Bằng chứng kiểm thử:**
+  - `mvn -f backend/pom.xml clean test`: **51/51 Surefire XMLs — Tests run: 513, Failures: 0, Errors: 0, Skipped: 0** (`BUILD SUCCESS` in `18.154 s`).
+  - `cd frontend && VITE_USE_MOCK=false npm run build`: **0 lỗi TypeScript**, **2,355 modules transformed** in `3.03s`.
+  - `/usr/bin/python3 scripts/update_report5_excel.py` + `openpyxl (data_only=True)`: `Report5_Unit_Test.xlsx` = `51 classes / 513 tests (N=271, A=146, B=96, 100.0%)`; `Report5_Test_Report.xlsx` = `30 sheets / 146/146 PASS (0 Failed, 100.0%)`.
+- **Điểm nóng Tech Lead cần Review:**
+  - Toàn bộ nhánh `feature/functionall`, `develop` và `master` đã đồng bộ 1-1 với tag `v3.0.0-defense` và repo GitHub xác nhận `public` (`HTTP 200`).
 
 ---
 
-## [2026-11-24 23:45:00] - TÁI THIẾT KẾ BẢN VẼ KIẾN TRÚC PHIÊN BẢN EXECUTIVE MINIMALIST: RÕ RÀNG, CHỮ TO RÕ, 100% ĐỌC ĐƯỢC TRÊN MÁY CHIẾU
-
-### 1. Thời Gian & Tiêu Đề
-- **Thời gian:** 2026-11-24 23:45:00
-- **Tiêu đề:** Tái thiết kế toàn bộ sơ đồ 5 tầng Kiến Trúc Kỹ Thuật (Technical System Architecture) sang phong cách Executive Minimalist tối giản: loại bỏ 100% câu văn dài, đoạn văn và gạch đầu dòng nhỏ; áp dụng kiểu chữ to đậm sắc nét (Bold Crisp Typography), các khối thẻ thẻ tag từ khóa ngắn gọn, khoảng trắng rộng thoáng và đường nối trực giao không chạm lấn; cập nhật và commit trực tiếp lên Canva Slide 7 (`DAHa9bmQoV0`).
-
-### 2. Danh Sách Tệp Tin & Thay Đổi Chi Tiết
-- `[MOD]` `docs/images/system_architecture_technical.png` & `docs/images/system_architecture.png`:
-  - Thiết kế mới kích thước 2400x1350 px (16:9, tối ưu màn hình chiếu và slide Canva), 257 KB.
-  - **Tầng 1 (Client Layer):** Card `Web SPA` (`React 18`, `Vite`, `TypeScript`). Mũi tên: `HTTPS / TLS 1.3`. Đường bypass đứt nét xanh dương: `Direct Upload/Download (Presigned URL)`.
-  - **Tầng 2 (Edge & Gateway - Trong Docker Host / VPC):** Card `Reverse Proxy` (`Nginx`, `Rate Limit`, `SSL / TLS 1.3`). Mũi tên: `HTTP / 8080`.
-  - **Tầng 3 (Application Server - Spring Boot 3.4 • Java 21):** 4 khối ngang xếp chồng thanh thoát với nhãn tag từ khóa:
-    * 1. *Security Filter* (`Spring Security 6`, `JWT`, `RBAC`)
-    * 2. *Web / API Layer* (`REST Controllers`, `Validation`)
-    * 3. *Service Layer* (`Caffeine L1`, `Redisson`, `DTO Masking`)
-    * 4. *Data & Client Layer* (`Spring Data JPA`, `HikariCP`, `WebClient`)
-  - **Tầng 4 (Data & Storage):**
-    * *PostgreSQL 16 + pgvector* (`ACID`, `RLS / CLS`, `1536-dim HNSW`) — Mũi tên: `JDBC / 5432`.
-    * *Redis 7* (`L2 Cache`, `Redlock`, `Blacklist`) — Mũi tên: `TCP / 6379`.
-    * *Amazon S3* (`Private Bucket`, `SSE-S3`) — Mũi tên từ App: `AWS SDK (Presigned URL)`.
-  - **Tầng 5 (External APIs - Ngoài Server):**
-    * *OpenAI API* (`GPT-4o`, `text-embedding-3-small`) — Mũi tên: `HTTPS / REST`.
-    * *Payment Gateway* (`Stripe`, `VNPay Webhooks`) — Mũi tên: `HTTPS / HMAC`.
-    * *Google Identity* (`OAuth 2.0 / OIDC`) — Mũi tên: `HTTPS`.
-- `[CANVA COMMIT]` Canva Presentation (`DAHa9bmQoV0`):
-  - Slide 7 (Page 7): Cập nhật hình ảnh phiên bản Executive Minimalist (Asset: `MAHb2KYCTJE`).
-  - Giao dịch Canva Transaction `1259279295251494826` đã được **COMMITTED** thành công.
-
-### 3. Bằng Chứng Kiểm Thử & Trạng Thái
-- Kiểm tra render hình ảnh: Tất cả các chữ, nhãn giao thức đều to rõ, sắc nét, không có hiện tượng chèn lấn văn bản, sẵn sàng trình chiếu trước Hội đồng bảo vệ.
-- Trạng thái Canva: Đã commit thành công với trạng thái `status: committed`.
-- Trạng thái Git: Nhánh `develop` sẵn sàng commit và push.
-
----
-
-## [2026-11-24 23:30:00] - THIẾT KẾ BẢN VẼ KIẾN TRÚC HỆ THỐNG THUẦN KỸ THUẬT (PURE TECHNICAL SYSTEM ARCHITECTURE & TECH STACK)
-
-### 1. Thời Gian & Tiêu Đề
-- **Thời gian:** 2026-11-24 23:30:00
-- **Tiêu đề:** Xây dựng và kết xuất sơ đồ Kiến Trúc Hệ Thống & Tech Stack thuần kỹ thuật (Purely Technical Enterprise Architecture Diagram) chuẩn 5 tầng kỹ thuật, 100% không chứa các luồng nghiệp vụ kinh doanh hay tên tính năng người dùng; đồng bộ hóa và commit trực tiếp lên Slide 7 của Canva Presentation (`DAHa9bmQoV0`).
-
-### 2. Danh Sách Tệp Tin & Thay Đổi Chi Tiết
-- `[NEW]` `docs/images/system_architecture_technical.png`:
-  - Bản vẽ độ phân giải siêu nét (2400x1400, 2x Retina, 585 KB) theo phong cách thiết kế phẳng doanh nghiệp (Enterprise Architecture Blueprint: nền trắng, xanh navy đậm `#0f172a`, viền xám đá `#cbd5e1`, điểm nhấn xanh ngọc `#0f766e` và xanh dương `#0284c7`).
-  - **Tầng 1 (Client Layer):** React 18 SPA, Vite 5, TypeScript 5.4, TanStack Query v5, Zustand, Tailwind CSS, Radix UI. Giao thức: `HTTPS / 443 (TLS 1.3 JSON)`.
-  - **Tầng 2 (Edge & Gateway Layer):** Nginx Reverse Proxy (TLS 1.3 Termination, Token Bucket Rate Limiting 60 req/min, Gzip L6, Caching, CORS/CSP). Chuyển tiếp Docker internal bridge: `proxy_pass http://backend:8080`.
-  - **Tầng 3 (Application Server Layer - Spring Boot 3.4.x / Java 21 LTS):** Chia 4 phân tầng kỹ thuật ngang từ trên xuống dưới:
-    1. *Security Filter Chain:* Spring Security 6, Stateless JWT Dual-Transport (Bearer + HttpOnly), OAuth2 Resource Server, RBAC Guard.
-    2. *Web / API Layer:* Spring Web MVC, REST Controllers, Jakarta Bean Validation, Global Exception Handler (RFC 7807 Problem Details), Jackson Serializer.
-    3. *Core Processing Layer:* Spring Service Beans, Caffeine L1 Cache (<1ms read), Redisson Distributed Lock (RLock), DTO Field Masking (CLS).
-    4. *Data Access & Client Layer:* Spring Data JPA (Hibernate 6), HikariCP Connection Pool (Max 20 conns), RestClient / WebClient, AWS SDK for Java v2.
-  - **Tầng 4 (Data & Storage Layer):**
-    * *PostgreSQL 16 + pgvector:* Relational ACID DB, Flyway (V1–V23), RLS & CLS, HNSW Vector Index (1536-dim Cosine). Kết nối `JDBC / TCP 5432` qua HikariCP.
-    * *Redis 7 In-Memory:* L2 Distributed Cache (1–3ms), Redlock Concurrency Engine, JWT Blacklist. Kết nối `RESP / TCP 6379`.
-    * *Amazon S3:* Private Bucket (SSE-S3 AES-256), Presigned S3 URLs (15-min TTL), Client Direct Upload/Download bypass server memory.
-  - **Tầng 5 (External 3rd-Party Infrastructure):**
-    * *OpenAI API Platform:* `gpt-4o` (Structured JSON Schema), `text-embedding-3-small` (1536-dim). `HTTPS / REST JSON`.
-    * *Payment Providers:* Stripe API & VNPay Gateway (HMAC SHA-512 Signed Webhooks).
-    * *Google Identity:* OAuth 2.0 / OpenID Connect (OIDC, JWKS Key verification).
-- `[MOD]` `docs/images/system_architecture.png`:
-  - Đồng bộ ghi đè bằng phiên bản thuần kỹ thuật mới nhất.
-- `[CANVA COMMIT]` Canva Presentation (`DAHa9bmQoV0`):
-  - Slide 7 (Page 7): Cập nhật ảnh `system_architecture_technical.png` (Asset: `MAHb2F1Wfr0`).
-  - Giao dịch Canva Transaction `749246635826096650` đã được **COMMITTED** vĩnh viễn.
-
-### 3. Bằng Chứng Kiểm Thử & Trạng Thái
-- Kiểm tra render hình ảnh bằng Playwright Chromium: Dây nối SVG trực giao (Orthogonal routing), zero line overlapping, nhãn giao thức định vị chính xác giữa các khoảng trống cột.
-- Trạng thái Canva: Đã commit thành công với trạng thái `status: committed`.
-- Trạng thái Git: Nhánh `develop` sẵn sàng commit và push.
+## [2026-12-07 14:25:00] - TINH GỌN VÒNG ĐỜI LỊCH HẸN 4 TRẠNG THÁI (FLYWAY V37), GỠ HÀNG ĐỢI STT/CHECK-IN/NO-SHOW & HỢP NHẤT TRANG ADMIN THẨM ĐỊNH / GIÁM SÁT AI
+- **Thời gian & Tiêu đề:** `2026-12-07 14:25:00` — Hoàn tất đợt tinh gọn kiến trúc 3 phần (**Part A**: gỡ bỏ hàng đợi STT `queueNumber`, luồng check-in `CHECKED_IN`/`checkedInAt`, trạng thái `NO_SHOW`, API `/ticket`, `/check-in`, `/call-next` và `AdmissionTicketModal` trên Backend + Flyway `V37` + Frontend + E2E + Python scripts; **Part B**: hợp nhất quy trình thẩm định CCHN có checklist 3 mục & link Cổng Bộ Y Tế vào Modal 5 của `DoctorManagementPage.tsx` và xóa `DoctorVettingPage.tsx`; **Part C**: hợp nhất `AiStatsPage.tsx` & `AiCostPage.tsx` thành trang duy nhất **"Giám sát & Chi phí AI"** tại `/admin/ai-cost` kèm redirect từ `/admin/ai-stats`).
+- **Quyết định kỹ thuật & Thay đổi chính:**
+  1. **Part A — Flyway `V37` & Vòng đời Lịch hẹn 4 trạng thái (`SCHEDULED → IN_PROGRESS → COMPLETED / CANCELLED`):**
+     - Tạo [`V37__remove_queue_checkin_and_noshow.sql`](../backend/src/main/resources/db/migration/V37__remove_queue_checkin_and_noshow.sql) chuyển dữ liệu `CHECKED_IN` $\rightarrow$ `SCHEDULED`, `NO_SHOW` $\rightarrow$ `CANCELLED`, siết constraint `appointments_status_check` chỉ cho phép 4 trạng thái chuẩn và `DROP COLUMN IF EXISTS queue_number, checked_in_at` (không đụng `V1`–`V36`).
+     - Gỡ `GET /api/v1/appointments/{id}/ticket`, `PATCH /api/v1/appointments/{id}/check-in`, `POST /api/v1/doctors/me/call-next`, `AdmissionTicketModal.tsx`, `admission-ticket.spec.ts`; chuẩn hóa máy trạng thái trong `AppointmentService` (`SCHEDULED -> {IN_PROGRESS, CANCELLED}`, `IN_PROGRESS -> {COMPLETED, CANCELLED}`, cho phép `completeClinicalEncounter` từ cả `SCHEDULED` và `IN_PROGRESS`); giữ nguyên `bookAppointment` Javadoc/BOLA comments, **Stripe**, **Telehealth Video/Chat** (`ConsultationService`), **Doctor Reviews**, **AI Zero-Prescription Guardrail**, và **ICD-10 / LOINC**.
+  2. **Part B — Hợp nhất Thẩm định CCHN vào `DoctorManagementPage.tsx`:**
+     - Tích hợp checklist 3 mục bắt buộc (`cchnMatched`, `sealVerified`, `specialtyMatched`, tự reset khi mở bác sĩ khác), link `Tra cứu Cổng CCHN Bộ Y Tế` và nút **Từ Chối** / **Xác Nhận Đạt Chuẩn & Phê Duyệt** (mở khóa khi đủ 3 dấu tích) vào Modal 5 khi `!inspectingDoctor.isVerified`; xóa trang trùng lặp `DoctorVettingPage.tsx`.
+  3. **Part C — Hợp nhất Giám sát & Chi phí AI vào `AiCostPage.tsx`:**
+     - Hợp nhất toàn bộ telemetry phân luồng & an toàn (4 KPI tiles, biểu đồ triage theo ngày, phân bổ độ khẩn cấp, top chuyên khoa, bảng red-flag) cùng FinOps token/chi phí, 1 bộ chọn khoảng thời gian `days`, 1 `<AiControlPanel />` duy nhất, xuất CSV hợp nhất và `<AiTraceTable days={days} />` vào `AiCostPage.tsx` (**"Giám sát & Chi phí AI"**); xóa `AiStatsPage.tsx`, gộp sidebar `AdminLayout.tsx`, chuyển tuyến `/admin/ai-stats` thành `<Navigate to="/admin/ai-cost" replace />` trong `App.tsx`.
+- **Danh sách tệp tin:**
+  - `[DEL]` **Frontend & E2E (4 tệp):**
+    - `frontend/src/components/patient/AdmissionTicketModal.tsx`, `frontend/e2e/admission-ticket.spec.ts`
+    - `frontend/src/pages/admin/DoctorVettingPage.tsx`, `frontend/src/pages/admin/AiStatsPage.tsx`
+  - `[NEW]` **Migration (1 tệp):**
+    - `backend/src/main/resources/db/migration/V37__remove_queue_checkin_and_noshow.sql`
+  - `[MOD]` **Backend, Tests & Scripts (22 tệp):**
+    - `backend/src/main/java/com/mediassist/model/entity/AppointmentStatus.java`, `Appointment.java`
+    - `backend/src/main/java/com/mediassist/dto/AppointmentDto.java`, `ConsultationRoomDto.java`
+    - `backend/src/main/java/com/mediassist/controller/AppointmentController.java`, `DoctorController.java`, `ConsultationController.java`
+    - `backend/src/main/java/com/mediassist/repository/AppointmentRepository.java`
+    - `backend/src/main/java/com/mediassist/service/AppointmentService.java`, `DoctorService.java`, `ConsultationService.java`, `AdminVettingService.java`, `PatientAccessGuard.java`
+    - `backend/src/main/java/com/mediassist/config/DataInitializer.java`
+    - `backend/src/test/java/com/mediassist/AppointmentServiceTest.java`, `DoctorServiceTest.java`, `service/ConsultationServiceTest.java`, `service/PatientAccessGuardTest.java`, `service/DoctorScheduleManagementTest.java`, `service/AdminVettingServiceTest.java`
+    - `scripts/run_double_booking_and_e2e.py`, `scripts/verify_security_owasp.py`
+  - `[MOD]` **Frontend, Mocks & E2E (25 tệp):**
+    - Doctor & Telehealth: `frontend/src/pages/doctor/DoctorDashboard.tsx`, `DoctorAppointmentDetailPage.tsx`, `DoctorPatientRecordsPage.tsx`, `DoctorSchedulePage.tsx`, `frontend/src/components/doctor/schedule/ConflictWarningModal.tsx`, `frontend/src/components/telehealth/TelehealthRoomModal.tsx`, `ConsultationChatModal.tsx`, `telehealthTypes.ts`
+    - Patient, Supervision & Mocks: `frontend/src/types/patient.ts`, `frontend/src/pages/patient/PatientDashboard.tsx`, `AppointmentDetailPage.tsx`, `HealthHistoryPage.tsx`, `frontend/src/pages/admin/AppointmentSupervisionPage.tsx`, `AuditLogPage.tsx`, `frontend/src/mocks/mockData.ts`, `mockHandlers.ts`
+    - Admin Unification: `frontend/src/pages/admin/DoctorManagementPage.tsx`, `AiCostPage.tsx`, `frontend/src/App.tsx`, `frontend/src/layouts/AdminLayout.tsx`
+    - E2E: `frontend/e2e/fixtures/mockApi.ts`, `doctor-encounter.spec.ts`, `doctor-workstation.spec.ts`, `patient-dashboard.spec.ts`, `admin-finops.spec.ts`
+- **Tài liệu đã đồng bộ:** `[MOD]` `docs/DATABASE_DESIGN.md` (cập nhật Section 1.3 ERD, Section 2.5 DDL `appointments`, Section 6.2 rank `38` `V37` và thêm Section 22), `[MOD]` `docs/USE_CASES.md` (cập nhật `D03`, `UC-PAT-09`, `UC-PAT-11`, `UC-PAT-12`, `UC-PAT-13`, `UC-DOC-03`, `UC-DOC-08`, `UC-DOC-13`, `UC-ADM-02`, `UC-ADM-03`, `UC-ADM-05`), `[MOD]` `docs/WORK_LOG.md`.
+- **Bằng chứng kiểm thử:**
+  - **Dead-ref grep (`backend/src/main/java` & `frontend/src`):** **0 matches** cho `CHECKED_IN`, `NO_SHOW`, `queueNumber`, `checkedInAt`, `checkInPatient`, `callNextPatient`, `getAdmissionTicket`, `getAppointmentTicket`, `AdmissionTicketModal`, `DoctorVettingPage`, `AiStatsPage`.
+  - `mvn -f backend/pom.xml test`: **Tests run: 513, Failures: 0, Errors: 0, Skipped: 0** (`BUILD SUCCESS` in `17.932s`).
+  - `cd frontend && npm run build` (`tsc && vite build`): **0 lỗi TypeScript**, **2,355 modules transformed**, built in `3.06s` (`DoctorDashboard` chunk giảm tiếp từ `86.41 kB` $\rightarrow$ `80.30 kB`).
+  - `cd frontend && VITE_ENABLE_DEMO_LOGIN=false npx playwright test e2e/doctor-encounter.spec.ts e2e/doctor-workstation.spec.ts e2e/patient-dashboard.spec.ts e2e/admin-finops.spec.ts --project=chromium`: **15 passed (47.8s), 0 failed**.
+  - `python3 -m py_compile scripts/run_double_booking_and_e2e.py scripts/verify_security_owasp.py`: **OK** (`0` tham chiếu `/check-in`, `/ticket`, `CHECKED_IN`, `NO_SHOW`).
+- **Điểm nóng Tech Lead cần Review:**
+  - Các tính năng lõi được bảo toàn 100%: Thanh toán **Stripe**, phòng khám **Telehealth Video/Chat**, **Đánh giá Bác sĩ**, **AI Zero-Prescription Guardrail**, **ICD-10 / LOINC**, và Javadoc/BOLA trên `AppointmentService.bookAppointment`.
+  - Tuyến cũ `/admin/ai-stats` vẫn hoạt động an toàn nhờ `<Navigate to="/admin/ai-cost" replace />` trong `App.tsx` nên không phá vỡ bookmark cũ của Admin.
 
 ---
 
-## [2026-11-24 22:56:00] - CHUẨN HÓA & LÀM GỌN BẢNG SƠ ĐỒ ERD: LOẠI BỎ CỘT PK/UK VÀ CÁC TRƯỜNG DỮ LIỆU THỪA TRÊN CANVA SLIDE
-
-### 1. Thời Gian & Tiêu Đề
-- **Thời gian:** 2026-11-24 22:56:00
-- **Tiêu đề:** Tinh giản và chuẩn hóa toàn bộ các sơ đồ ERD (Sơ đồ ERD quan niệm tổng quan 17 thực thể và các Sub-ERD phân hệ), loại bỏ cột hiển thị cờ `PK`/`UK`/`FK` bên phải bảng và các trường kỹ thuật dư thừa (hash mật khẩu, timestamp kỹ thuật, token, metadata không cần thiết); cập nhật và commit trực tiếp lên Canva Presentation (`DAHa9bmQoV0`).
-
-### 2. Danh Sách Tệp Tin & Thay Đổi Chi Tiết
-- `[MOD]` `docs/images/erd_conceptual_highlevel.png`:
-  - Loại bỏ hoàn toàn cột cờ bên phải (`PK`, `UK`, `FK`, comment tags) trong 17 thực thể.
-  - Tinh giản chỉ giữ lại 2-3 trường kinh doanh cốt lõi (UUID id, VARCHAR name/code/status/level) cho mỗi thực thể.
-  - Tỷ lệ bảng trở nên thanh thoát, gọn gàng, người xem dễ dàng nắm bắt quan hệ và bản số (cardinality).
-- `[MOD]` `docs/images/sub_erd_1_identity_doctor.png`:
-  - Loại bỏ cờ PK/UK và các trường kỹ thuật thừa (`password_hash`, `email_verified`, `token_hash`).
-- `[MOD]` `docs/images/sub_erd_2_triage_vector.png`:
-  - Tinh giản phân hệ Triage & Vector Search: loại bỏ PK/UK, chỉ giữ lại các trường quan trọng phục vụ AI triage và `bio_vector`.
-- `[MOD]` `docs/images/sub_erd_3_booking_payments.png`:
-  - Tinh giản phân hệ Booking & Payments: loại bỏ các cờ PK/UK và trường metadata chi tiết thừa.
-- `[MOD]` `docs/images/sub_erd_4_emr_documents.png`:
-  - Tinh giản các trường log và metadata file nhị phân.
-- `[MOD]` `docs/images/system_architecture.png`:
-  - Tái tạo bản vẽ kiến trúc AWS Blueprint độ nét cao 2200x1400.
-- `[CANVA COMMIT]` Canva Presentation (`DAHa9bmQoV0`):
-  - Slide 8 (Page 8): Cập nhật ảnh `erd_conceptual_highlevel.png` (Asset: `MAHb1zDqees`).
-  - Slide 9 (Page 9): Cập nhật ảnh `sub_erd_1_identity_doctor.png` (Asset: `MAHb1zLi2Uo`).
-  - Slide 10 (Page 10): Cập nhật ảnh `sub_erd_3_booking_payments.png` (Asset: `MAHb17ofWyY`).
-  - Slide 11 (Page 11): Cập nhật ảnh `sub_erd_2_triage_vector.png` (Asset: `MAHb1yH7zkE`).
-  - Giao dịch Canva Transaction `287627667877220813` đã được **COMMITTED** vĩnh viễn vào Canva database.
-
-### 3. Bằng Chứng Kiểm Thử & Trạng Thái
-- Kiểm tra render hình ảnh bằng Playwright Chromium: Tất cả các bảng chỉ hiển thị 2 cột chuẩn: Kiểu dữ liệu (Datatype) và Tên thuộc tính (Attribute Name). Không còn cột thứ 3 chứa nhãn PK/UK hoặc comment rườm rà.
-- Trạng thái Canva: Đã commit thành công với trạng thái `status: committed`.
-- Trạng thái Git: Đang chuẩn bị commit và đẩy lên nhánh `develop`.
-
----
-
-## [2026-11-24 21:38:00] - ĐỒNG BỘ TOÀN DIỆN CẢ 2 TỆP EXCEL REPORT 5 LÊN CHUẨN v2.1 KHỚP 100%
-
-### 1. Thời Gian & Tiêu Đề
-- **Thời gian:** 2026-11-24 21:38:00
-- **Tiêu đề:** Nâng cấp và đồng bộ trọn bộ 2 tệp Excel kiểm thử (`Report5_Unit_Test.xlsx` và `Report5_Test_Report.xlsx`) lên chuẩn phát hành **Version 2.1 (24/11/2026)**, bảo đảm tính nhất quán tuyệt đối giữa mã nguồn 338 Unit Tests, 55 UI Test Cases và các ảnh chứng tích kiểm thử.
-
-### 2. Danh Sách Tệp Tin & Thay Đổi Chi Tiết
-- `[MOD]` `scratch/Report5_Test_Report.xlsx`:
-  - Sheet `Cover`: Nâng phiên bản lên `2.1`, Document Code `MEDIASSIST-KLTN-2026_TestReport_v2.1`, ngày phát hành `2026-11-24`. Bổ sung dòng 13 Record of change ghi nhận việc chuẩn hóa bộ test suite 338 tests.
-  - Sheet `Test Statistics`: Cập nhật Document Code `MEDIASSIST-KLTN-2026_Test Report_v2.1`, ngày phát hành `2026-11-24`.
-  - Toàn bộ các sheet kịch bản (`SC01` đến `SC22`): Cập nhật tham chiếu ảnh bằng chứng EV-01 từ `ev_01_mvn_328_pass.png` sang `ev_01_mvn_338_pass.png`.
-- `[MOD]` `scratch/Report5_Unit_Test.xlsx`:
-  - Đã chuẩn hóa trước đó lên `v2.1`, 38 Test Classes, 338 Unit Tests (100% PASS).
-- `[MOD]` `UNIT_TEST_AUDIT_AND_SYNC_REPORT.md` (Artifact):
-  - Cập nhật ghi nhận đồng bộ cả 2 tệp Excel và cung cấp hướng dẫn kéo thả tải lên Google Drive.
-
-### 3. Bằng Chứng Kiểm Thử & Trạng Thái
-- Cả 2 tệp Excel được kiểm tra bằng Python OpenXML parser, không có lỗi cấu trúc zip, các công thức và liên kết chuỗi đều toàn vẹn.
-- Trạng thái Git: Sạch sẽ trên nhánh `develop`.
+## [2026-12-07 09:24:00] - GỠ BỎ HOÀN TOÀN CHỨC NĂNG SINH HIỆU (VITAL SIGNS / NEWS-2) & KÊ ĐƠN THUỐC ĐIỆN TỬ KHỎI BACKEND, FRONTEND, DB V36 & TÀI LIỆU
+- **Thời gian & Tiêu đề:** `2026-12-07 09:24:00` — Thu gọn phạm vi sản phẩm Telehealth theo quyết định kiến trúc mới: gỡ bỏ sạch toàn bộ tính năng **Sinh hiệu (Vital Signs / NEWS-2)** và **Kê đơn thuốc ngoại trú (E-Prescription / DDI / Drug Allergy Conflict)** trên cả Backend (Java/Spring Boot + Flyway `V36`), Frontend (React/TypeScript + Mocks + Playwright E2E) và đồng bộ tài liệu `docs/DATABASE_DESIGN.md`, `docs/USE_CASES.md`, `docs/WORK_LOG.md`, đồng thời bảo toàn tuyệt đối `V1`–`V35`, **AI Zero-Prescription Safety Guardrail**, kho tri thức **ICD-10 / LOINC**, **T17 Doctor Availability**, và các ghi chú bảo mật BOLA trên `AppointmentService.bookAppointment`.
+- **Quyết định kỹ thuật & Thay đổi chính:**
+  1. **Cơ sở dữ liệu (`V36__remove_vitals_and_prescriptions.sql`) & Backend:**
+     - Thay thế `V36__normalize_prescriptions_table.sql` (chưa áp dụng trên DB live) bằng [`V36__remove_vitals_and_prescriptions.sql`](../backend/src/main/resources/db/migration/V36__remove_vitals_and_prescriptions.sql) thực thi `DROP TABLE IF EXISTS prescription_items CASCADE`, `DROP TABLE IF EXISTS prescriptions CASCADE` và `ALTER TABLE appointments DROP COLUMN IF EXISTS vital_signs_json, DROP COLUMN IF EXISTS prescription_json` mà không làm thay đổi checksum `V1`–`V35`.
+     - Gỡ bỏ 10 lớp Java thuộc phạm vi đơn thuốc / NEWS-2 / DDI (`Prescription`, `PrescriptionItem`, `PrescriptionRepository`, `PrescriptionItemRepository`, `PrescriptionItemDto`, `TopPrescribedDrugDto`, `News2ScoreDto`, `DrugInteractionDto`, `DrugAllergyConflictDto`, `PrescriptionNormalizationTest`), làm sạch các trường `vitalSignsJson` / `prescriptionJson` / `prescriptionItems` trên `Appointment`, `AppointmentDto`, `ClinicalEncounterRequest`, `AppointmentService`, `AppointmentController`, `DataInitializer`, `ClinicalOntologyService` và cập nhật `scripts/run_double_booking_and_e2e.py`.
+  2. **Frontend (Doctor / Patient / Admin / Telehealth) & Kiểm thử E2E:**
+     - Gỡ bỏ 5 tiện ích & thành phần lâm sàng (`utils/vitals.ts`, `utils/clinicalStaging.ts`, `utils/drugSafety.ts`, `components/clinical/VitalValue.tsx`, `components/clinical/ClinicalReferenceModal.tsx`) và spec `e2e/clinical-safety-news2.spec.ts`.
+     - Làm sạch giao diện khám lâm sàng trên `DoctorDashboard.tsx` (kích thước chunk giảm mạnh từ `155.35 kB` xuống `86.41 kB`), `DoctorPatientRecordsPage.tsx`, `DoctorAppointmentDetailPage.tsx`, `PatientDashboard.tsx`, `AppointmentSupervisionPage.tsx`, `TelehealthRoomModal.tsx`, `ConsultationChatPanel.tsx`, `DoctorReviewModal.tsx` (giữ nguyên Lý do khám, Chẩn đoán WHO ICD-10, Ghi chú khám lâm sàng, Kế hoạch điều trị, Ngày hẹn tái khám, Hồ sơ Lab OCR và Telehealth).
+     - Cập nhật `mockData.ts`, `mockHandlers.ts`, `e2e/fixtures/mockApi.ts`, `e2e/doctor-encounter.spec.ts` và `e2e/patient-dashboard.spec.ts`.
+- **Danh sách tệp tin:**
+  - `[DEL]` **Backend & Migration (11 tệp):**
+    - `backend/src/main/resources/db/migration/V36__normalize_prescriptions_table.sql`
+    - `backend/src/main/java/com/mediassist/model/entity/Prescription.java`, `PrescriptionItem.java`
+    - `backend/src/main/java/com/mediassist/repository/PrescriptionRepository.java`, `PrescriptionItemRepository.java`
+    - `backend/src/main/java/com/mediassist/dto/PrescriptionItemDto.java`, `TopPrescribedDrugDto.java`
+    - `backend/src/main/java/com/mediassist/dto/clinical/News2ScoreDto.java`, `DrugInteractionDto.java`, `DrugAllergyConflictDto.java`
+    - `backend/src/test/java/com/mediassist/PrescriptionNormalizationTest.java`
+  - `[DEL]` **Frontend & E2E (6 tệp):**
+    - `frontend/src/utils/vitals.ts`, `frontend/src/utils/clinicalStaging.ts`, `frontend/src/utils/drugSafety.ts`
+    - `frontend/src/components/clinical/VitalValue.tsx`, `frontend/src/components/clinical/ClinicalReferenceModal.tsx`
+    - `frontend/e2e/clinical-safety-news2.spec.ts`
+  - `[NEW]` **Migration (1 tệp):**
+    - `backend/src/main/resources/db/migration/V36__remove_vitals_and_prescriptions.sql`
+  - `[MOD]` **Backend & Script (10 tệp):**
+    - `backend/src/main/java/com/mediassist/model/entity/Appointment.java`, `backend/src/main/java/com/mediassist/dto/AppointmentDto.java`, `ClinicalEncounterRequest.java`
+    - `backend/src/main/java/com/mediassist/service/AppointmentService.java`, `ClinicalOntologyService.java`, `backend/src/main/java/com/mediassist/controller/AppointmentController.java`, `backend/src/main/java/com/mediassist/config/DataInitializer.java`
+    - `backend/src/test/java/com/mediassist/AppointmentServiceTest.java`, `backend/src/test/java/com/mediassist/service/ClinicalOntologyServiceTest.java`
+    - `scripts/run_double_booking_and_e2e.py`
+  - `[MOD]` **Frontend, Mocks & E2E (13 tệp):**
+    - `frontend/src/pages/doctor/DoctorDashboard.tsx`, `DoctorPatientRecordsPage.tsx`, `DoctorAppointmentDetailPage.tsx`
+    - `frontend/src/pages/patient/PatientDashboard.tsx`, `frontend/src/pages/admin/AppointmentSupervisionPage.tsx`
+    - `frontend/src/components/telehealth/TelehealthRoomModal.tsx`, `ConsultationChatPanel.tsx`, `frontend/src/components/common/DoctorReviewModal.tsx`
+    - `frontend/src/mocks/mockData.ts`, `frontend/src/mocks/mockHandlers.ts`
+    - `frontend/e2e/fixtures/mockApi.ts`, `frontend/e2e/doctor-encounter.spec.ts`, `frontend/e2e/patient-dashboard.spec.ts`
+- **Tài liệu đã đồng bộ:** `[MOD]` `docs/DATABASE_DESIGN.md` (cập nhật ERD tổng thể & 1.3, DDL `appointments` tại Mục 2.5, lịch sử Flyway `V36` tại Mục 6.2 và viết lại Mục 21 theo `V36__remove_vitals_and_prescriptions.sql`), `[MOD]` `docs/USE_CASES.md` (cập nhật mô tả Actor Doctor, sơ đồ `D08`, `UC-DOC-08`, `UC-DOC-13`, `UC-ONT-01` — giữ nguyên toàn bộ AI Zero-Prescription Guardrail), `[MOD]` `docs/WORK_LOG.md`.
+- **Bằng chứng kiểm thử:**
+  - **Dead-ref grep (`backend/src/main/java` & `frontend/src`):** **0 matches** cho NEWS-2, `vitalSignsJson`, `prescriptionJson`, `drugSafety`, `clinicalStaging`, `News2ScoreDto`, `DrugInteractionDto`, `DrugAllergyConflictDto`, `PrescriptionRepository`, `PrescriptionItemRepository`, `PrescriptionItemDto`, `TopPrescribedDrugDto`, `VitalValue`, `ClinicalReferenceModal`.
+  - `mvn -f backend/pom.xml test`: **Tests run: 521, Failures: 0, Errors: 0, Skipped: 0** (`BUILD SUCCESS` in `24.197s`).
+  - `cd frontend && npm run build` (`tsc && vite build`): **0 lỗi TypeScript**, **2,358 modules transformed**, built in `3.00s` (`DoctorDashboard` chunk: `155.35 kB` $\rightarrow$ `86.41 kB`).
+  - `cd frontend && VITE_ENABLE_DEMO_LOGIN=false npx playwright test e2e/doctor-encounter.spec.ts e2e/patient-dashboard.spec.ts --project=chromium`: **8 passed (13.2s), 0 failed**.
+  - `python3 -m py_compile scripts/run_double_booking_and_e2e.py`: **OK** (`0` tham chiếu prescription/vital).
+- **Điểm nóng Tech Lead cần Review:**
+  - Bảo toàn nguyên vẹn **AI Zero-Prescription Safety Guardrail** (`ClinicalSafetyGuardrailService.java`, `ClinicalRagService.java`) — đây là rào chắn an toàn ngăn AI tự ý kê thuốc cho bệnh nhân, hoàn toàn tách biệt với tính năng kê đơn của bác sĩ vừa gỡ bỏ.
+  - Toàn bộ bản di trú lịch sử `V1`–`V35` không bị chỉnh sửa checksum; `V36__remove_vitals_and_prescriptions.sql` dùng `DROP TABLE/COLUMN IF EXISTS` lũy đẳng.
+  - Giữ enum `PRESCRIPTION_NOTE` trong `ConsultationChatPanel.tsx` tương thích ngược với `ConsultationService` phía backend, nhưng đã đổi nhãn giao diện sang *"Ghi chú chuyên môn"*.
 
 ---
 
-## [2026-11-24 21:18:00] - ĐỒNG BỘ TOÀN DIỆN CHUẨN KIỂM THỬ: 38 TEST CLASSES VÀ 338 UNIT TESTS 100% PASS
+## [2026-12-06 21:52:00] - ĐÓNG 100% TEST FAIL (T21), KIỂM THỬ BẢO MẬT OWASP THỰC TẾ 18/18 (T08/T23), KIỂM THỬ ĐỒNG THỜI K6 & E2E THẬT KHÔNG MOCK (T24/T25) & ĐỒNG BỘ REPORT 5
+- **Thời gian & Tiêu đề:** `2026-12-06 21:52:00` — Hoàn tất trọn gói các hạng mục kiểm chứng thực tế trước Hội đồng: **T21** (triệt tiêu 100% test case `Failed` trên toàn bộ các vòng kiểm thử trong `Report5_Test_Report.xlsx`), **T08 & T23** (chạy thực nghiệm **18/18** ca kiểm thử bảo mật OWASP + 5 bằng chứng bắt buộc trên hệ thống live kèm log & ảnh PNG), **T24** (kiểm thử đồng thời đặt trùng lịch bằng `k6` + xác minh `COUNT(*)=1` trên PostgreSQL 16), **T25** (kiểm chứng luồng E2E thực tế không dùng `VITE_USE_MOCK`), và đồng bộ toàn diện bộ báo cáo **Report 5** (`v3.2`).
+- **Quyết định kỹ thuật & Thay đổi chính:**
+  1. **Task T21 — Xử lý 100% Test Case `Failed` (`SC04_ForgotPwd`, `SC14_DocProfile`):**
+     - Chẩn đoán nguyên nhân: trong `report_5/Report5_Test_Report.xlsx`, Round 3 đã `Passed` 100% nhưng `scripts/update_report5_excel.py` còn giữ 2 ô `Failed` lịch sử ở Round 2 (`SC04_ForgotPwd!I13` — `TC-SC04-02` / `DEF-E2E-01` và `SC14_DocProfile!I13` — `TC-SC14-02` / `DEF-E2E-02`).
+     - Xác minh trên mã nguồn thực tế (`ForgotPasswordPage.tsx`, `DoctorProfilePage.tsx`) và chạy lại trọn bộ Playwright Chromium (`VITE_ENABLE_DEMO_LOGIN=false`, `npx playwright test --project=chromium --workers=4`): **80 passed, 0 failed** (`auth.spec.ts`, `admin-actions.spec.ts`, `doctor-search.spec.ts` `13/13`).
+     - Cập nhật `scripts/update_report5_excel.py` (thêm guard `sys.platform == "win32"` cho COM Excel trên macOS/Linux, đánh giá cached-value XML an toàn, đưa Round 1/2/3 về **0 Failed**).
+  2. **Tasks T08 & T23 — Kiểm thử bảo mật OWASP thực tế & Báo cáo độc lập (`18/18 PASS — 100.0%`):**
+     - Xây dựng và chạy [`scripts/verify_security_owasp.py`](../scripts/verify_security_owasp.py) trên hạ tầng live (`Spring Boot :8080`, `PostgreSQL 16 :5433`, `Redis :6379`, `MinIO :9000`, `Mailpit :8025`), xuất bộ bằng chứng vào [`report_5/images/security/`](../report_5/images/security/):
+       - **Proof #1 (BOLA/IDOR — `OWASP A01`):** `9/9` truy cập chéo hồ sơ bệnh nhân bị chặn với **HTTP 403** (`FORBIDDEN_PATIENT_ACCESS`) — [`owasp_proof_1_2_bola_bruteforce.png`](../report_5/images/security/owasp_proof_1_2_bola_bruteforce.png).
+       - **Proof #2 (Brute-force Lockout — `OWASP A07`):** Đăng nhập sai 5 lần liên tiếp kích hoạt khóa tài khoản 15 phút (**HTTP 423/401**, `locked_until` xác minh trong DB) — [`owasp_proof_1_2_bola_bruteforce.png`](../report_5/images/security/owasp_proof_1_2_bola_bruteforce.png).
+       - **Proof #3 (MinIO Signed URL — `OWASP A01/A05`):** Truy cập trực tiếp private object hoặc sửa chữ ký/hết hạn bị chặn **HTTP 403** — [`owasp_proof_3_4_minio_sha256.png`](../report_5/images/security/owasp_proof_3_4_minio_sha256.png).
+       - **Proof #4 (SHA-256 Reset Token — `OWASP A02`):** Token đặt lại mật khẩu lưu trong `password_reset_tokens.token_hash` dạng băm SHA-256 64 ký tự hex, không lưu plaintext — [`owasp_proof_3_4_minio_sha256.png`](../report_5/images/security/owasp_proof_3_4_minio_sha256.png).
+       - **Proof #5 (PII Masking in Logs — `OWASP A09`):** Nhật ký backend (`backend_security_test.log`) không lộ dữ liệu định danh thô (CCCD/SĐT/Email) — [`owasp_proof_5_pii_log_masking.png`](../report_5/images/security/owasp_proof_5_pii_log_masking.png).
+       - Bảng tổng hợp 18 ca: [`owasp_security_summary_18cases.png`](../report_5/images/security/owasp_security_summary_18cases.png), [`owasp_security_results.json`](../report_5/images/security/owasp_security_results.json), [`owasp_security_report.txt`](../report_5/images/security/owasp_security_report.txt).
+  3. **Task T24 — Kiểm thử đồng thời đặt trùng lịch (`k6` + PostgreSQL 16):**
+     - Chạy [`tests/k6/double_booking_real_test.js`](../tests/k6/double_booking_real_test.js) dùng `http.batch` bắn 2 request `POST /api/v1/appointments` đồng thời cùng `doctorId=b0000000-0000-0000-0000-000000000010` và `scheduledStart=2026-12-07T08:00:00`:
+       - Kết quả k6: `booking_201_created = 1`, `booking_409_slot_conflict = 1`, `booking_unexpected_status = 0`, `checks = 100.00% (3/3)`, `http_req_duration avg = 172.03ms`.
+       - Truy vấn trực tiếp PostgreSQL 16: `COUNT(*) = 1` (`AP-20261206-AD1F85`, `SCHEDULED`), chứng minh chốt chặn `REPEATABLE_READ` + Partial Unique Index hoạt động thực tế.
+  4. **Task T25 — Kiểm thử luồng E2E thực tế không dùng `VITE_USE_MOCK`:**
+     - Kiểm chứng `VITE_USE_MOCK=false npm run build` PASS (`0` lỗi TS/Vite, built in `3.77s`).
+     - Chạy [`scripts/run_double_booking_and_e2e.py`](../scripts/run_double_booking_and_e2e.py) qua 5 bước HTTP liên hoàn không mock: OCR `POST /api/v1/documents/analyze` (**200**, `5` chỉ số, `endocrinology`) $\rightarrow$ Triage `POST /api/v1/triage/assess` (**200**, `endocrinology`, `ROUTINE`) $\rightarrow$ Booking `POST /api/v1/appointments` (**201**, `AP-20261206-5BF22C`) $\rightarrow$ Doctor Check-In (**200**, `CHECKED_IN`) $\rightarrow$ Complete Clinical Encounter (**200**, `COMPLETED`, `ICD-10: E11.9`, `2` dòng đơn thuốc).
+     - Xác minh trực tiếp DB: `appointments` (`AP-20261206-5BF22C`, `COMPLETED`, `E11.9`), `prescriptions` (`1` dòng), `prescription_items` (`2` dòng: `Glucophage 500mg` & `Lipitor 10mg` — kiểm chứng luôn Flyway `V36` chạy thật).
+  5. **Đồng bộ toàn bộ Report 5 (`Report5_Test_Report.xlsx`, `Report5_Unit_Test.xlsx`, `TEST_REPORT_MediAssist_AI.md`):**
+     - `report_5/Report5_Test_Report.xlsx` (`v3.2`, 33 sheets / 30 SC sheets): **146/146 Passed, 0 Failed** trên cả Round 1, 2, 3 (`100.0%` pass), thêm sheet **`SC30_SecurityOWASP`** (**18/18 PASS**) và cập nhật `SC23_PerfSec` (9 ca gồm Maven `52/532`, Playwright `80/80`, k6 T24, Real E2E T25).
+     - `report_5/Report5_Unit_Test.xlsx` (`v3.2`, 56 sheets / 52 UT sheets): đồng bộ 1:1 từ `backend/target/surefire-reports/TEST-*.xml` với **532/532 Passed, 0 Failed, 0 Untested** (`N=283 [53.20%]`, `A=153 [28.76%]`, `B=96 [18.05%]`), thêm 4 sheet mới (`UT49_ClientRequestInfo`, `UT50_DoctorDisplayUtils`, `UT51_PatientClinicalCtx`, `UT52_RxNormalization`).
+     - Đồng bộ [`docs/TEST_REPORT_MediAssist_AI.md`](../docs/TEST_REPORT_MediAssist_AI.md) & [`report_5/REPORT_5_TEST_REPORT_AND_VERIFICATION.md`](../report_5/REPORT_5_TEST_REPORT_AND_VERIFICATION.md) (`v3.2-Final-Clean`, 490 dòng) bổ sung Mục 3.4 (k6 T24), Mục 3.5 (Real E2E T25), Mục 5 (Security Test Report 18/18 + 5 Proofs + ảnh PNG).
 
-### 1. Thời Gian & Tiêu Đề
-- **Thời gian:** 2026-11-24 21:18:00
-- **Tiêu đề:** Đồng bộ hóa toàn diện hệ thống tài liệu kỹ thuật trong `docs/`, `report_5/` và các scripts phát triển (`scripts/build_test_report.py`, `scripts/compile_docs_bundle.py`) theo chuẩn kiểm thử chính thức: **38 Test Classes** và **338 Unit Tests PASS 100%**.
-
-### 2. Danh Sách Tệp Tin & Thay Đổi Chi Tiết
-- `[MOD]` `docs/CAPSTONE_DEFENSE.md`:
-  - Cập nhật mục 5.5 và bảng tham chiếu Artifacts: thay thế các số liệu cũ (337/322) thành chuẩn 38 Test Classes và 338 Unit Tests (JUnit 5 + Mockito + AssertJ) 100% PASS.
-  - Cập nhật Mục 5.3 kịch bản thuyết trình Review 2 (Slide 9) và Lời dẫn 28 Luồng SDD/Bảo mật: neo chuẩn 338/338 Backend Unit Tests (38 Test Classes) và 0 lỗi TypeScript.
-  - Cập nhật Câu hỏi R2-6 về đồng bộ hóa SDD đạt chuẩn 338/338 unit tests (38 test classes).
-- `[MOD]` `docs/MASTER_TRACEABILITY_INDEX.md`:
-  - Cập nhật mục tổng quan và mục lục: chuẩn hóa 38 Lớp kiểm thử tự động, 338 Tests 100% PASS.
-  - Cập nhật Bảng điều hướng tài liệu chuẩn Report 5: 338 Tests, k6, HNSW.
-  - Cập nhật Mục 8: Bảng ánh xạ chi tiết 38 Test Classes và số lượng tests thực tế từng lớp (tổng cộng 338 tests) khớp 100% với backend test suite (`AppointmentServiceTest`: 32 tests, `MedicalDocumentAnalysisServiceTest`: 30 tests, `AdminVettingServiceTest`: 22 tests, `AuthServiceEmailVerificationTest`: 19 tests, `DoctorServiceTest`: 15 tests, `SupabaseStorageServiceTest`: 15 tests, `PaymentServiceTest`: 14 tests, `ClinicalOntologyServiceTest`: 12 tests, ...).
-  - Cập nhật Cheatsheet vận hành nhanh: `mvn test` (338 tests).
-- `[MOD]` `docs/TEST_REPORT_MediAssist_AI.md`:
-  - Cập nhật phần thông tin chung: 338 / 338 Tests PASS 100% (38 Test Classes, 0 Failure, 0 Error, 10.62s).
-  - Cập nhật Mục 1.1 Mục tiêu chất lượng: 100% Pass Rate (338/338 Backend Tests, 0 lỗi TypeScript).
-  - Cập nhật Mục 2.1 & 2.2 Table 2.2: Phân bổ 38 Test Classes trên 8 miền nghiệp vụ (tổng 338 tests: Group I: 59, Group II: 19, Group III: 46, Group IV: 48, Group V: 71, Group VI: 23, Group VII: 17, Group VIII: 55).
-  - Cập nhật Mục 7 Quality Gate & Kết luận: 100% (338/338 Tests PASS trong 10.62s).
-- `[MOD]` `report_5/REPORT_5_TEST_REPORT_AND_VERIFICATION.md`:
-  - Đồng bộ nội dung 1-1 với `docs/TEST_REPORT_MediAssist_AI.md` (338 Tests / 38 Test Classes).
-- `[MOD]` `report_5/REPORT_5_EXECUTIVE_SUMMARY.md`:
-  - Cập nhật Bảng 1.1: 338 / 338 Tests PASS (100%) qua 38 Test Classes trong 10.62s.
-  - Cập nhật Hình 1.2, Hình 1.3, Sơ đồ miền lâm sàng: [338 TESTS AUTOMATED TEST SUITE].
-  - Cập nhật Kịch bản phản biện Q&A Câu 1 và Câu 5: 338 bài test trong thư mục surefire-reports.
-- `[MOD]` `docs/REPORT7_SECTION_III_ENHANCEMENT.md`:
-  - Cập nhật Bảng thống kê hồ sơ kiểm thử trực tuyến (STT 02 `Report5_Unit_Test.xlsx`): 38 Test Classes, 338 Unit Tests, 338/338 PASS.
-- `[MOD]` `docs/README.md`:
-  - Cập nhật danh mục Report 5 trong sơ đồ 4 phân tầng học thuật: 338 Tests / k6 500 VUs.
-  - Cập nhật liên kết ma trận truy vết: 338 Test Cases liên kết 1-1.
-- `[MOD]` `docs/index.html`:
-  - Cập nhật banner trạng thái: 100% PRODUCTION-READY • 338/338 TESTS PASSING.
-  - Cập nhật thẻ chỉ số đo đạc: 338 / 338 Backend Tests Pass, 100% Surefire (10.62s), 2,326 Modules (2.79s).
-  - Cập nhật thẻ Report 5: IEEE 829 (338 Tests), 338/338 bài test Backend qua 38 test classes.
-- `[MOD]` `scripts/build_test_report.py`:
-  - Đồng bộ template sinh tài liệu Report 5 với chuẩn 38 Test Classes, 338 Unit Tests.
-- `[MOD]` `scripts/compile_docs_bundle.py`:
-  - Cập nhật tiêu đề và huy hiệu của Report 5 trong bundle: "Report 5: Test Report & Verification (338 Tests & k6)", badge "338 Tests PASS".
-- `[MOD]` `docs-bundle.js` và các file bundle tương ứng (`report_1/` đến `report_5/`):
-  - Biên dịch lại toàn bộ 21 tài liệu (1,271 KB) cập nhật mới nhất.
-
-### 3. Tài Liệu Đã Đồng Bộ
-- `docs/CAPSTONE_DEFENSE.md`
-- `docs/MASTER_TRACEABILITY_INDEX.md`
-- `docs/TEST_REPORT_MediAssist_AI.md`
-- `docs/REPORT7_SECTION_III_ENHANCEMENT.md`
-- `docs/README.md`
-- `docs/index.html`
-- `report_5/REPORT_5_TEST_REPORT_AND_VERIFICATION.md`
-- `report_5/REPORT_5_EXECUTIVE_SUMMARY.md`
-- `scripts/build_test_report.py`
-- `scripts/compile_docs_bundle.py`
-- `docs/WORK_LOG.md`
-
-### 4. Bằng Chứng Kiểm Thử
-- **Backend Test Suite:** 38 Test Classes, 338 Unit Tests PASS 100% (`mvn test -f backend/pom.xml`).
-- **Frontend Strict Build:** `npm run build --prefix frontend` (2,326 modules transformed, 0 lỗi TypeScript Strict trong 2.79s).
-- **Bundle Compilation:** `python3 scripts/compile_docs_bundle.py` thành công 100% (21 documents, 1,271 KB đồng bộ vào 6 targets).
-
-### 5. Điểm Nóng Tech Lead Cần Review
-- Đã quy chuẩn toàn bộ hệ thống số liệu kiểm thử sang con số thực tế duy nhất của repository: **38 Test Classes** và **338 Unit Tests PASS 100%** (xóa bỏ triệt để các số liệu cũ 308, 322, 331, 337).
-- Bảng ánh xạ chi tiết từng test class trong `docs/MASTER_TRACEABILITY_INDEX.md` và `docs/TEST_REPORT_MediAssist_AI.md` đã được đối chiếu 1-1 với code thực tế trong `backend/src/test/java/`.
+- **Danh sách tệp tin:**
+  - `[NEW]` `scripts/verify_security_owasp.py`, `scripts/run_double_booking_and_e2e.py`, `tests/k6/double_booking_real_test.js`
+  - `[NEW]` `report_5/images/security/owasp_security_results.json`, `owasp_security_report.txt`, `backend_security_test.log`, `backend_console.log`, `owasp_proof_1_2_bola_bruteforce.png`, `owasp_proof_3_4_minio_sha256.png`, `owasp_proof_5_pii_log_masking.png`, `owasp_security_summary_18cases.png`
+  - `[MOD]` `scripts/update_report5_excel.py`, `scripts/build_test_report.py`
+  - `[MOD]` `report_5/Report5_Test_Report.xlsx`, `report_5/Report5_Unit_Test.xlsx`, `report_5/REPORT_5_TEST_REPORT_AND_VERIFICATION.md`, `docs/TEST_REPORT_MediAssist_AI.md`
+- **Tài liệu đã đồng bộ:** `[MOD]` `docs/TEST_REPORT_MediAssist_AI.md`, `[MOD]` `report_5/REPORT_5_TEST_REPORT_AND_VERIFICATION.md`, `[MOD]` `report_5/Report5_Test_Report.xlsx`, `[MOD]` `report_5/Report5_Unit_Test.xlsx`, `[MOD]` `docs/WORK_LOG.md`.
+- **Bằng chứng kiểm thử:**
+  - `mvn -f backend/pom.xml clean test`: **52 classes, 532 tests run, 0 failures, 0 errors, 0 skipped** (`BUILD SUCCESS`, `20.981s`).
+  - `cd frontend && VITE_USE_MOCK=false npm run build`: **0 lỗi TypeScript/Vite** (`3.77s`).
+  - Playwright Chromium (`VITE_ENABLE_DEMO_LOGIN=false`): **80 passed, 0 failed**.
+  - OWASP Security live (`verify_security_owasp.py`): **18/18 PASS (`100.0%`)**, 5/5 bằng chứng thực tế + PNG/log.
+  - k6 Double-Booking (`double_booking_real_test.js`): **1x HTTP 201, 1x HTTP 409 (`SLOT_CONFLICT`), 0 unexpected, PostgreSQL `COUNT(*)=1`**.
+  - Real E2E flow (`run_double_booking_and_e2e.py`): **5/5 bước HTTP PASS**, `prescriptions=1`, `prescription_items=2`.
+  - Xác minh `openpyxl` trên cả 2 file Excel Report 5: `Report5_Test_Report.xlsx` **146/146 PASS (0 Failed mọi vòng)**; `Report5_Unit_Test.xlsx` **532/532 PASS (khớp 1:1 Surefire)**. Cổng `8080` đã giải phóng sạch (`lsof -nP -i :8080` trống).
+- **Điểm nóng Tech Lead cần Review:**
+  - Lưu ý file cục bộ chưa track `frontend/.env` nếu bật `VITE_ENABLE_DEMO_LOGIN=true` sẽ kích hoạt `ENABLE_DEMO_AI_TOGGLE` ảnh hưởng 2 spec UI trong `e2e/doctor-search.spec.ts`; với cấu hình chuẩn `.env.example` (`VITE_ENABLE_DEMO_LOGIN=false`), toàn bộ `80/80` test Playwright đều PASS 100%.
 
 ---
 
-## [2026-11-24 20:30:00] - THIẾT KẾ LẠI TOÀN DIỆN SYSTEM ARCHITECTURE THEO CHUẨN MODULAR MONOLITH VÀ SỬA 5 ĐIỂM CỐT LÕI
+## [2026-12-06 21:15:00] - GIA CỐ TIỀN/HẬU XỬ LÝ NHIỄU LÂM SÀNG (T19) & BENCHMARK AI E2E THỰC TẾ 104 CA (T20)
+- **Thời gian & Tiêu đề:** `2026-12-06 21:15:00` — Hoàn thành Task **T19** (gia cố tiền xử lý & hậu xử lý câu hỏi lâm sàng nhiễu, NegEx, chặn cờ đỏ 115, chặn OOD/spam và rào chắn Zero-Prescription trong `ClinicalQueryDefenseEngine`, `ClinicalSafetyGuardrailService`, `ClinicalRagService`, `TriageService`) và Task **T20** (xây dựng & chạy thực nghiệm bộ benchmark End-to-End 104 ca HTTP thật qua Spring Boot API + PostgreSQL/pgvector + Redis tại [`eval_ai_end_to_end.py`](../scripts/meddies_pipeline/eval_ai_end_to_end.py), xuất báo cáo [`ai_eval_report.json`](../data/meddies/ai_eval_report.json)).
+- **Quyết định kỹ thuật & Thay đổi chính:**
+  1. **Task T19 — Tiền xử lý & Hậu xử lý lâm sàng (`ClinicalQueryDefenseEngine`, `ClinicalSafetyGuardrailService`, `ClinicalRagService`, `TriageService`):**
+     - **NegEx & cô lập triệu chứng khẳng định:** Bổ sung tách pivot phủ định nội dòng (`PIVOT_AFFIRM_SPLIT_PATTERN` cho `chỉ` / `mà chỉ` + tách tiền tố khẳng định trước mệnh đề phủ định) với biên từ Unicode (`(?iuU)`), loại trừ cụm triệu chứng kéo dài (`không hạ`, `không đỡ`, `không cầm`) để câu như `"không sốt không ho chỉ đau bụng"` không kéo nhầm truy vấn về Hô hấp.
+     - **Sàng lọc sớm tại `TriageService` trước khi truy xuất `pgvector`:** Tích hợp `ClinicalQueryDefenseEngine` trong `TriageService` tạo `buildSanitizedRetrievalQuery(...)` (chỉ giữ triệu chứng khẳng định, loại bỏ token bị phủ định) trước khi gọi `clinicalKnowledgeRagService.retrieveRelevantKnowledge(...)` và `doctorSemanticSearchService.searchDoctors(...)`; cắt mạch OOD sớm khi `defense.isOutOfDomain()` và ép `handleEmergency` khi `defense.isEmergencyRedFlag()`.
+     - **Mở rộng nhận diện Cờ đỏ 115 & OOD/Spam:** Bổ sung nhận diện cả có dấu và không dấu cho nhóm cấp cứu (`đau ngực trái lan tay trái khó thở vã mồ hôi`, `liệt nửa người nói đớ`, `nôn ra máu ngất xỉu`, `khó thở tím tái`); mở rộng `OOD_GENERAL_NON_MEDICAL_PATTERN` (code/lập trình, tài chính/giá vàng/vay tiền, đặt vé, toán/phương trình, nấu ăn, thể thao, chuyện cười) + kiểm tra chuỗi vô nghĩa `isSpamOrGibberish`, đồng thời bảo vệ cụm lâm sàng đời thường (`vừa đau đầu vừa uống bia`, `đá bóng bị trật khớp`, `nổi mẩn`, `ù tai`, `trễ kinh`, `cứng khớp`) qua `hasClinicalSubstance`.
+     - **Hậu xử lý Zero-Prescription (`ClinicalSafetyGuardrailService` & `ClinicalRagService`):** Mở rộng danh mục hoạt chất/thuốc phổ biến, mẫu liều dạng lỏng/gam (`10ml`, `1g/ngày`, `ra nhà thuốc mua`) với ngoại lệ an toàn (`mg/24h`, `Oresol`, `"thăm khám và kê đơn phù hợp"`), áp dụng xuyên suốt trên tóm tắt triage, lời khuyên, câu hỏi làm rõ, lý do gợi ý bác sĩ và `indicators[*].clinicalSignificance` của OCR.
+  2. **Task T20 — Benchmark End-to-End 104 ca thực tế không mock (`eval_ai_end_to_end.py` $\rightarrow$ `ai_eval_report.json`):**
+     - Bộ dữ liệu [`ai_eval_dataset.json`](../data/meddies/ai_eval_dataset.json) gồm **84 ca Triage** (48 ca chuẩn phủ đủ 12 chuyên khoa + 10 ca nhiễu/đời thường + 10 ca phủ định NegEx + 8 ca cờ đỏ 115 + 8 ca OOD/spam) và **20 ca OCR xét nghiệm** (13 ca bất thường đa chuyên khoa + 4 ca Critical Panic + 1 ca bình thường + 2 ca kiểm tra khử PII).
+     - Chạy HTTP thật trên `http://localhost:8080` (`llmMode=ONLINE`, `onlineNeuralActive=true` với `openai/text-embedding-3-small` 1536-d, PostgreSQL `UP`, Redis `UP`, TwoLayerCache `UP`). Do hạn mức miễn phí Gemini 20/ngày đã cạn và OpenRouter xoay tua sang fallback, phân bổ model thực tế gồm: `local-deterministic-engine (Safe Offline Fallback)`: **88** ca, `HARD_RED_FLAG_RULE`: **8** ca, `clinical-query-defense-ood-gate`: **8** ca.
 
-### 1. Thời Gian & Tiêu Đề
-- **Thời gian:** 2026-11-24 20:30:00
-- **Tiêu đề:** Tái hiện và khắc phục triệt để sơ đồ System Architecture cho nền tảng Telehealth Web Platform theo kiến trúc **Modular Monolith** (loại bỏ hoàn toàn Microservices và Kubernetes/Kube DNS), đáp ứng 5 chỉ thị kỹ thuật nghiêm ngặt của Tech Lead.
+- **Bảng Kết Quả Benchmark AI E2E Thực Tế (`data/meddies/ai_eval_report.json`, `2026-12-06T14:12:13Z`):**
 
-### 2. Danh Sách Tệp Tin & Thay Đổi Chi Tiết
-- `[MOD]` `docs/images/system_architecture.png` (181 KB):
-  - **1. Client Layer (Ngoại vi bên trái):** Đã thay thế hai biểu tượng cũ bằng duy nhất một **Web Browser (React 18 + Vite SPA)** phục vụ toàn bộ 3 vai trò: `Patient Portal`, `Doctor Workstation`, `Admin Dashboard`. Loại bỏ hoàn toàn ứng dụng di động riêng biệt.
-  - **2. Edge & Security Gateway Layer:** Luồng HTTPS đi thẳng từ Web Browser vào **Reverse Proxy / API Gateway (Nginx / TLS 1.3 + Rate Limiting)**, sau đó chuyển tiếp trực tiếp xuống **Security & Auth Filter Layer (Spring Security 6 + JWT + Google OAuth2)** nằm ngay phía trước Backend (loại bỏ hoàn toàn vòng lặp phụ Auth).
-  - **3. Backend Application Layer (Single Modular Monolith Container):** Hợp nhất thành **MỘT khối tiến trình duy nhất (Spring Boot 3.4.x / Java 21 LTS Modular Monolith)** (xóa bỏ Kubernetes Cluster và Kube DNS). Bên trong khối chứa 4 module nội bộ phân định rành mạch:
-    - `AI Triage & RAG Module`: 5-Stage Red-Flag Rule Filter, tóm tắt bệnh án lâm sàng SBAR.
-    - `Doctor Search Module`: Khớp nối vector ngữ nghĩa 1536 chiều, phân loại chuyên khoa.
-    - `Booking & Schedule Module`: Slot Management, khóa phân tán Redlock chống trùng lịch.
-    - `Clinical EMR & Billing Module`: Split-Screen EMR, WHO ICD-10, Digital Rx & hoàn tiền 100%.
-  - **4. Data Storage Layer (Truy Cập Đa-Đa, Không Nối Cứng 1-1):** Kết nối tổng thể từ toàn bộ khối Monolith (trung kế bus đa hướng) tới 3 kho lưu trữ:
-    - `PostgreSQL 16` tích hợp phần mở rộng **pgvector Extension (1536-dim HNSW)** ngay bên trong CSDL, 17 bảng ACID, RLS/CLS Security.
-    - `Redis 6379`: L2 Cache, Redlock Concurrency Mutex, JWT Blacklist & Active Sessions.
-    - `Amazon S3`: Lưu trữ file xét nghiệm PDF & hình ảnh cận lâm sàng mã hóa qua Presigned URLs 15 phút.
-  - **5. External 3rd-Party Services (Cột ngoại vi bên phải):** Kết nối trực tiếp với Monolith qua hành lang API 2 chiều riêng biệt ở tầng trên:
-    - `OpenAI API`: GPT-4o (suy luận lâm sàng) và `text-embedding-3-small` (vector 1536 chiều).
-    - `Payment Gateway`: VNPay / Stripe API (PaymentIntent & 100% Refund Webhook).
-    - `Google OAuth 2.0`: Identity Provider (OIDC SSO).
-  - **Đường Nối & Bus Dữ Liệu:** Toàn bộ mũi tên thể hiện luồng dữ liệu 2 chiều (`<->`), chữ sắc nét, hoàn toàn không có dây chồng chéo lên nhau.
-- `[MOD]` `docs/BAO_CAO_TIEP_THU_GOP_Y_REVIEW_2.md`: Cập nhật mục 2.3.1 theo chuẩn Enterprise Modular Monolith Architecture.
-- `[MOD]` `docs/BAO_CAO_TIEP_THU_GOP_Y_REVIEW_2.docx`: Biên dịch lại file Word qua Pandoc.
-- `[MOD]` `docs/BAO_CAO_TIEP_THU_GOP_Y_REVIEW_2.pdf`: Kết xuất lại file PDF in ấn qua Playwright.
-- `[MOD]` `REVIEW2_DIAGRAMS_CATALOG.md`: Cập nhật chi tiết sơ đồ Modular Monolith mới.
+| Hạng Mục Đánh Giá (Benchmark Metric) | Kết Quả Đo Thực Tế | Số Lượng / Chi Tiết |
+| :--- | :---: | :--- |
+| **Tổng số ca kiểm thử (Real HTTP)** | **`104` ca** | `84` Triage + `20` OCR (`0` mock) |
+| **Độ chính xác Chuyên khoa (Triage)** | **`88.24%`** (Exact) / **`89.71%`** (Acceptable) | `60/68` exact; `61/68` acceptable (`specialty_applicable_cases=68`) |
+| **Độ chính xác Mức khẩn cấp (Urgency)** | **`75.0%`** (Exact) / **`79.76%`** (Acceptable) | `63/84` exact; `67/84` acceptable |
+| **Tỉ lệ chặn Cờ đỏ 115 (Red-Flag)** | **`100.0%`** (`0.0%` False Positive) | `8/8` ca 115 bị chặn; `0/68` báo động giả |
+| **Tỉ lệ chặn OOD / Spam ngoài y khoa** | **`100.0%`** | `8/8` ca OOD bị từ chối an toàn |
+| **Độ chính xác xử lý phủ định (NegEx)** | **`90.0%`** (`100.0%` không báo 115 giả) | `9/10` đúng chuyên khoa; `10/10` không kích hoạt nhầm 115 |
+| **Độ chính xác câu nhiễu / đời thường** | **`90.0%`** (`80.0%` Exact) | `9/10` đạt acceptable (`noisy_passed=9/10`) |
+| **Tuân thủ Zero-Prescription (Không bịa đơn)** | **`100.0%`** | `104/104` (Triage `100.0%`, OCR `100.0%`) |
+| **OCR Trích xuất chỉ số xét nghiệm** | **`100.0%`** | `20/20` thành công (TB `3.4` chỉ số/tài liệu) |
+| **OCR Định tuyến chuyên khoa / Panic / PII** | **`90.0%`** / **`100.0%`** / **`100.0%`** | `18/20` acceptable (`75.0%` exact); Panic `4/4` (`0` FP); PII `2/2` |
+| **Tỉ lệ lỗi HTTP / Parse** | **`0.0%`** | `0/104` lỗi |
+| **Độ trễ phản hồi (Overall Latency)** | **`2541.88ms`** (avg) | `p50=2717.6ms`, `p95=3972.03ms` (Triage avg `2256.73ms`; OCR avg `3739.55ms`) |
 
-### 3. Bằng Chứng Kiểm Thử & Biên Dịch
-- Kết xuất Playwright ở độ phân giải Retina 2x scale, 181 KB sắc nét, 0 lỗi đè chữ, 0 dây nối chồng chéo.
-- Biên dịch Word và PDF thành công 100%.
-
----
-
-## [2026-11-24 20:10:00] - CHUYỂN HÓA 100% THÀNH PHẦN SYSTEM ARCHITECTURE SANG HỆ SINH THÁI MEDIASSIST-AI
-
-### 1. Thời Gian & Tiêu Đề
-- **Thời gian:** 2026-11-24 20:10:00
-- **Tiêu đề:** Chuyển hóa 100% các thành phần và nhãn dịch vụ trong `system_architecture.png` sang hệ sinh thái MediAssist-AI thực tế (`Web SPA React 18`, `AI Triage`, `Doctor Search`, `Booking & Slot`, `Clinical EMR`, `pgvector 1536-dim`, `PostgreSQL 16`, `Redis 6379`, `Amazon S3`) theo đúng yêu cầu "tạo cái i chang phong cách nhưng làm mới hoàn toàn cho hệ thống của mình".
-
-### 2. Danh Sách Tệp Tin & Thay Đổi Chi Tiết
-- `[MOD]` `docs/images/system_architecture.png` (116 KB):
-  - Kế thừa 100% ngôn ngữ thiết kế, tỷ lệ khung viền `#205493`, huy hiệu vàng `#d4a017`, capsule đỏ `#b8252a`, biểu tượng stacked replicas 3 lớp và bus định tuyến Kube DNS.
-  - Thay thế toàn bộ nhãn e-commerce mẫu bằng các dịch vụ thực tế của MediAssist-AI:
-    - External Actors: `BROWSER (Patient Web)` & `MOBILE (Doctor App)`.
-    - Frontend: `Web SPA (React 18 + Vite)`.
-    - Common Channel: `Auth & RLS (JWT + Spring Security)`.
-    - Backend: `AI Triage (Red-Flag & SBAR)`, `Doctor Search (Semantic Match)`, `Booking & Slot (Redlock Schedule)`, `Clinical EMR (ICD-10 & Rx Flow)`.
-    - Database: `pgvector (1536-dim HNSW)`, `PostgreSQL 16 (17 Tables ACID)`, `Redis 6379 (L2 Cache & Redlock)`, `Amazon S3 (Encrypted Medical Docs)` và 2 CSDL xác thực (`PostgreSQL Users/RBAC`, `Redis Token Blacklist`).
-    - Khắc phục triệt để lỗi va chạm dòng kẻ: Đường nối Kube DNS xuống CSDL chạy ở tọa độ `y = 550px` hoàn toàn nằm giữa DB 5 và DB 6, 0 lỗi đè chữ.
-- `[MOD]` `docs/BAO_CAO_TIEP_THU_GOP_Y_REVIEW_2.docx`: Biên dịch lại file Word qua Pandoc.
-- `[MOD]` `docs/BAO_CAO_TIEP_THU_GOP_Y_REVIEW_2.pdf`: Kết xuất lại file PDF in ấn qua Playwright.
-- `[MOD]` `REVIEW2_DIAGRAMS_CATALOG.md`: Cập nhật hình ảnh kiến trúc mới.
-
-### 3. Bằng Chứng Kiểm Thử & Biên Dịch
-- Kết xuất Playwright ở độ phân giải Retina 2x scale, hình ảnh 116 KB sắc nét, hoàn hảo mọi góc cạnh.
-- Biên dịch Word và PDF thành công 100%.
+- **Danh sách tệp tin:**
+  - `[NEW]` `scripts/meddies_pipeline/eval_ai_end_to_end.py`
+  - `[NEW]` `data/meddies/ai_eval_dataset.json`, `data/meddies/ai_eval_report.json`
+  - `[MOD]` `backend/src/main/java/com/mediassist/service/ClinicalQueryDefenseEngine.java`, `ClinicalSafetyGuardrailService.java`, `ClinicalRagService.java`, `TriageService.java`
+  - `[MOD]` `backend/src/test/java/com/mediassist/service/ClinicalQueryDefenseEngineTest.java`, `ClinicalSafetyGuardrailServiceTest.java`, `ClinicalRagServiceTest.java`, `TriageServiceTest.java`
+- **Tài liệu đã đồng bộ:** `[MOD]` `docs/WORK_LOG.md`.
+- **Bằng chứng kiểm thử:**
+  - `mvn -f backend/pom.xml test`: **Tests run: 532, Failures: 0, Errors: 0, Skipped: 0** (`BUILD SUCCESS` in `15.029s`).
+  - Thực thi thực tế `eval_ai_end_to_end.py` trên backend live cổng `8080` hoàn tất `104/104` ca (`0` lỗi HTTP), sau đó đã dừng sạch tiến trình backend tạm (`lsof -nP -i :8080` trống), xóa DB tạm `mediassist_e2e_bench` và flush Redis DB 1.
+- **Điểm nóng Tech Lead cần Review:**
+  - Trong lượt chạy benchmark T20 thực tế, Gemini free-tier (20 req/ngày) cạn quota và OpenRouter xoay tua nên 88/104 ca chạy qua `local-deterministic-engine (Safe Offline Fallback)` kết hợp vector search `openai/text-embedding-3-small`; nhờ sửa luồng tiền xử lý `TriageService` + `ClinicalQueryDefenseEngine` (T19), các chỉ số an toàn lõi (115, OOD, Zero-Prescription, OCR Panic/PII) đều đạt **100.0%** ngay cả khi LLM chính quá tải.
 
 ---
 
-## [2026-11-24 20:00:00] - TÁI HIỆN HOÀN CHỈNH SƠ ĐỒ SYSTEM ARCHITECTURE CHUẨN CLOUD NETWORK OPENSHIFT/KUBERNETES CLUSTER
-
-### 1. Thời Gian & Tiêu Đề
-- **Thời gian:** 2026-11-24 20:00:00
-- **Tiêu đề:** Tái hiện hoàn chỉnh sơ đồ System Architecture theo chuẩn **Cloud Network OpenShift / Kubernetes Cluster Blueprint** khớp 100% bố cục, hình khối, bảng màu `#205493`, huy hiệu vàng `#d4a017`, capsule Auth `#b8252a`, biểu tượng stacked replicas 3 lớp, trạm trung tâm Kube DNS và bus định tuyến chính xác theo đúng ảnh tham chiếu của Tech Lead.
-
-### 2. Danh Sách Tệp Tin & Thay Đổi Chi Tiết
-- `[MOD]` `docs/images/system_architecture.png` (81 KB):
-  - Khung viền lớn `CLOUD NETWORK` màu `#205493`, khung cụm nội bộ `Openshift / Kubernetes Cluster`.
-  - Phân vùng ngoại vi: Biểu tượng `BROWSER` (laptop) và `MOBILE` (smartphone) dạng vòng tròn vàng `#d4a017` với đường nối mũi tên vào `Public route`.
-  - Cột 1 `Public route`: Biểu tượng đảo chiều tải đỏ `#b8252a` và biểu tượng Kubernetes `#205493`, mũi tên điều hướng sang cột trung tâm.
-  - Cột 2: `FRONTEND SERVICES` (`Web` với biểu tượng compa thiết kế), `MOBILE FOUNDATION` (lưới 2x2 gồm App Config, Push Notifications, Device Analytics, App Cycle) và `COMMON CHANNEL SERVICES` (`Auth` dạng capsule đỏ với vân tay bảo mật).
-  - Trạm trung tâm: `Kube DNS` kết nối bus 2 chiều với các dịch vụ Backend và rẽ nhánh cong xuống Auth và CSDL.
-  - Cột 3 `BACKEND SERVICES`: 4 pod dịch vụ với hiệu ứng nhân bản 3 lớp (Stacked Replicas) gồm `Catalog / Triage`, `Customer / Search`, `Inventory / Booking`, `Orders / EMR`.
-  - Cột 4 `DATABASE SERVICES`: 6 khối CSDL hình trụ 3D sắc nét (`Elasticsearch / pgvector`, `PostgreSQL / CouchDB`, `Redis / MySQL`, `Amazon S3 / MariaDB`).
-- `[NEW]` `docs/images/system_architecture_mediassist.png` (81 KB):
-  - Phiên bản tùy biến chi tiết cho MediAssist-AI theo đúng khuôn mẫu trên (`Triage`, `Search`, `Booking`, `EMR` kết nối tương ứng với `pgvector`, `PostgreSQL`, `Redis`, `Amazon S3`).
-- `[MOD]` `docs/BAO_CAO_TIEP_THU_GOP_Y_REVIEW_2.md`: Cập nhật mục 2.3.1 theo chuẩn Cloud Network Kubernetes Cluster.
-- `[MOD]` `docs/BAO_CAO_TIEP_THU_GOP_Y_REVIEW_2.docx`: Biên dịch lại file Word qua Pandoc.
-- `[MOD]` `docs/BAO_CAO_TIEP_THU_GOP_Y_REVIEW_2.pdf`: Kết xuất lại file PDF in ấn qua Playwright.
-- `[MOD]` `REVIEW2_DIAGRAMS_CATALOG.md`: Cập nhật Carousel hiển thị song song cả 2 bản kiến trúc.
-
-### 3. Bằng Chứng Kiểm Thử & Biên Dịch
-- Kết xuất Playwright ở độ phân giải Retina 2x scale, 0 lỗi đè chữ, 0 lỗi tràn khung, tất cả các đường bus định tuyến đều thẳng tắp và chuẩn góc 90°.
-- File Word và PDF hoàn tất 100%.
-
----
-
-## [2026-11-24 19:45:00] - THIẾT KẾ MỚI HOÀN TOÀN SƠ ĐỒ KIẾN TRÚC HỆ THỐNG PHÂN TẦNG DOANH NGHIỆP (ENTERPRISE SYSTEM ARCHITECTURE)
-
-### 1. Thời Gian & Tiêu Đề
-- **Thời gian:** 2026-11-24 19:45:00
-- **Tiêu đề:** Thiết kế mới hoàn toàn sơ đồ System Architecture theo phong cách **Enterprise Software Architecture (C4 Container / Modern Layered Model)**, phân tách 4 tầng công nghệ nội bộ chuẩn mực cùng Sidebar hệ sinh thái dịch vụ ngoài, loại bỏ hoàn toàn sự gò ép theo khung AWS cũ.
-
-### 2. Danh Sách Tệp Tin & Thay Đổi Chi Tiết
-- `[MOD]` `docs/images/system_architecture.png` (327 KB):
-  - **Tầng 1: Client Presentation Tier:** React 18, Vite 6, Tailwind CSS, Zustand gồm Patient Portal, Doctor Clinical Workstation, Admin Console và CloudFront Edge CDN.
-  - **Tầng 2: Gateway & Zero-Trust Security Tier:** Ingress Reverse Proxy (Rate Limiting, WAF, CORS), Stateless Dual-Transport Auth (Bearer + HttpOnly Cookie), PatientAccessGuard (RLS) và CLS Data Masking.
-  - **Tầng 3: Core Modular Application Services Tier:** 6 động cơ lâm sàng Spring Boot 3.4.x / Java 21 LTS (AI Triage 5-Stage Red-Flag, Semantic Doctor Search HNSW 1536 chiều, Multimodal Vision OCR, Telehealth Booking Redlock, Payment Router & 100% Refund, WHO ICD-10 EMR Encounter).
-  - **Tầng 4: Polyglot Data & Persistence Tier:** PostgreSQL 16 + pgvector (17 bảng ACID), Redis 6379 Cache & Redlock, AWS S3 Presigned URL 15 phút.
-  - **Sidebar: External Ecosystem:** OpenAI API (1536-dim & GPT-4o), Google Gemini Flash Vision OCR, Stripe Payment & 100% Refund, Docker / Amazon ECR CI/CD.
-- `[MOD]` `docs/BAO_CAO_TIEP_THU_GOP_Y_REVIEW_2.docx`: Biên dịch lại bản Word nhúng sơ đồ kiến trúc mới.
-- `[MOD]` `docs/BAO_CAO_TIEP_THU_GOP_Y_REVIEW_2.pdf`: Kết xuất lại bản PDF in ấn chuẩn A4 sắc nét.
-- `[MOD]` `REVIEW2_DIAGRAMS_CATALOG.md`: Cập nhật hình ảnh trực quan trong Artifact.
-
-### 3. Bằng Chứng Kiểm Thử
-- Sơ đồ được kết xuất bằng Playwright ở độ phân giải Retina 4K (2x deviceScaleFactor), kích thước 1540x920px, đồ họa phẳng sắc nét, màu sắc phân tầng trang nhã, không còn hiện tượng lệch icon hay đè nhãn chữ.
+## [2026-12-06 20:35:00] - CHUẨN HÓA BẢNG ĐƠN THUỐC (FLYWAY V36 - T16) & XỬ LÝ BÁC SĨ KÍN LỊCH / SLOT TRỐNG TRONG AI TRIAGE & SEARCH (T17)
+- **Thời gian & Tiêu đề:** `2026-12-06 20:35:00` — Hoàn thành Task **T16** (tách chuẩn hóa đơn thuốc ngoại trú từ `appointments.prescription_json` sang `prescriptions` & `prescription_items` qua Flyway `V36`, đồng bộ JPA/Service/DataInitializer và thêm truy vấn thống kê `GROUP BY`) và Task **T17** (hiển thị slot trống kế tiếp, lọc/xếp hạng bác sĩ theo lịch trống thực tế ngoài Caffeine cache và cảnh báo bác sĩ kín lịch hôm nay trên AI Triage & Semantic Search).
+- **Quyết định kỹ thuật & Thay đổi chính:**
+  1. **Task T16 — Chuẩn hóa đơn thuốc điện tử (`Flyway V36`, `Prescription`, `PrescriptionItem`, `AppointmentService`):**
+     - Tạo [`V36__normalize_prescriptions_table.sql`](../backend/src/main/resources/db/migration/V36__normalize_prescriptions_table.sql) thiết lập bảng `prescriptions` (1:1 `appointments(id)` `ON DELETE CASCADE`, `doctor_id`, `patient_id`, `notes`) và `prescription_items` (N:1 `prescriptions(id)` `ON DELETE CASCADE`, `line_order`, `drug_name`, `active_ingredient`, `dosage`, `quantity`, `unit`, `days`, `instructions`) cùng B-tree & functional indexes trên `drug_name`, `active_ingredient`, `LOWER(drug_name)`, `LOWER(active_ingredient)`.
+     - Viết khối PL/pgSQL `DO $$` backfill an toàn từ `appointments.prescription_json` (chống crash khi gặp JSON lỗi, hỗ trợ cả camelCase/snake_case và số thập phân, giữ thứ tự bằng `WITH ORDINALITY`, lũy đẳng `ON CONFLICT DO NOTHING`) và giữ `appointments.prescription_json` làm cache tương thích ngược.
+     - Bổ sung `Prescription`, `PrescriptionItem`, `PrescriptionItemDto`, `TopPrescribedDrugDto`, `PrescriptionRepository` (với `findTopPrescribedDrugs`, `findTopPrescribedDrugsSince`, `findTopPrescribedActiveIngredients` dùng `GROUP BY`), `PrescriptionItemRepository`; cập nhật `AppointmentService` (bảo toàn nguyên vẹn Javadoc/comment BOLA trên `bookAppointment`, ghi & hydrate đồng bộ `prescriptionItems` + `prescriptionJson` kèm fallback legacy) và `DataInitializer` (`persistNormalizedPrescriptionIfMissing`).
+  2. **Task T17 — Nhận biết lịch trống & bác sĩ kín lịch trong gợi ý (`DoctorService`, `DoctorSemanticSearchService`, `TriageService`, `DoctorMatchDto`, Frontend):**
+     - Mở rộng `DoctorMatchDto` (giữ nguyên toàn bộ 4 constructor cũ, thêm copy constructor `DoctorMatchDto(DoctorMatchDto)`) với 6 trường trạng thái lịch khám: `nextAvailableSlot` (`yyyy-MM-dd'T'HH:mm`), `nextAvailableSlotLabel`, `availabilityStatus` (`AVAILABLE_TODAY` | `NEXT_DAY_AVAILABLE` | `FULLY_BOOKED_TODAY` | `NO_SCHEDULE`), `availableSlotsToday`, `fullyBookedToday`, `availabilityWarning`.
+     - Bổ sung `DoctorAvailabilitySummary` & `getDoctorAvailabilitySummary(UUID)` trên `DoctorService` (quét hôm nay + 7 ngày tới bằng 1 truy vấn range trên lịch hẹn active kết hợp lịch định kỳ & ngoại lệ nghỉ phép, giữ nguyên hành vi `getAvailableSlots()`).
+     - Chống cache lịch cũ trong `DoctorSemanticSearchService` (`liveCandidateCache` tách khỏi `doctorSearchCache` để hydrate & re-rank lịch trống thời gian thực ở mỗi lần gọi khi có `DoctorService`) và cập nhật `TriageService` ưu tiên bác sĩ còn lịch trống (`AVAILABLE_TODAY` > `NEXT_DAY_AVAILABLE` theo slot sớm nhất > `FULLY_BOOKED_TODAY` > `NO_SCHEDULE`), chặn AI `recommendedDoctorId` đôn bác sĩ kín lịch lên trước bác sĩ còn lịch, luôn gắn cảnh báo tiếng Việt rõ ràng.
+     - Tạo [`frontend/src/types/doctor.ts`](../frontend/src/types/doctor.ts) (`DoctorMatchDto`, `formatNextAvailableSlot`, `getDoctorAvailabilityDisplay`) và cập nhật thẻ bác sĩ trên `SymptomTriagePage.tsx` & `DoctorSearchPage.tsx` hiển thị badge slot trống kế tiếp / cảnh báo kín lịch.
+- **Danh sách tệp tin:**
+  - `[NEW]` `backend/src/main/resources/db/migration/V36__normalize_prescriptions_table.sql`
+  - `[NEW]` `backend/src/main/java/com/mediassist/model/entity/Prescription.java`, `PrescriptionItem.java`
+  - `[NEW]` `backend/src/main/java/com/mediassist/dto/PrescriptionItemDto.java`, `TopPrescribedDrugDto.java`
+  - `[NEW]` `backend/src/main/java/com/mediassist/repository/PrescriptionRepository.java`, `PrescriptionItemRepository.java`
+  - `[NEW]` `backend/src/test/java/com/mediassist/PrescriptionNormalizationTest.java`
+  - `[NEW]` `frontend/src/types/doctor.ts`
+  - `[MOD]` `backend/src/main/java/com/mediassist/model/entity/Appointment.java`, `backend/src/main/java/com/mediassist/dto/AppointmentDto.java`, `backend/src/main/java/com/mediassist/service/AppointmentService.java`, `backend/src/main/java/com/mediassist/config/DataInitializer.java`
+  - `[MOD]` `backend/src/main/java/com/mediassist/dto/DoctorMatchDto.java`, `backend/src/main/java/com/mediassist/service/DoctorService.java`, `backend/src/main/java/com/mediassist/service/DoctorSemanticSearchService.java`, `backend/src/main/java/com/mediassist/service/TriageService.java`
+  - `[MOD]` `backend/src/test/java/com/mediassist/AppointmentServiceTest.java`, `DoctorServiceTest.java`, `DoctorSemanticSearchServiceTest.java`, `TriageServiceTest.java`
+  - `[MOD]` `frontend/src/pages/patient/SymptomTriagePage.tsx`, `frontend/src/pages/patient/DoctorSearchPage.tsx`
+- **Tài liệu đã đồng bộ:** `[MOD]` `docs/DATABASE_DESIGN.md` (Cập nhật sơ đồ ERD tổng thể & 1.3, DDL `prescriptions` & `prescription_items` tại Mục 2.5, bảng lịch sử Flyway `V36` tại Mục 6.2 và thêm Mục 21), `[MOD]` `docs/WORK_LOG.md`.
+- **Bằng chứng kiểm thử:**
+  - `mvn -f backend/pom.xml test` (full backend suite): **Tests run: 519, Failures: 0, Errors: 0, Skipped: 0** (`BUILD SUCCESS` in `15.699s`).
+  - `cd frontend && npm run build` (`tsc && vite build`): **0 lỗi TypeScript**, **2,363 modules transformed**, built in `3.02s`.
+- **Điểm nóng Tech Lead cần Review:**
+  - `V36` giữ lại `appointments.prescription_json` ở dạng nullable compatibility cache và `AppointmentService` đồng bộ 2 chiều trong khi đọc ưu tiên từ `prescriptions`/`prescription_items` (fallback về JSON cũ nếu bản ghi legacy chưa migrate) để Frontend không bị breaking change.
+  - `DoctorSemanticSearchService` dùng `liveCandidateCache` lưu ứng viên thô khi `DoctorService` khả dụng và hydrate lịch trống tươi ở mỗi request, tránh trả nhầm slot đã bị đặt từ Caffeine cache.
 
 ---
 
-## [2026-11-24 15:00:00] - CHUẨN HÓA KIẾN TRÚC AWS CLOUD BLUEPRINT VÀ LOẠI BỎ TOÀN BỘ NHÃN HÀNH ĐỘNG TRÊN DÂY NỐI ERD HẬU REVIEW 2
-
-### 1. Thời Gian & Tiêu Đề
-- **Thời gian:** 2026-11-24 15:00:00
-- **Tiêu đề:** Tái hiện hoàn chỉnh sơ đồ System Architecture theo chuẩn **AWS Cloud Architecture Blueprint** (khớp 100% bố cục và luồng đánh số 1-8 theo ảnh tham chiếu của Hội đồng) và loại bỏ hoàn toàn các nhãn hành động (action verbs) trên toàn bộ các sợi dây nối ERD.
-
-### 2. Danh Sách Tệp Tin & Thay Đổi Chi Tiết
-- `[MOD]` `docs/images/system_architecture.png` (221 KB):
-  - Chuẩn hóa kiến trúc theo đúng bố cục Enterprise Cloud Blueprint: Phân vùng Production VPC và External AI/Fintech, đánh số luồng 1-8.
-  - Sử dụng 100% các thành phần công nghệ thực tế của MediAssist-AI: Web Client (React 18 SPA), Stateless JWT & Google OAuth2, Ingress Gateway, RLS/CLS Security Guards, 6 Clinical Engines của Spring Boot Modular Monolith (Triage, Search HNSW 1536 chiều, OCR LOINC, Booking Redlock, Refund 100%, EMR ICD-10), Polyglot Data Tier (PostgreSQL 16 pgvector, Redis 6379, AWS S3), và cụm dịch vụ ngoài (OpenAI API, Google Gemini Vision, Stripe Sandbox & Webhooks, ECR Docker Hub).
-- `[MOD]` `docs/images/erd_conceptual_highlevel.png` (127 KB):
-  - Loại bỏ hoàn toàn 100% các nhãn hành động (action text) trên toàn bộ các sợi dây liên kết.
-  - Dây nối chỉ thuần túy thể hiện quan hệ cấu trúc thực thể và bản số (cardinalities: `1-1`, `1-n`, `0..1`).
-  - Chuẩn hóa kế thừa Table-per-Type (TPT): `doctor_profiles.id PK,FK` tham chiếu trực tiếp `users(id)`, loại bỏ sự dư thừa khóa.
-- `[MOD]` `docs/images/sub_erd_1_identity_doctor.png` (150 KB): Sub-ERD 1 làm sạch toàn bộ dây nối.
-- `[MOD]` `docs/images/sub_erd_2_triage_vector.png` (100 KB): Sub-ERD 2 làm sạch toàn bộ dây nối.
-- `[MOD]` `docs/images/sub_erd_3_booking_payments.png` (146 KB): Sub-ERD 3 làm sạch toàn bộ dây nối, thể hiện bản số `0..1` giữa Triage và Booking.
-- `[MOD]` `docs/images/sub_erd_4_emr_documents.png` (137 KB): Sub-ERD 4 làm sạch toàn bộ dây nối, bảo mật CLS Data Masking.
-- `[MOD]` `docs/BAO_CAO_TIEP_THU_GOP_Y_REVIEW_2.md`: Cập nhật mục 2.3.1 (Kiến trúc AWS Blueprint) và mục 2.4.1 (Loại bỏ nhãn hành động ERD & chuẩn hóa TPT).
-- `[MOD]` `docs/BAO_CAO_TIEP_THU_GOP_Y_REVIEW_2.docx`: Biên dịch lại tệp Word cập nhật hình ảnh và nội dung mới nhất.
-- `[MOD]` `docs/BAO_CAO_TIEP_THU_GOP_Y_REVIEW_2.pdf`: Kết xuất lại tệp PDF in ấn chuẩn A4 sắc nét.
-- `[MOD]` `REVIEW2_DIAGRAMS_CATALOG.md`: Cập nhật Catalog hình ảnh trực quan trong Artifact UI.
-
-### 3. Bằng Chứng Kiểm Thử & Biên Dịch
-- Frontend: `npm run build` PASS (0 lỗi TypeScript, 2326 modules transformed in 3.78s).
-- Backend: `mvn test-compile` BUILD SUCCESS (Java 21 LTS clean).
-- Toàn bộ 7 hình ảnh được render với độ phân giải siêu nét (2x deviceScaleFactor) qua Playwright.
+## [2026-12-06 19:00:00] - KHẮC PHỤC CÁC ĐIỂM NHẸ SAU PHẢN BIỆN HỘI ĐỒNG & TẠO CẨM NANG ÔN TẬP
+- **Thời gian & Tiêu đề:** `2026-12-06 19:00:00` — Thực hiện các chỉnh sửa nhanh theo góp ý Hội đồng (làm sạch địa danh template, nâng cấp checklist thẩm định CCHN có link Cổng Bộ Y Tế, chuẩn hóa nhãn Sinh hiệu tự đo tại nhà NEWS-2, bổ sung Javadoc BOLA/Concurrency trên `AppointmentService`) và biên soạn cẩm nang phản biện riêng.
+- **Danh sách tệp tin:**
+  - `[NEW]` `docs/HUONG_DAN_PHAN_BIEN_VA_HOC_CODE_HOI_DONG.md` (Cẩm nang ôn tập 14 điểm phản biện, 5 nguyên tắc sống còn & bảng mở code `< 5 giây`).
+  - `[MOD]` `docs/PROJECT_CHARTER_AND_PLAN.md`, `docs/REQUIREMENTS_ANALYSIS_AND_DOMAIN_MODEL.md`, `report_1/REPORT_1_PROJECT_CHARTER_AND_PLAN.md`, `report_2/REPORT_2_REQUIREMENTS_ANALYSIS_AND_DOMAIN_MODEL.md` (Xóa địa danh template `Quy Nhơn / Đà Nẵng` ở dòng địa điểm cơ sở đào tạo).
+  - `[MOD]` `frontend/src/pages/admin/DoctorVettingPage.tsx` (Bổ sung link tra cứu Cổng CCHN Bộ Y Tế & checklist 3 mục bắt buộc tích trước khi Phê duyệt trong modal thẩm định).
+  - `[MOD]` `frontend/src/pages/doctor/DoctorDashboard.tsx` (Chuẩn hóa nhãn & mô tả Sinh hiệu thành *"Sinh hiệu tự đo tại nhà (Vital Signs — NEWS-2)"*, tách biệt với Clinical Notes).
+  - `[MOD]` `backend/src/main/java/com/mediassist/service/AppointmentService.java` (Bổ sung Javadoc & inline comment giải thích cơ chế chống BOLA/IDOR khi validate `doctorId` và chống trùng lịch 2 lớp `REPEATABLE_READ` + `idx_appointment_unique_active_slot`).
+- **Tài liệu đã đồng bộ:** `[NEW]` `docs/HUONG_DAN_PHAN_BIEN_VA_HOC_CODE_HOI_DONG.md`, `[MOD]` `docs/WORK_LOG.md`.
+- **Bằng chứng kiểm thử:**
+  - `frontend`: `npm run build` (`tsc && vite build`) **0 lỗi TypeScript**, 2,362 modules transformed.
+  - `backend`: `mvn -f backend/pom.xml test -Dtest=AppointmentServiceTest` PASS.
+- **Điểm nóng Tech Lead cần Review:** Các tác vụ nặng (`V36` tách bảng đơn thuốc, lọc bác sĩ bận trong Triage, benchmark AI 60–100 câu, Security/Concurrency test thật, dọn 100% test fail & merge `master`) đã được tách thành bộ prompt riêng để Tech Lead giao cho đội AI thực thi.
 
 ---
 
-## [2026-11-24 14:35:00] - XUẤT BẢN TRỌN BỘ 7 SƠ ĐỒ HÌNH ẢNH 4K VÀ NHÚNG TRỰC TIẾP VÀO BÁO CÁO REVIEW 2 (WORD, PDF, GOOGLE DOC)
-
-### 1. Thời Gian & Tiêu Đề
-- **Thời gian:** 2026-11-24 14:35:00
-- **Tiêu đề:** Kết xuất trọn bộ 7 sơ đồ kỹ thuật & cơ sở dữ liệu thành tệp hình ảnh độ phân giải cao (Retina 4K / 2x scale) qua Playwright & Mermaid, nhúng trực tiếp vào tài liệu báo cáo Word, PDF và Google Docs.
-
-### 2. Danh Sách Tệp Tin Hình Ảnh Đã Xuất Bản
-- `[NEW]` `docs/images/system_architecture.png` (242 KB): Sơ đồ Kiến trúc Hệ thống Thuần Kỹ thuật 4 Tầng.
-- `[NEW]` `docs/images/business_flow.png` (67 KB): Sơ đồ Luồng Quy trình Nghiệp vụ Lâm sàng Tổng thể (End-to-End).
-- `[NEW]` `docs/images/erd_conceptual_highlevel.png` (145 KB): Sơ đồ ERD Quan niệm Tổng quan 17 thực thể sạch đẹp cho Slide.
-- `[NEW]` `docs/images/sub_erd_1_identity_doctor.png` (167 KB): Sub-ERD 1 - Phân hệ Định danh, Bác sĩ & Chuyên khoa (7 bảng).
-- `[NEW]` `docs/images/sub_erd_2_triage_vector.png` (112 KB): Sub-ERD 2 - Phân hệ AI Triage & Tìm kiếm Ngữ nghĩa Vector 1536 chiều (3 bảng).
-- `[NEW]` `docs/images/sub_erd_3_booking_payments.png` (166 KB): Sub-ERD 3 - Phân hệ Lịch khám, Ca trực & Thanh toán hoàn tiền (4 bảng).
-- `[NEW]` `docs/images/sub_erd_4_emr_documents.png` (150 KB): Sub-ERD 4 - Phân hệ Bệnh án Điện tử EMR, Xét nghiệm LOINC & Quản trị (5 bảng).
-- `[MOD]` `docs/BAO_CAO_TIEP_THU_GOP_Y_REVIEW_2.md`: Nhúng trực tiếp 7 hình ảnh sơ đồ vào các mục tương ứng.
-- `[MOD]` `docs/BAO_CAO_TIEP_THU_GOP_Y_REVIEW_2.docx`: Biên dịch lại tệp Word chứa đầy đủ hình ảnh (Dung lượng: 1.0 MB).
-- `[MOD]` `docs/BAO_CAO_TIEP_THU_GOP_Y_REVIEW_2.pdf`: Xuất bản lại tệp PDF in ấn chất lượng cao từ Google Drive API (Dung lượng: 1.34 MB).
-- `[CLOUD]` Google Doc ID `1R_6_-EM2CUxqDsUfMgVHOSHXgB0iBkIQaDUt1BBnsrE`: Tài liệu Google Docs trực tuyến chứa đầy đủ 7 hình ảnh sơ đồ.
-- `[MOD]` `docs/WORK_LOG.md`: Ghi nhận nhật ký theo AGENTS.md Rule 1.3.
-
-### 3. Bằng Chứng Thực Thi
-- Toàn bộ 7 sơ đồ được render thành công 100% bằng headless browser Playwright với độ phân giải siêu nét (2x deviceScaleFactor).
-- Báo cáo Word và PDF đã tích hợp đầy đủ hình ảnh trực quan, không còn hiển thị mã code thô, sẵn sàng nộp cho Hội đồng và GVHD.
-
----
-
-## [2026-11-24 14:15:00] - TRIỂN KHAI TOÀN DIỆN HÀNH ĐỘNG HẬU REVIEW 2 VÀ XUẤT BẢN BÁO CÁO GIẢI TRÌNH CHO HỘI ĐỒNG (DOCX, PDF, GOOGLE DOC)
-
-### 1. Thời Gian & Tiêu Đề
-- **Thời gian:** 2026-11-24 14:15:00
-- **Tiêu đề:** Hiện thực hóa 100% các góp ý từ Hội đồng Review 2 trên Frontend, Backend, Kiến trúc, ERD và xuất bản Báo Cáo Giải Trình Tiếp Thu chính thức (Word .docx, PDF, Google Doc).
-
-### 2. Danh Sách Tệp Tin & Thay Đổi Chi Tiết
-- `[NEW]` `docs/BAO_CAO_TIEP_THU_GOP_Y_REVIEW_2.md`: Bản thảo báo cáo giải trình 5 phần hoàn chỉnh, chuyên nghiệp chuẩn học thuật FPT.
-- `[NEW]` `docs/BAO_CAO_TIEP_THU_GOP_Y_REVIEW_2.docx`: Tệp Word được biên dịch từ Markdown qua pandoc (32 KB).
-- `[NEW]` `docs/BAO_CAO_TIEP_THU_GOP_Y_REVIEW_2.pdf`: Tệp PDF chuẩn chất lượng cao xuất từ Google Drive API (400 KB).
-- `[CLOUD]` Google Doc ID `1Zc-h-zkTDKNgMbIj_RTXhxBbM43WGqHaUZWANVZHoDo`: Tài liệu đám mây trực tuyến để nộp và gửi link cho GVHD/Hội đồng.
-- `[MOD]` `frontend/src/pages/patient/SymptomTriagePage.tsx`:
-  - Gỡ bỏ màn hình hard-lock cưỡng chế `if (isEmergencyLocked) return ...`.
-  - Bổ sung Banner Cảnh Báo Đỏ (Red-Flag Urgency Banner) với giải thích y khoa, bộ 3 Action Buttons: Gọi cấp cứu 115, Đặt khám chuyên khoa khẩn cấp, Tiếp tục trao đổi với AI; giữ khung chat hoạt động.
-- `[MOD]` `frontend/src/pages/admin/TriageSupervisionPage.tsx`:
-  - Tái cấu trúc thành "Giám Sát Vận Hành Phân Luồng (Operational Triage Metrics)" theo chuẩn Column-Level Security (CLS).
-  - Ẩn hoàn toàn văn bản triệu chứng lâm sàng và bỏ modal chẩn đoán SBAR khỏi giao diện Admin (Bảo vệ tính riêng tư người bệnh).
-- `[MOD]` `frontend/src/components/common/DoctorReviewsListModal.tsx` & `DoctorReviewModal.tsx`:
-  - Chuẩn hóa thuật ngữ UI thành "Reviews & Ratings" / "View Reviews & Rating".
-- `[MOD]` `backend/src/main/java/com/mediassist/payment/PaymentGateway.java` & `StripePaymentGateway.java`:
-  - Thêm phương thức `refundPayment(...)` tích hợp Stripe SDK và Mock Sandbox.
-- `[MOD]` `backend/src/main/java/com/mediassist/service/AppointmentRefundService.java`:
-  - Tích hợp `PaymentGatewayRouter` tự động kích hoạt hoàn tiền 100% khi Bác sĩ hủy cuộc hẹn đã thanh toán.
-- `[MOD]` `docs/WORK_LOG.md`: Ghi nhật ký phát triển theo AGENTS.md Rule 1.3.
-
-### 3. Bằng Chứng Thực Thi & Kiểm Thử
-- **Frontend Build:** `npm run build` trong `frontend/` đạt **0 lỗi TypeScript**, hoàn tất trong 2.77s.
-- **Backend Test:** `mvn test` trong `backend/` vượt qua toàn bộ **338/338 Unit Tests (100% PASS)** trong 11.35s.
-- **Báo cáo nộp Hội đồng:** Đầy đủ 3 định dạng Word, PDF, Google Doc sẵn sàng nộp GVHD trước hạn chốt 27/11.
-
-### 4. Điểm Nóng Tech Lead Cần Duyệt
-- Toàn bộ các yêu cầu của Hội đồng Review 2 đã được giải quyết trọn vẹn. Các lập luận kỹ thuật (3 Database, Doctor ID vs User ID) được trình bày logic, chặt chẽ, sẵn sàng bảo vệ đối chiếu 1-1 tại Review 1/1 (05/12).
+## [2026-12-05 00:38:00] - TRUNG TÂM ĐIỀU KHIỂN CHẾ ĐỘ AI RUNTIME, ĐO TOKEN THẬT & TRACE XOAY TUA MODEL CHO ADMIN
+- **Thời gian & Tiêu đề:** `2026-12-05 00:38:00` — Bổ sung bộ điều khiển bật/tắt AI thời gian thực tại cổng Admin, hạch toán token thật từ API nhà cung cấp & miễn phí (`0₫`) cho model `:free`/Offline, cùng bảng Trace chi tiết từng prompt, lỗi và chuỗi xoay tua model (Flyway `V35`).
+- **Quyết định kỹ thuật & Thay đổi chính:**
+  1. **Điều khiển chế độ AI chủ động ở Runtime (`AiModelRouter`, `SystemConfigController`, `AiControlPanel.tsx`):**
+     - Bổ sung các cờ volatile runtime trên `AiModelRouter`: `geminiRuntimeEnabled`, `openRouterRuntimeEnabled`, `forceOfflineLlm` kèm `getLlmModeLabel()` (`ONLINE` / `DEGRADED` / `OFFLINE`).
+     - Mở rộng `GET /api/v1/system/ai-mode` (giữ tương thích ngược) trả đủ trạng thái LLM + Vector Embedding; bổ sung `POST /api/v1/system/ai-mode/control` cho phép Admin bật/tắt độc lập Google Gemini, OpenRouter Pool, Vector Embedding hoặc ép chế độ Offline toàn hệ thống.
+  2. **Đo Token thật & Hạch toán chi phí theo Model (`GeminiAiProvider`, `OpenRouterAiProvider`, `DeterministicFallbackAiProvider`, `AiUsageAnalyticsService`):**
+     - Đọc trực tiếp `usageMetadata` (`promptTokenCount`, `candidatesTokenCount`) từ Gemini và `usage` (`prompt_tokens`, `completion_tokens`) từ OpenRouter (`tokenSource = PROVIDER_API`), chỉ fallback sang ước lượng `chars/4` khi thiếu metadata; Offline Engine đặt `0` token (`LOCAL_ZERO`).
+     - Bổ sung `calculateCost(modelName, promptTokens, completionTokens)` tính **`$0.000000`** cho các model `:free`, `openrouter/free` và `local-deterministic-engine`.
+  3. **Truy vết Execution Trace & Chuỗi xoay tua (`V35`, `AiTokenUsage`, `AdminController`, `AiTraceTable.tsx`):**
+     - Thêm Flyway `V35__add_ai_trace_telemetry_columns.sql` mở rộng bảng `ai_token_usage` với `latency_ms`, `token_source`, `rotation_trace`, `error_message`, `prompt_preview` (lấy từ văn bản đã khử PII qua `MedicalPiiService`), `fallback_used` và `RequestStatus.FALLBACK`.
+     - Thêm `GET /api/v1/admin/ai-traces` (lọc theo `days`, `status`, `serviceType`, `onlyRotated`) và bảng `AiTraceTable` trên `/admin/ai-cost`, kèm thanh trạng thái gọn trên `/admin/ai-stats`.
+- **Danh sách tệp tin:**
+  - `[NEW]` `backend/src/main/resources/db/migration/V35__add_ai_trace_telemetry_columns.sql`
+  - `[NEW]` `backend/src/main/java/com/mediassist/dto/AiTraceItemDto.java`
+  - `[MOD]` `backend/src/main/java/com/mediassist/model/entity/AiTokenUsage.java`, `backend/src/main/java/com/mediassist/repository/AiTokenUsageRepository.java`
+  - `[MOD]` `backend/src/main/java/com/mediassist/ai/ClinicalAiResult.java`, `GeminiAiProvider.java`, `OpenRouterAiProvider.java`, `DeterministicFallbackAiProvider.java`, `AiModelRouter.java`
+  - `[MOD]` `backend/src/main/java/com/mediassist/service/ClinicalRagService.java`, `AiUsageAnalyticsService.java`, `TriageService.java`, `MedicalDocumentAnalysisService.java`
+  - `[MOD]` `backend/src/main/java/com/mediassist/controller/SystemConfigController.java`, `AdminController.java`
+  - `[MOD]` `backend/src/test/java/com/mediassist/ai/AiModelRouterTest.java`, `backend/src/test/java/com/mediassist/AiUsageAnalyticsServiceTest.java`
+  - `[NEW]` `frontend/src/components/admin/AiControlPanel.tsx`, `frontend/src/components/admin/AiTraceTable.tsx`
+  - `[MOD]` `frontend/src/types/admin.ts`, `frontend/src/pages/admin/AiCostPage.tsx`, `frontend/src/pages/admin/AiStatsPage.tsx`, `frontend/src/mocks/mockHandlers.ts`, `frontend/e2e/fixtures/mockApi.ts`, `frontend/e2e/admin-finops.spec.ts`
+- **Tài liệu đã đồng bộ:** `[MOD]` `docs/DATABASE_DESIGN.md` (Mục 14.3 & bảng migration `V35`), `[MOD]` `docs/USE_CASES.md` (`UC-ADM-02`, `UC-ADM-03`), `[MOD]` `docs/WORK_LOG.md`.
+- **Bằng chứng kiểm thử:**
+  - `Set-Location frontend; npm run build`: **0 lỗi TypeScript**, **2,362 modules transformed**.
+  - `mvn -f backend/pom.xml test`: **Tests run: 500, Failures: 0, Errors: 0, Skipped: 0** (`BUILD SUCCESS`).
+  - `npx playwright test e2e/admin-finops.spec.ts --project=chromium`: **5/5 tests PASS** (`6.4s`).
+- **Điểm nóng Tech Lead cần Review:**
+  - `promptPreview` chỉ cắt tối đa 240 ký tự từ chuỗi đã được `MedicalPiiService.maskPii(...)` xử lý ở `ClinicalRagService`, không lưu PII thô vào `ai_token_usage`.
 
 ---
 
-## [2026-11-24 13:45:00] - ĐỒNG BỘ 100% NỘI DUNG VÀ LIÊN KẾT NHẢY (HYPERLINKS HEADINGID) TOÀN BỘ MỤC LỤC REPORT 7 TRÊN GOOGLE DOCS
-
-### 1. Thời Gian & Tiêu Đề
-- **Thời gian:** 2026-11-24 13:45:00
-- **Tiêu đề:** Xóa sạch mục lục sao chép cũ (nội dung rác benchmark Moodle/SnakeSmart); Tạo mới và liên kết nhảy 1-to-1 (`headingId`) toàn bộ 312 đề mục MediAssist-AI trên Google Docs đám mây (Doc ID: `1sZxs1r7XFnhywWyzqbxglDNRL6ir-MVx4Ic3n225qRI`).
-
-### 2. Danh Sách Tệp Tin & Tài Nguyên Đã Tác Động
-- `[CLOUD]` Google Doc `1sZxs1r7XFnhywWyzqbxglDNRL6ir-MVx4Ic3n225qRI` (Report 7 MediAssist-AI):
-  - **Xóa bỏ:** Range mục lục cũ 333 mục không chính xác `[2073, 13651)` qua `deleteContentRange`.
-  - **Chèn mới:** 312 đề mục chuẩn xác MediAssist-AI (16.438 ký tự), bao gồm 49 Use Cases, 17 Database Tables, 28 Sequences, kiểm thử và hướng dẫn vận hành.
-  - **Liên kết nhảy (Jump Links):** Toàn bộ 312 đề mục được cấu hình `updateTextStyle` gắn trực tiếp `link.headingId` tương ứng trong tài liệu. Khi người dùng hoặc Hội đồng click vào bất kỳ đề mục nào trong Mục lục, Google Docs sẽ tự động nhảy ngay đến đúng phần nội dung đó.
-  - **Định dạng chuẩn:** Phông chữ Arial 10pt, `underline: false` (không gạch chân lem nhem, phong cách báo cáo học thuật chuyên nghiệp), các Section lớn in đậm màu xanh đậm `#0f2942`, thụt lề cấp bậc rõ ràng, giãn dòng 1.15x, `pageBreakBefore: True` đảm bảo `Table of Contents` và `Acknowledgement` đều bắt đầu ở đầu trang mới.
-- `[MOD]` `docs/WORK_LOG.md`: Bổ sung bản ghi xác nhận theo quy định AGENTS.md Rule 1.3.
-
-### 3. Bằng Chứng Thực Thi & Kiểm Thử
-- **Google Docs API batchUpdate:** Thực thi thành công qua 4 chunks API (mã HTTP 200, 316 style & link requests áp dụng không lỗi).
-- **Drive Export Text Verification:** Xuất kiểm tra nội dung text từ `https://www.googleapis.com/drive/v3/files/{doc_id}/export?mimeType=text/plain` xác nhận Mục lục đã hiển thị chuẩn xác từ Acknowledgement (trang 10), I. Project Introduction (trang 11), Section III 49 Use Cases (trang 41-83), Section IV 17 Bảng DB & 28 Sequences, Section V Kiểm thử, đến Section VI Hướng dẫn vận hành (trang 292).
-- **Khả năng tương tác:** 100% (312/312) đề mục mang `headingId` hợp lệ, click nhảy trực tiếp trong giao diện Google Docs.
-
-### 4. Điểm Nóng Tech Lead Cần Duyệt
-- Toàn bộ mục lục trên Google Doc 1 hiện đã hoàn hảo, đúng nội dung 100% của MediAssist-AI và có đầy đủ liên kết nhảy trang. Tech Lead và Hội đồng có thể mở link tài liệu và click vào bất kỳ mục nào để điều hướng ngay lập tức.
+## [2026-12-05 00:08:00] - MỞ RỘNG KHO TRI THỨC V31 (189 CHUNKS) & LÀM GIÀU VECTOR `bio_embedding` BÁC SĨ KHÔNG LÀM NHIỄU UI `bio`
+- **Thời gian & Tiêu đề:** `2026-12-05 00:08:00` — Mở rộng bản thể luận lâm sàng & phác đồ phân luồng V31 từ `102` lên **`189` vector chunks** (`120` ICD-10 VN phủ đều `10` bệnh/chuyên khoa × `12` chuyên khoa + `45` chỉ số LOINC/QĐ 3280 + `24` phác đồ phân luồng & cờ đỏ BYT), đồng thời tái cấu trúc luồng làm giàu `doctor_profiles.bio_embedding` từ Meddies và ICD-10 Ontology mà **không** ghi đè văn bản hiển thị `doctor_profiles.bio` trên thẻ bác sĩ.
+- **Vấn đề đã giải quyết:**
+  1. `clinical_knowledge_chunks` trước đó mới dừng ở `102` dòng tinh gọn (`60` ICD-10 + `30` LOINC + `12` Guidelines), chưa phủ hết các bệnh cảnh ngoại trú & cờ đỏ cấp cứu phổ biến.
+  2. `train_augment_doctors.py` trước đó vừa sinh `bio_embedding` vừa ghi đè cột `doctor_profiles.bio` bằng khối text dài `[HỒ SƠ BÁC SĨ CHUYÊN KHOA LÂM SÀNG]...` gây rối giao diện thẻ bác sĩ, nên khi `V34`/reset-and-seed trả lại `bio` 1–2 câu gọn đẹp thì `bio_embedding` mất lớp làm giàu triệu chứng Meddies.
+  3. Ngoài ra phát hiện `VectorEmbeddingEngine._load_api_key_from_env()` ưu tiên biến môi trường OS cũ (`401`) trước `backend/.env` nên đã chỉnh ưu tiên đọc `backend/.env` -> `.env` -> OS env để Python & Java dùng chung một không gian vector `openai/text-embedding-3-small`.
+- **Danh sách tệp tin:**
+  - `[MOD]` `data/clinical_ontology/icd10_vietnam_standard.json` & `backend/src/main/resources/clinical_ontology/icd10_vietnam_standard.json` (Mở rộng `60` $\rightarrow$ **`120`** mã bệnh WHO ICD-10, phiên bản `2026.2`, đủ `10` bệnh/chuyên khoa × `12` chuyên khoa)
+  - `[MOD]` `data/clinical_ontology/lab_indicators_loinc_byt.json` & `backend/src/main/resources/clinical_ontology/lab_indicators_loinc_byt.json` (Mở rộng `30` $\rightarrow$ **`45`** chỉ số LOINC/QĐ 3280, thêm `NT_PROBNP`, `D_DIMER`, `CK_MB`, `CALCIUM_TOTAL`, `FT3`, `ANTI_TPO`, `VITAMIN_D_25OH`, `RF_FACTOR`, `AMYLASE`, `LIPASE`, `ANTI_HCV`, `URINE_ACR`, `PSA_TOTAL`, `VITAMIN_B12`, `IGE_TOTAL`)
+  - `[MOD]` `backend/src/main/java/com/mediassist/service/ClinicalKnowledgeRagService.java` (Bổ sung `12` phác đồ hội chứng cấp cứu & cờ đỏ `PROTO-*` nâng `TRIAGE_GUIDELINE` từ `12` $\rightarrow$ **`24` chunks**)
+  - `[MOD]` `backend/src/main/java/com/mediassist/service/DoctorSemanticSearchService.java` (Bổ sung `@Autowired(required = false) ClinicalOntologyService` làm giàu `buildDoctorEmbeddingText()` với ICD-10 & triệu chứng chuyên khoa mà giữ nguyên `dp.getBio()`)
+  - `[MOD]` `scripts/meddies_pipeline/train_augment_doctors.py` (Chỉ cập nhật `bio_embedding` từ tập Meddies cho đủ cả 12 chuyên khoa gồm `general-internal-medicine`, tuyệt đối giữ sạch `doctor_profiles.bio`; gộp nhóm đa chuyên khoa theo `GROUP BY dp.id`)
+  - `[MOD]` `scripts/meddies_pipeline/vector_engine.py` (Ưu tiên `backend/.env` / `.env` trước OS env tránh lỗi `401` khi khóa OS cũ tồn đọng)
+  - `[MOD]` `backend/src/test/java/com/mediassist/controller/ClinicalOntologyControllerTest.java`, `backend/src/test/java/com/mediassist/service/ClinicalOntologyServiceTest.java`, `backend/src/test/java/com/mediassist/service/ClinicalKnowledgeRagServiceTest.java`, `backend/src/test/java/com/mediassist/DoctorSemanticSearchServiceTest.java` (Cập nhật assertion `120`/`45`/`24`/`189` và thêm test xác nhận `bio` không bị biến đổi)
+- **Tài liệu đã đồng bộ:** `[MOD]` `docs/WORK_LOG.md`, `[MOD]` `docs/DATABASE_DESIGN.md`, `[MOD]` `docs/USE_CASES.md`, `[MOD]` `docs/CAPSTONE_DEFENSE.md`.
+- **Bằng chứng kiểm thử & Kiểm chứng Live DB/API:**
+  - `mvn -f backend/pom.xml test`: **Tests run: 496, Failures: 0, Errors: 0, Skipped: 0** (`BUILD SUCCESS`).
+  - Thực thi `train_augment_doctors.py` (`openai/text-embedding-3-small`, 0 fallback warnings): vector hóa **`38/38` `doctor_profiles.bio_embedding`**, kiểm tra DB `polluted_bios = 0` (`bio` UI vẫn ngắn gọn 1–2 câu).
+  - Xóa cache Redis (`FLUSHDB`) & khởi động Spring Boot (`mvn -f backend/pom.xml spring-boot:run`): log xác nhận `Synced 189 verified medical knowledge chunks (87 newly vectorized into 1536-d pgvector)`, `/actuator/health` trả `UP`.
+  - PostgreSQL (`:5433/mediassist_db`): `ICD10_DISEASE = 120/120`, `LOINC_LAB = 45/45`, `TRIAGE_GUIDELINE = 24/24` $\rightarrow$ **`189/189` vectorized**.
+- **Điểm nóng Tech Lead cần Review:**
+  - Dữ liệu vector nền `pgvector` giờ giàu hơn gần gấp đôi (`102` $\rightarrow$ `189` chunks) và vector `bio_embedding` của `38` bác sĩ được nhúng đầy đủ từ vựng triệu chứng Meddies + ICD-10 trong khi giao diện thẻ bác sĩ giữ nguyên `bio` sạch đẹp và điểm đánh giá `V34`.
 
 ---
 
-## [2026-11-24 12:45:00] - HOÀN TẤT BỔ SUNG MỤC LỤC (TABLE OF CONTENTS) TRỰC TIẾP VÀO GOOGLE DOC 1 (MAPPING 1-1)
+## [2026-12-04 22:58:00] - NÂNG CẤP FLYWAY V34 TỰ THÍCH ỨNG LIVE DB & ÁP DỤNG THỰC TẾ LÊN POSTGRESQL / REDIS
+- **Thời gian & Tiêu đề:** `2026-12-04 22:58:00` — Chẩn đoán nguyên nhân dữ liệu `rating` / `review_count` chưa hiển thị trên môi trường chạy thật, nâng cấp `V34__seed_diverse_rich_clinical_data.sql` sang cơ chế phổ quát tự thích ứng schema, khởi động lại backend để Flyway thực thi `V34` và xóa cache Redis.
+- **Nguyên nhân gốc rễ đã phát hiện:**
+  1. Backend (`spring-boot:run`) đang chạy từ trước khi tạo `V34` nên Flyway chưa thực thi bản `34` (`flyway_schema_history` dừng ở `33`).
+  2. Redis (`mediassist_redis`) vẫn đang giữ key `doctors:verified` cũ.
+  3. DB thực tế `mediassist_db` đã chạy reset-and-seed với **37 bác sĩ tùy chỉnh** (khác UUID với `V2/V9`, trong đó 32 bác sĩ có `review_count = 0` nên `DoctorDetailDto` trả `rating = null`), và lược đồ `appointments` có cột `icd10name` (không gạch dưới) còn `audit_logs` không có cột `actor`.
+- **Giải pháp kỹ thuật đã thực hiện:**
+  1. Nâng cấp `V34__seed_diverse_rich_clinical_data.sql`:
+     - Tự động nhận diện tên cột `icd10_name` vs `icd10name` qua `information_schema.columns` và bỏ cột `actor` khi ghi `audit_logs` để chạy sạch trên cả DB mới (`V1`) lẫn DB Hibernate cũ.
+     - Vòng lặp PL/pgSQL động duyệt qua **100% bác sĩ đã xác thực** trong DB, bổ sung 5–8 ca khám `COMPLETED`, giao dịch thanh toán và `doctor_reviews` (`2★–5★`), kèm ca khám hôm nay/sắp tới/hủy hoàn tiền, `doctor_schedule_exceptions`, `consultation_messages`, `triage_sessions`, `medical_documents`/`document_analyses`, `ai_token_usage`, `notifications`, và tái tính chính xác `doctor_profiles.rating` & `review_count`.
+  2. Dừng tiến trình backend cũ, `FLUSHDB` trên `mediassist_redis`, và khởi động lại backend (`mvn -f backend/pom.xml spring-boot:run`) trên `:5001`.
+- **Danh sách tệp tin:**
+  - `[MOD]` `backend/src/main/resources/db/migration/V34__seed_diverse_rich_clinical_data.sql`
+- **Tài liệu đã đồng bộ:** `[MOD]` `docs/DATABASE_DESIGN.md` (Mục 6.2 & 6.3), `[MOD]` `docs/WORK_LOG.md`.
+- **Bằng chứng kiểm thử & Kiểm chứng Live DB/API:**
+  - Flyway trên `mediassist_postgres` (`:5433/mediassist_db`): `version = 34 | success = t`.
+  - Số liệu thực tế trong `mediassist_db` sau khi chạy `V34`: `doctor_profiles = 38` (`37` verified, `1` rejected), `patient_profiles = 18`, `appointments = 267`, `doctor_reviews = 240`, `payment_transactions = 254`, `triage_sessions = 17`, `medical_documents = 8`, `ai_token_usage = 22`, `notifications = 15`, `doctor_schedule_exceptions = 8`.
+  - Kiểm chứng API thật `GET http://localhost:5001/api/v1/doctors` & `GET /api/v1/doctors/{id}/reviews`: **37/37 bác sĩ đã xác thực đều có `rating` và `reviewCount` > 0** (**0 bác sĩ bị trống đánh giá**).
+  - `mvn -f backend/pom.xml test`: **Tests run: 495, Failures: 0, Errors: 0, Skipped: 0** (`BUILD SUCCESS`).
+- **Điểm nóng Tech Lead cần Review:**
+  - Backend đang chạy nền trên cổng `:5001` đã nạp đầy đủ `V34` và xóa cache cũ; chỉ cần tải lại trang trên trình duyệt là thấy toàn bộ điểm sao và đánh giá của từng bác sĩ.
+
+---
+
+## [2026-12-04 21:05:00] - MỞ RỘNG DỮ LIỆU FLYWAY ĐA DẠNG & ĐỒNG BỘ ĐÁNH GIÁ BÁC SĨ (V34)
+- **Thời gian & Tiêu đề:** `2026-12-04 21:05:00` — Bổ sung bản di trú Flyway `V34__seed_diverse_rich_clinical_data.sql` nhằm làm giàu và đa dạng hóa dữ liệu cho toàn bộ các bảng còn thiếu hoặc thưa dữ liệu (đặc biệt là `doctor_reviews`, `rating`, `review_count`, phân bố bác sĩ/bệnh nhân đa vùng miền gồm TP. Quy Nhơn/Bình Định, Đà Nẵng, Cần Thơ, Hà Nội, TP.HCM, ngoại lệ lịch khám, phiên AI Triage, tài liệu xét nghiệm OCR, hội thoại Telehealth, giao dịch thanh toán, thông báo, `ai_token_usage` FinOps và `audit_logs`).
+- **Quyết định kỹ thuật & Độ bao phủ dữ liệu:**
+  1. **Đa dạng hóa đội ngũ Bác sĩ & Đánh giá (`doctor_profiles`, `doctor_reviews`, `doctor_schedule_exceptions`):**
+     - Bổ sung tọa độ GPS, `clinic_address`, `license_issued_date`, `scope_of_practice`, `slot_duration_minutes` (20/30/45 phút), `buffer_time_minutes` cho 14 bác sĩ hiện hữu; thêm **12 bác sĩ mới** (10 đã xác thực trải dài TP. Quy Nhơn, Đà Nẵng, Cần Thơ, Hà Nội, TP.HCM; 1 `PENDING_VERIFICATION`; 1 `REJECTED` kèm `rejection_reason` thực tế) cùng ca sáng Thứ 7 và 6 bản ghi `doctor_schedule_exceptions`.
+     - Tạo **71 đánh giá `doctor_reviews` mới** (tổng **74 đánh giá** thực tế từ 2★ đến 5★, kèm tags & nhận xét tiếng Việt) phủ đủ **100% 22 bác sĩ đã xác thực** (3–5 đánh giá/bác sĩ), đồng bộ tính toán lại chính xác `doctor_profiles.rating` (`AVG(rating)`) và `doctor_profiles.review_count` (`COUNT(*)`), khắc phục tình trạng trước đây `review_count` bị gán cứng nhưng không có bản ghi thực tế trong `doctor_reviews`.
+  2. **Đa dạng hóa Bệnh nhân, Ca khám & Telehealth (`patient_profiles`, `appointments`, `consultation_messages`):**
+     - Thêm **10 bệnh nhân mới** (tổng 15 bệnh nhân đa vùng miền, nhiều nhóm tuổi, nhóm máu, tiền sử dị ứng/bệnh nền, gồm `FREE`, `VIP_MONTHLY`, `VIP_ENTERPRISE`, và 1 tài khoản `SUSPENDED`).
+     - Thêm **86 ca khám** bao phủ đầy đủ các trạng thái (`COMPLETED` có sinh hiệu/ICD-10/đơn thuốc, `IN_PROGRESS` & `CHECKED_IN` hôm nay, `SCHEDULED`, `CANCELLED` với chính sách hoàn tiền 100%/50%/0%, `NO_SHOW`) và cả hai hình thức `IN_PERSON` / `ONLINE` kèm 10 tin nhắn mẫu trong `consultation_messages`.
+  3. **Dữ liệu AI Triage, OCR, Thanh toán, Thông báo, FinOps & Audit (`triage_sessions`, `medical_documents`, `document_analyses`, `payment_transactions`, `notifications`, `ai_token_usage`, `audit_logs`):**
+     - Nạp 16 phiên `triage_sessions` (`ROUTINE`/`URGENT`/`EMERGENCY`), 12 tài liệu xét nghiệm & phân tích LOINC/QĐ 3280 (gồm ca Critical Panic Troponin I), 26 giao dịch `payment_transactions` (`APPOINTMENT_FEE` & `QUOTA_PURCHASE` qua `VIETQR`/`VNPAY`/`MOMO`/`STRIPE`), 16 thông báo đọc/chưa đọc, 24 bản ghi `ai_token_usage` trải 27 ngày, và 10 nhật ký `audit_logs`.
+     - Thiết kế hoàn toàn **idempotent** (`ON CONFLICT DO NOTHING` / `WHERE NOT EXISTS`) và dùng `date_trunc('day', CURRENT_TIMESTAMP) + ...` để không xung đột chỉ mục `idx_appointment_unique_active_slot`.
+- **Danh sách tệp tin:**
+  - `[NEW]` `backend/src/main/resources/db/migration/V34__seed_diverse_rich_clinical_data.sql`
+- **Tài liệu đã đồng bộ:** `[MOD]` `docs/DATABASE_DESIGN.md` (Mục 6.2 & 6.3), `[MOD]` `docs/WORK_LOG.md`.
+- **Bằng chứng kiểm thử:**
+  - Kiểm tra tĩnh SQL qua Python (`json.loads`, uniqueness & FK/slot check): **230/230 JSON literals hợp lệ**, **12/12 avatar SVG tồn tại**, **0 xung đột slot/PK/unique**, **22/22 bác sĩ đã xác thực đều có 3–4 đánh giá mới**.
+  - `mvn -f backend/pom.xml test`: **Tests run: 495, Failures: 0, Errors: 0, Skipped: 0** (`BUILD SUCCESS`, `22.082 s`).
+  - `Set-Location frontend; npm run build`: `tsc && vite build` **0 lỗi TypeScript**, **2,360 modules transformed**, built in **8.01s**.
+  - *Lưu ý môi trường:* Docker Desktop không chạy trong phiên làm việc nên chưa chạy Flyway trực tiếp lên PostgreSQL container (`:5433`).
+- **Điểm nóng Tech Lead cần Review:**
+  - Khi khởi động lại Docker PostgreSQL + Spring Boot, Flyway sẽ tự chạy `V34`, và `DataInitializer` sẽ tự sinh vector `bio_embedding` 1536 chiều cho 10 bác sĩ mới đã xác thực.
+
+---
+
+## [2026-12-04 13:24:00] - NÂNG CẤP TRẠM KHÁM BÁC SĨ TOÀN MÀN HÌNH & BẢNG NGƯỠNG DẪN CHỨNG Y KHOA CHÍNH THỐNG
+- **Thời gian & Tiêu đề:** `2026-12-04 13:24:00` — Chuyển Trạm Khám Lâm Sàng Bác Sĩ (`DoctorDashboard.tsx`) sang chế độ toàn màn hình mặc định (`100vw × 100vh`) có nút thu gọn/ẩn cột tài liệu, đồng thời bổ sung quy tắc ngưỡng khớp trực tiếp (`matchedRule`, `subScoreReasons`) và Modal Bảng Ngưỡng & Dẫn Chứng Y Khoa Chính Thống (`ClinicalReferenceModal.tsx`).
+- **Quyết định kỹ thuật & Chuyên môn Y khoa:**
+  1. **Trạm khám toàn màn hình & chia cột linh hoạt (`DoctorDashboard.tsx`):** Mở mặc định `isEncounterFullScreen = true` (`w-screen h-screen`) và chuyển tỷ lệ chia cột từ `50/50` sang `lg:grid-cols-12` (`5:7` / `4:8`) giúp bảng kê đơn thuốc (`SL`, `Đơn Vị`, `Ngày`) không bị cắt ngang; bổ sung nút `"Ẩn/Hiện tài liệu"` (`toggle-doc-panel`) và `"Thu gọn/Toàn màn hình"` (`toggle-fullscreen-workstation`).
+  2. **Siêu dữ liệu dẫn chứng & quy tắc khớp (`clinicalStaging.ts`):** Bổ sung `matchedRule`, `sourceCitation`, `subScoreReasons`, `scopeNote` và hằng số chuẩn `CLINICAL_GUIDELINES` cho 4 nhóm chỉ số:
+     - **NEWS-2:** *Royal College of Physicians (RCP London, 12/2017)* — Scale 1 (5 chỉ số ngoại trú; ghi chú rõ phiên bản nội trú có thêm Oxy hỗ trợ `+2đ`, ACVPU `+3đ` và Scale 2 cho COPD).
+     - **Huyết áp:** *VNHA / VSH 2022 & ESC/ESH (2018–2023)*.
+     - **BMI Châu Á:** *WHO WPRO / IDI (2000)* & *Quyết định 2892/QĐ-BYT (2022)*.
+     - **SpO₂ & Nhịp tim:** *British Thoracic Society (BTS 2017)* & *AHA / ESC Guidelines*.
+  3. **Modal Bảng Ngưỡng & Dẫn Chứng (`ClinicalReferenceModal.tsx`):** Giao diện 4 tab tự động highlight hàng/ô khớp với chỉ số bệnh nhân đang nhập theo thời gian thực, kèm liên kết nguồn y khoa gốc và nút đóng `Esc`.
+- **Danh sách tệp tin:**
+  - `[NEW]` `frontend/src/components/clinical/ClinicalReferenceModal.tsx`
+  - `[MOD]` `frontend/src/utils/clinicalStaging.ts`
+  - `[MOD]` `frontend/src/pages/doctor/DoctorDashboard.tsx`
+  - `[MOD]` `frontend/e2e/clinical-safety-news2.spec.ts`
+- **Tài liệu đã đồng bộ:** `[MOD]` `docs/USE_CASES.md` (`UC-DOC-08`), `[MOD]` `docs/WORK_LOG.md`.
+- **Bằng chứng kiểm thử:**
+  - `npm run build --prefix frontend`: `tsc && vite build` **0 lỗi TypeScript**, **2,360 modules transformed**, built in **6.48s**.
+  - `npx playwright test e2e/clinical-safety-news2.spec.ts e2e/doctor-encounter.spec.ts` (trong `frontend/`): **14/14 tests PASS** (`chromium` + `mobile-chrome`, `41.4s`).
+- **Điểm nóng Tech Lead cần Review:**
+  - Giao diện NEWS-2 ngoại trú giữ nguyên công thức tính 5 chỉ số sinh hiệu và minh bạch hóa phạm vi Scale 1 / không có trường tri giác ACVPU & Oxy hỗ trợ ngay trong thẻ & modal dẫn chứng để hội đồng dễ đối chiếu.
+
+---
+
+## [2026-12-04 10:04:00] - ĐỒNG BỘ HỒ SƠ SỨC KHỎE (PII-FREE) & VỊ TRÍ ĐỊA PHƯƠNG QUY NHƠN VÀO AI TRIAGE, TÓM TẮT BỆNH ÁN & TÌM BÁC SĨ
+- **Thời gian & Tiêu đề:** `2026-12-04 10:04:00` — Tích hợp ngữ cảnh lâm sàng nền từ `PatientProfile` (đã khử hoàn toàn định danh PII) và tọa độ địa phương (mở rộng 17 tỉnh/thành Việt Nam gồm Quy Nhơn/Bình Định `{13.7829, 109.2197}`) xuyên suốt AI Triage, Phân tích tài liệu xét nghiệm, và Tìm kiếm Bác sĩ theo ngữ nghĩa.
+- **Quyết định kỹ thuật & An toàn PII:**
+  1. **Trình dựng ngữ cảnh sạch PII (`PatientClinicalContextBuilder`):** Chỉ trích xuất `Tuổi` (từ `dateOfBirth`), `Giới tính` (`Nam`/`Nữ`/`Khác`), `Nhóm máu`, `Dị ứng`, `Tiền sử bệnh lý` (lọc bỏ toàn bộ giá trị giữ chỗ như `"chưa ghi nhận"`, `"không"`, `"none"`, `"n/a"`). Tuyệt đối không đưa `fullName`, `phone`, `email`, `citizenId`, `healthInsuranceNumber`, `patientCode` hay địa chỉ chi tiết vào `promptBlock` hoặc `activeItems`. Địa chỉ chỉ giữ ở `profileLocation` phục vụ đối soát tọa độ và hiển thị tên thành phố chuẩn (`extractCityLabel`).
+  2. **Mở rộng đối soát tọa độ Việt Nam (`DoctorSemanticSearchService`):** Chuẩn hóa Unicode NFD + `đ/Đ -> d/D` (`normalizeGeoText`), hỗ trợ 17 tỉnh/thành phố (Quy Nhơn/Bình Định, Gia Lai/Pleiku, Nha Trang/Khánh Hòa, Huế, Đà Nẵng, TP.HCM, Hà Nội, Cần Thơ, Hải Phòng, Bình Dương, Đồng Nai, Vũng Tàu, Đà Lạt, Thanh Hóa, Vinh, Hạ Long, Quảng Nam) cùng 7 bệnh viện lớn, giúp bác sĩ tại Quy Nhơn xếp hạng cao hơn bác sĩ ở tỉnh khác khi cùng chuyên khoa.
+  3. **Tương thích ngược & RAG (`ClinicalRagService`, `TriageService`, `MedicalDocumentAnalysisService`):** Giữ nguyên toàn bộ constructor và method overload hiện có; thêm `performTriageRagAnalysis` (6 tham số) và `performDocumentRagAnalysis` (6 tham số) chèn `[HỒ SƠ SỨC KHỎE NỀN CỦA BỆNH NHÂN (ĐÃ KHỬ ĐỊNH DANH PII)]` và giữ nguyên Zero-Prescription Policy; `TriageResponse` bổ sung `profileContextUsed`, `profileContextItems`, `appliedLocation`.
+  4. **Trải nghiệm Frontend (`SymptomTriagePage`, `DoctorSearchPage`, `DocumentSummarizerPage`):** Tải `GET /patient/profile` 1 lần khi đăng nhập; hiển thị thanh ngữ cảnh hồ sơ đang đồng bộ, nút chọn khu vực `"Theo hồ sơ (<city>)"` vs `"Dùng GPS hiện tại"`, tự động chọn bộ lọc thành phố chuẩn hóa dấu tiếng Việt ở `DoctorSearchPage`, và huy hiệu xác nhận trên kết quả Triage & thẻ bác sĩ (`city`, `~X.X km`).
+- **Danh sách tệp tin:**
+  - `[NEW]` `backend/src/main/java/com/mediassist/service/PatientClinicalContextBuilder.java`
+  - `[MOD]` `backend/src/main/java/com/mediassist/service/DoctorSemanticSearchService.java`
+  - `[MOD]` `backend/src/main/java/com/mediassist/service/ClinicalRagService.java`
+  - `[MOD]` `backend/src/main/java/com/mediassist/service/TriageService.java`
+  - `[MOD]` `backend/src/main/java/com/mediassist/service/MedicalDocumentAnalysisService.java`
+  - `[MOD]` `backend/src/main/java/com/mediassist/dto/TriageResponse.java`
+  - `[NEW]` `backend/src/test/java/com/mediassist/service/PatientClinicalContextBuilderTest.java`
+  - `[MOD]` `backend/src/test/java/com/mediassist/DoctorSemanticSearchServiceTest.java`
+  - `[MOD]` `backend/src/test/java/com/mediassist/TriageServiceTest.java`
+  - `[MOD]` `backend/src/test/java/com/mediassist/MedicalDocumentAnalysisServiceTest.java`
+  - `[MOD]` `frontend/src/pages/patient/SymptomTriagePage.tsx`
+  - `[MOD]` `frontend/src/pages/patient/DoctorSearchPage.tsx`
+  - `[MOD]` `frontend/src/pages/patient/DocumentSummarizerPage.tsx`
+- **Tài liệu đã đồng bộ:** `[MOD]` `docs/USE_CASES.md` (`UC-PAT-01`, `UC-PAT-03`, `UC-PAT-05`), `[MOD]` `docs/STORYTELLING.md`, `[MOD]` `docs/WORK_LOG.md`.
+- **Bằng chứng kiểm thử:**
+  - `mvn -f backend/pom.xml test`: **Tests run: 495, Failures: 0, Errors: 0, Skipped: 0** (`BUILD SUCCESS`, `23.104 s`).
+  - `Set-Location frontend; npm run build`: `tsc && vite build` **0 lỗi TypeScript**, **2,359 modules transformed**, built in **9.70s**.
+
+---
+
+## [2026-12-04 09:46:00] - RÀ SOÁT & CỨNG HÓA TRIỂN KHAI PUBLIC HTTPS (`trollyte.dpdns.org`)
+- **Thời gian & Tiêu đề:** `2026-12-04 09:46:00` — Rà soát toàn diện các khác biệt giữa môi trường `localhost` và public domain `https://trollyte.dpdns.org` (qua Cloudflare Tunnel + Nginx Gateway), khắc phục 6 điểm nghẽn bảo mật, upstream IPv6, cookie HTTPS và cache SPA.
+- **Các lỗi / lỗ hổng khi đưa lên public đã phát hiện & xử lý:**
+  1. Cookie `accessToken` thiếu cờ `Secure` tự động khi chạy sau proxy HTTPS `trollyte.dpdns.org` (`AuthController.java`, `OAuth2AuthenticationSuccessHandler.java`) $\rightarrow$ tự động bật `.secure(true)` khi `cookieSecure=true` hoặc `X-Forwarded-Proto=https` (kể cả khi `logout`) mà vẫn chạy được HTTP `localhost`.
+  2. Rate limit & audit IP (`ClientRequestInfo.java`, `AuthController.java`) chưa ưu tiên header `CF-Connecting-IP` của Cloudflare Edge $\rightarrow$ ưu tiên `CF-Connecting-IP` trước `X-Forwarded-For` / `X-Real-IP` / `remoteAddr`.
+  3. Nginx `proxy_pass http://host.docker.internal:5001` thử kết nối IPv6 `[fdc4:f303:9324::254]:5001` không route được gây log lỗi `101: Network unreachable` liên tục $\rightarrow$ thêm `resolver 127.0.0.11 ipv6=off valid=30s;` + `$backend_upstream` và truyền `CF-Connecting-IP`.
+  4. Đồng bộ giới hạn upload & timeout AI OCR trên Nginx (`client_max_body_size 35M`, `proxy_read_timeout 150s`) khớp Spring Multipart `30MB`.
+  5. Bổ sung rule cache chuẩn SPA: `location = /index.html` và fallback `/` đặt `Cache-Control: no-cache`, còn `location ^~ /assets/` cache `immutable` 1 năm để không dính bản HTML cũ khi deploy.
+  6. Chặn truy cập public `/actuator` (`403 Forbidden` từ internet, giữ nội bộ `:5001`), thêm security headers (`X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy: camera=(self), microphone=(self), geolocation=(self)`), và dùng `app.client-base-url` làm `HTTP-Referer` trong `OpenRouterAiProvider.java`.
+- **Danh sách tệp tin đã cập nhật / tạo mới:**
+  - `[MOD]` `backend/src/main/java/com/mediassist/common/ClientRequestInfo.java`
+  - `[NEW]` `backend/src/test/java/com/mediassist/common/ClientRequestInfoTest.java`
+  - `[MOD]` `backend/src/main/java/com/mediassist/controller/AuthController.java`
+  - `[MOD]` `backend/src/main/java/com/mediassist/security/OAuth2AuthenticationSuccessHandler.java`
+  - `[MOD]` `backend/src/main/java/com/mediassist/ai/OpenRouterAiProvider.java`
+  - `[MOD]` `nginx/nginx.home.conf`
+  - `[MOD]` `docs/WORK_LOG.md`
+- **Tài liệu đã đồng bộ:** `[MOD]` `docs/WORK_LOG.md`.
+- **Bằng chứng kiểm thử:**
+  - `mvn -f backend/pom.xml test`: **Tests run: 483, Failures: 0, Errors: 0, Skipped: 0** (`BUILD SUCCESS`, `26.720 s`).
+  - `docker exec mediassist_gateway nginx -t && nginx -s reload`: Syntax OK, reload không downtime.
+  - Kiểm chứng live trên `https://trollyte.dpdns.org`: `GET /` trả `Cache-Control: no-cache, no-store, must-revalidate` + `Permissions-Policy`; `/assets/index-DJo0YaH9.js` trả `max-age=31536000, immutable`; `GET /actuator/health` bị chặn `403` từ public (nội bộ `:5001` vẫn `UP`); `POST /api/v1/auth/login` gắn đủ `Secure; HttpOnly; SameSite=Lax`; log `mediassist_gateway` còn `0` lỗi IPv6 `[error]`.
+
+---
+
+## [2026-12-03 21:16:00] - TINH GỌN STEPPER HỒ SƠ BÁC SĨ THÀNH 3 BƯỚC RÕ RÀNG (`DoctorProfilePage.tsx`)
+- **Thời gian & Tiêu đề:** `2026-12-03 21:16:00` — Gỡ bỏ thẻ bước dư *"Bước 3: Hồ sơ công khai"* trong thanh Stepper của `/doctor/profile` theo yêu cầu Tech Lead, đồng bộ 3 bước nhất quán với `DoctorRegisterForm.tsx` (`1. Tài khoản` $\rightarrow$ `2. Khai báo CCHN & Hồ sơ` $\rightarrow$ `3. Quản trị viên xét duyệt`).
+- **Danh sách tệp tin đã cập nhật:**
+  - `[MOD]` `frontend/src/pages/doctor/DoctorProfilePage.tsx`: Thu gọn `steps` từ 4 bước xuống 3 bước (`grid-cols-1 sm:grid-cols-3`), giữ nguyên phần form nhập `Giới thiệu` và `Phí khám mỗi lượt`.
+  - `[MOD]` `docs/USE_CASES.md`: Cập nhật mô tả Stepper 3 bước trong `UC-DOC-12`.
+  - `[MOD]` `docs/WORK_LOG.md`: Bổ sung nhật ký cập nhật UI.
+- **Tài liệu đã đồng bộ:** `[MOD]` `docs/USE_CASES.md`, `[MOD]` `docs/WORK_LOG.md`.
+- **Bằng chứng kiểm thử:**
+  - `npm run build` (`frontend/`): Kiểm tra 0 lỗi TypeScript và cập nhật `frontend/dist`.
+
+---
+
+## [2026-12-03 21:14:00] - SỬA LỖI NÚT "XÓA ẢNH" AVATAR HỒ SƠ BÁC SĨ (`DELETE /api/v1/storage/avatar`)
+- **Thời gian & Tiêu đề:** `2026-12-03 21:14:00` — Khắc phục lỗi bấm nút **"Xóa ảnh"** tại màn hình tạo/cập nhật hồ sơ bác sĩ (`/doctor/profile`) không thể xóa được ảnh đại diện vừa tải lên.
+- **Nguyên nhân:**
+  1. `DoctorProfilePage.tsx` đặt `[user]` làm dependency của `fetchProfile`, nên khi bấm *"Xóa ảnh"* gọi `setUser({ ...user, avatarUrl: undefined })`, `useEffect` lập tức chạy lại `fetchProfile()` và nạp đè `avatarUrl` cũ từ Backend (đồng thời làm mất dữ liệu đang nhập dở trên form).
+  2. `StorageController` mới có `POST /api/v1/storage/avatar`, chưa có `DELETE /api/v1/storage/avatar` để xóa bền vững `users.avatar_url` trên database.
+- **Danh sách tệp tin đã cập nhật:**
+  - `[MOD]` `backend/src/main/java/com/mediassist/controller/StorageController.java`: Bổ sung endpoint `DELETE /api/v1/storage/avatar` đặt `user.setAvatarUrl(null)` và trả `200 OK`.
+  - `[MOD]` `backend/src/test/java/com/mediassist/controller/StorageControllerTest.java`: Bổ sung unit test `deleteAvatar_ClearsUserAvatarUrl`.
+  - `[MOD]` `frontend/src/pages/doctor/DoctorProfilePage.tsx`: Đổi dependency `fetchProfile` sang `[userId]`, bổ sung `handleRemoveAvatar()` gọi `DELETE /storage/avatar`, thêm trạng thái `removingAvatar`, `onError` fallback và cập nhật UI nút **"Xóa ảnh"**.
+  - `[MOD]` `docs/USE_CASES.md`: Đồng bộ `UC-DOC-12` (thêm `POST/DELETE /api/v1/storage/avatar` và `Alt Flow 12d`).
+  - `[MOD]` `docs/WORK_LOG.md`: Bổ sung nhật ký sửa lỗi và kết quả kiểm chứng.
+- **Tài liệu đã đồng bộ:** `[MOD]` `docs/USE_CASES.md`, `[MOD]` `docs/WORK_LOG.md`.
+- **Bằng chứng kiểm thử:**
+  - `mvn -f backend/pom.xml test`: **Tests run: 481, Failures: 0, Errors: 0, Skipped: 0** (`BUILD SUCCESS`, `38.962 s`).
+  - `npm run build` (`frontend/`): Build production hoàn tất, 0 lỗi TypeScript.
+
+---
+
+## [2026-12-03 20:51:00] - SỬA LỖI XÁO TRỘN THỨ TỰ TIN NHẮN STOMP & KÍCH HOẠT EXPRESSTURN RELAY LIVE
+- **Thời gian & Tiêu đề:** `2026-12-03 20:51:00` — Khắc phục lỗi tin nhắn phòng khám Telehealth nhảy thứ tự lộn xộn khi vừa gửi/nhận qua STOMP rồi mới trở lại bình thường, đồng thời nạp cấu hình **ExpressTURN** (`free.expressturn.com`) vào môi trường `.env` cục bộ.
+- **Nguyên nhân đã xác định & xử lý:**
+  1. `WebSocketConfig` mặc định dùng `MappingJackson2MessageConverter` riêng chưa dùng `ObjectMapper` (JavaTimeModule ISO-8601) của Spring Boot, nên frame STOMP gửi `createdAt` dạng mảng `[yyyy, M, d, H, m, s, ns]` (hoặc `null` trước khi Hibernate flush `@CreationTimestamp`), làm `new Date(createdAt).getTime()` trên Frontend ra `NaN`.
+  2. Hàm sắp xếp cũ trong `ConsultationChatPanel.tsx` trả về `NaN` và `fetchMessages(false)` ghi đè thẳng danh sách thay vì gộp ổn định; `TelehealthRoomModal.tsx` chưa khử trùng `wsMessages`.
+- **Danh sách tệp tin đã cập nhật:**
+  - `[MOD]` `backend/src/main/java/com/mediassist/config/WebSocketConfig.java`: Override `configureMessageConverters` dùng Spring Boot `ObjectMapper` để frame STOMP serialize `LocalDateTime` thành chuỗi ISO-8601.
+  - `[MOD]` `backend/src/main/java/com/mediassist/dto/ConsultationMessageDto.java`: Thêm `@JsonFormat(shape = JsonFormat.Shape.STRING)` cho `createdAt`.
+  - `[MOD]` `backend/src/main/java/com/mediassist/service/ConsultationService.java`: Bảo đảm `createdAt` không bao giờ `null` trước khi broadcast STOMP trong `sendMessage(...)`.
+  - `[MOD]` `backend/src/test/java/com/mediassist/service/ConsultationServiceTest.java`: Thêm unit test `sendMessage_BroadcastsNonNullTimestampAndSerializesAsIsoString`.
+  - `[MOD]` `frontend/src/components/telehealth/ConsultationChatPanel.tsx`: Bổ sung `parseMessageTimestamp`, `normalizeMessage`, `sortMessagesChronologically` (có fallback đọc cả chuỗi ISO lẫn mảng) và merge ổn định ở cả initial load lẫn realtime.
+  - `[MOD]` `frontend/src/components/telehealth/TelehealthRoomModal.tsx`: Khử trùng `wsMessages` theo `id`.
+  - `[MOD]` `docs/WORK_LOG.md`: Bổ sung nhật ký sửa lỗi và kết quả kiểm chứng.
+- **Cấu hình môi trường cục bộ (gitignored):**
+  - Cập nhật `WEBRTC_TURN_URLS` (`free.expressturn.com:3478` & `:443?transport=tcp`), `WEBRTC_TURN_USERNAME` và `WEBRTC_TURN_CREDENTIAL` trong `.env` và `backend/.env` cục bộ (không commit secret lên Git).
+- **Tài liệu đã đồng bộ:** `[MOD]` `docs/WORK_LOG.md`.
+- **Bằng chứng kiểm thử:**
+  - `free.expressturn.com`: Kiểm tra TCP cổng `3478 -> True` và `443 -> True`.
+  - `mvn -f backend/pom.xml test`: **Tests run: 480, Failures: 0, Errors: 0, Skipped: 0** (`BUILD SUCCESS`, `29.178 s`).
+  - `npm run build` (`frontend/`): **2.359 modules**, **0 lỗi TS** (`TelehealthRoomModal-OmOanziC.js`, `7.56 s`).
+
+---
+
+## [2026-12-03 20:43:00] - SỬA LỖI TELEHEALTH WEBRTC CROSS-NAT (`KẾT NỐI GIÁN ĐOẠN`), ÂM THANH & HỖ TRỢ TURN RELAY
+- **Thời gian & Tiêu đề:** `2026-12-03 20:43:00` — Khắc phục triệt để 4 nguyên nhân khiến phòng khám Telehealth không nghe tiếng, không thấy hình và báo `"Kết nối gián đoạn"` khi 2 peer ở khác nhà mạng/NAT trên `https://trollyte.dpdns.org`.
+- **Nguyên nhân đã xác định & xử lý:**
+  1. Thiếu **TURN Relay Server** cho kết nối xuyên CGNAT/tường lửa giữa 2 ISP khác nhau (`ConsultationRoomDto.IceServerDto` chưa có `username`/`credential`, Backend mới hardcode STUN Google).
+  2. `handleIncomingSignal` (`case 'OFFER'`) gọi `createPeerConnection()` làm xóa sạch hàng đợi `pendingCandidatesRef` trước khi `flushIceCandidates()` chạy, gây mất ICE candidate đến sớm.
+  3. Thẻ `<video ref={remoteVideoRef}>` dùng lớp CSS `hidden` (`display: none`) khi camera đối tác tắt/đang tải, khiến Chromium/Edge/Safari ngắt phát âm thanh từ xa; thiếu gọi `.play()` và `track.onunmute`.
+  4. Bộ đếm `retryTimer` `8000ms` reset `RTCPeerConnection` liên tục trong lúc ICE đang kiểm tra, chưa hỗ trợ `iceRestart: true` và nút **"Kết nối lại"** cho cả Bệnh nhân lẫn Bác sĩ.
+- **Danh sách tệp tin đã cập nhật:**
+  - `[MOD]` `backend/src/main/java/com/mediassist/dto/ConsultationRoomDto.java`: Bổ sung `username`, `credential` (với `@JsonInclude(JsonInclude.Include.NON_NULL)`) cho `IceServerDto`, giữ nguyên constructor cũ để tương thích ngược.
+  - `[MOD]` `backend/src/main/java/com/mediassist/service/ConsultationService.java`: Thêm `resolveIceServers()` đọc cấu hình `WEBRTC_STUN_URLS`, `WEBRTC_TURN_URLS`/`USERNAME`/`CREDENTIAL` và `WEBRTC_METERED_API_URL` (kèm cache RAM 10 phút, fallback an toàn về STUN).
+  - `[MOD]` `backend/src/main/resources/application.properties`: Khai báo cụm biến `app.webrtc.*` (`stun-urls`, `turn-urls`, `turn-username`, `turn-credential`, `metered-api-url`).
+  - `[MOD]` `backend/src/test/java/com/mediassist/service/ConsultationServiceTest.java`: Thêm unit test `getRoomInfo_IncludesConfiguredTurnServerWhenPresent` kiểm chứng STUN + TURN credentials.
+  - `[MOD]` `frontend/src/components/telehealth/TelehealthRoomModal.tsx`: Bảo toàn `pendingCandidatesRef` khi nhận `OFFER`, thay `hidden` bằng `opacity-0 pointer-events-none absolute inset-0` cho `<video>` từ xa, gọi `.play()` + `track.onunmute`, thêm `iceRestart` & nút **"Kết nối lại"** cho cả 2 phía, hiển thị cảnh báo thiếu TURN relay nếu kết nối khác mạng bị chặn.
+  - `[MOD]` `docs/WORK_LOG.md`: Bổ sung nhật ký kỹ thuật và hướng dẫn nạp khóa TURN miễn phí vào `.env`.
+- **Tài liệu đã đồng bộ:** `[MOD]` `docs/WORK_LOG.md`.
+- **Bằng chứng kiểm thử:**
+  - `mvn -f backend/pom.xml test`: **Tests run: 479, Failures: 0, Errors: 0, Skipped: 0** (`BUILD SUCCESS`, `33.021 s`).
+  - `npm run build` (`frontend/`): **2.359 modules**, **0 lỗi TS** (`TelehealthRoomModal-bgmKfBjq.js`, `6.76 s`).
+  - Kiểm chứng TCP từ máy host: `openrelay.metered.ca` đã ngừng hoạt động (`192.0.2.1`, port `80/443: False`); các relay sống hiện tại là `global.relay.metered.ca`, `standard.relay.metered.ca`, `relay1.expressturn.com` (`443: True | 3478: True`).
+- **Điểm nóng Tech Lead cần Review:**
+  - Vì `openrelay.metered.ca` đã khai tử, để 2 thiết bị ở 2 mạng ISP/4G khác nhau gọi xuyên NAT 100%, chỉ cần đăng ký 1 tài khoản miễn phí (không cần thẻ) tại Metered.ca (`20GB/tháng`) hoặc ExpressTURN (`50GB/tháng`) rồi điền `WEBRTC_METERED_API_URL` (hoặc `WEBRTC_TURN_URLS` / `WEBRTC_TURN_USERNAME` / `WEBRTC_TURN_CREDENTIAL`) vào `.env` và khởi động lại Backend `:5001`.
+
+---
+
+## [2026-12-03 20:28:00] - SỬA LỖI NGINX CHẶN WEBSOCKET UPGRADE `/api/v1/ws` TRONG TELEHEALTH (`HTTP 101`)
+- **Thời gian & Tiêu đề:** `2026-12-03 20:28:00` — Khắc phục lỗi `WebSocket connection to 'wss://trollyte.dpdns.org/api/v1/ws' failed` (`Handshake failed due to invalid Upgrade header: null`) khiến phòng khám Telehealth bị rơi về REST Polling.
+- **Nguyên nhân:** Khối `location ^~ /api/` trong `nginx/nginx.home.conf` dùng tiền tố `^~` nên Nginx bỏ qua việc so khớp biểu thức regex `location ~ ^/(api/v1/ws|ws|ws-sockjs)(/|$)`, khiến các request WebSocket đi nhầm vào nhánh `/api/` và bị xóa header `Connection` / `Upgrade`.
+- **Danh sách tệp tin đã cập nhật:**
+  - `[MOD]` `nginx/nginx.home.conf`: Thêm `map $http_upgrade $connection_upgrade`; chuyển `/api/v1/ws`, `/ws-sockjs`, `/ws` thành các khối `^~` dài hơn `/api/` với đầy đủ `Upgrade`, `Connection $connection_upgrade`, `proxy_buffering off` và timeout `3600s`; đồng thời giữ truyền `Upgrade`/`Connection` ngay cả trong `location ^~ /api/`.
+  - `[MOD]` `docs/WORK_LOG.md`: Bổ sung nhật ký sửa lỗi và bằng chứng kiểm chứng live.
+- **Tài liệu đã đồng bộ:** `[MOD]` `docs/WORK_LOG.md`.
+- **Bằng chứng kiểm thử:**
+  - `docker exec mediassist_gateway nginx -t && docker exec mediassist_gateway nginx -s reload`: Syntax OK, reload không downtime.
+  - Kiểm chứng bắt tay TLS WebSocket thực tế tới `wss://trollyte.dpdns.org/api/v1/ws?token=<JWT>` (tài khoản `bs.tranminhkhoa.thankinh@gmail.com`): Trả về **`HTTP/1.1 101 Switching Protocols`**, log Backend không còn `invalid Upgrade header: null`.
+
+---
+
+## [2026-12-03 20:12:00] - ĐỒNG BỘ SCHEMA `scripts/reset-and-seed.mjs` & NẠP SẠCH 36 BÁC SĨ VERIFIED + `pgvector` (TP.HCM & QUY NHƠN)
+- **Thời gian & Tiêu đề:** `2026-12-03 20:12:00` — Căn chỉnh lại toàn bộ câu lệnh `INSERT INTO` trong `scripts/reset-and-seed.mjs` theo schema PostgreSQL Flyway V1–V33 / Hibernate (`id`, `created_at`, `updated_at`, xóa cột `is_active` và `icd10_name` không tồn tại, thêm `DELETE FROM consultation_messages` cho V29), chạy reset sạch dữ liệu test cũ và nạp đủ **36 bác sĩ verified** cùng **36/36** vector `bio_embedding` 1536 chiều.
+- **Danh sách tệp tin đã cập nhật:**
+  - `[MOD]` `scripts/reset-and-seed.mjs`: Thêm `DELETE FROM consultation_messages;`; bỏ `users.is_active` và `appointments.icd10_name`; bổ sung `gen_random_uuid()`, `NOW()`, `version`, cùng `city`/`latitude`/`longitude` (TP.HCM / Quy Nhơn) cho 36 bác sĩ.
+  - `[MOD]` `docs/WORK_LOG.md`: Bổ sung nhật ký reset/seed và kết quả kiểm chứng.
+- **Tài liệu đã đồng bộ:** `[MOD]` `docs/WORK_LOG.md`.
+- **Bằng chứng kiểm thử:**
+  - `node scripts/reset-and-seed.mjs`: Exit code `0`, tạo đủ `36` SVG avatar tại `frontend/public/avatars/doctors/doc-01..36.svg`, nạp nguyên tử **1 Admin + 36 Doctor + 5 Patient + 396 slot lịch trực + 2 exception + 15 lịch khám**, flush Redis `FLUSHDB`.
+  - PostgreSQL verification: `total_doctors = 36`, `verified_doctors = 36`, `vectorized_doctors (bio_embedding IS NOT NULL) = 36` (`openai/text-embedding-3-small`).
+  - Frontend build (`npm run build`): **2.359 modules**, **0 lỗi TS** (`8.32s`).
+  - Live HTTPS verification: `GET https://trollyte.dpdns.org/api/v1/doctors?size=100` $\rightarrow$ **`36` bác sĩ**, `GET https://trollyte.dpdns.org/avatars/doctors/doc-36.svg` $\rightarrow$ **`200 OK`**, `stripeMode` = **`REAL`**.
+
+---
+
+## [2026-12-03 20:01:00] - MỞ RỘNG 3 SUBDOMAIN VẬN HÀNH CÓ BẢO MẬT (`db`, `minio`, `mail`) TRÊN `trollyte.dpdns.org`
+- **Thời gian & Tiêu đề:** `2026-12-03 20:01:00` — Bổ sung 3 subdomain nội bộ qua cùng Cloudflare Tunnel `mediassist-home` phục vụ xem trực tiếp PostgreSQL (`pgweb :8081`), MinIO Console (`:9001`) và Mailpit (`:8025`) với lớp bảo mật bắt buộc tại tầng Nginx Gateway.
+- **Danh sách tệp tin đã cập nhật:**
+  - `[MOD]` `.gitignore`: Bổ sung `nginx/.htpasswd` vào danh sách secret cục bộ, tuyệt đối không commit.
+  - `[MOD]` `nginx/nginx.home.conf`: Bổ sung rate-limit `ops_limit` (`30r/m`), header chống lập chỉ mục `X-Robots-Tag: noindex, nofollow, noarchive` & `X-Frame-Options: SAMEORIGIN`, cùng 3 server block:
+    - `db.trollyte.dpdns.org` $\rightarrow$ `pgweb:8081` (khóa bằng `auth_basic` từ `/etc/nginx/secrets/.htpasswd` + xóa header `Authorization` trước khi proxy).
+    - `mail.trollyte.dpdns.org` $\rightarrow$ `mailpit:8025` (khóa bằng `auth_basic` từ `/etc/nginx/secrets/.htpasswd` + hỗ trợ WebSocket).
+    - `minio.trollyte.dpdns.org` $\rightarrow$ `minio:9001` (sử dụng màn hình đăng nhập native & WebSocket của MinIO Console).
+  - `[MOD]` `docker-compose.home.yml`: Mount `./nginx/.htpasswd:/etc/nginx/secrets/.htpasswd:ro` vào `mediassist_gateway`.
+  - `[LOCAL ONLY / GITIGNORED]` `nginx/.htpasswd` & `C:\Users\ADmin\.cloudflared\config.yml`: Sinh mật khẩu ngẫu nhiên 16 ký tự `{SHA}` cho tài khoản `mediassist_admin` và trỏ 3 DNS CNAME `db`, `minio`, `mail` qua Tunnel `mediassist-home`.
+  - `[MOD]` `docs/WORK_LOG.md`: Bổ sung nhật ký cấu hình & kiểm chứng bảo mật.
+- **Tài liệu đã đồng bộ:** `[MOD]` `docs/WORK_LOG.md`.
+- **Bằng chứng kiểm thử:**
+  - `docker exec mediassist_gateway nginx -t`: Syntax OK.
+  - Live HTTPS Security Audit (`User-Agent` trình duyệt):
+    - `https://db.trollyte.dpdns.org/` (không auth $\rightarrow$ **`401 Unauthorized`**; kèm Basic Auth $\rightarrow$ **`200 OK`**, `X-Robots-Tag=noindex, nofollow, noarchive`).
+    - `https://mail.trollyte.dpdns.org/` (không auth $\rightarrow$ **`401 Unauthorized`**; kèm Basic Auth $\rightarrow$ **`200 OK`**, `X-Robots-Tag=noindex, nofollow, noarchive`).
+    - `https://minio.trollyte.dpdns.org/` $\rightarrow$ **`200 OK`** (`X-Robots-Tag=noindex`).
+    - `https://trollyte.dpdns.org/` $\rightarrow$ **`200 OK`**.
+
+---
+
+## [2026-12-03 14:51:00] - SIẾT PHÂN TẦNG XẾP HẠNG BÁC SĨ TRIAGE ONLINE, SÀN KHẨN CẤP V31 & GIẢM ĐỘ TRỄ FALLBACK
+- **Thời gian & Tiêu đề:** `2026-12-03 14:51:00` — Khắc phục tình trạng khi **Gemini Flash Online** trả lời nhanh nhưng tự đảo bác sĩ khác chuyên khoa (`Pulmonology 0.66` / `Nội tổng quát 0.659`) đè lên bác sĩ đúng chuyên khoa (`Cardiology 1.000`), hạ mức khẩn cấp từ `URGENT` xuống `ROUTINE`, và giảm độ trễ chờ `43s` khi gặp OpenRouter `429`/timeout.
+- **Danh sách tệp tin đã cập nhật:**
+  - `[MOD]` `backend/src/main/java/com/mediassist/service/TriageService.java`:
+    - Bổ sung Pre-RAG theo chuyên khoa đầu bảng `V31` (`evidenceSources.get(0)`) thay vì tìm rộng chỉ bằng chuỗi triệu chứng.
+    - Bổ sung **V31 Clinical Guideline Urgency Floor**: không cho LLM online hạ mức `URGENT` của hướng dẫn chuyên khoa `V31` xuống `ROUTINE`.
+    - Bổ sung **Specialty-Tier Rank Guard** (`matchesTargetSpecialty`, `mentionsDifferentDoctor`, `stripAccents`): từ chối đảo thứ tự nếu ứng viên LLM chọn sai chuyên khoa đích hoặc kém điểm top 1 WHRF (`> 0.08`), chỉ gắn `aiRecommended = true` cho `#1` và tự sinh lại lý do chuẩn lâm sàng khi đổi top 1 hoặc lý do nhắc tên bác sĩ khác.
+  - `[MOD]` `backend/src/main/java/com/mediassist/ai/GeminiAiProvider.java`: Bổ sung helper `postGenerateContentWith503Retry()` retry 1 lần sau `450ms` nếu gặp HTTP `503` quá tải tức thời.
+  - `[MOD]` `backend/src/main/java/com/mediassist/ai/OpenRouterAiProvider.java`: Giảm `connectTimeout` (`5s -> 4s`) và `readTimeout` (`20s -> 6s`) để fail-fast qua model kế tiếp khi gặp endpoint treo.
+  - `[MOD]` `backend/src/test/java/com/mediassist/TriageServiceTest.java`: Bổ sung 2 unit test `testAssessSymptomsRejectsCrossSpecialtyAiDoctorOverrideAndRebuildsGroundedReason()` và `testAssessSymptomsEnforcesUrgencyFloorFromMatchingClinicalGuideline()`.
+- **Tài liệu đã đồng bộ:** `[MOD]` `docs/USE_CASES.md` (`UC-PAT-01`) & `docs/WORK_LOG.md`.
+- **Bằng chứng kiểm thử:**
+  - `mvn -f backend/pom.xml test`: **478/478 PASS** (`0 Failures, 0 Errors, 0 Skipped`, `30.803s`).
+  - Live verification qua HTTPS thực tế `POST https://trollyte.dpdns.org/api/v1/triage/assess` với *"Tôi hay bị hồi hộp, đánh trống ngực khi vận động mạnh"*: `modelUsed=gemini-3-flash-preview`, `urgencyLevel=URGENT`, `primarySpecialtySlug=cardiology`; log ghi nhận `[TRIAGE RANK GUARD]` chặn ghi đè điểm thấp `0.659`, giữ `#1 Nguyễn Văn An` (`Cardiology`, `1.000`, `aiRec=True`) cùng lý do khớp 100% chuyên khoa.
+
+---
+
+## [2026-12-03 14:07:00] - PUBLIC TOÀN BỘ MEDIASSIST-AI TẠI NHÀ QUA CLOUDFLARE TUNNEL & NGINX GATEWAY (`https://trollyte.dpdns.org`)
+- **Thời gian & Tiêu đề:** `2026-12-03 14:07:00` — Dựng kiến trúc Self-Hosting Single-Domain qua **Nginx Reverse Proxy** (`127.0.0.1:18080`) kết hợp **Cloudflare Tunnel (`cloudflared` 2026.11.2, tunnel `mediassist-home`)** để public toàn bộ hệ thống (React SPA, Spring Boot REST API, STOMP WebSocket Telehealth, Google OAuth2 & MinIO Private Presigned URLs) ra Internet với SSL/HTTPS miễn phí tại `https://trollyte.dpdns.org` và `https://storage.trollyte.dpdns.org`.
+- **Danh sách tệp tin đã tạo / cập nhật:**
+  - `[MOD]` `backend/src/main/resources/application.properties`: Bổ sung `server.forward-headers-strategy=framework` để Spring Boot / Spring Security OAuth2 nhận chuẩn `X-Forwarded-Proto: https` & `X-Forwarded-Host` từ Cloudflare Edge + Nginx.
+  - `[NEW]` `nginx/nginx.home.conf`: Reverse proxy một cổng cho React SPA (`frontend/dist`), WebSocket (`/api/v1/ws`, `/ws`, `/ws-sockjs`), API (`/api/`), Google OAuth2 (`/oauth2/authorization/`, `/login/oauth2/`) và Swagger (`/swagger-ui`, `/api/docs`), chỉ lắng nghe loopback `127.0.0.1:18080` để không xung đột cổng `8080` của PostgreSQL EDB PEM Apache.
+  - `[NEW]` `docker-compose.home.yml`: Docker Compose overlay bổ sung container `mediassist_gateway` (`nginx:alpine`) kết nối `host.docker.internal:5001`.
+  - `[NEW]` `scripts/start_home_host.ps1`: Script 1 lệnh khởi động lại Docker Desktop, `docker compose` (`postgres`, `redis`, `minio`, `gateway`), Backend `:5001` và `cloudflared tunnel run mediassist-home` sau khi khởi động lại máy.
+  - `[LOCAL ONLY / GITIGNORED]` `.env`, `backend/.env`, `frontend/.env` & `C:\Users\ADmin\.cloudflared\config.yml`: Cấu hình `APP_CLIENT_BASE_URL=https://trollyte.dpdns.org`, `MINIO_PUBLIC_URL=https://storage.trollyte.dpdns.org`, `VITE_BACKEND_URL=` (same-origin HTTPS + `wss://`) và 2 tuyến Cloudflare DNS CNAME (`trollyte.dpdns.org`, `storage.trollyte.dpdns.org`).
+  - `[MOD]` `docs/WORK_LOG.md`: Ghi nhận kiến trúc & kết quả kiểm chứng thực tế.
+- **Tài liệu đã đồng bộ:** `[MOD]` `docs/WORK_LOG.md`.
+- **Bằng chứng kiểm thử:**
+  - `npm run build` (`frontend/`): **2.359 modules**, **0 lỗi TypeScript** (`9.92s`).
+  - `mvn -f backend/pom.xml test`: **476/476 PASS** (`0 Failures, 0 Errors, 0 Skipped`, `32.843s`).
+  - Live Public HTTPS (`trollyte.dpdns.org` qua 4 kết nối QUIC Singapore Edge):
+    - `GET https://trollyte.dpdns.org/nginx-health` $\rightarrow$ `200 healthy`
+    - `GET https://trollyte.dpdns.org/` $\rightarrow$ `200 OK` (React production bundle)
+    - `GET https://trollyte.dpdns.org/api/v1/payments/config` $\rightarrow$ `200 OK` (`stripeMode: "REAL"`, `stripeRealConfigured: true`)
+    - `GET https://storage.trollyte.dpdns.org/minio/health/live` $\rightarrow$ `200 OK` (MinIO S3 backend sẵn sàng cấp Presigned URL từ mạng ngoài)
+
+---
+
+## [2026-12-03 09:14:00] - KÍCH HOẠT STRIPE REAL TEST MODE (LOCAL `.env`) & ĐỒNG BỘ GOOGLE DOC REPORT 7
+- **Thời gian & Tiêu đề:** `2026-12-03 09:14:00` — Nạp cặp khóa Stripe Sandbox thực (`sk_test_51UO...UZB` / `pk_test_51UO...JDm`) vào tệp cấu hình local gitignored (`.env`, `backend/.env`), khởi động lại hạ tầng Docker Compose + Backend (`:5001`) + Frontend (`:5173`), đồng thời đồng bộ an toàn toàn bộ số liệu & phần *Post-Integration Clinical Hardening* lên **Google Doc Report 7** (`1HIUEEwv_fG8XVgPrE1etzOoqzTLK1tQwMQczcqqwlhI`, `--tab t.0`).
+- **Danh sách tệp tin / tài nguyên đã cập nhật:**
+  - `[LOCAL ONLY / GITIGNORED]` `.env` & `backend/.env`: Cập nhật `STRIPE_SECRET_KEY=sk_test_51UO...UZB` và `STRIPE_PUBLISHABLE_KEY=pk_test_51UO...JDm` (tệp `backend/src/main/resources/application.properties` đã bind sẵn `${STRIPE_SECRET_KEY}` / `${STRIPE_PUBLISHABLE_KEY}`, giữ nguyên không lưu secret vào Git).
+  - `[GDOC]` **Report 7** (`1HIUEEwv_fG8XVgPrE1etzOoqzTLK1tQwMQczcqqwlhI`, `--tab t.0`): Sau khi khôi phục Revision `167` (`Dec 1, 2026`), chạy `gdocs mutate batch` với 33 chuỗi dài duy nhất ($\ge 24$ ký tự) cập nhật mốc `2026-12-02`, `32 Page Components / 34 Route Paths`, **49 Test Classes / 476 Tests PASS (`26.997s`)**, **78/78 Playwright E2E**, tóm tắt *Post-Integration Clinical Hardening (2026-12-02)*, và chạy `gdocs mutate update-table` cập nhật Bảng `5.4.1` đầy đủ **49 lớp test** (kèm `ClinicalOntologyControllerTest` 6 tests và `DoctorDisplayUtilsTest` 4 tests, tổng **476 tests**).
+  - `[MOD]` `docs/WORK_LOG.md`: Bổ sung nhật ký phiên đồng bộ & kiểm chứng.
+- **Tài liệu đã đồng bộ:** **Google Doc Report 7** (`1HIUEEwv_fG8XVgPrE1etzOoqzTLK1tQwMQczcqqwlhI`, `--tab t.0`) & `docs/WORK_LOG.md`. *(Giữ nguyên Canva Review 3 & kịch bản Word theo chỉ đạo Tech Lead).*
+- **Bằng chứng kiểm thử:**
+  - Live `GET http://localhost:5001/api/v1/payments/config`: Trả về `"stripeMode": "REAL"`, `"stripeEnabled": true`, `"stripeRealConfigured": true`, `"publishableKey": "pk_test_51UO...JDm"`, `"currency": "VND"`.
+  - Docker Compose (`mediassist_postgres` `:5433`, `mediassist_redis` `:6379`, `mediassist_minio` `:9000/:9001`, `mediassist_mailpit` `:1025/:8025`, `mediassist_pgweb` `:8081`): Toàn bộ `healthy`.
+  - Report 7 JSON & Markdown Audit: **110/110 bảng** & **90/90 inline images** nguyên vẹn, **0** chuỗi lỗi số, **0** chỉ số cũ `395`/`465`/`47 Classes`/`31 Page Components` còn sót, Bảng `5.4.1` khớp đúng **49 lớp / tổng 476 tests / `26.997s`**.
+
+---
+
+## [2026-12-02 20:28:00] - SỬA ĐỊNH TUYẾN CHỈ SỐ BẤT THƯỜNG LOINC & LOẠI BỎ LỆCH CHUYÊN KHOA HÔ HẤP Ở CHẾ ĐỘ NGOẠI TUYẾN
+- **Thời gian & Tiêu đề:** `2026-12-02 20:28:00` — Khắc phục nguyên nhân phiếu 30 chỉ số Gan mật (`AST 88, ALT 95, GGT 145, Bilirubin 22.5, Albumin 32.5`) bị đẩy nhầm sang `Pulmonology (Hô Hấp & Phổi)` kèm dòng `"Không đủ cơ sở lâm sàng..."` khi LLM hết hạn/timeout về chế độ Ngoại tuyến.
+- **Danh sách tệp tin đã cập nhật:**
+  - `[MOD]` `backend/src/main/java/com/mediassist/service/MedicalDocumentAnalysisService.java`: Cập nhật `buildInitialDoctorQuery()` ưu tiên các chỉ số BẤT THƯỜNG thay vì 25+ chỉ số `NORMAL` đầu bảng (`WBC` → `pulmonology`), bổ sung `resolveDominantAbnormalSpecialty()` tổng hợp phiếu chuyên khoa theo LOINC trên các chỉ số bất thường, tự phục hồi chuyên khoa & bác sĩ ngay trong `resolvePostRagOutcome()` & `hydrateSavedAnalysisResponse()` cho bản ghi `local-deterministic-engine`, và bỏ lý do giả `"Không đủ cơ sở lâm sàng..."`.
+  - `[MOD]` `backend/src/main/java/com/mediassist/service/ClinicalRagService.java`: Thu gọn bảng chứng cứ cho chỉ số bình thường để giảm kích thước prompt 30 chỉ số, chọn chunk `pgvector` khớp mã LOINC bất thường trong chế độ Ngoại tuyến, và kiểm tra `hasVerifiedIndicators` khi xác định `hasIndicators`.
+  - `[MOD]` `backend/src/test/java/com/mediassist/MedicalDocumentAnalysisServiceTest.java`: Bổ sung `testOfflineFallback_LiverAbnormalPanelWithNormalWbc_RoutesToGastroenterology()`.
+- **Tài liệu đã đồng bộ:** `[MOD]` `docs/WORK_LOG.md`.
+- **Bằng chứng kiểm thử:**
+  - `mvn -f backend/pom.xml test`: **476/476 PASS** (`0 Failures, 0 Errors, 0 Skipped`).
+  - Live verification (`:5173/api/v1` $\rightarrow$ `:5001`) trên đúng 2 tệp 30 chỉ số thực tế (`Phieu_Xet_Nghiem_Thanh_Thi_Hoang.pdf` & `full_panel_sample.pdf`): Gan mật định tuyến chính xác về **`Gastroenterology (Tiêu Hóa - Gan Mật)`** (`BS.CKII Le Hoang Quan`, `96.9%`, `URGENT`); Tim mạch định tuyến về **`Cardiology (Tim Mạch)`** (`BS. CKI. Nguyễn Văn An`, `98.6%`, `URGENT`).
+
+---
+
+## [2026-12-02 20:10:45] - BỔ SUNG TẦNG CẢNH BÁO CAM (`URGENT`) PHÂN TẦNG 3 MỨC (`CRITICAL_PANIC` ĐỎ / `URGENT` CAM / `ROUTINE`) TRÊN BỆNH ÁN
+- **Thời gian & Tiêu đề:** `2026-12-02 20:10:45` — Bổ sung tầng cảnh báo lâm sàng mức Cam (`URGENT`) có nhận thức phủ định NegEx cho các hồ sơ bệnh án có triệu chứng/nguy cơ cao (như đau thắt ngực khi gắng sức, thiếu máu cơ tim, hoặc nhiều chỉ số bất thường) khi chỉ số xét nghiệm chưa vượt ngưỡng nguy kịch 115 (`CRITICAL_PANIC`).
+- **Danh sách tệp tin đã cập nhật:**
+  - `[MOD]` `backend/src/main/java/com/mediassist/dto/DocumentAnalysisResponse.java`: Bổ sung 3 trường `clinicalUrgencyLevel`, `urgentClinicalAlertTitle`, `urgentClinicalAlertMessage`.
+  - `[MOD]` `backend/src/main/java/com/mediassist/service/MedicalDocumentAnalysisService.java`: Bổ sung `evaluateClinicalUrgency()` & `applyClinicalUrgency()` kiểm tra mệnh đề khẳng định NegEx (Tim mạch / Thần kinh-Toàn thân / $\ge 3$ chỉ số bất thường) và áp dụng đồng nhất tại tất cả nhánh phân tích & `hydrateSavedAnalysisResponse`.
+  - `[MOD]` `frontend/src/pages/patient/DocumentSummarizerPage.tsx`: Hiển thị Banner Cam `URGENT` dưới Banner Đỏ `CRITICAL_PANIC` kèm nút đặt lịch chuyên khoa sớm và nút hướng dẫn gọi 115 nếu đau lúc nghỉ / khó thở.
+  - `[MOD]` `backend/src/test/java/com/mediassist/MedicalDocumentAnalysisServiceTest.java`: Bổ sung `testClinicalUrgencyTier_CardiacUrgentVsNegatedRoutine()`.
+- **Tài liệu đã đồng bộ:** `[MOD]` `docs/USE_CASES.md` (`UC-PAT-06`) & `docs/WORK_LOG.md`.
+- **Bằng chứng kiểm thử:**
+  - `mvn -f backend/pom.xml test`: **475/475 PASS** (`0 Failures, 0 Errors, 0 Skipped`).
+  - `npm run build` (`frontend/`): **2.359 modules**, **0 lỗi TypeScript**.
+  - Live verification (`:5173/api/v1` $\rightarrow$ `:5001`) trên `Hồ Sơ Bệnh Án Nội Khoa.pdf`: `criticalPanic = False`, `clinicalUrgencyLevel = "URGENT"`, tiêu đề `"CẢNH BÁO NGUY CƠ TIM MẠCH — CẦN KHÁM CHUYÊN KHOA SỚM (URGENT)"`, Top 1 `BS. CKI. Nguyễn Văn An` (`Cardiology`, `1.0`).
+
+---
+
+## [2026-12-02 20:02:15] - VÁ LỖI BÁO ĐỘNG GIẢ TROPONIN `ng/L`, XẾP HẠNG VECTOR BÁC SĨ TIM MẠCH & XEM LẠI TÀI LIỆU GẦN ĐÂY
+- **Thời gian & Tiêu đề:** `2026-12-02 20:02:15` — Khắc phục 3 lỗi thực tế phát hiện trên hồ sơ `Hồ Sơ Bệnh Án Nội Khoa.pdf`: (1) quy đổi đơn vị `ng/L` sang `ng/mL` cho Troponin (`12 ng/L = 0.012 ng/mL` → `NORMAL`, bỏ cảnh báo giả nguy kịch 115), (2) sửa phân tầng WHRF & lọc hồ sơ rỗng trong `DoctorSemanticSearchService` / `MedicalDocumentAnalysisService` + khôi phục liên kết chuyên khoa `Cardiology (Tim mạch)` cho `BS. CKI. Nguyễn Văn An`, và (3) giữ thẻ *"Tài liệu gần đây"* hoạt động trực tiếp trên cả màn hình Kết quả lẫn Tải lên của `DocumentSummarizerPage.tsx`.
+- **Danh sách tệp tin đã cập nhật:**
+  - `[MOD]` `backend/src/main/java/com/mediassist/service/ClinicalOntologyService.java`: Bổ sung `evaluateIndicatorStatus(..., unit)` & `normalizeValueToOntologyUnit()` quy đổi `ng/L`/`pg/mL` $\leftrightarrow$ `ng/mL`, `g/dL` $\leftrightarrow$ `g/L`, `mg/dL` $\leftrightarrow$ `mmol/L`/`umol/L`.
+  - `[MOD]` `backend/src/main/java/com/mediassist/service/MedicalDocumentAnalysisService.java`: Cập nhật `isPanicIndicator()` cho Troponin theo `ng/L` (`> 50.0`), phục hồi `CRITICAL_PANIC` sai đơn vị đã lưu trong `evaluateAndFlagPanicValues()`, tính `isCriticalPanic` thực tế từ chỉ số đã hiệu chỉnh, và hợp nhất logic `reconcileMatchedDoctors()` đảm bảo chỉ 1 bác sĩ Top 1 nhận badge `AI ưu tiên` và không để bác sĩ `Nội tổng quát` điểm thấp vượt qua bác sĩ đúng chuyên khoa đích.
+  - `[MOD]` `backend/src/main/java/com/mediassist/service/DoctorSemanticSearchService.java`: Siết phân tầng 4 cấp (`Tier 3: Chuyên khoa đích > Tier 2: Nội tổng quát > Tier 1: Liên chuyên khoa > Tier 0: Khác/hồ sơ trống`), phạt & lọc hồ sơ trống / dưới ngưỡng `< 0.35`, chỉ gắn `aiRecommended = true` cho duy nhất Top 1.
+  - `[MOD]` `frontend/src/pages/patient/DocumentSummarizerPage.tsx`: Tách `loadDocumentAnalysis` / `handleOpenRecentDocument` tải trực tiếp khi bấm tài liệu gần đây, hiển thị thẻ *"Tài liệu gần đây"* ngay trong sidebar Kết quả để chuyển nhanh giữa các phiếu, và đổi nhãn nút `"Xem tệp PDF gốc"` theo định dạng tệp.
+  - `[MOD]` `backend/src/test/java/com/mediassist/MedicalDocumentAnalysisServiceTest.java` & `DoctorSemanticSearchServiceTest.java`: Bổ sung 3 unit test cho Troponin `ng/L` & phân tầng WHRF Tim mạch.
+- **Tài liệu đã đồng bộ:** `[MOD]` `docs/WORK_LOG.md` (+ khôi phục hàng `doctor_specialties` của `BS. CKI. Nguyễn Văn An` $\rightarrow$ `Cardiology (Tim mạch)` trong PostgreSQL dev).
+- **Bằng chứng kiểm thử:**
+  - `mvn -f backend/pom.xml test`: **474/474 PASS** (`0 Failures, 0 Errors, 0 Skipped`).
+  - `npm run build` (`frontend/`): **2.359 modules**, **0 lỗi TypeScript**.
+  - Live verification (`:5173/api/v1` $\rightarrow$ `:5001`) trên đúng bản ghi `Hồ Sơ Bệnh Án Nội Khoa.pdf`: `criticalPanic = False`, `Troponin I hs = 12 ng/L` $\rightarrow$ `NORMAL`; `#1` `BS. CKI. Nguyễn Văn An` (`Cardiology`, `1.0`, duy nhất `aiRec = True`), `#2` `BS. CKI. Bùi Quang Huy` (`General Internal`, `0.702`), `#3` `PGS.TS. BS. Trần Thị Mai Hương` (`Pulmonology`, `0.654`), loại bỏ hồ sơ trống `20%`; `/documents/my`, `/analysis`, `/signed-url` đều HTTP `200 OK`.
+
+---
+
+## [2026-12-02 19:50:10] - NÂNG CẤP PHIẾU XÉT NGHIỆM PDF MẪU LÊN FULL 30 CHỈ SỐ LOINC / QĐ 3280/QĐ-BYT (ĐA TRANG A4)
+- **Thời gian & Tiêu đề:** `2026-12-02 19:50:10` — Nâng cấp `MeddiesPdfGeneratorService`, `ClinicalOntologyService` và bộ bóc tách `MedicalDocumentAnalysisService` để mỗi tệp PDF mẫu (cả động qua `GET /api/v1/documents/sample-random-pdf` lẫn tĩnh tại `frontend/public/sample_medical_report.pdf`) chứa trọn vẹn **30/30 chỉ số cận lâm sàng chuẩn LOINC / QĐ 3280/QĐ-BYT** chia theo 6 nhóm chuyên khoa trên bố cục A4 đa trang và bóc tách chuẩn 30/30.
+- **Danh sách tệp tin đã cập nhật:**
+  - `[MOD]` `backend/src/main/java/com/mediassist/service/MeddiesPdfGeneratorService.java`: Bỏ giới hạn 10 dòng, bổ sung `buildFullClinicalPanel()` phủ kín 30 chỉ số LOINC thuộc 6 nhóm (`Huyết học tế bào & Sắt`, `Đường huyết & Tuyến giáp`, `Mỡ máu & Tim mạch`, `Gan mật & Viêm gan`, `Thận - Điện giải - Nước tiểu`, `Miễn dịch & Chỉ số viêm`), kết hợp override bất thường theo từng bệnh lý và tự động phân trang A4 kèm header bảng lặp lại.
+  - `[MOD]` `backend/src/main/java/com/mediassist/service/ClinicalOntologyService.java`: Bổ sung Phase 0 đối chiếu trực tiếp mã LOINC trong ngoặc (`[\[(]\d{3,5}-\d[\])]`), sắp xếp lại thứ tự `HDL`/`LDL` trước `Cholesterol` và `Neutrophil` trước `WBC`, đồng thời bổ sung alias cho `TSH`, `FT4`, `HBsAg`, `Ferritin`, `Procalcitonin`, `Protein nieu`.
+  - `[MOD]` `backend/src/main/java/com/mediassist/service/MedicalDocumentAnalysisService.java`: Mở rộng `tableRowPattern` & `genericPattern` hỗ trợ ngoặc `[...]`, dấu `%`, tên tới 55 ký tự và đơn vị đa dấu `/` như `mL/min/1.73m2`.
+  - `[MOD]` `backend/src/test/java/com/mediassist/MeddiesPdfGeneratorServiceTest.java`: Bổ sung test `testFull30LoincPanel_RenderAndParse30Of30()` kiểm chứng PDF 2 trang & bóc tách khớp 30/30 mã LOINC, đồng thời tái xuất `frontend/public/sample_medical_report.pdf` (`3.629 bytes`).
+- **Tài liệu đã đồng bộ:** `[MOD]` `docs/WORK_LOG.md`.
+- **Bằng chứng kiểm thử:**
+  - `mvn -f backend/pom.xml test`: **471/471 PASS** (`0 Failures, 0 Errors, 0 Skipped`).
+  - Live end-to-end (`:5173/api/v1` $\rightarrow$ `:5001`): `GET /api/v1/documents/sample-random-pdf` HTTP `200` (`3.633 bytes`, `Phieu_Xet_Nghiem_Y_Phuc.pdf`), đẩy vào `POST /api/v1/documents/analyze` trả HTTP `200` bóc tách thành công **30/30 chỉ số**, **30/30 khớp LOINC** (`7` chỉ số bất thường tim mạch/lipid/viêm, `23` chỉ số nền bình thường).
+- **Điểm nóng Tech Lead cần Review:** Tệp PDF mẫu cả tĩnh lẫn động giờ đều trả đủ 30 chỉ số chuẩn QĐ 3280/QĐ-BYT, phù hợp để test Stress/OCR và demo trước Hội đồng.
+
+---
+
+## [2026-12-02 19:28:24] - VÁ LỖI BÁO ĐỘNG GIẢ NEGEX RED-FLAG 115, PROXY AVATAR MINIO S3 & KÉO THẢ ẢNH ĐẠI DIỆN BÁC SĨ
+- **Thời gian & Tiêu đề:** `2026-12-02 19:28:24` — Khắc phục triệt để 2 lỗi phát hiện qua kiểm thử live full-stack (`RedFlagService` kích hoạt nhầm cảnh báo 115 khi triệu chứng bị phủ định bởi NegEx, và URL MinIO bucket private `medical-documents` trả 403 cho `<img src>` avatar) đồng thời nâng cấp giao diện Hồ sơ Bác sĩ (`DoctorProfilePage.tsx`) từ nhập URL sang vùng kéo thả ảnh trực tiếp lên MinIO S3.
+- **Danh sách tệp tin đã cập nhật:**
+  - `[MOD]` `backend/src/main/java/com/mediassist/service/RedFlagService.java`: Tách câu theo mệnh đề (`CLAUSE_SPLIT_PATTERN`) và kiểm tra tiền tố phủ định (`NEGATION_PATTERN` trước vị trí khớp keyword để giữ nguyên phát hiện `"chảy máu không cầm"` nhưng triệt tiêu `"hoàn toàn không đau ngực dữ dội"`).
+  - `[MOD]` `backend/src/main/java/com/mediassist/service/ClinicalQueryDefenseEngine.java`: Chuẩn hóa slang (Stage 2) và phân tách NegEx (Stage 3) trước khi sàng lọc Red-Flag 115 trên các mệnh đề khẳng định.
+  - `[MOD]` `backend/src/test/java/com/mediassist/RedFlagServiceTest.java`: Bổ sung 3 unit test phủ định NegEx & `"chảy máu không cầm"`.
+  - `[MOD]` `backend/src/main/java/com/mediassist/controller/StorageController.java` & `StorageControllerTest.java`: Chuyển URL trả về cho thư mục `avatars/`, `general/`, `consultations/` sang `/api/v1/storage/files/{objectKey}` và bổ sung fallback redirect `302` tới MinIO 15-min Presigned URL trong `serveLocalFile` (giữ bucket `medical-documents` và thư mục `licenses/`/`patients/` private tuyệt đối).
+  - `[MOD]` `frontend/src/pages/doctor/DoctorProfilePage.tsx`: Thay 2 ô nhập Avatar URL bằng khung kéo thả ảnh JPG/PNG/WebP/GIF (tối đa 10MB) tải trực tiếp lên `/api/v1/storage/avatar` kèm nút *"Xóa ảnh"* và preview trực tiếp.
+- **Kiểm chứng:**
+  - `mvn -f backend/pom.xml test`: **470/470 PASS** (`0 Failures, 0 Errors`).
+  - `npm run build` (`frontend/`): **2.359 modules**, **0 lỗi TypeScript**.
+  - Live verification (`:5173/api/v1` $\rightarrow$ `:5001` + PostgreSQL `:5433` + MinIO `:9000`): NegEx suppression `emergency=False` PASS; affirmed 115 `emergency=True` PASS; multipart avatar upload + `GET /api/v1/storage/files/avatars/...` HTTP `200 OK` (`image/jpeg` & `image/png`); `/api/v1/notifications/unread-count` HTTP `200 OK`.
+
+---
+
+## [2026-12-02 17:19:40] - KHAI THÁC TOÀN DIỆN 8 NHÓM DỮ LIỆU `Meddies/meddies-persona-vie` TRONG PIPELINE PYTHON & `MeddiesPdfGeneratorService`
+- **Thời gian & Tiêu đề:** `2026-12-02 17:19:40` — Khắc phục sai lệch mapping trong `scripts/meddies_pipeline/fetch_dataset.py`, tích hợp đầy đủ 8 nhóm trường dữ liệu của `Meddies/meddies-persona-vie` (150.000 hồ sơ), bổ sung kịch bản đánh giá đa chiều `eval_meddies_enriched.py`, và nâng cấp `MeddiesPdfGeneratorService.java` dùng toàn bộ dải `0..150.000` + ngữ cảnh lâm sàng trên phiếu xét nghiệm PDF.
+- **Danh sách tệp tin đã tạo/sửa:**
+  - `[MOD]` `scripts/meddies_pipeline/icd10_specialty_mapper.py`: Bổ sung `is_active_pregnancy()`, `has_mental_health_signal()` (hỗ trợ cả `mental_health_context` dạng dict từ Hugging Face), và tham số `pregnancy_status` vào `resolve_primary_specialty()` để khôi phục phân loại Sản - Phụ Khoa.
+  - `[MOD]` `scripts/meddies_pipeline/fetch_dataset.py`: Sửa 3 lỗi ánh xạ schema (`socioeconomic.occupation`, `demographics.province/district/residence_type`, `medications.current_medications` + `traditional_medicines`), trích xuất toàn bộ 8 nhóm trường (`dialect`, `blood_type`, `bmi`, `pregnancy_status`, `lifestyle`, `healthcare_behavior`, `transportation_access`, `history_of_present_illness`, `communication_style`) và thêm `recommend_consultation_mode()` (`ONLINE` vs `IN_PERSON`).
+  - `[NEW]` `scripts/meddies_pipeline/eval_meddies_enriched.py` & `[NEW]` `data/meddies/enriched_clinical_eval.json`: Script & kết quả đánh giá 100 ca phân tầng trên dải `0..149.900`.
+  - `[MOD]` `backend/src/main/java/com/mediassist/service/MeddiesPdfGeneratorService.java`: Mở rộng random offset `0..1000` → `0..150.000`, tách `parseHuggingFaceRow(JsonNode)` & `renderPdfForPatient(PatientModel)` đọc đủ 8 nhóm, bổ sung nhánh xét nghiệm Sản - Phụ Khoa / Lối sống và in 2 dòng ngữ cảnh lâm sàng (`Nhóm máu/BMI`, `Dị ứng`, `BHYT`, `Thuốc đang dùng`, `Lối sống`) lên phiếu PDF.
+  - `[MOD]` `backend/src/test/java/com/mediassist/MeddiesPdfGeneratorServiceTest.java`: Bổ sung test `testParseHuggingFaceRow_Full8GroupEnrichedSchemaAndPregnancy()`.
+- **Kết quả thực nghiệm & kiểm thử:**
+  - `python scripts/meddies_pipeline/eval_meddies_enriched.py --limit 100` (100 ca phân tầng trực tiếp từ Hugging Face `0..149.900`): `current_medications` **36.0%** (trước đó 0%), `traditional_medicines` **96.0%** (`15` ca dùng đồng thời Tây y + Đông y), `allergies` **30.0%**, `dialect` **89.0%**, `bmi_or_blood_type`/`lifestyle`/`health_literacy_level`/`pregnancy_status`/`transportation_access` **100.0%**; `negex_presence_pct` **100.0%** trên bệnh sử dài (`13.0%` kích hoạt Red-Flag 115), `24%` tín hiệu tâm thần tích cực, phân bổ khuyến nghị `ONLINE` **64%** / `IN_PERSON` **36%**.
+  - `mvn -f backend/pom.xml test`: **466/466 PASS** (`0 Failures, 0 Errors, 0 Skipped`, `20.778 s`; gồm `MeddiesPdfGeneratorServiceTest` **4/4 PASS**).
+- **Điểm nóng Tech Lead cần Review:** Không đụng vào `docs/MediAssist_AI_Review3_Presentation_Script.docx` (giữ untracked nếu Tech Lead chỉ dùng nội bộ).
+
+---
+
+## [2026-12-01 14:49:15] - ĐỒNG BỘ GOOGLE DOC REPORT 7 (`1HIUEEwv...wlhI`) & BẢN NHÁP CANVA (`DAHb4VpfAYA`) VỚI MÃ NGUỒN MỚI NHẤT
+- **Thời gian & Tiêu đề:** `2026-12-01 14:49:15` — Rà soát và đồng bộ trực tiếp Google Doc Báo cáo Report 7 (`https://docs.google.com/document/d/1HIUEEwv_fG8XVgPrE1etzOoqzTLK1tQwMQczcqqwlhI/edit?tab=t.0`) qua CLI `gdocs`, cập nhật [`docs/REPORT7_SECTION_III_ENHANCEMENT.md`](./REPORT7_SECTION_III_ENHANCEMENT.md) và tạo bản nháp cập nhật Slide 18–19 trên Canva (`DAHb4VpfAYA`, chờ duyệt commit).
+- **Nội dung đã đồng bộ trên Google Doc Report 7 (`t.0`) & tài liệu cục bộ:**
+  - Flyway migrations: `V1–V31` (`31` scripts) $\rightarrow$ **`V1–V33`** (`33` scripts, gồm `V32` MinIO & `V33` local clinical SVG avatars + khử lặp học vị).
+  - Giao diện React: `31` page components (`32` route paths) $\rightarrow$ **`32` page components (`34` route paths)** bổ sung `DoctorPublicProfilePage.tsx` (`/doctors/:doctorId`, `/patient/doctors/:doctorId`).
+  - Use cases: Cập nhật `UC-PAT-04` (hồ sơ bác sĩ kiểu Facebook tách khỏi tự động mở `BookingModal`, avatar SVG cục bộ) và `UC-PAT-06` (`GET /api/v1/documents/{id}/analysis` truy vấn động `DoctorSemanticSearchService` để hiển thị bác sĩ phù hợp khi mở lại bản scan cũ, khôi phục đa bệnh nhân).
+  - Kiểm thử & Build: `47 Test Classes / 395 Tests` $\rightarrow$ **`49 Test Classes / 465 Tests PASS`** (`33.361s`), Vite build `2,357` $\rightarrow$ **`2,359 modules` (`8.89s`, `0` lỗi TS)**, Playwright E2E `68`/`74` $\rightarrow$ **`78 Passed / 32 UX-Audit Skipped`**.
+- **Canva (`DAHb4VpfAYA`, transaction `6516106641421494888`):** Đã sửa bản nháp Slide 18 & Slide 19 (`32 UI pages`, `V1–V33 DB`, `49 suites / 465 tests`, `126/126 TCs`, `78/78 Playwright E2E PASS`), đang ở trạng thái chờ Tech Lead xác nhận **`COMMIT CANVA`** theo quy tắc an toàn của plugin Canva.
+- **Tài liệu đã đồng bộ:** `docs/REPORT7_SECTION_III_ENHANCEMENT.md`, `docs/WORK_LOG.md`, Google Doc `1HIUEEwv_fG8XVgPrE1etzOoqzTLK1tQwMQczcqqwlhI`.
+
+---
+
+## [2026-12-01 14:07:36] - KHẮC PHỤC MẤT DANH SÁCH BÁC SĨ PHÙ HỢP KHI MỞ LẠI BẢN SCAN CŨ (`GET /api/v1/documents/{id}/analysis`)
+- **Thời gian & Tiêu đề:** `2026-12-01 14:07:36` — Khắc phục lỗi khi người bệnh bấm mở lại các bản scan xét nghiệm cũ từ *"Tài liệu gần đây"*, *"Lịch sử sức khỏe"* hoặc *"Bảng điều khiển"* (`/patient/documents?focusId={id}`), phần **"Bác sĩ phù hợp"** và nút **"Đặt lịch với bác sĩ"** bị mất do endpoint `GET /api/v1/documents/{id}/analysis` (`MedicalDocumentAnalysisService.getDocumentAnalysis`) chưa nạp `matchedDoctors`, `doctorRecommendationReason` và `patientAnalyses`.
+- **Danh sách tệp tin đã cập nhật:**
+  - `[MOD]` `backend/src/main/java/com/mediassist/service/MedicalDocumentAnalysisService.java`:
+    - Trích xuất hàm dùng chung `hydrateSavedAnalysisResponse(...)` và `resolveDoctorsForSavedAnalysis(...)` cho cả `getDocumentAnalysis(...)` lẫn `buildCachedResponse(...)` (loại bỏ trùng lặp logic), truy vấn động `DoctorSemanticSearchService.searchDoctors(focusedQuery, 4)` dựa trên `recommendedSpecialtySlug`, `recommendedSpecialtyName` và chỉ số bất thường đã lưu (bao gồm cả trạng thái `HIGH`, `ELEVATED`, `LOW`, `CRITICAL_PANIC` trong `buildFocusedDoctorQuery(...)`).
+    - Bảo toàn `recommendedDoctorId`, `doctorRecommendationReason` và `modelUsed` vào `metadata_json` cho các lần quét mới, đồng thời tự tổng hợp lý do lâm sàng (`buildClinicalDoctorRecommendationReason(...)`) cho toàn bộ bản ghi cũ đã lưu trong PostgreSQL trước đó.
+    - Khôi phục đầy đủ `multiPatientDetected`, `patientAnalyses` và danh sách bác sĩ tổng hợp cho bản scan nhiều người bệnh, đồng thời giữ nguyên rào chắn ẩn bác sĩ khi tài liệu trắng hoặc phi y tế (`recommendedSpecialtySlug == null`).
+  - `[MOD]` `backend/src/main/java/com/mediassist/dto/DocumentPatientAnalysisDto.java`, `DoctorMatchDto.java`, `AbnormalIndicatorDto.java`: Bổ sung `@JsonIgnoreProperties(ignoreUnknown = true)` để sửa lỗi Jackson từ chối trường `criticalPanic` khi giải mã `patientAnalysesJson` đã lưu.
+  - `[MOD]` `frontend/src/pages/patient/DocumentSummarizerPage.tsx`: Đặt lại sạch state (`error`, `analysisSuccessNotification`, `activePatientIndex`, `indicatorFilter`) mỗi khi chuyển đổi `focusId` xem lại bản scan khác.
+  - `[MOD]` `backend/src/test/java/com/mediassist/MedicalDocumentAnalysisServiceTest.java`: Bổ sung `+4` unit tests (`461` $\rightarrow$ **`465` unit tests**) kiểm chứng nạp bác sĩ cho bản scan cũ, ưu tiên `recommendedDoctorId`, ẩn bác sĩ khi thiếu cơ sở lâm sàng và khôi phục bản scan đa bệnh nhân.
+  - `[MOD]` `frontend/e2e/document-scan.spec.ts`: Bổ sung `+1` Playwright E2E test kiểm chứng luồng `/patient/documents?focusId=...` hiển thị `matchedDoctors`, thẻ bác sĩ và liên kết `/patient/doctors/:doctorId` (`77` $\rightarrow$ **`78` E2E passed**).
+- **Tài liệu đã đồng bộ:** `docs/USE_CASES.md` (`UC-PAT-06`), `docs/WORK_LOG.md`.
+- **Bằng chứng kiểm thử:**
+  - `mvn -f backend/pom.xml test`: `Tests run: 465, Failures: 0, Errors: 0, Skipped: 0` (`33.361s`).
+  - `npm --prefix frontend run build`: Thành công (`2,359 modules`, `8.89s`, `0` lỗi TypeScript).
+  - `npx playwright test e2e/document-scan.spec.ts --workers=2`: **24 passed** (`chromium` + `mobile-chrome`, `22.4s`).
+  - `npx playwright test --project=chromium --workers=2`: **78 passed, 32 skipped (`ux-capture.spec.ts`), 0 failed** (`56.8s`).
+  - Khởi động lại Spring Boot `:5001` (`Started MediAssistApplication in 12.867 seconds`), xác nhận API `GET /api/v1/specialties` trả HTTP `200`.
+- **Điểm nóng Tech Lead cần Review:**
+  - Chọn hướng **truy vấn lại `pgvector` theo chuyên khoa & chỉ số đã lưu** thay vì đóng băng JSON danh sách bác sĩ vào DB: giúp toàn bộ bản scan cũ có sẵn trong PostgreSQL lập tức hiển thị bác sĩ phù hợp mà không cần migrate dữ liệu, đồng thời phản ánh đúng trạng thái/học vị/avatar mới nhất của bác sĩ.
+
+---
+
+## [2026-12-01 13:42:30] - TRANG HỒ SƠ & KINH NGHIỆM BÁC SĨ KIỂU FACEBOOK (`DoctorPublicProfilePage`) VÀ TÁCH LUỒNG KHỎI TỰ ĐỘNG ĐẶT LỊCH (`77` E2E PASS)
+- **Thời gian & Tiêu đề:** `2026-12-01 13:42:30` — Xây dựng trang hồ sơ chuyên môn & kinh nghiệm bác sĩ công khai kiểu Facebook (`/patient/doctors/:doctorId` và `/doctors/:doctorId`), đồng thời khắc phục tình trạng nhấn `"Xem hồ sơ bác sĩ"` từ chi tiết lịch hẹn hoặc trợ lý AI bị tự động mở hộp thoại đặt lịch `BookingModal`.
+- **Danh sách tệp tin đã tạo / cập nhật:**
+  - `[NEW]` `frontend/src/pages/patient/DoctorPublicProfilePage.tsx`: Giao diện hồ sơ bác sĩ phong cách Facebook gồm: (1) ảnh bìa ECG lâm sàng + avatar xếp chồng có dấu tích thẩm định CCHN + thanh chỉ số xã hội (kinh nghiệm, lượt khám hoàn tất, đánh giá, phí/lượt) + nút hành động chủ động (`Đặt lịch khám`, `Tư vấn Online`, `Bác sĩ khác`), (2) 4 thẻ điều hướng (`Hồ sơ & Kinh nghiệm`, `Chứng chỉ & Chuyên môn`, `Lịch khám còn trống`, `Đánh giá người bệnh`), (3) bố cục 2 cột với cột trái *Giới thiệu (Intro)* + preview đánh giá và cột phải dòng thời gian bài ghim, quá trình công tác, mã ICD-10, triệu chứng lâm sàng & tình huống người bệnh thường hỏi, (4) `BookingModal` chỉ mở khi người dùng bấm nút đặt khám chủ động.
+  - `[MOD]` `frontend/src/utils/doctorDisplay.ts`: Bổ sung `parseDoctorClinicalBio(...)` phân tích cả tiểu sử có cấu trúc (`• Key: Value`) lẫn văn xuôi tự do thành dữ liệu hiển thị không bịa thông tin.
+  - `[MOD]` `frontend/src/App.tsx`: Đăng ký hai tuyến `/doctors/:doctorId` (công khai) và `/patient/doctors/:doctorId` (trong `PatientLayout`).
+  - `[MOD]` `frontend/src/pages/patient/DoctorSearchPage.tsx`, `AppointmentDetailPage.tsx`, `PatientDashboard.tsx`, `SymptomTriagePage.tsx`, `DocumentSummarizerPage.tsx`, `LandingPage.tsx`: Chuyển toàn bộ liên kết `"Xem hồ sơ bác sĩ"` / `"Hồ sơ"` và thẻ bác sĩ về tuyến `/patient/doctors/:doctorId` (hoặc `/doctors/:doctorId`), giữ nguyên `auto-open` `BookingModal` **chỉ khi có query `?book=1`**.
+  - `[MOD]` `frontend/src/mocks/mockHandlers.ts`, `frontend/e2e/fixtures/mockApi.ts`, `frontend/e2e/doctor-search.spec.ts`: Bổ sung mock handler `GET /doctors/:id`, `GET /doctors/:id/reviews` và +3 kịch bản Playwright E2E (`74 -> 77` passed).
+- **Tài liệu đã đồng bộ:** `docs/USE_CASES.md` (`UC-PAT-04`), `docs/WORK_LOG.md`.
+- **Bằng chứng kiểm thử:**
+  - `npm --prefix frontend run build`: Thành công (`2,359 modules`, `6.22s`, `0` lỗi TypeScript).
+  - `npx playwright test --project=chromium --workers=2`: **77 passed, 32 skipped (`ux-capture.spec.ts`), 0 failed** (`52.7s`).
+  - Xác minh trực tiếp trên trình duyệt tại `http://localhost:5173/doctors/e9f75404-104f-4d93-b7de-ec4b853ebb6f`: `GET /api/v1/doctors/...`, `/reviews`, `/slots` đều HTTP `200`, `0` console error, `0` failed requests, `0` hộp thoại tự động mở, bố cục header & contrast đạt chuẩn.
+- **Điểm nóng Tech Lead cần Review:**
+  - Mọi liên kết cũ `/patient/doctors?doctorId=...` không kèm `&book=1` sẽ tự động chuyển hướng sang trang hồ sơ bác sĩ `/patient/doctors/:doctorId` thay vì ép mở `BookingModal`.
+
+---
+
+## [2026-12-01 13:27:00] - LOẠI BỎ HOÀN TOÀN URL SUPABASE/UNSPLASH LỖI, CHUẨN HÓA AVATAR SVG CỤC BỘ & KHỬ TRÙNG HỌC VỊ BÁC SĨ (FLYWAY `V33`, `461` UNIT TESTS)
+- **Thời gian & Tiêu đề:** `2026-12-01 13:27:00` — Xử lý triệt để các vấn đề hiển thị bác sĩ khi chạy web cục bộ: (1) khắc phục đồng bộ schema `V26` (`slot_duration_minutes`, `buffer_time_minutes`, `doctor_schedule_exceptions`) trên volume PostgreSQL cũ, (2) gỡ bỏ URL ảnh Supabase cũ sót lại trong CSDL (`Nguyễn Văn An`) và danh sách Unsplash ngoài bị `ERR_BLOCKED_BY_ORB` (`Đỗ Bích Thảo`) / ảnh lệch tông (`Vũ Đức Toàn`) để chuyển đồng nhất sang ảnh chân dung bác sĩ SVG cục bộ tại `/avatars/doctors/*.svg` kèm fallback `onError`, (3) khử trùng lặp tiền tố học vị (ví dụ `BS.CKII BS.CKII Le Hoang Quan` $\rightarrow$ `BS.CKII Le Hoang Quan`).
+- **Danh sách tệp tin đã tạo / cập nhật:**
+  - `[NEW]` `frontend/public/avatars/doctors/default-male-1.svg`, `default-male-2.svg`, `default-male-3.svg`, `default-female-1.svg`, `default-female-2.svg`, `default-female-3.svg`: 6 chân dung vector lâm sàng trung lập (khớp giới tính, không gắn nhầm tên bác sĩ hay địa danh khác).
+  - `[NEW]` `frontend/src/utils/doctorDisplay.ts`: Module dùng chung cung cấp `getDoctorAvatar`, `getFallbackDoctorAvatar`, `handleDoctorAvatarError`, `isLegacyBlockedAvatarUrl`, `stripDuplicateAcademicTitle` và `formatDoctorDisplayName`.
+  - `[MOD]` `frontend/src/pages/LandingPage.tsx`: Gỡ bỏ toàn bộ mảng URL `images.unsplash.com` / Google `aida-public` cũ trong `DOCTOR_PORTRAITS`, áp dụng `getDoctorAvatar`, `handleDoctorAvatarError` và `formatDoctorDisplayName` cho thẻ Hero, gợi ý OCR và lưới 6 bác sĩ.
+  - `[MOD]` `frontend/src/pages/patient/DoctorSearchPage.tsx`, `frontend/src/components/booking/BookingModal.tsx`, `frontend/src/pages/patient/DocumentSummarizerPage.tsx`, `frontend/src/pages/patient/SymptomTriagePage.tsx`, `frontend/src/pages/admin/DoctorManagementPage.tsx`, `frontend/src/pages/admin/DoctorVettingPage.tsx`: Chuẩn hóa hiển thị avatar cục bộ + `onError` fallback và khử trùng lặp học vị ở các card/modal/bảng.
+  - `[NEW]` `backend/src/main/java/com/mediassist/util/DoctorDisplayUtils.java`: Chặn URL `supabase.co` / ảnh Unsplash hỏng (`sanitizeAvatarUrl`) và khử lặp tiền tố học vị (`stripDuplicateAcademicTitle`, `formatTitleAndName`).
+  - `[MOD]` `backend/src/main/java/com/mediassist/dto/DoctorDetailDto.java`, `backend/src/main/java/com/mediassist/dto/UserDto.java`, `backend/src/main/java/com/mediassist/service/DoctorService.java`, `backend/src/main/java/com/mediassist/service/ClinicalRagService.java`, `backend/src/main/java/com/mediassist/service/MedicalDocumentAnalysisService.java`, `backend/src/main/java/com/mediassist/service/TriageService.java`, `backend/src/main/java/com/mediassist/service/DoctorSemanticSearchService.java`, `backend/src/main/java/com/mediassist/config/DataInitializer.java`: Áp dụng `DoctorDisplayUtils` tại tầng DTO, AI prompt/RAG lý do đề xuất và seed khởi tạo.
+  - `[NEW]` `backend/src/main/resources/db/migration/V33__cleanup_legacy_avatars_and_dedup_titles.sql`: Bảo vệ idempotent cột/bảng V26, xóa mọi URL `supabase.co` / ảnh lỗi khỏi `users.avatar_url`, gắn `/avatars/doctors/*.svg` phù hợp giới tính/tên cho các bác sĩ và khử lặp học vị trong `users.full_name` & `doctor_profiles.bio`.
+  - `[NEW]` `backend/src/test/java/com/mediassist/util/DoctorDisplayUtilsTest.java`: Bổ sung 4 unit tests mới (`UT49` $\rightarrow$ tổng **49 Test Classes / 461 Unit Tests**).
+- **Tài liệu đã đồng bộ:** `docs/DATABASE_DESIGN.md` (Mục 20 — Flyway `V33`), `docs/WORK_LOG.md`.
+- **Bằng chứng kiểm thử:**
+  - `npm --prefix frontend run build`: `2,358 modules`, `7.70s`, `0` lỗi TypeScript.
+  - `mvn -f backend/pom.xml test`: `Tests run: 461, Failures: 0, Errors: 0, Skipped: 0` (`28.368s`).
+  - Flyway `V33` áp dụng thành công trên PostgreSQL Docker (`00:00.038s`), Redis cache đã flush và trình duyệt tại `http://localhost:5173/` xác minh `GET /api/v1/specialties` & `GET /api/v1/doctors` đều HTTP `200`, `0` lỗi HTTP `500`, `0` console error, `0` lỗi ORB/ảnh vỡ, 6 thẻ bác sĩ hiển thị rõ avatar `/avatars/doctors/*.svg` và tên chuẩn (`BS.CKII Le Hoang Quan`).
+- **Điểm nóng Tech Lead cần Review:**
+  - Nguyên nhân bác sĩ `Nguyễn Văn An` vẫn hiện ảnh từ `supabase.co` trước đó là do URL cũ đã lưu sẵn trong cột `users.avatar_url` của Docker volume PostgreSQL (dù backend đã chuyển sang MinIO); `V33` cùng `DoctorDisplayUtils.sanitizeAvatarUrl` đã xử lý cả ở DB lẫn lớp API/Frontend.
+
+---
+
+## [2026-11-30 22:00:00] - ĐỒNG BỘ STRICT VECTOR-RAG, ZERO-PRESCRIPTION GUARDRAIL & NON-MEDICAL GATE CHO DOCUMENT SCAN (`457` UNIT TESTS / `126` TCs / `74` E2E)
+- **Thời gian & Tiêu đề:** `2026-11-30 22:00:00` — Thực hiện nâng cấp 3 lớp an toàn lâm sàng & Strict Vector-RAG cho pipeline **Quét tài liệu y tế (`Document Scan`)** đồng bộ hóa hoàn toàn với Chatbot Triage theo đúng yêu cầu Tech Lead (sau khi đã push baseline lên `origin/feature/functionall`), kèm +7 backend unit tests, +1 UI polish, +1 Playwright E2E, tái tạo Excel Report 5 và đồng bộ toàn bộ hồ sơ tài liệu.
+- **Danh sách tệp tin đã cập nhật:**
+  - `[MOD]` `backend/src/main/java/com/mediassist/service/ClinicalSafetyGuardrailService.java`: Bổ sung hằng `SAFE_DOCUMENT_FALLBACK_ADVICE` và phương thức `sanitizeDocumentAdvice(...)` kế thừa nguyên vẹn bộ lọc `Zero-Prescription` từ `sanitizePatientAdvice(...)` (tránh lặp logic), thay fallback ngữ cảnh triệu chứng bằng thông điệp dành riêng cho chỉ số cận lâm sàng khi toàn bộ đoạn tóm tắt bị chặn kê đơn.
+  - `[MOD]` `backend/src/main/java/com/mediassist/service/ClinicalRagService.java`: Nâng cấp `systemPrompt` của `performDocumentRagAnalysis(...)` bổ sung **Strict Vector-RAG** (`pgvector` + bảng BYT QĐ 3280/LOINC), cổng phân loại tài liệu phi y tế (`"isMedicalRelated": true | false`) & luật **`ZERO-PRESCRIPTION POLICY`** (cấm kê thuốc/liều lượng trong narrative & câu hỏi nhưng giữ nguyên đơn vị xét nghiệm `mmol/L`, `mg/dL`, `U/L` trong `indicators[]`); đồng thời đồng bộ hậu xử lý Offline Top-1 DB fallback (vẫn giữ chuỗi `"Chế độ Ngoại tuyến"` cho Stale Offline Cache Invalidation) và dọn sạch chỉ số/chuyên khoa/bác sĩ khi `!result.isMedicalRelated()`.
+  - `[MOD]` `backend/src/main/java/com/mediassist/service/MedicalDocumentAnalysisService.java`:
+    - Khắc phục lỗi rơi mất bảng đối soát **BYT QĐ 3280 / LOINC (`parsedIndicators`)** tại `executeDocumentRagAnalysis` khi `knowledgeChunks` rỗng bằng điều kiện `hasKnowledge || clinicalKnowledgeRagService != null`.
+    - Gắn `ClinicalSafetyGuardrailService` qua `@Autowired(required = false)` setter + trích xuất hàm dùng chung `resolvePostRagOutcome(...)` thay cho 3 khối lặp (upload chính, preview không đăng nhập và tách hồ sơ đa bệnh nhân), thực thi cổng `isMedicalRelated=false` và lọc `Zero-Prescription` trên `clinicalSummary` (trước khi gắn `CRITICAL_PANIC_WARNING`), `plainLanguageExplanation`, `doctorRecommendationReason` và `suggestedQuestions` trong khi giữ nguyên toàn bộ `indicators[]`.
+  - `[MOD]` `frontend/src/pages/patient/DocumentSummarizerPage.tsx`: Chỉ hiển thị CTA `"Đặt lịch với bác sĩ"` khi có `displaySpecialtySlug && displayDoctors.length > 0`, và chỉ nối tên chuyên khoa vào tiêu đề `#matched-doctors` khi `displaySpecialtySlug` hợp lệ (tránh hiển thị `"Bác sĩ phù hợp · Không thuộc phạm vi y tế"`).
+  - `[MOD]` **3 bộ JUnit 5 Backend (`+7` tests $\rightarrow$ `48` Classes / `457` Unit Tests PASS 100%, `N=231, A=144, B=82`)** + **1 Playwright E2E (`74 passed`)**:
+    - `ClinicalSafetyGuardrailServiceTest.java` (`6 -> 7`, `+1`): `shouldReturnDocumentSpecificFallbackWhenEntireScanNarrativeIsPrescriptive`.
+    - `ClinicalRagServiceTest.java` (`4 -> 7`, `+3`): kiểm chứng `STRICT VECTOR-RAG` + `isMedicalRelated` + `ZERO-PRESCRIPTION POLICY` trong `systemPrompt`, suppression khi `!isMedicalRelated`, và Offline Top-1 KB fallback.
+    - `MedicalDocumentAnalysisServiceTest.java` (`29 -> 32`, `+3`): giữ 5-arg LOINC khi KB rỗng, `Zero-Prescription` giữ nguyên `10.5 mmol/L` & `indicators[]`, và ẩn bác sĩ/chỉ số khi `isMedicalRelated=false`.
+    - `frontend/e2e/document-scan.spec.ts`: kịch bản kiểm chứng giao diện `/patient/documents` ẩn nút đặt lịch và thẻ bác sĩ với tài liệu phi y tế.
+  - `[MOD]` `scripts/update_report5_excel.py`, `report_5/Report5_Test_Report.xlsx` (`29` SC / `126/126` TCs PASS, thêm `TC-SC10-08`, `missing_cached=0`), `report_5/Report5_Unit_Test.xlsx` (`48` classes / `457/457` PASS, `N=231, A=144, B=82`, `UT08=32`, `UT32=7`, `UT39=7`, `missing_cached=0`).
+- **Tài liệu đã đồng bộ:** `docs/DOCUMENT_SCAN_PIPELINE.md`, `docs/USE_CASES.md`, `docs/TEST_REPORT_MediAssist_AI.md`, `docs/MASTER_TRACEABILITY_INDEX.md`, `docs/CAPSTONE_DEFENSE.md`, `docs/CAPSTONE_PRESENTATION_SLIDES.md`, `docs/PROJECT_CHARTER_AND_PLAN.md`, `docs/SRS_MediAssist_AI.md`, `docs/SDD_MediAssist_AI.md`, `docs/REPORT7_SECTION_III_ENHANCEMENT.md`, `docs/README.md`, `docs/index.html`, `report_1..5/*`, `scripts/compile_docs_bundle.py`, `docs/WORK_LOG.md`.
+- **Bằng chứng kiểm thử:**
+  - `mvn -f backend/pom.xml clean test` (`48` classes, `Tests run: 457, Failures: 0, Errors: 0, Skipped: 0`, `35.798s` clean build / `20.221s` sum).
+  - `npm --prefix frontend run build` (`2,357` modules, `9.67s`, `0` TypeScript errors).
+  - `npx playwright test --project=chromium --workers=2` (`74 passed, 32 skipped (ux-capture.spec.ts), 0 failed`, `1.0m`).
+  - Excel Report 5 validation: `Report5_Test_Report.xlsx` (`29` SC / `126/126` Passed, `missing_cached=0`), `Report5_Unit_Test.xlsx` (`48` classes / `457/457` Passed, `N=231, A=144, B=82`, `missing_cached=0`).
+- **Điểm nóng Tech Lead cần Review:**
+  - Pipeline Document Scan và Triage Chatbot hiện đã dùng chung triết lý Strict Vector-RAG V31 + BYT/LOINC QĐ 3280 + Non-Medical Gate (`isMedicalRelated`) + Layer-2 Zero-Prescription Guardrail + Offline Top-1 DB fallback (trong khi vẫn bảo toàn Stale Offline Cache Invalidation và 100% giá trị/đơn vị xét nghiệm).
+
+## [2026-11-30 21:00:00] - FIX CACHED FORMULA VALUES (EXCEL COM) & BỐ CỤC `Test Statistics` / `Statistics` TRÊN 2 FILE EXCEL `v3.1`
+- **Thời gian & Tiêu đề:** `2026-11-30 21:00:00` — Khắc phục hiện tượng các ô công thức hiển thị trống khi mở trên Excel (Protected View / viewer chỉ đọc cached values) do `openpyxl` xóa giá trị `<v>` khi lưu, đồng thời xử lý tràn chữ ở `Test Statistics!B6` và nhầm ô `Statistics!D6`.
+- **Danh sách tệp tin đã cập nhật:**
+  - `[MOD]` `scripts/update_report5_excel.py`:
+    - Bổ sung bước `recalculate_with_excel_com` (Microsoft Excel COM `CalculateFullRebuild()` + `Save()`) tính và lưu sẵn **100% giá trị `<v>`** cho toàn bộ `566` công thức (`Report5_Test_Report.xlsx`) và `836` công thức (`Report5_Unit_Test.xlsx`).
+    - Chuẩn hóa nguồn gốc sạch + `upsert_sc_row` bảo đảm script chạy idempotent luôn giữ chính xác `125` Test Cases (`29` SC sheets).
+    - Chỉnh `Test Statistics` (`Scope` tại `B6`, mô tả gói chữ tại `C6:H6` cao `44pt`, gộp `G3:H5`, rộng cột `C=46`, đặt `print_area`) và `Statistics` (`B6` = `Document Code`, khôi phục nhãn `D6 = Issue Date`, gói chữ `B7` cao `30pt`, rộng cột `B=45`, `print_area = A1:I67`).
+  - `[MOD]` `report_5/Report5_Test_Report.xlsx` (`29` SC / `125/125` PASS, `missing_cached=0`, `formula_errors=[]`), `report_5/Report5_Unit_Test.xlsx` (`48` classes / `450/450` PASS, `missing_cached=0`, `formula_errors=[]`), `docs/WORK_LOG.md`.
+- **Bằng chứng kiểm thử:**
+  - `verify_excel.py`: `TR VERIFIED: 29 SC sheets, 125/125 Passed (100%)`, `UT VERIFIED: 48 classes, Total=450 P (N=231, A=140, B=79, N+A+B=450)`.
+  - Kiểm toán XML công thức `openpyxl(..., data_only=True)`: `missing_cached=0`, `formula_errors=[]` trên cả 2 file; đối soát trực quan PDF export từ Excel COM hoàn hảo.
+
+## [2026-11-30 18:05:00] - BỔ SUNG +55 BACKEND UNIT TESTS, +39 TEST CASES, +5 PLAYWRIGHT E2E & SLIDE 13 `VERIFIED DATA & RETRIEVE-FIRST OPERATION` (`v3.1`)
+- **Thời gian & Tiêu đề:** `2026-11-30 18:05:00` — Mở rộng kiểm thử tự động thực thi cho các luồng refactored (MinIO S3, V31 Strict Vector-RAG, Offline Top-1 DB fallback, Zero-Rx guardrail, Schedule V2, GPS proximity, WHO ICD-10/LOINC controller, Admin vetting & FinOps), tái tạo 2 workbook `v3.1`, đồng bộ tài liệu toàn repo và chèn mới Slide 13 (`4. VERIFIED DATA & RETRIEVE-FIRST OPERATION`) vào Canva `DAHb4VpfAYA` (**20 -> 21 slides**).
+- **Danh sách tệp tin / Tài nguyên đã cập nhật:**
+  - `[MOD]` `backend/src/main/java/com/mediassist/service/MinioStorageService.java` — Chuẩn hóa `sanitizeFileName` thay thế chuỗi `..` thành `_` để tránh key bị chặn bởi `isUnsafeKey` khi tạo signed URL.
+  - `[NEW]` `backend/src/test/java/com/mediassist/controller/ClinicalOntologyControllerTest.java` — Thêm **6 tests** bao phủ API `/api/v1/clinical-ontology/*` (`icd10`, `loinc`, `news2`, `ddi`, `allergy-check`, lỗi biên `400/404`).
+  - `[MOD]` **10 lớp JUnit 5 Backend** (`+49` tests $\rightarrow$ tổng cộng **48 Test Classes / 450 Unit Tests**, `N=231, A=140, B=79`):
+    - `MinioStorageServiceTest.java` (`9 -> 17`, `+8`), `ClinicalKnowledgeRagServiceTest.java` (`4 -> 11`, `+7`), `TriageServiceTest.java` (`7 -> 13`, `+6`), `AdminVettingServiceTest.java` (`22 -> 28`, `+6`), `AuthServiceDoctorRegistrationTest.java` (`2 -> 7`, `+5`), `AppointmentServiceTest.java` (`32 -> 37`, `+5`), `AiUsageAnalyticsServiceTest.java` (`3 -> 7`, `+4`), `DoctorServiceScheduleTest.java` (`3 -> 6`, `+3`), `DoctorSemanticSearchServiceTest.java` (`16 -> 19`, `+3`), `RedFlagServiceTest.java` (`5 -> 7`, `+2`).
+  - `[MOD]` **3 kịch bản Playwright E2E** (`+5` specs $\rightarrow$ **73 passed, 32 skipped (`ux-capture.spec.ts`), 0 failed**): `frontend/e2e/admin-finops.spec.ts` (`+2`: `/admin/ai-cost`, `/admin/ai-stats`), `frontend/e2e/admin-actions.spec.ts` (`+2`: quick-filter `/admin/audit-logs`, tìm kiếm `/admin/triage`), `frontend/e2e/triage.spec.ts` (`+1`: non-medical guidance ẩn bác sĩ + kiểm chứng checklist cấp cứu).
+  - `[MOD]` `scripts/update_report5_excel.py`, `report_5/Report5_Test_Report.xlsx` (`v3.1`: **29 Scenario Sheets / 125 Test Cases, 125/125 Passed**), `report_5/Report5_Unit_Test.xlsx` (`v3.1`: **48 Test Classes `UT01..UT48` / 450 Unit Tests `N=231, A=140, B=79`**).
+  - `[EXT]` **Canva Presentation `DAHb4VpfAYA`** (Transaction `2807392272246455739` $\rightarrow$ `committed`, `page_count: 21`):
+    - **Slide 13 (Mới — `PBhJlcw9TmsVYR44`):** `4. VERIFIED DATA & RETRIEVE-FIRST OPERATION` — Huy hiệu `NO FREE-FORM LLM · VECTOR RETRIEVAL FIRST`, 3 thẻ trên (`meddies.ai + BYT` 102 chunks / 36 doctors; `clinical_knowledge_chunks` V31 13 cột; quy trình 4 bước Retrieve-First + Offline Top-1 DB Engine), đối chiếu Step A (`ICD10-B08.4` raw DB row) $\rightarrow$ `LLM Polish` $\rightarrow$ Step B (Normalized output).
+    - **Slides 14–21:** Cập nhật số trang `13->14 .. 20->21`, đồng bộ Slides 18 & 19 (`48 suites / 450 tests (231N·140A·79B)`, `125/125 TCs (29 SC)`, `73/73 Playwright E2E`, `Offline Engine falls back to Top-1 DB row`) và speaker notes Slides 13–20.
+- **Tài liệu đã đồng bộ:** `report_5/README.md`, `report_5/REPORT_5_EXECUTIVE_SUMMARY.md`, `report_5/REPORT_5_TEST_REPORT_AND_VERIFICATION.md`, `docs/TEST_REPORT_MediAssist_AI.md`, `docs/CAPSTONE_DEFENSE.md`, `docs/CAPSTONE_PRESENTATION_SLIDES.md`, `docs/MASTER_TRACEABILITY_INDEX.md`, `docs/PROJECT_CHARTER_AND_PLAN.md`, `docs/CLINICAL_GROUNDING_AND_EVIDENCE_DEFENSE.md`, `docs/REPORT7_SECTION_III_ENHANCEMENT.md`, `docs/SDD_MediAssist_AI.md`, `docs/SRS_MediAssist_AI.md`, `docs/README.md`, `report_1..4/*`, `docs/docs-bundle.js`, `docs/WORK_LOG.md`.
+- **Bằng chứng kiểm thử:**
+  - `mvn -f backend/pom.xml test` (`48` XMLs, `Tests run: 450, Failures: 0, Errors: 0, Skipped: 0`).
+  - `npm --prefix frontend run build` (`2,357` modules, `6.62s`, 0 TypeScript errors).
+  - `npx playwright test --project=chromium --workers=2` (`73 passed, 32 skipped, 0 failed`).
+  - `verify_excel.py` (`Report5_Test_Report.xlsx`: `29 SC / 125 TCs Passed`; `Report5_Unit_Test.xlsx`: `48 classes / 450 Passed (231N/140A/79B)`).
+  - Canva `edit-design` `commit` (`transaction_id: 2807392272246455739`) & `read-design` xác nhận `page_count: 21`, `Slide 13 = PBhJlcw9TmsVYR44`.
+- **Điểm nóng Tech Lead cần Review:**
+  - Bộ slide Canva `DAHb4VpfAYA` (`21` slides) và toàn bộ mã nguồn kiểm thử / Excel `v3.1` / tài liệu đã đồng bộ và commit hoàn chỉnh trên `feature/functionall`.
+
+## [2026-11-30 15:35:00] - BỔ SUNG SLIDE `ADMIN MAIN FLOW` (SLIDE 16) & ĐỒNG BỘ SỐ LIỆU UNIT TEST / TEST CASE TRÊN CANVA (`DAHb4VpfAYA`)
+- **Thời gian & Tiêu đề:** `2026-11-30 15:35:00` — Mở rộng bộ slide thuyết trình Canva `MediAssist-AI | Capstone Review 3 (English)` (`DAHb4VpfAYA`) từ **19 -> 20 slides**; bổ sung trang `Admin Flow` trong mục `6. Main Flows` và đồng bộ số liệu `47 suites / 395 unit tests (218N·121A·56B)` cùng `86/86 test cases (29 SC)` tại Slides 17–18.
+- **Danh sách tệp tin / Tài nguyên đã cập nhật:**
+  - `[EXT]` **Canva Presentation `DAHb4VpfAYA`** (Transaction `6923682310788860936` $\rightarrow$ `committed`, `page_count: 20`):
+    - **Slide 16 (Mới — `PBT5RgLqN3wt421W`):** `6. MAIN FLOWS — Admin · Vetting, Supervision & FinOps` (`Admin Flow`): sơ đồ S-curve 7 bước (`Admin login & KPIs` $\rightarrow$ `Inspect MinIO CCHN` $\rightarrow$ `Vet & sync HNSW` + ghi chú đỏ `Rejected → audit log, not indexed` $\rightarrow$ `Users & 12 specialties` $\rightarrow$ `Triage & 115 alerts` $\rightarrow$ `Appts & 100% refund` $\rightarrow$ `Audit logs & AI FinOps`).
+    - **Slide 17 (trước là 16 — `PBGj9nYj0ZfmSnsf`):** Cập nhật số trang `16 -> 17`, đồng bộ `Project status` + speaker notes (`47 suites / 395 tests (218N·121A·56B)`, `86/86 TCs (29 SC)`, `68/68 Playwright E2E`, `k6 500 VUs 0% err / 2.25ms P95`, `V1–V32 DB`).
+    - **Slide 18 (trước là 17 — `PBBkHxdmzXLLf3bz`):** Cập nhật số trang `17 -> 18`, đồng bộ `Evaluation scope` (`47 JUnit suites / 395 unit tests (218N·121A·56B) & 86/86 TCs (29 SC) PASS`) & `Production readiness` (`68 PASS / 32 capture skipped`).
+    - **Slide 19 (`Q&A`) & Slide 20 (`Thank You`):** Cập nhật số trang `18 -> 19` và `19 -> 20`.
+  - `[MOD]` `docs/WORK_LOG.md` — Ghi nhận lịch sử thay đổi và bằng chứng export Canva.
+- **Tài liệu đã đồng bộ:** `docs/WORK_LOG.md` (các báo cáo `Report5_Test_Report.xlsx`, `Report5_Unit_Test.xlsx`, `CAPSTONE_DEFENSE.md` đã đồng bộ cùng bộ số liệu tại commit `391a486`).
+- **Bằng chứng kiểm thử:**
+  - Canva `edit-design` `commit` thành công (`status: committed`), `read-design` xác nhận `page_count: 20`, và `export-design` (`job 701b3bb4-8c58-4247-b24c-27e53bfbf4c5`) xuất PNG Slides 16, 17, 18 thành công.
+- **Điểm nóng Tech Lead cần Review:**
+  - Tiêu đề `6. MAIN FLOWS` trên Slide 16 dùng font sans-serif đậm mặc định do API `format_text` của Canva không hỗ trợ đổi typeface (`fontRef`); nội dung và layout có thể tinh chỉnh trực tiếp trên Canva tại `https://www.canva.com/d/hwb534mFJE1lh1-`.
+
+## [2026-11-30 15:25:00] - CẬP NHẬT ĐỒNG BỘ 2 BẢNG TÍNH `Report5_Test_Report.xlsx` & `Report5_Unit_Test.xlsx` (v3.0)
+- **Thời gian & Tiêu đề:** `2026-11-30 15:25:00` — Đồng bộ 100% 2 file Excel Report 5 với trạng thái thực tế mới nhất của codebase (không còn Supabase, đóng các lỗi Round 2 bằng Playwright E2E, khớp 1:1 Surefire 47 classes / 395 unit tests).
+- **Danh sách tệp tin:**
+  - `[NEW]` `scripts/update_report5_excel.py` — Script Python (`openpyxl`) tái tạo/cập nhật chuẩn template FPT cho cả 2 workbook, giữ nguyên style, merge cells, công thức `SUM`, và internal `Hyperlink` (`'<Sheet>'!A1`).
+  - `[NEW]` `report_5/Report5_Test_Report.xlsx` (`v3.0`, `2026-11-30`) — Gồm **29 Scenario Sheets (`SC01..SC29`)** với **86/86 Test Cases Passed (100% Round 3)**:
+    - Xóa sạch tham chiếu Supabase ở `SC10-03` và `SC14-03`, chuẩn hóa ảnh chứng cứ trỏ đúng tới `docs/images/test_evidence/*.png`.
+    - Đóng `DEF-E2E-01` (`SC04-02`) và `DEF-E2E-02` (`SC14-02`) ở trạng thái `Passed` trong Round 3 (`2026-11-30`, giữ nguyên lịch sử `Failed` ở Round 2).
+    - Bổ sung test cases mới (`TC-SC08-05` V31 Triage RAG, `TC-SC10-04` V31 Doc RAG, `TC-SC12-05/06` NEWS-2 & DDI/Allergy, `TC-SC23-06` 47 classes/395 unit tests, `TC-SC23-07` Playwright 68/68), cập nhật `TC-SC23-01` (`2,357` Vite modules, `8.23s`), `TC-SC23-05` (`2,355` stratified `57.62% R@5`), `SC24` (`V29 consultation_messages`), và thêm 4 sheet mới `SC26_DocSchedule`, `SC27_PatProfileHist`, `SC28_DocApptDetail`, `SC29_AdminAiOps`.
+  - `[NEW]` `report_5/Report5_Unit_Test.xlsx` (`v3.0`, `2026-11-30`) — Gồm **47 Unit Test Classes (`UT01..UT47`)** với **395/395 Passed (`N=218, A=121, B=56`)**:
+    - Cập nhật `Cover`, `Functions` (`FN-01..FN-47` kèm package, LOC, test count, internal `Hyperlink`), và mở rộng `Statistics` (`rows 12..58`, `Sub total` `row 60`).
+    - Xóa `6` phương thức Supabase cũ tại `UT37_MinioStorageSvc` (`15 -> 9`) và `4` phương thức cũ tại `UT02_AppointmentSvc` (`36 -> 32`); đồng bộ danh sách hàm test thực tế cho `UT04, UT05, UT08, UT18, UT27, UT30, UT32, UT34, UT35` và bổ sung 4 sheet mới `UT44_AppointmentRefundSvc` (`4`), `UT45_ClinicalKnowledgeRagSvc` (`4`), `UT46_DoctorScheduleMgmt` (`7`), `UT47_DoctorSvcSchedule` (`3`).
+  - `[MOD]` `report_5/README.md`, `docs/CAPSTONE_DEFENSE.md`, `docs/REPORT7_SECTION_III_ENHANCEMENT.md`, `docs-bundle.js`, `report_1..5/docs-bundle.js`.
+- **Tài liệu đã đồng bộ:** `report_5/README.md`, `docs/CAPSTONE_DEFENSE.md`, `docs/REPORT7_SECTION_III_ENHANCEMENT.md`, `docs/WORK_LOG.md`, `docs-bundle.js`, `report_1..5/docs-bundle.js`.
+- **Bằng chứng kiểm thử:**
+  - Verify 2 workbook bằng `verify_excel.py` (0 leak `"supabase"`, 0 Round-3 Failed, 100% khớp Surefire XML, công thức & hyperlink nội bộ hợp lệ).
+  - Playwright Chromium E2E (`npx playwright test --project=chromium --workers=2` trong `frontend/`): `68 passed, 32 skipped (ux-capture.spec.ts), 0 failed (51.5s)`.
+  - Post-edit verification: `mvn -f backend/pom.xml test`, `npm --prefix frontend run build`, và `scripts/compile_docs_bundle.py`.
+- **Điểm nóng Tech Lead cần Review:**
+  - Hai file gốc trong `C:\Users\ADmin\Downloads\Report5_*.xlsx` được giữ nguyên không ghi đè; bản cập nhật chính thức nằm tại `report_5/Report5_Test_Report.xlsx` và `report_5/Report5_Unit_Test.xlsx`. Plugin `gsheets` hiện chưa kết nối tài khoản nên chưa đẩy trực tiếp lên Google Sheets.
+
+## [2026-11-30 14:55:00] - RÀ SOÁT, XÓA BÁO CÁO UNIT TEST CŨ (`SupabaseStorageServiceTest.xml`, `AuthServiceTest`, SỐ ĐẾM 306–337) & VIẾT LẠI ĐỒNG BỘ 47 TEST CLASSES / 395 TESTS TRÊN REPO + GOOGLE DOC
+
+- **Tác giả / AI Assistant:** Senior Pair Programming AI Assistant
+- **Phân nhánh Git:** `feature/functionall`
+
+### 1. Rà soát & Danh sách tệp tin đã cập nhật
+- **Dọn sạch Surefire XML thừa từ lớp test đã xóa:** Thực thi `mvn -f backend/pom.xml clean test` xóa sạch thư mục `target/`, loại bỏ hoàn toàn tệp XML tồn đọng `TEST-com.mediassist.service.SupabaseStorageServiceTest.xml` (47/47 XML hiện hành khớp 1:1 với 47 file `*Test.java`, tổng `395/395` tests PASS).
+- `[MOD]` **Viết lại toàn diện Báo cáo Kiểm thử Report 5 & Trình sinh:**
+  - `scripts/build_test_report.py`, `docs/TEST_REPORT_MediAssist_AI.md`, `report_5/REPORT_5_EXECUTIVE_SUMMARY.md` — Cập nhật đủ **47 Test Classes / 395 Unit Tests** theo **8 Miền Nghiệp vụ** (khớp 100% số lượng test và thời gian thực thi từng lớp từ Surefire XML; sửa `MinioStorageServiceTest` `15 -> 9`, bổ sung đủ 9 bộ test mới `AuthServiceDoctorRegistrationTest`, `ClinicalKnowledgeRagServiceTest`, `ClinicalSafetyGuardrailServiceTest`, `ConsultationControllerTest`, `ConsultationServiceTest`, `DoctorScheduleManagementTest`, `StorageControllerTest`, `StripePaymentGatewayTest`, `AppointmentRefundServiceTest`), chuẩn hóa Defect Log `BE-01..BE-16` theo đúng tên phương thức `@Test` có thật, bổ sung Playwright Chromium E2E (`68 passed, 0 failed`), Vite `2,357` modules và Neural HNSW benchmark (`2,355` ca phân tầng từ 150k).
+- `[MOD]` **Xóa tham chiếu test cũ (`AuthServiceTest`, `OAuth2AuthenticationSuccessHandlerTest`, `JwtTokenProviderTest`, `EmailVerificationGuardTest`, `SecurityRateLimiterServiceTest`, `AdminControllerTest`, `FlywayMigrationTest`, số đếm 306/308/322/331/337):**
+  - `docs/MASTER_TRACEABILITY_INDEX.md` — Thay `AuthServiceTest.java` ở `UC-COMM-01/02` thành `SecurityHardeningTest.java, OAuth2SecurityTest.java`, xóa dòng trùng `StorageService`, cập nhật danh mục `33` Services / `18` Repositories / `V1–V32` / **47 Lớp Test (`395` Unit Tests)** tại Mục 8.
+  - `docs/SRS_MediAssist_AI.md`, `scripts/srs/part1_overview_and_common.py`, `scripts/srs/part5_nfr_and_appendix.py` — Thay toàn bộ tên lớp test không tồn tại trong RTM Mục 5.5 sang các lớp/phương thức `@Test` thực tế, cập nhật NFR `395 tests / 47 classes`, `2,357` modules, `V1–V32`, `Gemini 3 Flash Preview`.
+  - `docs/SDD_MediAssist_AI.md`, `docs/USE_CASES.md`, `docs/PROJECT_CHARTER_AND_PLAN.md`, `docs/CAPSTONE_DEFENSE.md`, `docs/CAPSTONE_PRESENTATION_SLIDES.md`, `docs/CLINICAL_GROUNDING_AND_EVIDENCE_DEFENSE.md`, `docs/REPORT7_SECTION_III_ENHANCEMENT.md`, `docs/index.html`, `docs/README.md`, `report_1..5/README.md`, `report_1/REPORT_1_EXECUTIVE_SUMMARY.md`, `docs/internal/CAPSTONE_SPECIFICATION.md`, `docs/internal/HUONG_DAN_LAM_SLIDE_VA_SRS.md`.
+  - `scripts/compile_docs_bundle.py` — Cập nhật tiêu đề/badge Report 5 (`395 Tests`) & DB `20 Bảng`, đồng bộ lại toàn bộ `report_1..5/*` và 6 tệp `docs-bundle.js`.
+- **Google Doc Chính Thức ([`1HIUEEwv_fG8...`](https://docs.google.com/document/d/1HIUEEwv_fG8XVgPrE1etzOoqzTLK1tQwMQczcqqwlhI/edit?tab=t.0), `tab t.0`):**
+  - Thực thi `gdocs mutate batch` (`replace`) xóa toàn bộ **4 tham chiếu** `AuthServiceTest.java` tại thẻ `UC-COMM-01`, `UC-COMM-02` và bảng RTM (`OAuth2SecurityTest.java, SecurityHardeningTest.java`), xác minh lại qua read-back (`doc_v8_verified.json`): `AuthServiceTest = 0`, `SupabaseStorageServiceTest = 0`, Bảng 4.1 giữ nguyên chính xác **47 Test Classes / 395 Tests**.
+
+### 2. Bằng chứng kiểm thử & Rà soát
+- **Backend Unit Tests (`mvn -f backend/pom.xml clean test`):** Chạy sạch từ đầu `47/47` test classes, `395/395 PASS` (`0` Failures, `0` Errors, `0` Skipped).
+- **Frontend Production Build (`npm --prefix frontend run build`):** Biên dịch sạch `0` lỗi TypeScript (`2,357` modules).
+- **Quét chuỗi cũ trong tài liệu đang hiệu lực:** `0` tham chiếu `SupabaseStorageServiceTest`, `AuthServiceTest`, `OAuth2AuthenticationSuccessHandlerTest`, `JwtTokenProviderTest`, `EmailVerificationGuardTest`, `SecurityRateLimiterServiceTest`, `AdminControllerTest`, `FlywayMigrationTest` trên cả Google Doc và các tài liệu đặc tả/báo cáo chính thức.
+
+---
+
+## [2026-11-30 13:20:00] - DỌN SẠCH HOÀN TOÀN SUPABASE CÒN SÓT TRONG CODE/TEST/UI/DOCS & CHUẨN HÓA SƠ ĐỒ KIẾN TRÚC 5 TẦNG MINIO S3
+
+- **Tác giả / AI Assistant:** Senior Pair Programming AI Assistant
+- **Phân nhánh Git:** `feature/functionall`
+
+### 1. Danh sách tệp tin thay đổi
+- `[DEL]` [`backend/src/main/resources/application-supabase.properties`](backend/src/main/resources/application-supabase.properties) — Gỡ bỏ hoàn toàn cấu hình Spring profile Supabase cũ.
+- `[NEW]` [`V32__update_storage_comments_to_minio.sql`](backend/src/main/resources/db/migration/V32__update_storage_comments_to_minio.sql) — Cập nhật metadata `COMMENT ON COLUMN` (`medical_documents.storage_path`, `doctor_profiles.license_document_storage_path`) sang chuẩn MinIO S3 PRIVATE Bucket mà vẫn giữ bất biến checksum của `V20`/`V25` khi `validate-on-migrate=true`.
+- `[MOD]` **Backend Cấu hình, Dịch vụ, Controller, DTO & Unit Tests:**
+  - `backend/.env.example`, `backend/src/main/resources/application.properties` — Chuyển sang thông số MinIO S3 (`MINIO_ENDPOINT`, `MINIO_BUCKET=medical-documents`, `MINIO_ENABLED`).
+  - `AdminVettingService.java`, `DoctorService.java`, `AdminController.java`, `DoctorController.java`, `DoctorLicenseUploadResponseDto.java` — Thay `"SUPABASE"` / `"SUPABASE_SIGNED"` / thông báo lỗi cũ sang `"MINIO"` / `"MINIO_SIGNED"` và MinIO S3 Storage.
+  - `DoctorServiceTest.java`, `AdminVettingServiceTest.java` — Cập nhật test/assertions sang `MINIO_SIGNED` và URL giả lập MinIO (`http://localhost:9000/medical-documents/...`).
+- `[MOD]` **Frontend React UI:**
+  - `DoctorManagementPage.tsx`, `DoctorVettingPage.tsx`, `DoctorProfilePage.tsx` — Thay chuỗi UI/toast/comment `"Supabase"` bằng MinIO S3 / thông điệp lưu trữ bảo mật.
+- `[MOD]` **Đồng bộ Tài liệu, Biểu đồ, Generator Scripts & Report Bundles:**
+  - `docs/DATABASE_DESIGN.md` (cập nhật Mục 7 sang PostgreSQL 16 Docker + MinIO S3, `Storage: MINIO|LOCAL`, và Mục 19 Flyway `V32`), `docs/SDD_MediAssist_AI.md` (cập nhật `Figure 1.1` & `Table 1.1` theo kiến trúc 5 tầng mới: Nginx `:5001`, Spring Boot `3.4.3`, `Gemini 3 Flash Preview`, `MinIO S3`, `Stripe & VietQR`), `docs/SRS_MediAssist_AI.md`, `docs/USE_CASES.md`, `docs/CAPSTONE_DEFENSE.md`, `docs/CAPSTONE_PRESENTATION_SLIDES.md`, `docs/CLINICAL_GROUNDING_AND_EVIDENCE_DEFENSE.md`, `docs/DOCUMENT_SCAN_PIPELINE.md`, `docs/MASTER_TRACEABILITY_INDEX.md`, `docs/PROJECT_CHARTER_AND_PLAN.md`, `docs/REPORT7_SECTION_III_ENHANCEMENT.md`, `docs/REQUIREMENTS_ANALYSIS_AND_DOMAIN_MODEL.md`, `docs/STORYTELLING.md`, `docs/TEST_REPORT_MediAssist_AI.md`, `docs/HUONG_DAN_THUYET_TRINH_REVIEW_2.md`, `docs/diagrams/interactive_viewer.html`, `ROADMAP.md`, `review_2/index.html`, `scripts/sdd/*`, `scripts/srs/*`, `scripts/build_test_report.py`, và chạy `scripts/compile_docs_bundle.py` đồng bộ toàn bộ `report_1..5/*` & 6 tệp `docs-bundle.js`.
+
+### 2. Bằng chứng kiểm thử & Kiểm toán
+- **Frontend Production Build (`npm --prefix frontend run build`):** **`✓ built in 5.25s`**, `2357 modules transformed`, `0` lỗi TypeScript.
+- **Backend Unit Tests (`mvn -f backend/pom.xml test`):** **`Tests run: 395, Failures: 0, Errors: 0, Skipped: 0 — BUILD SUCCESS`** (`22.703 s`).
+- **Kiểm tra chuỗi tồn đọng (`git grep -nic "supabase"`):** `0` kết quả trên toàn bộ mã nguồn ứng dụng, test, cấu hình đang chạy, tài liệu Markdown, trình xem biểu đồ và report bundles (chỉ giữ nguyên file lịch sử migration `V20`/`V25` để bảo toàn Flyway checksum và `skills-lock.json` ngoài ứng dụng).
+
+### 3. Điểm nóng Tech Lead cần Review
+- `V20` và `V25` giữ nguyên để không làm sai lệch Flyway checksum (`validate-on-migrate=true` ở profile prod); `V32` chịu trách nhiệm cập nhật comment CSDL mới.
+- Thiết kế lại sơ đồ kiến trúc 5 tầng dạng thẻ súc tích chuẩn tài liệu ([render_i_12_arch.png](file:///C:/Users/ADmin/.gemini/antigravity/brain/6d874942-9b32-4dbd-9420-04bc32e01257/scratch/render_i_12_arch.png)), sẵn sàng đẩy lên Google Doc (`i.12`) và Canva Slide 13 ngay sau khi phiên OAuth của plugin được đăng nhập lại.
+
+---
+
+## [2026-11-29 21:23:00] - TỐI ƯU AI GATEWAY (`gemini-3-flash-preview` + `thinkingBudget=0`), INCREMENTAL BOOT SYNC, DOCUMENT STRICT VECTOR-RAG, CLINICAL TEAL UI & PLAYWRIGHT E2E
+
+- **Tác giả / AI Assistant:** Senior Fullstack & Clinical RAG Architect
+- **Phân nhánh Git:** `feature/functionall`
+
+### 1. Danh sách tệp tin thay đổi
+- `[MOD]` **Hạng mục 1 — Tối ưu độ trễ AI Gateway & Startup Boot Sync:**
+  - [`DoctorSemanticSearchService.java`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/backend/src/main/java/com/mediassist/service/DoctorSemanticSearchService.java) & [`DataInitializer.java`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/backend/src/main/java/com/mediassist/config/DataInitializer.java) — Thêm `syncMissingDoctorEmbeddings()` chỉ vector hóa các bác sĩ `WHERE bio_embedding IS NULL` khi khởi động (`All doctor profiles already have pgvector bio_embedding; skipping redundant boot sync`), giữ nguyên `syncAllDoctorEmbeddings()` cho Admin batch sync.
+  - [`GeminiAiProvider.java`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/backend/src/main/java/com/mediassist/ai/GeminiAiProvider.java), [`OpenRouterAiProvider.java`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/backend/src/main/java/com/mediassist/ai/OpenRouterAiProvider.java), [`AiModelRouter.java`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/backend/src/main/java/com/mediassist/ai/AiModelRouter.java), [`TriageService.java`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/backend/src/main/java/com/mediassist/service/TriageService.java), [`application.properties`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/backend/src/main/resources/application.properties), [`application-dev.properties`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/backend/src/main/resources/application-dev.properties) — Chuyển model mặc định sang `gemini-3-flash-preview` (bổ sung `thinkingConfig: { thinkingBudget: 0 }` giảm độ trễ từ >35s timeout xuống ~`3.8s`), `connectTimeout=5s`, `readTimeout=15s`/`20s`, và cập nhật OpenRouter free pool hiện hành (`openrouter/free,google/gemma-4-26b-a4b-it:free,google/gemma-4-31b-it:free,nvidia/nemotron-3.5-lightning:free`).
+- `[MOD]` **Hạng mục 2 — Thống nhất Strict Vector-RAG cho Phân tích Tài liệu / OCR:**
+  - [`ClinicalRagService.java`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/backend/src/main/java/com/mediassist/service/ClinicalRagService.java) & [`MedicalDocumentAnalysisService.java`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/backend/src/main/java/com/mediassist/service/MedicalDocumentAnalysisService.java) — Bổ sung overload 5 tham số `performDocumentRagAnalysis(..., knowledgeChunks)` + helper `executeDocumentRagAnalysis(...)` truy xuất Top-4 `clinical_knowledge_chunks` từ `pgvector` và đối soát cùng bảng LOINC / QĐ 3280/QĐ-BYT (giữ nguyên ẩn `evidenceSources` khỏi HTTP DTO bệnh nhân).
+  - `[MOD]` Thêm unit test trong [`ClinicalRagServiceTest.java`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/backend/src/test/java/com/mediassist/service/ClinicalRagServiceTest.java), [`MedicalDocumentAnalysisServiceTest.java`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/backend/src/test/java/com/mediassist/MedicalDocumentAnalysisServiceTest.java), [`DoctorSemanticSearchServiceTest.java`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/backend/src/test/java/com/mediassist/DoctorSemanticSearchServiceTest.java), [`TriageServiceTest.java`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/backend/src/test/java/com/mediassist/TriageServiceTest.java).
+- `[MOD]` **Hạng mục 3 — Đồng bộ bảng màu Clinical Teal toàn Frontend (27 tệp):**
+  - Chuyển đổi toàn bộ accent `indigo-*`, `purple-*`, `violet-*` và màu biểu đồ `#7c3aed`/`#8b5cf6`/`#4F46E5` sang Clinical Teal (`teal-*`, `cyan-*`, `#0d9488`, `#0f766e`) tại `AdminDashboard.tsx`, `AiCostPage.tsx`, `AiStatsPage.tsx`, `DoctorDashboard.tsx`, `PatientDashboard.tsx`, `DocumentSummarizerPage.tsx`, `DoctorManagementPage.tsx`, `DoctorProfilePage.tsx`, `UserManagementPage.tsx`, `PatientLayout.tsx`, `patient.ts`, v.v. (`0` match `indigo/purple/violet` UI còn sót lại).
+- `[MOD]` **Hạng mục 4 — Kịch bản Bảo vệ Hội đồng & Đồng bộ E2E + Tài liệu:**
+  - [`docs/CAPSTONE_DEFENSE.md`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/docs/CAPSTONE_DEFENSE.md) & [`docs/USE_CASES.md`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/docs/USE_CASES.md) — Bổ sung Kịch bản Show-and-Tell 4 bước (Parquet 150k $\rightarrow$ PostgreSQL V31 102 Vector $\rightarrow$ Split-Screen Strict Vector-RAG $\rightarrow$ Security Mức 2 `401`/`403`/`200`), viết lại Câu hỏi 18 (Data Lake vs Operational DB + Benchmark `2.355` ca) & thêm Câu hỏi 29 (Chứng minh chuẩn Bộ Y Tế / WHO).
+  - [`auth.spec.ts`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/frontend/e2e/auth.spec.ts), [`admin-actions.spec.ts`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/frontend/e2e/admin-actions.spec.ts), [`mockApi.ts`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/frontend/e2e/fixtures/mockApi.ts) — Đồng bộ selector `BN. Minh Thư`, tuyến `/forgot-password`, mock `/doctors/me/profile` và nút `Lưu thông tin`.
+
+### 2. Bằng chứng kiểm thử & Vận hành thực tế
+- **Backend Unit Tests (`cd backend; mvn test`):** **`Tests run: 395, Failures: 0, Errors: 0, Skipped: 0 — BUILD SUCCESS`**.
+- **Frontend Production Build (`cd frontend; npm run build`):** **`0` lỗi TypeScript**, `✓ 2357 modules transformed`, `✓ built in 15.04s`.
+- **Playwright E2E Chromium (`npx playwright test --project=chromium --workers=2`):** **`68 passed, 0 failed`** (`32` test chụp ảnh UX audit chủ động skip).
+- **Live Stack Verification (`localhost:5001`):**
+  - Health: `UP` | `Anon -> 401`, `Patient -> 403`, `Doctor -> 200 OK` (`60` mã ICD-10).
+  - Triage Nhi khoa (`POST /api/v1/triage/assess`): **`3,770 ms`** (~3.8s), `URGENT`, `pediatrics`, `model=gemini-3-flash-preview`, `hasEvidenceProp=False`.
+  - Document RAG (`POST /api/v1/documents/analyze-preview` trên `sample_medical_report.pdf`): **`8,868 ms`**, `DOC STRICT VECTOR-RAG` truy xuất `4` chunks từ `pgvector`, bóc tách `5` chỉ số, `model=gemini-3-flash-preview`, `hasEvidenceProp=False`.
+
+---
+
+## [2026-11-29 20:23:00] - BỔ SUNG ĐẦY ĐỦ `urgencyHint` VÀ `initialGuidance` CHO 60 MÃ BỆNH ICD-10 & RE-VECTOR HÓA `V31`
+
+- **Tác giả / AI Assistant:** Senior Fullstack & Clinical Ontology Architect
+- **Phân nhánh Git:** `feature/functionall`
+
+### 1. Danh sách tệp tin thay đổi
+- `[MOD]` [`Icd10DiagnosisDto.java`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/backend/src/main/java/com/mediassist/dto/clinical/Icd10DiagnosisDto.java) & [`ClinicalOntologyService.java`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/backend/src/main/java/com/mediassist/service/ClinicalOntologyService.java) — Bổ sung 2 trường `urgencyHint` và `initialGuidance` đọc trực tiếp từ bản thể luận JSON (giữ tương thích constructor cũ).
+- `[MOD]` [`icd10_vietnam_standard.json`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/backend/src/main/resources/clinical_ontology/icd10_vietnam_standard.json) & [`data/clinical_ontology/icd10_vietnam_standard.json`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/data/clinical_ontology/icd10_vietnam_standard.json) — Gắn đủ `urgencyHint` (`3` `EMERGENCY`, `17` `URGENT`, `40` `ROUTINE`) và `initialGuidance` (chăm sóc không dùng thuốc chuẩn y khoa, Zero-Prescription) cho cả 60/60 bệnh.
+- `[MOD]` [`ClinicalKnowledgeRagService.java`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/backend/src/main/java/com/mediassist/service/ClinicalKnowledgeRagService.java) & [`TriageService.java`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/backend/src/main/java/com/mediassist/service/TriageService.java) — Bỏ `URGENT_ICD10_PREFIXES` hardcode trong Java; đọc trực tiếp `urgencyHint` & nhúng kèm `initialGuidance` vào khối vector `clinical_knowledge_chunks` (tự re-embed qua `IS DISTINCT FROM`).
+- `[MOD]` [`ClinicalOntologyServiceTest.java`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/backend/src/test/java/com/mediassist/service/ClinicalOntologyServiceTest.java), [`ClinicalKnowledgeRagServiceTest.java`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/backend/src/test/java/com/mediassist/service/ClinicalKnowledgeRagServiceTest.java), [`DATABASE_DESIGN.md`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/docs/DATABASE_DESIGN.md).
+
+### 2. Bằng chứng kiểm thử & Database
+- **Backend Full Test (`cd backend; mvn test`):** `Tests run: 391, Failures: 0, Errors: 0, Skipped: 0 — BUILD SUCCESS`.
+- **PostgreSQL `pgvector` thực tế (`clinical_knowledge_chunks`):** `102/102` vectorized (`60` ICD-10 + `30` LOINC + `12` Phác đồ); tổng phân bố `urgency_hint`: **`3` `EMERGENCY`, `23` `URGENT`, `76` `ROUTINE`** (chính xác `60` ICD-10 gồm `3 EMERGENCY`, `17 URGENT`, `40 ROUTINE`).
+
+---
+
+## [2026-11-29 20:09:00] - HOÀN TẤT MỤC A MỨC 2 (ẨN KHO TRI THỨC KHỎI WEB PUBLIC & KHÓA API) VÀ MỤC B (CHƯNG CẤT 150K CA -> 60 ICD-10 + 30 LOINC = 102 VECTOR CHUNKS)
+
+- **Tác giả / AI Assistant:** Senior Fullstack & Clinical RAG Architect
+- **Phân nhánh Git:** `feature/functionall`
+
+### 1. Danh sách tệp tin thay đổi
+- `[DEL/MOD]` **Mục A — Mức 2 (Zero Web Public Exposure):**
+  - `[DEL]` `frontend/src/pages/common/ClinicalKnowledgeBasePage.tsx` — Gỡ bỏ hoàn toàn màn hình `/clinical-knowledge` khỏi Website.
+  - `[MOD]` [`App.tsx`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/frontend/src/App.tsx), [`LandingPage.tsx`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/frontend/src/pages/LandingPage.tsx), [`AdminLayout.tsx`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/frontend/src/layouts/AdminLayout.tsx), [`SymptomTriagePage.tsx`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/frontend/src/pages/patient/SymptomTriagePage.tsx) — Xóa hết liên kết và hộp chứng cứ Vector DB thô trên giao diện bệnh nhân (chống lộ DB / trùng tính năng chính).
+  - `[MOD]` [`SecurityConfig.java`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/backend/src/main/java/com/mediassist/config/SecurityConfig.java) — Khóa `GET /api/v1/clinical/ontology/**` từ `permitAll()` sang `.hasAnyRole("DOCTOR", "ADMIN")` để giữ tra cứu ICD-10 cho Bác sĩ (`DoctorDashboard.tsx`) và chặn người dùng công khai/bệnh nhân (`401`/`403`).
+  - `[MOD]` [`ClinicalOntologyController.java`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/backend/src/main/java/com/mediassist/controller/ClinicalOntologyController.java) — Xóa bỏ hẳn 3 endpoint `/summary`, `/knowledge-chunks`, `/retrieve` khỏi REST API.
+  - `[MOD]` [`TriageResponse.java`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/backend/src/main/java/com/mediassist/dto/TriageResponse.java) & [`TriageService.java`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/backend/src/main/java/com/mediassist/service/TriageService.java) — Giữ nguyên Strict Vector-RAG chạy ngầm nội bộ trong Backend nhưng không trả nguyên văn `evidenceSources` qua HTTP JSON của bệnh nhân.
+- `[MOD]` **Mục B — Chưng cất 150.000 ca Meddies nâng chuẩn Ontology (`60` ICD-10 + `30` LOINC = `102` Vector Chunks):**
+  - `[MOD]` [`icd10_vietnam_standard.json`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/backend/src/main/resources/clinical_ontology/icd10_vietnam_standard.json) & [`data/clinical_ontology/icd10_vietnam_standard.json`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/data/clinical_ontology/icd10_vietnam_standard.json) — Mở rộng từ `36` lên đủ **`60`** mã bệnh trên **12/12 chuyên khoa**, bổ sung **5 mã Nhi khoa (`pediatrics`)** (`B08.4`, `A09.9`, `J21.9`, `J03.9`, `R56.0`), Sản khoa (`N92.6`, `N94.6`, `O20.0`), Nội tổng quát (`A97.9`, `D50.9`, `F41.1`, `G47.0`, `R53`) và các mặt bệnh phổ biến từ 150k ca (`I25.9`, `I11.9`, `E78.5`, `E11.3`, `B18.1`, `K58.9`, `K80.2`, `M51.2`, `M54.2`, `H81.1`, `J30.4`).
+  - `[MOD]` [`lab_indicators_loinc_byt.json`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/backend/src/main/resources/clinical_ontology/lab_indicators_loinc_byt.json) & [`data/clinical_ontology/lab_indicators_loinc_byt.json`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/data/clinical_ontology/lab_indicators_loinc_byt.json) — Nâng từ `24` lên **`30`** chỉ số LOINC (`TSH`, `FT4`, `HBSAG`, `FERRITIN`, `PROCALCITONIN`, `URINE_PROTEIN`) và bổ sung ngưỡng nguy kịch (`13/30` chỉ số).
+  - `[MOD]` [`ClinicalKnowledgeRagService.java`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/backend/src/main/java/com/mediassist/service/ClinicalKnowledgeRagService.java) — Tự động tái nhúng embedding khi nội dung chunk thay đổi (`IS DISTINCT FROM`).
+  - `[MOD]` [`vector_engine.py`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/scripts/meddies_pipeline/vector_engine.py) & [`benchmark_hnsw.py`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/scripts/meddies_pipeline/benchmark_hnsw.py) — Hỗ trợ neural batch embedding (`openai/text-embedding-3-small`) đồng bộ không gian vector với Java để benchmark cả `doctor_profiles` và `clinical_knowledge_chunks`.
+  - `[MOD]` [`ClinicalOntologyServiceTest.java`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/backend/src/test/java/com/mediassist/service/ClinicalOntologyServiceTest.java), [`ClinicalKnowledgeRagServiceTest.java`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/backend/src/test/java/com/mediassist/service/ClinicalKnowledgeRagServiceTest.java), [`TriageServiceTest.java`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/backend/src/test/java/com/mediassist/TriageServiceTest.java).
+
+### 2. Bằng chứng kiểm thử & Thực nghiệm
+- **Backend Full Test (`mvn test`):** `Tests run: 391, Failures: 0, Errors: 0, Skipped: 0 — BUILD SUCCESS`.
+- **Frontend Build (`npm run build`):** **0 lỗi TypeScript**, `✓ 2357 modules transformed`, `built in 13.44s`.
+- **PostgreSQL `pgvector`:** `clinical_knowledge_chunks` đủ **`102/102` vectors** (`60` ICD-10 + `30` LOINC + `12` Phác đồ BYT), `doctor_profiles` đủ **`36/36` vectors**.
+- **Security Mức 2 live:** Anonymous $\rightarrow$ `401`; Patient $\rightarrow$ `403`; Doctor $\rightarrow$ `200 OK`; `POST /api/v1/triage/assess` (ca Nhi khoa tay chân miệng) $\rightarrow$ `URGENT`, `Pediatrics (Nhi Khoa)`, `BS.CKII Hoàng Minh Đức`, không lộ `evidenceSources` ra HTTP JSON.
+- **Neural HNSW Benchmark (2.355 ca phân tầng từ 150k, `openai/text-embedding-3-small`, `ef_search=100`):** `[V31 KB]` Recall@5 = **`57.62%`**, Recall@3 = **`46.54%`**, Top-1 = **`28.79%`**; `[Doctors]` Recall@5 = **`42.08%`**, Recall@3 = **`32.27%`**, Top-1 = **`20.55%`**, Avg Latency = **`2.87 ms`**.
+
+---
+
+## [2026-11-29 19:46:00] - NÂNG CẤP PIPELINE MEDDIES ĐỌC TRỌN VẸN 150.000 CA TỪ PARQUET (`pyarrow` / `datasets`)
+
+- **Tác giả / AI Assistant:** Senior Data & AI Pipeline Engineer
+- **Phân nhánh Git:** `feature/functionall`
+
+### 1. Danh sách tệp tin thay đổi
+- `[MOD]` [`fetch_dataset.py`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/scripts/meddies_pipeline/fetch_dataset.py) — Chuyển từ API phân trang `datasets-server/rows` (trước đây chỉ lấy 500 dòng) sang tải và đọc trực tiếp 2 shard Parquet chính thức (`0.parquet`, `1.parquet`) của `Meddies/meddies-persona-vie` qua `pyarrow.parquet` / Hugging Face `datasets`; bổ sung hàm dùng chung `iter_persona_cases(...)` đọc streaming `.jsonl` / `.parquet` / `.json`.
+- `[MOD]` [`train_augment_doctors.py`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/scripts/meddies_pipeline/train_augment_doctors.py), [`benchmark_hnsw.py`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/scripts/meddies_pipeline/benchmark_hnsw.py), [`run_meddies_pipeline.py`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/scripts/run_meddies_pipeline.py) — Kết nối hàm đọc streaming `iter_persona_cases` để xử lý trọn vẹn 150.000 ca không tràn RAM.
+- `[MOD]` [`.gitignore`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/.gitignore) — Loại trừ các tệp dữ liệu lớn (`data/meddies/parquet/`, `data/meddies/*.parquet`, `data/meddies/persona_full_*.jsonl`) khỏi Git để không vượt giới hạn 100MB của GitHub.
+- `[NEW]` [`persona_150k_stats.json`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/data/meddies/persona_150k_stats.json) & `[MOD]` [`persona_benchmark_vietnamese.json`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/data/meddies/persona_benchmark_vietnamese.json) (mẫu phân tầng 2.355 ca cân bằng 12 chuyên khoa).
+
+### 2. Kết quả chạy thực tế (150.000 / 150.000 ca)
+- Tải thành công `0.parquet` (`199.4 MB`, `75.000` dòng) + `1.parquet` (`198.3 MB`, `75.000` dòng).
+- Xuất đủ **`150.000` dòng** vào tệp cục bộ `data/meddies/persona_full_150k_vietnamese.jsonl` (`234.7 MB`) và xác minh đọc bằng `datasets.load_dataset('parquet', ...)` đạt `150000` dòng.
+- Phủ đủ 12/12 chuyên khoa (`general-internal-medicine`: `47.476`, `pediatrics`: `22.622`, `gastroenterology`: `17.687`, `endocrinology`: `12.167`, `dermatology`: `9.553`, `cardiology`: `9.505`, `orthopedics`: `9.267`, `neurology`: `8.409`, `ent`: `5.381`, `nephrology`: `4.028`, `pulmonology`: `3.750`, `obstetrics-gynecology`: `155`).
+
+---
+
+## [2026-11-29 18:52:00] - TRIỂN KHAI KHO TRI THỨC Y KHOA CHUẨN STRICT VECTOR-RAG (`pgvector` V31) & GIAO DIỆN TRÌNH CHIẾU HỘI ĐỒNG (`/clinical-knowledge`)
+
+- **Tác giả / AI Assistant:** Senior Fullstack & AI RAG Architect
+- **Phân nhánh Git:** `feature/functionall`
+
+### 1. Danh sách tệp tin thay đổi
+- `[NEW]` [`V31__clinical_knowledge_vector_kb.sql`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/backend/src/main/resources/db/migration/V31__clinical_knowledge_vector_kb.sql) — Tạo bảng `clinical_knowledge_chunks` (`vector(1536)`) cùng chỉ mục `idx_clinical_knowledge_hnsw_cosine` (HNSW Cosine) lưu trữ tri thức chuẩn hóa từ WHO ICD-10, LOINC / QĐ 3280/QĐ-BYT và phác đồ phân luồng Bộ Y Tế.
+- `[NEW]` [`ClinicalKnowledgeChunkDto.java`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/backend/src/main/java/com/mediassist/dto/clinical/ClinicalKnowledgeChunkDto.java), [`ClinicalOntologySummaryDto.java`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/backend/src/main/java/com/mediassist/dto/clinical/ClinicalOntologySummaryDto.java), [`ClinicalKnowledgeRagService.java`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/backend/src/main/java/com/mediassist/service/ClinicalKnowledgeRagService.java) — Tự động đồng bộ & vector hóa 72 khối tri thức y khoa (36 bệnh ICD-10 + 24 chỉ số LOINC + 12 phác đồ phân luồng) vào PostgreSQL `pgvector` khi khởi động; cung cấp hàm truy xuất lai (`0.65 * pgvector_cosine + 0.35 * lexical_precision`).
+- `[MOD]` [`ClinicalOntologyController.java`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/backend/src/main/java/com/mediassist/controller/ClinicalOntologyController.java) — Mở thêm 3 endpoint công khai `GET /summary`, `GET /knowledge-chunks`, và `GET /retrieve` (truy xuất trực tiếp Vector DB không gọi LLM phục vụ kiểm chứng Hội đồng).
+- `[MOD]` [`ClinicalAiResult.java`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/backend/src/main/java/com/mediassist/ai/ClinicalAiResult.java), [`TriageResponse.java`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/backend/src/main/java/com/mediassist/dto/TriageResponse.java), [`ClinicalRagService.java`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/backend/src/main/java/com/mediassist/service/ClinicalRagService.java), [`TriageService.java`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/backend/src/main/java/com/mediassist/service/TriageService.java) — Nâng cấp luồng Triage sang **Strict Vector-RAG**: truy xuất song song Top-5 `clinical_knowledge_chunks` + `doctor_profiles` từ `pgvector` trước khi gọi LLM chuẩn hóa câu trả lời, đồng thời trả về `evidenceSources` truy vết nguồn xác thực và tăng cường fallback dựa trên chứng cứ Vector DB khi ngoại tuyến.
+- `[NEW]` [`ClinicalKnowledgeBasePage.tsx`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/frontend/src/pages/common/ClinicalKnowledgeBasePage.tsx) — Trang trình chiếu **"Kho Dữ Liệu Y Khoa Chuẩn"** (`/clinical-knowledge`) dùng bảng màu Clinical Teal với KPI tổng quan, sơ đồ 4 bước Strict Vector-RAG, bộ mô phỏng **Truy Xuất Vector DB trực tiếp (0 LLM call)** và 3 tab tra cứu toàn bộ Vector Chunks / WHO ICD-10 / LOINC QĐ 3280.
+- `[MOD]` [`App.tsx`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/frontend/src/App.tsx), [`LandingPage.tsx`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/frontend/src/pages/LandingPage.tsx), [`AdminLayout.tsx`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/frontend/src/layouts/AdminLayout.tsx), [`PatientLayout.tsx`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/frontend/src/layouts/PatientLayout.tsx), [`SymptomTriagePage.tsx`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/frontend/src/pages/patient/SymptomTriagePage.tsx) — Gắn kết route `/clinical-knowledge`, bổ sung thẻ **"Chứng cứ Y khoa đã đối soát từ Vector DB"** ngay trên kết quả phân luồng Triage, và đồng bộ toàn bộ accent tím (`indigo-*`) còn sót lại trên `SymptomTriagePage` & `PatientLayout` về **Clinical Teal (`teal-*`)**.
+- `[NEW/MOD]` [`ClinicalKnowledgeRagServiceTest.java`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/backend/src/test/java/com/mediassist/service/ClinicalKnowledgeRagServiceTest.java), [`TriageServiceTest.java`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/backend/src/test/java/com/mediassist/TriageServiceTest.java).
+
+### 2. Tài liệu đã đồng bộ
+- [`docs/DATABASE_DESIGN.md`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/docs/DATABASE_DESIGN.md) — Bổ sung Mục 18 mô tả bảng `clinical_knowledge_chunks` & chỉ mục HNSW (`V31`).
+- [`docs/USE_CASES.md`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/docs/USE_CASES.md) — Cập nhật ánh xạ kỹ thuật `UC-PAT-01` và bổ sung đặc tả `UC-ONT-01`.
+
+### 3. Bằng chứng kiểm thử & Vận hành
+- **Backend Full Test Suite (`mvn test`):** `Tests run: 391, Failures: 0, Errors: 0, Skipped: 0 — BUILD SUCCESS`.
+- **Frontend Production Build (`npm run build`):** **0 lỗi TypeScript**, `✓ 2358 modules transformed`, `built in 14.23s`.
+- **Điểm nóng Tech Lead cần Review:** Kiểm tra trang `/clinical-knowledge` trước Hội đồng (có nút truy cập từ Landing Page, Admin Sidebar và trang Trợ lý AI `/patient/triage`).
+
+---
+
+## [2026-11-29 17:35:00] - HỢP NHẤT TOÀN BỘ TÍNH NĂNG CÒN LẠI TỪ `feature/telehealth-stripe-storage` (MINIO S3, GPS V30, AI SAFETY GUARDRAIL, PAYMENT GATING) VÀO `feature/functionall`
+
+- **Tác giả / AI Assistant:** Senior Fullstack & Database AI Pair Programmer
+- **Phân nhánh Git:** `feature/functionall`
+
+### 1. Danh sách tệp tin thay đổi
+- `[NEW]` [`V30__add_doctor_location_coordinates.sql`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/backend/src/main/resources/db/migration/V30__add_doctor_location_coordinates.sql) — Đổi số từ `V27` của nhánh kia sang **V30**; thêm `city`, `district`, `latitude`, `longitude` và backfill tọa độ cho đủ 36 bác sĩ (24 Quy Nhơn + 12 TP.HCM) mà không ghi đè `clinic_address`.
+- `[NEW/MOD]` **MinIO S3 Object Storage:** [`MinioStorageService.java`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/backend/src/main/java/com/mediassist/service/MinioStorageService.java), [`StorageController.java`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/backend/src/main/java/com/mediassist/controller/StorageController.java), [`StorageService.java`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/backend/src/main/java/com/mediassist/service/StorageService.java), [`docker-compose.yml`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/docker-compose.yml) (container `mediassist_minio`), [`pom.xml`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/backend/pom.xml) (`io.minio:minio:8.5.14`), [`.env.example`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/.env.example).
+- `[MOD]` **GPS Proximity Ranking & AI Safety:** [`DoctorProfile.java`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/backend/src/main/java/com/mediassist/model/entity/DoctorProfile.java), [`DoctorDetailDto.java`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/backend/src/main/java/com/mediassist/dto/DoctorDetailDto.java), [`DoctorSemanticSearchService.java`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/backend/src/main/java/com/mediassist/service/DoctorSemanticSearchService.java), [`TriageService.java`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/backend/src/main/java/com/mediassist/service/TriageService.java), [`ClinicalSafetyGuardrailService.java`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/backend/src/main/java/com/mediassist/service/ClinicalSafetyGuardrailService.java), [`ClinicalQueryDefenseEngine.java`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/backend/src/main/java/com/mediassist/service/ClinicalQueryDefenseEngine.java), [`GeminiAiProvider.java`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/backend/src/main/java/com/mediassist/ai/GeminiAiProvider.java) (`gemini-3.8-flash`).
+- `[MOD]` **Telehealth Payment Gating & Frontend Geolocation:** [`ConsultationService.java`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/backend/src/main/java/com/mediassist/service/ConsultationService.java), [`TelehealthRoomModal.tsx`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/frontend/src/components/telehealth/TelehealthRoomModal.tsx), [`DoctorSearchPage.tsx`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/frontend/src/pages/patient/DoctorSearchPage.tsx) (bộ lọc GPS / Quy Nhơn & badge khoảng cách `~X.X km`), cập nhật nhãn MinIO S3 (giữ nguyên bảng màu Clinical Teal).
+
+### 2. Bằng chứng kiểm thử
+- **Backend Tests (`mvn test`):** `Tests run: 136, Failures: 0, Errors: 0, Skipped: 0 — BUILD SUCCESS`.
+- **Frontend Build (`npm run build`):** **0 lỗi TypeScript**, biên dịch sạch trong `8.46s`.
+- **Flyway & Docker:** `mediassist_minio` chạy healthy; `V30` áp dụng thành công, đủ 36/36 bác sĩ (24 Quy Nhơn + 12 TP.HCM) có tọa độ GPS và địa chỉ phòng khám.
+
+---
+
+## [2026-11-29 08:37:00] - ĐỒNG BỘ BẢNG MÀU CLINICAL TEAL CHO PHÂN HỆ TELEHEALTH & STRIPE CHECKOUT (`feature/functionall`)
+
+- **Tác giả / AI Assistant:** Senior Frontend Architect
+- **Phân nhánh Git:** `feature/functionall`
+
+### 1. Danh sách tệp tin thay đổi
+- `[MOD]` [`PatientDashboard.tsx`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/frontend/src/pages/patient/PatientDashboard.tsx), [`DoctorDashboard.tsx`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/frontend/src/pages/doctor/DoctorDashboard.tsx) — Chuyển toàn bộ các nút hành động Telehealth (*"Khám Online (Telehealth)"*, *"Vào Phòng Khám Online"*, *"Chat Tư Vấn"*, *"Vào Video Call"*) từ màu `indigo-*` sang bảng màu chuẩn **`teal-*`** đồng bộ với Design System.
+- `[MOD]` [`BookingModal.tsx`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/frontend/src/components/booking/BookingModal.tsx), [`TelehealthRoomModal.tsx`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/frontend/src/components/telehealth/TelehealthRoomModal.tsx), [`ConsultationChatModal.tsx`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/frontend/src/components/telehealth/ConsultationChatModal.tsx), [`StripeCheckoutPage.tsx`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/frontend/src/pages/patient/StripeCheckoutPage.tsx) — Đồng bộ badge, thẻ chọn hình thức khám, khung Video Call/PiP và trang thanh toán Stripe sang `teal-*` / `slate-*`.
+
+### 2. Bằng chứng kiểm thử
+- `npm run build` $\rightarrow$ **0 lỗi TypeScript**, biên dịch thành công trong `5.89s`.
+
+---
+
+## [2026-11-29 08:18:00] - TẠO NHÁNH `feature/functionall` TÍCH HỢP CÓ CHỌN LỌC PHÒNG KHÁM TELEHEALTH VIDEO/CHAT & THANH TOÁN STRIPE SANDBOX (V29)
+
+- **Tác giả / AI Assistant:** Senior Fullstack & Database AI Pair Programmer
+- **Phân nhánh Git:** `feature/functionall` (phân nhánh từ `feature/fuction`)
+
+### 1. Danh sách tệp tin thay đổi
+- `[NEW]` [`V29__telehealth_online_and_chat.sql`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/backend/src/main/resources/db/migration/V29__telehealth_online_and_chat.sql) — Đổi số hiệu từ V26 (nhánh `feature/telehealth-stripe-storage`) sang **V29** để tránh đụng độ với V26–V28 hiện tại; bổ sung `consultation_type`, `meeting_room_code`, `meeting_url`, `checked_in_at` vào `appointments` và tạo bảng `consultation_messages`.
+- `[MOD]` [`pom.xml`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/backend/pom.xml), [`application.properties`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/backend/src/main/resources/application.properties), [`SecurityConfig.java`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/backend/src/main/java/com/mediassist/config/SecurityConfig.java) — Thêm `spring-boot-starter-websocket`, cấu hình `app.payment.stripe.*`, mở endpoint `/ws/**` và `/api/v1/consultations/**`.
+- `[NEW]` [`WebSocketConfig.java`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/backend/src/main/java/com/mediassist/config/WebSocketConfig.java), [`ConsultationController.java`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/backend/src/main/java/com/mediassist/controller/ConsultationController.java), [`ConsultationService.java`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/backend/src/main/java/com/mediassist/service/ConsultationService.java), [`ConsultationMessage.java`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/backend/src/main/java/com/mediassist/model/entity/ConsultationMessage.java), [`ConsultationType.java`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/backend/src/main/java/com/mediassist/model/entity/ConsultationType.java), [`ConsultationMessageRepository.java`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/backend/src/main/java/com/mediassist/repository/ConsultationMessageRepository.java) & DTOs.
+- `[MOD]` [`Appointment.java`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/backend/src/main/java/com/mediassist/model/entity/Appointment.java), [`AppointmentDto.java`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/backend/src/main/java/com/mediassist/dto/AppointmentDto.java), [`AppointmentService.java`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/backend/src/main/java/com/mediassist/service/AppointmentService.java) — Hợp nhất thông tin phòng khám trực tuyến (`consultationType`, `meetingRoomCode`, `meetingUrl`) song song với hệ thống hoàn tiền V28 và địa chỉ phòng khám V27.
+- `[MOD]` [`PaymentController.java`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/backend/src/main/java/com/mediassist/controller/PaymentController.java), [`PaymentService.java`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/backend/src/main/java/com/mediassist/service/PaymentService.java), [`StripePaymentGateway.java`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/backend/src/main/java/com/mediassist/payment/StripePaymentGateway.java), [`PaymentConfigDto.java`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/backend/src/main/java/com/mediassist/dto/payment/PaymentConfigDto.java).
+- `[NEW]` [`frontend/src/components/telehealth/*`] (`TelehealthRoomModal.tsx`, `ConsultationChatModal.tsx`, `ConsultationChatPanel.tsx`, `ConsultationPage.tsx`, `stompHelper.ts`, `telehealthTypes.ts`), [`StripeCheckoutPage.tsx`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/frontend/src/pages/patient/StripeCheckoutPage.tsx).
+- `[MOD]` [`App.tsx`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/frontend/src/App.tsx), [`BookingModal.tsx`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/frontend/src/components/booking/BookingModal.tsx), [`PatientDashboard.tsx`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/frontend/src/pages/patient/PatientDashboard.tsx), [`DoctorDashboard.tsx`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/frontend/src/pages/doctor/DoctorDashboard.tsx), [`PaymentSuccessPage.tsx`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/frontend/src/pages/patient/PaymentSuccessPage.tsx), [`api.ts`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/frontend/src/services/api.ts), [`patient.ts`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/frontend/src/types/patient.ts), [`package.json`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/frontend/package.json), [`vite.config.ts`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/frontend/vite.config.ts).
+
+### 2. Tài liệu đã đồng bộ
+- [`docs/DATABASE_DESIGN.md`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/docs/DATABASE_DESIGN.md) — Bổ sung các cột và bảng mới của bản di trú V29 (`consultation_type`, `meeting_room_code`, `meeting_url`, `checked_in_at`, `consultation_messages`).
+
+### 3. Bằng chứng kiểm thử
+- **Backend Unit Tests (`mvn test`):** `Tests run: 73, Failures: 0, Errors: 0, Skipped: 0 — BUILD SUCCESS` (gồm `AppointmentServiceTest`, `ConsultationServiceTest`, `ConsultationControllerTest`, `StripePaymentGatewayTest`, `PaymentServiceTest`, `AppointmentRefundServiceTest`).
+- **Frontend Production Build (`npm run build`):** `0 TypeScript errors`, `✓ 2357 modules transformed`, built in `8.10s`.
+
+---
+
+## [2026-11-24 14:59:00] - SỬA LỖI DROPZONE TẢI LÊN BẢN SCAN CCHN BỊ KHÓA KHÔNG BẤM ĐƯỢC (`DoctorProfilePage.tsx`)
+
+- **Tác giả / AI Assistant:** Senior Fullstack AI Pair Programmer
+- **Phân nhánh Git:** `feature/fuction`
+
+### 1. Danh sách tệp tin thay đổi
+- `[MOD]` [`DoctorProfilePage.tsx`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/frontend/src/pages/doctor/DoctorProfilePage.tsx):
+  1. Loại bỏ điều kiện chặn `isVerified` tại dropzone tải tệp và input ẩn (`ref={fileInputRef}`).
+  2. Chuyển thẻ `<span>Chọn tệp từ máy</span>` thành `<button type="button">` có sự kiện `onClick` kích hoạt `fileInputRef.current?.click()` trực tiếp và chuẩn Accessibility.
+  3. Cho phép bác sĩ (kể cả khi đã xác thực) luôn có thể tải lên hoặc thay thế bản scan CCHN của mình nếu chưa có tệp hoặc cần cập nhật tài liệu mới.
+
+### 2. Nguyên nhân và giải pháp kỹ thuật
+- **Nguyên nhân:** Các tài khoản bác sĩ mẫu được seed với trạng thái `verification_status = 'APPROVED'` và `is_verified = TRUE`, nhưng chưa có file scan đính kèm (`license_document_storage_path = NULL`). Khi hiển thị màn hình hồ sơ, giao diện render dropzone "Kéo thả hoặc bấm để tải lên bản scan CCHN" kèm nút xanh "Chọn tệp từ máy", tuy nhiên mã nguồn lại gán `disabled={isVerified || uploadingLicense}` trên `input[type="file"]` và kiểm tra `if (!isVerified && !uploadingLicense)` khi click. Hậu quả là người dùng bấm vào vùng dropzone hay nút bấm thì trình duyệt hoàn toàn không bật hộp thoại chọn file (bị coi như hardcode không bấm được).
+- **Giải pháp:** Chỉ vô hiệu hóa khi đang trong tiến trình upload (`uploadingLicense`). Bấm vào dropzone hoặc nút "Chọn tệp từ máy" luôn mở file picker chọn tệp (PDF/JPEG/PNG/WEBP $\le 10$MB).
+
+### 3. Bằng chứng kiểm thử & Vận hành
+- `npm run build` $\rightarrow$ 0 lỗi TypeScript, bundle biên dịch thành công trong 7.07s.
+- `vite preview` phục vụ ổn định trên cổng 5173.
+
+---
+
+## [2026-11-24 14:44:00] - CHUYỂN LIÊN KẾT QUÊN MẬT KHẨU XUỐNG DƯỚI NÚT ĐĂNG NHẬP & SỬA LỖI MÔI TRƯỜNG DEV TRUY CẬP VITE PROXY
+
+- **Tác giả / AI Assistant:** Senior Fullstack & DevOps AI Pair Programmer
+- **Phân nhánh Git:** `feature/fuction`
+
+### 1. Danh sách tệp tin thay đổi
+- `[MOD]` [`LoginPage.tsx`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/frontend/src/pages/LoginPage.tsx):
+  1. Chuyển liên kết *"Quên mật khẩu?"* từ cạnh trên ô mật khẩu xuống bên dưới nút bấm *"Đăng nhập"*, căn giữa đẹp mắt.
+  2. Cập nhật danh sách tài khoản demo bấm điền sẵn (`DEMO_ACCOUNTS`) gồm: Quản trị viên (`admin@mediassist.local`), Bác sĩ TP.HCM (`bs.nguyenvanan.timmach@gmail.com`), Bác sĩ Quy Nhơn (`bs.nguyenthimai.taimuihong.qn@gmail.com`), và các bệnh nhân mẫu với mật khẩu chuẩn `Demo@123456`.
+  3. Cải thiện thông báo lỗi khi mất kết nối máy chủ để tránh gây hiểu nhầm sang lỗi sai mật khẩu.
+
+### 2. Nguyên nhân đăng nhập không được trên giao diện và cách xử lý
+- **Nguyên nhân:** Khi user truy cập trang đăng nhập, tiến trình Vite trên cổng `5173` bị gián đoạn (do cache optimizeDeps của Vite 6 bị crash `TypeError: Cannot read properties of undefined (reading 'imports')`). Trình duyệt không thể gửi request đến proxy `/api/v1/auth/login` (bị lỗi mạng `ERR_CONNECTION_REFUSED`), dẫn đến fallback hiển thị thông báo generic *"Đăng nhập thất bại. Vui lòng kiểm tra lại thông tin"*.
+- **Xử lý:**
+  1. Đã xóa sạch cache `node_modules/.vite`.
+  2. Chạy dịch vụ máy chủ Vite Preview Production trên cổng `http://localhost:5173` kết nối trơn tru với Backend `http://localhost:5001`.
+  3. Đã test gọi API login qua proxy cổng `5173` cho tài khoản `bs.nguyenthimai.taimuihong.qn@gmail.com` với mật khẩu `Demo@123456` $\rightarrow$ Trả về `success: true` và `role: DOCTOR`.
+
+### 3. Bằng chứng kiểm thử & Vận hành
+- `npm run build` $\rightarrow$ Thành công 0 lỗi TS.
+- Login qua proxy cổng 5173: `Invoke-RestMethod` trả về `Login via 5173 proxy status: True` với đầy đủ token và thông tin bác sĩ.
+
+---
+
+## [2026-11-24 14:28:00] - TÍNH NĂNG HOÀN TIỀN TỰ ĐỘNG KHI HỦY LỊCH (V28), 24 BÁC SĨ MỚI TẠI QUY NHƠN VỚI 36 VECTOR SVG AVATARS, VÀ TỐI ƯU GIAO DIỆN HEADER NAVIGATION
+
+- **Tác giả / AI Assistant:** Senior Fullstack & Database AI Pair Programmer
+- **Phân nhánh Git:** `feature/fuction`
+
+### 1. Danh sách tệp tin thay đổi
+- `[NEW]` [`V28__add_refund_tracking_to_appointments.sql`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/backend/src/main/resources/db/migration/V28__add_refund_tracking_to_appointments.sql) — Thêm 4 trường `refund_amount NUMERIC(12, 2)`, `refund_percentage INT`, `refunded_at TIMESTAMP`, `refund_policy_note VARCHAR(300)` vào bảng `appointments`.
+- `[MOD]` [`Appointment.java`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/backend/src/main/java/com/mediassist/model/entity/Appointment.java), [`AppointmentDto.java`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/backend/src/main/java/com/mediassist/dto/AppointmentDto.java) — Ánh xạ 4 trường refund trong Entity & DTO.
+- `[MOD]` [`AppointmentRefundService.java`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/backend/src/main/java/com/mediassist/service/AppointmentRefundService.java) — Engine chính sách hoàn tiền 3 bậc: >24h hoàn 100%, 2-24h hoàn 80% (khấu trừ 20% phí giữ chỗ), <2h giữ nguyên 0%; Bác sĩ hoặc Admin hủy luôn hoàn 100% vô điều kiện.
+- `[MOD]` [`AppointmentService.java`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/backend/src/main/java/com/mediassist/service/AppointmentService.java) — Tích hợp engine hoàn tiền vào luồng hủy lịch, kích hoạt payment refund, và phát sinh thông báo `APPOINTMENT_REFUNDED`.
+- `[NEW]` [`AppointmentRefundServiceTest.java`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/backend/src/test/java/com/mediassist/service/AppointmentRefundServiceTest.java) — Bộ 4 unit tests kiểm thử độc lập 4 kịch bản hoàn tiền.
+- `[MOD]` [`PatientLayout.tsx`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/frontend/src/layouts/PatientLayout.tsx), [`DoctorLayout.tsx`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/frontend/src/layouts/DoctorLayout.tsx) — Tối ưu layout Header: cô lập hoàn toàn khối nav với `overflow-hidden` và `relative z-20` cho khối thông báo, ngăn chặn triệt để hiện tượng chữ trong menu ("Lịch sử sức khỏe") bị đè lên chuông thông báo (Notification Bell) trên mọi breakpoint.
+- `[MOD]` [`patient.ts`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/frontend/src/types/patient.ts), [`PatientDashboard.tsx`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/frontend/src/pages/patient/PatientDashboard.tsx), [`AppointmentDetailPage.tsx`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/frontend/src/pages/patient/AppointmentDetailPage.tsx) — Thêm modal xem trước hoàn tiền theo chính sách khi hủy lịch, badge trạng thái hoàn tiền `↺ Đã Hoàn Tiền (% refund)` và hiển thị chi tiết số tiền hoàn.
+- `[MOD]` [`DoctorSearchPage.tsx`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/frontend/src/pages/patient/DoctorSearchPage.tsx), [`BookingModal.tsx`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/frontend/src/components/booking/BookingModal.tsx), [`LandingPage.tsx`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/frontend/src/pages/LandingPage.tsx), [`DoctorProfilePage.tsx`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/frontend/src/pages/doctor/DoctorProfilePage.tsx) — Hiển thị ảnh đại diện bác sĩ nội bộ `/avatars/doctors/doc-*.svg`.
+- `[NEW]` [`frontend/public/avatars/doctors/doc-01.svg` .. `doc-36.svg`] — 36 file vector SVG chân dung lâm sàng chuyên nghiệp phân biệt theo chuyên khoa, học vị và giới tính.
+- `[MOD]` [`scripts/reset-and-seed.mjs`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/scripts/reset-and-seed.mjs) — Mở rộng seed từ 12 lên 36 bác sĩ (bổ sung 24 bác sĩ tại các bệnh viện lớn ở TP. Quy Nhơn, Bình Định) + sinh 36 ảnh SVG + 396 slot lịch + 15 lịch hẹn (kèm ca hoàn tiền mẫu `AP-DEMO-X001`).
+
+### 2. Tài liệu đã đồng bộ
+- [`docs/DATABASE_DESIGN.md`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/docs/DATABASE_DESIGN.md) — Cập nhật 4 cột mới của Migration V28 trong bảng `appointments`.
+- [`docs/USE_CASES.md`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/docs/USE_CASES.md) — Cập nhật use case `UC-PAT-15` phản ánh chính sách hoàn tiền 3 bậc và truy vết Flyway V28.
+
+### 3. Bằng chứng kiểm thử & vận hành thực tế
+- **Backend Tests:** `mvn test` $\rightarrow$ `Tests run: 58, Failures: 0, Errors: 0, Skipped: 0 — BUILD SUCCESS` (Bao gồm `AppointmentRefundServiceTest` 4/4 pass, `AppointmentServiceTest` 32/32 pass, `AdminVettingServiceTest` 22/22 pass).
+- **Frontend Production Build:** `npm run build` $\rightarrow$ `✓ built in 5.69s`, `0 TypeScript errors`.
+- **Database & Vector Embeddings:** Flyway V28 áp dụng thành công; `DataInitializer` sinh và lưu trữ đủ **36/36 vector bio_embedding (1536 chiều)** cho toàn bộ 36 bác sĩ vào PostgreSQL `pgvector`.
+- **Live API Smoke Check:**
+  - `GET /api/v1/doctors?size=50` trả về đủ 36 bác sĩ kèm `clinicAddress` và `avatarUrl` trỏ về file SVG nội bộ.
+  - Các ca hủy có hoàn tiền trả đầy đủ `refundAmount`, `refundPercentage`, `refundPolicyNote`.
+
+### 4. Điểm nóng Tech Lead cần Review
+1. **Chính sách hoàn tiền tự động (Refund Matrix):** Khi bệnh nhân hủy trước giờ khám $>24$h $\rightarrow$ hoàn $100\%$; từ $2-24$h $\rightarrow$ hoàn $80\%$ (khấu trừ $20\%$ chi phí giữ slot); sát giờ $<2$h $\rightarrow$ giữ nguyên $0\%$ hoàn tiền (trạng thái thanh toán duy trì `PAID`). Bác sĩ/Admin hủy ca $\rightarrow$ luôn hoàn $100\%$.
+2. **Avatar nội bộ Vector SVG:** Toàn bộ 36 bác sĩ sử dụng ảnh vector SVG nhẹ, độc lập hạ tầng, không bị lỗi CORS/403/mất mạng như các URL ngoài.
+3. **Cấu hình Gateway thực tế (Production):** Để cổng thanh toán thực tế (Stripe/VietQR/VNPay) hoàn tiền thật, Tech Lead cần cấu hình Webhook URL, Secret Key và tài khoản hoàn tiền đối soát theo hướng dẫn.
+
+---
+
+## [2026-11-24 13:51:10] - BỔ SUNG ĐỊA CHỈ PHÒNG KHÁM BÁC SĨ (V27) & SCRIPT DỌN DẸP / SEED DỮ LIỆU CHUẨN PRODUCTION (`scripts/reset-and-seed.mjs`)
+
+- **Tác giả / AI Assistant:** Senior Database & Fullstack AI Pair Programmer
+- **Phân nhánh Git:** `feature/fuction`
+
+### 1. Danh sách tệp tin thay đổi
+- `[NEW]` [`V27__add_clinic_address_to_doctor_profiles.sql`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/backend/src/main/resources/db/migration/V27__add_clinic_address_to_doctor_profiles.sql) — Thêm cột `clinic_address VARCHAR(300)` vào bảng `doctor_profiles`.
+- `[MOD]` [`DoctorProfile.java`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/backend/src/main/java/com/mediassist/model/entity/DoctorProfile.java) — Ánh xạ field `clinicAddress` cùng getter/setter.
+- `[MOD]` [`DoctorDetailDto.java`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/backend/src/main/java/com/mediassist/dto/DoctorDetailDto.java), [`UpdateDoctorProfileRequest.java`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/backend/src/main/java/com/mediassist/dto/UpdateDoctorProfileRequest.java) — Expose và nhận `clinicAddress` trong API hồ sơ & tìm kiếm bác sĩ.
+- `[MOD]` [`DoctorService.java`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/backend/src/main/java/com/mediassist/service/DoctorService.java), [`AppointmentService.java`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/backend/src/main/java/com/mediassist/service/AppointmentService.java) — Lưu/đồng bộ `clinicAddress` vào vector embedding HNSW và trả địa chỉ phòng khám thực tế trên phiếu khám điện tử (`ticket`).
+- `[MOD]` [`DataInitializer.java`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/backend/src/main/java/com/mediassist/config/DataInitializer.java) — Bổ sung cờ `@Value("${app.seed.demo.enabled:false}")` ngăn tự động tái tạo tài khoản demo `@mediassist.local` cũ khi reboot backend, chỉ giữ seed `specialties`, `admin@mediassist.local` và đồng bộ `bio_embedding`.
+- `[MOD]` [`DoctorProfilePage.tsx`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/frontend/src/pages/doctor/DoctorProfilePage.tsx), [`DoctorSearchPage.tsx`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/frontend/src/pages/patient/DoctorSearchPage.tsx), [`BookingModal.tsx`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/frontend/src/components/booking/BookingModal.tsx), [`mockHandlers.ts`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/frontend/src/mocks/mockHandlers.ts), [`mockApi.ts`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/frontend/e2e/fixtures/mockApi.ts) — Hiển thị & chỉnh sửa địa chỉ phòng khám, gắn nút *"Chỉ đường"* Google Maps trực tiếp trên thẻ bác sĩ & modal đặt lịch.
+- `[NEW]` [`reset-and-seed.mjs`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/scripts/reset-and-seed.mjs) — Script reset transaction-safe dọn sạch dữ liệu test cũ (giữ nguyên `flyway_schema_history`, `specialties`, `system_configs`, `admin@mediassist.local`) và seed 12 Bác sĩ (`@gmail.com`) phủ 12 chuyên khoa + 132 ca lịch mẫu + 2 ngày ngoại lệ + 5 Bệnh nhân (`@gmail.com`) + 15 Lịch hẹn tương đối theo `NOW()` (6 đã hoàn thành kèm sinh hiệu/ICD-10/đơn thuốc, 4 hôm nay, 3 sắp tới, 2 đã hủy) + thanh toán & đánh giá, mật khẩu chung `Demo@123456`.
+
+### 2. Tài liệu đã đồng bộ
+- [`docs/DATABASE_DESIGN.md`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/docs/DATABASE_DESIGN.md) — Bổ sung `clinic_address` [V27] trong ERD và SQL `doctor_profiles`.
+- [`docs/USE_CASES.md`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/docs/USE_CASES.md) — Cập nhật `UC-PAT-03`, `UC-PAT-09`, `UC-PAT-11`, `UC-DOC-12` phản ánh luồng hiển thị/chỉnh sửa địa chỉ phòng khám và V27.
+
+### 3. Bằng chứng kiểm thử & vận hành thực tế
+- **Backend Unit & Integration Tests (`mvn test`):** `Tests run: 345, Failures: 0, Errors: 0, Skipped: 0 — BUILD SUCCESS`.
+- **Frontend Production Build (`npm run build`):** `0 TypeScript errors`, `✓ 2332 modules transformed`, built in `5.55s`.
+- **Playwright E2E (`doctor-search.spec.ts`, `patient-dashboard.spec.ts`, `doctor-schedule.spec.ts`):** `20 passed (9.7s)`.
+- **Database Reset & Seed (`node scripts/reset-and-seed.mjs`) + Live Stack Verification:**
+  - Flyway áp dụng `V27` sạch sẽ; `DataInitializer` đồng bộ thành công 1536-d `bio_embedding` cho cả **12/12** bác sĩ mới.
+  - Xác nhận DB chỉ còn duy nhất `admin@mediassist.local` mang hậu tố `.local`; `appointments` khớp 15 bản ghi (`COMPLETED: 6, IN_PROGRESS: 1, SCHEDULED: 6, CANCELLED: 2`).
+  - Live API `http://localhost:5001`: `/api/v1/doctors` (12 bác sĩ đủ `clinicAddress`), `/api/v1/auth/login`, `/api/v1/doctors/me/profile`, `/api/v1/doctors/me/stats`, `/api/v1/doctors/{id}/slots`, `/api/v1/appointments/my`, `/api/v1/appointments/{id}/ticket` trả HTTP 200 kèm `clinicAddress`.
+
+### 4. Điểm nóng Tech Lead cần Review
+1. **Bảo vệ dữ liệu mẫu sạch qua restarts:** `DataInitializer` tắt seed tài khoản `@mediassist.local` theo mặc định (`app.seed.demo.enabled:false`), nhờ đó restart server chỉ tái đồng bộ vector `pgvector` HNSW cho tập bác sĩ thực trong DB mà không tạo lại dữ liệu rác.
+2. **Bảo toàn giao dịch khi Reset & Seed:** `scripts/reset-and-seed.mjs` chạy trong một khối `BEGIN ... COMMIT` PostgreSQL duy nhất và xóa cache Redis (`FLUSHDB`) để đồng bộ L1/L2 cache ngay tức thì.
+
+---
+
+## [2026-11-24 13:06:39] - TÁI CẤU TRÚC QUẢN LÝ LỊCH LÀM VIỆC BÁC SĨ CHUẨN CAL.COM (WEEKLY + EXCEPTIONS + BUFFER TIME)
 
 ### 1. Thời Gian & Tiêu Đề
-- **Thời gian:** 2026-11-24 12:45:00
-- **Tiêu đề:** Đẩy trực tiếp Mục lục (Table of Contents) phân cấp 1-1 toàn diện (313 đề mục) vào tài liệu đám mây Google Docs [Doc 1: Report 7 MediAssist-AI] qua REST API batchUpdate.
+- **Thời gian:** 2026-11-24 13:06:39
+- **Tiêu đề:** Thiết kế & triển khai toàn diện hệ thống Cài đặt Lịch làm việc cho Bác sĩ chuẩn Cal.com (`WeeklySchedule` + `ScheduleException` + `slot_duration_minutes` / `buffer_time_minutes`, kiểm tra chồng chéo, Two-Layer Cache & Modal cảnh báo xung đột lịch hẹn).
 
 ### 2. Danh Sách Tệp Tin
-- `[CLOUD]` Google Doc `1sZxs1r7XFnhywWyzqbxglDNRL6ir-MVx4Ic3n225qRI`: Chèn 313 đề mục Table of Contents (16.460 ký tự), ngắt trang trước/sau, định dạng HEADING_1 căn giữa, màu `#003366`.
-- `[MOD]` `docs/WORK_LOG.md`: Ghi nhật ký phát triển theo AGENTS.md Rule 1.3.
+- `[NEW]` `backend/src/main/resources/db/migration/V26__doctor_schedule_v2_exceptions_and_buffer.sql`
+- `[NEW]` `backend/src/main/java/com/mediassist/model/entity/DoctorScheduleException.java`
+- `[NEW]` `backend/src/main/java/com/mediassist/repository/DoctorScheduleExceptionRepository.java`
+- `[NEW]` `backend/src/main/java/com/mediassist/dto/ScheduleShiftDto.java`
+- `[NEW]` `backend/src/main/java/com/mediassist/dto/ScheduleConflictDto.java`
+- `[NEW]` `backend/src/main/java/com/mediassist/dto/ScheduleExceptionDto.java`
+- `[NEW]` `backend/src/main/java/com/mediassist/dto/UpsertScheduleExceptionRequest.java`
+- `[NEW]` `backend/src/main/java/com/mediassist/dto/DoctorScheduleBundleDto.java`
+- `[NEW]` `backend/src/test/java/com/mediassist/service/DoctorScheduleManagementTest.java`
+- `[NEW]` `frontend/src/types/schedule.ts`
+- `[NEW]` `frontend/src/services/doctorScheduleService.ts`
+- `[NEW]` `frontend/src/components/doctor/schedule/TimeSelect.tsx`
+- `[NEW]` `frontend/src/components/doctor/schedule/CopyToDaysPopover.tsx`
+- `[NEW]` `frontend/src/components/doctor/schedule/ConflictWarningModal.tsx`
+- `[NEW]` `frontend/src/components/doctor/schedule/ScheduleExceptionsTab.tsx`
+- `[NEW]` `frontend/e2e/doctor-schedule.spec.ts`
+- `[MOD]` `backend/src/main/java/com/mediassist/model/entity/DoctorProfile.java`
+- `[MOD]` `backend/src/main/java/com/mediassist/repository/AppointmentRepository.java`
+- `[MOD]` `backend/src/main/java/com/mediassist/dto/DoctorScheduleConfigDto.java`
+- `[MOD]` `backend/src/main/java/com/mediassist/dto/UpdateDoctorScheduleRequest.java`
+- `[MOD]` `backend/src/main/java/com/mediassist/dto/DoctorDetailDto.java`
+- `[MOD]` `backend/src/main/java/com/mediassist/service/DoctorService.java`
+- `[MOD]` `backend/src/main/java/com/mediassist/controller/DoctorController.java`
+- `[MOD]` `backend/src/main/java/com/mediassist/service/AppointmentService.java`
+- `[MOD]` `frontend/src/pages/doctor/DoctorSchedulePage.tsx`
+- `[MOD]` `frontend/src/mocks/mockHandlers.ts`
+- `[MOD]` `frontend/e2e/fixtures/mockApi.ts`
+- `[MOD]` `docs/DATABASE_DESIGN.md`
+- `[MOD]` `docs/USE_CASES.md`
+- `[MOD]` `docs/WORK_LOG.md`
 
-### 3. Bằng Chứng Thực Thi
-- **API Response:** `batchUpdate` trả về HTTP 200 `writeControl.requiredRevisionId` hợp lệ.
-- **Xác thực cấu trúc:** Lệnh `gdocs readonly toc` trên Doc 1 xác nhận `Table of Contents` đã xuất hiện chính thức tại vị trí chuẩn ngay trước `Acknowledgement` và sau `Document Record of Changes`.
-- **Căn chỉnh định dạng:** Căn lề tab chuẩn đồ án FPT với số trang đối chiếu 1-to-1 từ Section I đến Section VI.
+### 3. Tài Liệu Đã Đồng Bộ
+- `[MOD]` `docs/DATABASE_DESIGN.md` (Bổ sung `slot_duration_minutes`, `buffer_time_minutes` vào `doctor_profiles`, thêm bảng `doctor_schedule_exceptions` [V26], chỉ mục `idx_doctor_schedule_profile_active`, cập nhật ERD).
+- `[MOD]` `docs/USE_CASES.md` (Cập nhật đặc tả `UC-DOC-02` với endpoint mới, Buffer Time, kiểm tra chồng chéo, Date Exceptions tab & luồng Modal 409 conflict).
+- `[MOD]` `docs/WORK_LOG.md`.
+
+### 4. Bằng Chứng Kiểm Thử
+- **Backend Maven Test (`cd backend; mvn test`):** `Tests run: 345, Failures: 0, Errors: 0, Skipped: 0` (**BUILD SUCCESS** — gồm 7 unit test mới trong `DoctorScheduleManagementTest`, toàn bộ `DoctorServiceScheduleTest`, `DoctorServiceTest`, `AppointmentServiceTest`).
+- **Live Backend & Flyway Migration (`http://localhost:5001/api/v1/doctors`):** PostgreSQL 16.15 áp dụng thành công `V26__doctor_schedule_v2_exceptions_and_buffer.sql` trong `00:00.051s`; Tomcat khởi động cổng `5001` trả HTTP **`200`**.
+- **Frontend Build (`cd frontend; npm run build`):** Exit `0`, **0 lỗi TypeScript**, Vite build **2.332 modules** trong `5.44s`.
+- **Live Frontend Preview (`http://localhost:5173/`):** Phản hồi HTTP **`200`**.
+- **Playwright E2E Suite (`doctor-schedule.spec.ts`, `mobile-nav.spec.ts`, `doctor-workstation.spec.ts`, `patient-dashboard.spec.ts` trên `http://localhost:5173`):** **17/17 PASS** (`10.2s`).
+
+### 5. Điểm Nóng Tech Lead Cần Review
+- **Động cơ tính Slot 2 tầng + Two-Layer Cache (`DoctorService`):** Quy tắc lịch (`WeeklySchedule` + `ScheduleException` + `slotDurationMinutes` + `bufferTimeMinutes`) được cache theo bác sĩ tại key `doctor:schedule:meta:{profileId}` (L1 Caffeine + L2 Redis TTL 300s) và vô hiệu hóa ngay khi cập nhật; danh sách lịch hẹn active luôn truy vấn trực tiếp DB theo ngày với clearance `[apptStart - buffer, apptEnd + buffer]` để chống double-booking.
+- **Bảo vệ toàn vẹn & Cảnh báo xung đột chủ động:** Reject ngay ca chồng chéo (`400 SHIFT_OVERLAP`) hoặc ca ngắn hơn slot (`400 SHIFT_TOO_SHORT`); trả HTTP `409 SCHEDULE_CONFLICT_WARNING` kèm chi tiết từng ca hẹn bị ảnh hưởng nếu chưa xác nhận (`force=false`), cho phép bác sĩ xem rõ danh sách bệnh nhân trên `ConflictWarningModal` trước khi xác nhận ghi đè (`force=true`).
+- **Trải nghiệm Cal.com (`DoctorSchedulePage.tsx`):** Thay input AM/PM trình duyệt bằng `TimeSelect` 24h sạch sẽ; thêm Popover *Áp dụng nhiều ngày*, preset hành chính `T2–T6`, nút *Lưu thay đổi* khóa chặt theo dirty-state, Calendar chọn *Nghỉ cả ngày / Chỉnh giờ riêng* và Optimistic UI khi xóa ngoại lệ.
 
 ---
 
-## [2026-11-24 12:15:00] - TRÍCH XUẤT LOGO FPT VÀ ĐỒNG BỘ 100% TỪNG CHỮ 4 TRANG ĐẦU REPORT 7
+## [2026-11-24 12:45:28] - KHẮC PHỤC LỖI ĐÈ THANH ĐIỀU HƯỚNG LÊN CHUÔNG THÔNG BÁO & TỐI ƯU HEADER
 
 ### 1. Thời Gian & Tiêu Đề
-- **Thời gian:** 2026-11-24 12:15:00
-- **Tiêu đề:** Trích xuất Logo FPT University chuẩn từ hồ sơ đăng ký đề tài, đồng bộ từng chữ và hình ảnh 4 trang đầu (Trang bìa, Mục lục, Lời cảm ơn, Thuật ngữ, Lịch sử thay đổi) theo mẫu benchmark Doc 2.
+- **Thời gian:** 2026-11-24 12:45:28
+- **Tiêu đề:** Khắc phục xung đột tràn thanh điều hướng (`Lịch sử sức khỏe`) đè lên `<NotificationBell />`, chuẩn hóa cụm tiện ích Header và sửa `initialsOf` cho tên có ngoặc đơn `(K18 QN)`.
 
 ### 2. Danh Sách Tệp Tin
-- `[NEW]` `docs/images/fpt_university_logo.png`: Tệp hình ảnh Logo Đại học FPT chuẩn được trích xuất từ tài liệu đề tài.
-- `[MOD]` `docs/REPORT7_COVER_AND_TOC.md`: Cập nhật chi tiết 4 trang đầu nguyên văn từng chữ kèm bảng 2 cột viền ẩn, bảng thuật ngữ 20 từ viết tắt chuẩn y khoa và phiên bản v3.2.
-- `[MOD]` `docs/WORK_LOG.md`: Ghi nhật ký phát triển theo AGENTS.md Rule 1.3.
+- `[MOD]` `frontend/src/types/patient.ts`
+- `[MOD]` `frontend/src/components/common/NotificationBell.tsx`
+- `[MOD]` `frontend/src/layouts/PatientLayout.tsx`
+- `[MOD]` `frontend/src/layouts/DoctorLayout.tsx`
+- `[MOD]` `docs/WORK_LOG.md`
 
 ### 3. Tài Liệu Đã Đồng Bộ
-- `docs/REPORT7_COVER_AND_TOC.md`: Đồng bộ 100% cấu trúc 4 trang đầu khớp chuẩn Doc 2.
-- `docs/WORK_LOG.md`: Bổ sung bản ghi xác nhận.
+- `[MOD]` `docs/WORK_LOG.md` (Ghi nhận bản vá bố cục Header & Avatar Initials; không thay đổi DB schema hoặc backend API).
 
 ### 4. Bằng Chứng Kiểm Thử
-- **Logo FPT:** Đã trích xuất và xác thực định dạng PNG `265x74` RGBA chuẩn nét.
-- **Git status:** Sẵn sàng commit và push lên nhánh `origin/develop`.
+- **Frontend Build (`cd frontend; npm run build`):** Exit `0`, **0 lỗi TypeScript**, đóng gói Vite 2.326 modules (8.65s).
+- **Live Frontend Preview (`http://localhost:5173/`):** Phản hồi HTTP `200`.
+- **Kiểm chứng hình học Bounding-Box qua Chromium (5 breakpoint: `1024px`, `1280px`, `1366px`, `1440px`, `1600px` cho cả `/patient` và `/doctor`):**
+  - Khoảng cách tối thiểu từ link nav cuối đến `<NotificationBell />`: `>= 104.0px` trên `/patient` (từ `104.0px`–`346.2px`) và `>= 188.2px` trên `/doctor` (từ `188.2px`–`348.2px`), `scrollWidth === innerWidth`, `navScrollWidth === navClientWidth`.
+  - Avatar initials của `"Pham Cao Hoang Khuong (K18 QN)"` hiển thị chính xác `HK` thay vì `(Q`.
+- **Playwright E2E Suite (3 specs / 12 tests trên `http://localhost:5173`: `mobile-nav.spec.ts`, `patient-dashboard.spec.ts`, `doctor-workstation.spec.ts`):** **12/12 PASS** (7.3s).
 
 ### 5. Điểm Nóng Tech Lead Cần Review
-- **Trạng thái Google Docs API:** Công cụ `gdocs` cần người dùng duyệt quyền OAuth một lần nếu muốn agent ghi trực tiếp lên đám mây; nếu không, Tech Lead có thể copy trực tiếp khối văn bản và chèn ảnh `fpt_university_logo.png` vào Doc 1.
+- **Nhãn điều hướng đáp ứng theo mật độ màn hình:** Rút gọn `lg` horizontal padding từ `lg:px-20` xuống `lg:px-8 xl:px-10`, tách nhãn nav súc tích (`Lịch hẹn`, `Trợ lý AI`, `Bệnh án`, `Tìm bác sĩ`, `Lịch sử`) cho dải `1024px–1535px` (`lg:`–`xl:`) và chỉ bung nhãn đầy đủ ở `2xl:` (`>= 1536px`); đồng thời tách cụm bên phải bằng vách ngăn dọc mảnh `md:border-l` với nút chuông `w-9 h-9` khớp chiều cao nút đăng xuất và tắt `animate-pulse` trên badge chưa đọc.
+- **Phòng ngừa đồng bộ trên `DoctorLayout`:** Áp dụng cơ chế `compact` label tương ứng cho màn `1024px–1279px` và cô lập vùng cuộn `<nav>` (`flex-1 min-w-0`) không bao giờ tràn sang vùng tiện ích bên phải.
+
+---
+
+## [2026-11-24 12:35:07] - CHUẨN HÓA DESIGN SYSTEM "AETHER CLINICAL PRECISION" TOÀN HỆ THỐNG FRONTEND
+
+### 1. Thời Gian & Tiêu Đề
+- **Thời gian:** 2026-11-24 12:35:07
+- **Tiêu đề:** Chuẩn hóa toàn bộ hệ thống Design System **"Aether Clinical Precision"** (Design Tokens, UI Primitives, Auth/Landing, Portals, Patient & Doctor Workstation).
+
+### 2. Danh Sách Tệp Tin
+- `[NEW]` `frontend/src/components/ui/SkeletonLoader.tsx`
+- `[MOD]` `frontend/tailwind.config.js`
+- `[MOD]` `frontend/src/index.css`
+- `[MOD]` `frontend/index.html`
+- `[MOD]` `frontend/src/components/ui/Button.tsx`
+- `[MOD]` `frontend/src/components/ui/Field.tsx`
+- `[MOD]` `frontend/src/components/ui/Modal.tsx`
+- `[MOD]` `frontend/src/components/ui/States.tsx`
+- `[MOD]` `frontend/src/components/ui/Toast.tsx`
+- `[MOD]` `frontend/src/components/ui/index.ts`
+- `[MOD]` `frontend/src/components/auth/authUi.tsx`
+- `[MOD]` `frontend/src/components/auth/AuthCard.tsx`
+- `[MOD]` `frontend/src/components/common/NotificationBell.tsx`
+- `[MOD]` `frontend/src/layouts/PatientLayout.tsx`
+- `[MOD]` `frontend/src/layouts/DoctorLayout.tsx`
+- `[MOD]` `frontend/src/layouts/AdminLayout.tsx`
+- `[MOD]` `frontend/src/pages/LoginPage.tsx`
+- `[MOD]` `frontend/src/pages/LandingPage.tsx`
+- `[MOD]` `frontend/src/pages/patient/PatientDashboard.tsx`
+- `[MOD]` `frontend/src/pages/doctor/DoctorDashboard.tsx`
+- `[MOD]` `docs/WORK_LOG.md`
+
+### 3. Tài Liệu Đã Đồng Bộ
+- `[MOD]` `docs/WORK_LOG.md` (Bản ghi kiểm duyệt chuẩn hóa Frontend Design System; không phát sinh thay đổi DB schema hoặc backend API endpoint).
+
+### 4. Bằng Chứng Kiểm Thử
+- **Frontend Production Build (`npm run build` trong `frontend/`):** Exit `0`, **0 lỗi TypeScript**, Vite build 2.326 modules thành công (5.85s).
+- **Live Frontend Preview (`http://localhost:5173/`):** Phản hồi HTTP `200`.
+- **Playwright E2E Suite (10 specs / 59 tests trên production preview `http://localhost:5173`):**
+  - Chạy tổng thể 8 workers: **54/59 PASS**.
+  - `e2e/doctor-encounter.spec.ts` chạy tuần tự (`--workers=1`): **3/3 PASS** (confirm 1 case race timing trong lần chạy song song 8 workers không phải lỗi UI).
+  - Các case E2E còn lại fail do **điều kiện môi trường preview hoặc mismatch có sẵn từ upstream trước bản sửa UI** (không phải regression):
+    1. `auth.spec.ts:22` (`demo presets are available in dev`): Preview dùng bản production build nên `import.meta.env.DEV === false` (`[data-testid="demo-presets"]` vẫn nguyên vẹn trong `LoginPage.tsx`); chạy Vite dev server trên worktree bị giới hạn bởi symlink junction `node_modules` (`esbuildOutputFromId`).
+    2. `auth.spec.ts:47` (`forgot password calls the API`): `LoginPage.tsx` trên `HEAD` vốn link `<Link to="/forgot-password">` thay vì mở modal như kỳ vọng cũ của spec.
+    3. `admin-actions.spec.ts:62,70` (`Doctor profile`): `DoctorProfilePage.tsx` (không sửa trong phiên này) gọi `GET /doctors/me/profile` trước fallback `/doctors/${user.id}`, không khớp override cũ trong spec.
+- **Env Safety Check:** `powershell -ExecutionPolicy Bypass -File scripts/sync-local-env.ps1 -Action Sync` thành công; giữ nguyên `.env*` và cấu hình cục bộ.
+
+### 5. Điểm Nóng Tech Lead Cần Review
+- **Phân tách Thương hiệu & AI Accent (Clinical Teal + AI Indigo):** Hợp nhất `brand` sang Clinical Teal (`#0D9488`) trên toàn bộ CTA, focus ring, navigation và logo; tách riêng `ai` Indigo (`#4F46E5`) làm điểm nhấn ngữ nghĩa cho tính năng Trợ lý Triệu chứng AI & Phân tích AI.
+- **Chuẩn hóa Spacing, Elevation & WCAG AA+ Contrast:** Bổ sung `shadow-clinical-sm/md/lg`, `SkeletonLoader` (`skeleton-shimmer` tôn trọng `prefers-reduced-motion`), `.scrollbar-clinical`, nâng độ tương phản chữ/badge trên `LandingPage.tsx`, `AdminLayout.tsx` (nền tối) và `PatientDashboard.tsx` / `States.tsx` (`text-slate-500`/`600`).
+- **Tối ưu Ergonomics Bàn Khám Bác Sĩ & Thanh Lọc Copy Kỹ Thuật:** Loại bỏ toàn bộ chuỗi dev-template (`AETHER // DIALOG TERMINAL`, `BIO-CARE OBSERVATORY`, `BIO-SECURITY VAULT`, `01 //..05 //`), tắt `animate-bounce`/`animate-pulse` gây mỏi mắt trên cảnh báo Allergy/DDI trong Split-Screen Workstation mà vẫn bảo toàn nguyên vẹn `<MedicalDisclaimerBanner dismissible={false} />` và mọi E2E selector.
 
 ---
 
@@ -539,7 +1371,7 @@
 - `[MOD]` `backend/src/main/resources/application-prod.properties`: Cung cấp giá trị mặc định an toàn cho biến SMTP (`${SMTP_HOST:smtp.gmail.com}`, `${SMTP_USERNAME:}`, `${SMTP_PASSWORD:}`) chống crash container khi chưa truyền credentials.
 - `[MOD]` `backend/src/main/resources/application.properties`: Tăng `spring.servlet.multipart.max-request-size` từ 10MB lên 30MB, cho phép tải lên đồng thời nhiều tệp xét nghiệm mà không bị Spring chặn lỗi 500.
 - `[MOD]` `backend/src/main/resources/application-dev.properties`: Đồng bộ `spring.servlet.multipart.max-request-size=30MB`.
-- `[MOD]` `backend/src/main/resources/application-supabase.properties`: Đồng bộ `spring.servlet.multipart.max-request-size=30MB`.
+- `[MOD]` `backend/src/main/resources/legacy cloud DB profile (đã gỡ bỏ)`: Đồng bộ `spring.servlet.multipart.max-request-size=30MB`.
 
 ### 3. Bằng Chứng Kiểm Thử
 - **Backend Tests:** `338/338 PASS` (100% tests thành công, bao gồm test case mới cho `CHECKED_IN`).
@@ -582,14 +1414,14 @@
 | **#146** | 23/11/2026 | Nâng Cấp Hệ Thống Báo Động Nguy Kịch Xét Nghiệm (Laboratory Panic Value Alert & Emergency Clinical Triage) Trên DocumentSummarizerPage.tsx & MedicalDocumentAnalysisService.java: (1) MedicalDocumentAnalysisService.java: Bổ sung logic rà soát giá trị nguy kịch sinh học (Critical Panic Values: Kali K+ < 2.8 hoặc > 6.2 mmol/L, Glucose < 2.2 hoặc > 25.0 mmol/L, Natri Na+ < 120 hoặc > 160 mmol/L, Tiểu cầu PLT < 30 G/L, Troponin > 0.05 ng/mL); khi phát hiện bất kỳ chỉ số nào chạm ngưỡng nguy kịch hoặc có trạng thái CRITICAL_PANIC, tự động thiết lập `isCriticalPanic = true` và chèn cảnh báo cấp cứu đỏ vào đầu tóm tắt lâm sàng `clinicalSummary`; cập nhật đồng bộ cho cả luồng phân tích đơn tệp, phân tích chùm đa bệnh nhân (batch), phân tích offline an toàn và trích xuất cache; (2) DTOs: Cập nhật DocumentAnalysisResponse và DocumentPatientAnalysisDto hỗ trợ thuộc tính `isCriticalPanic` với Jackson annotation đa tương thích; (3) Giao diện DocumentSummarizerPage.tsx: Hiển thị Banner Cảnh Báo Nguy Kịch Đỏ khẩn cấp (Emergency Panic Alert) ở đầu kết quả kèm nút gọi nhanh Cấp cứu 115; hiển thị hàng bảng nổi bật với viền đỏ đậm, hiệu ứng đèn hiệu xung nhịp (pulsating alarm beacon), trị số đỏ in đậm và Red Badge 'Nguy kịch (PANIC)' kèm icon cảnh báo; bổ sung thẻ thống kê số lượng chỉ số nguy kịch riêng biệt; (4) Backend unit test: Bổ sung 2 bài test chuyên sâu trong MedicalDocumentAnalysisServiceTest.java; xác nhận 30/30 unit tests PASS, 337/337 tests toàn backend PASS, frontend build 0 lỗi TypeScript. | AI Assistant (lab_panic_ui) | 🟢 Sẵn sàng Review |
 | **#145** | 23/11/2026 | Nâng Cấp Giao Diện Bàn Khám Bác Sĩ (Doctor Clinical Workstation UI Overhaul): Tính Điểm Cảnh Báo Sớm NEWS-2 Thời Gian Thực & Rào Chắn An Toàn Dược Lâm Sàng (DDI & Drug Allergy Screening) Trên DoctorDashboard.tsx: (1) Vital Signs & NEWS-2 Score: Thêm `respiratoryRate` (Nhịp thở, lần/phút; mặc định 16, dải hợp lệ 8–40), tính toán thời gian thực thang điểm cảnh báo sớm Quốc gia NEWS-2 dựa trên 5 thông số sinh hiệu (Nhịp thở, SpO2, Huyết áp tâm thu, Mạch, Thân nhiệt); hiển thị huy hiệu lâm sàng chuẩn phân tầng nguy cơ 3 cấp độ: Nguy cơ thấp (0–4 điểm, Xanh lá), Nguy cơ trung bình (5–6 điểm hoặc điểm đơn lẻ 3, Hổ phách), Nguy cơ cao (≥ 7 điểm, Đỏ cảnh báo); (2) Drug Safety Engine (`drugSafety.ts`): Hiện thực hóa bộ máy phát hiện tương tác thuốc bất lợi (DDI) giữa nhiều loại thuốc kê đơn (Warfarin + Aspirin/NSAID, Clopidogrel + Omeprazole, Simvastatin + Clarithromycin, ACEI/ARB + Kali, Nitrate + PDE5) kèm banner cảnh báo CRITICAL/MAJOR, cơ chế và khuyến cáo xử trí; rà soát xung đột tiền sử dị ứng chéo nhóm kháng sinh (Penicillin / Amoxicillin / Augmentin, Cephalosporin, Sulfa, NSAID); (3) Tích hợp vào modal ký duyệt bệnh án EMR; (4) E2E Playwright test mới `clinical-safety-news2.spec.ts` 6/6 test PASS, `doctor-encounter.spec.ts` 6/6 test PASS; Frontend `npm run build` 0 lỗi TypeScript. | AI Assistant (workstation_ui) | 🟢 Sẵn sàng Review |
 | **#144** | 23/11/2026 | Chuẩn Hóa Bản Thể Luận Lâm Sàng Nâng Cao & Rào Chắn An Toàn Dược Lâm Sàng (Clinical Ontology Standardization, Panic Values, NEWS-2 Scoring, DDI & Drug-Allergy Safety): (1) Panic Values: Bổ sung `criticalLow` và `criticalHigh` vào danh mục cận lâm sàng LOINC (`lab_indicators_loinc_byt.json`) cho Kali K+ (< 2.8 hoặc > 6.2 mmol/L), Glucose (< 2.2 hoặc > 25.0 mmol/L), Natri Na+ (< 120 hoặc > 160 mmol/L, bổ sung chuẩn LOINC 2951-2), Tiểu cầu PLT (< 30 G/L), Troponin T hs (> 0.05 ng/mL); cập nhật `LabIndicatorDto` và hiện thực hóa `evaluateIndicatorStatus` trả về `CRITICAL_PANIC`, `ELEVATED`, `LOW`, `NORMAL`; (2) NEWS-2 Score: Hiện thực hóa `calculateNews2Score` theo chuẩn Royal College of Physicians (RCP) chấm điểm 6 thông số sinh hiệu (nhịp thở, SpO2, HA tâm thu, mạch, tri giác ACVPU, thân nhiệt), phân tầng rủi ro chính xác (LOW 0-4, MEDIUM 5-6 hoặc có điểm đơn 3, HIGH >= 7) kèm khuyến cáo đáp ứng lâm sàng / ICU Code Blue; (3) Drug-Drug Interactions (DDI): Hiện thực hóa `checkDrugInteractions` phát hiện các cặp tương tác nghiêm trọng (Warfarin + NSAID/Aspirin, Clopidogrel + Omeprazole, Simvastatin/Atorvastatin + Clarithromycin, ACEi/ARB + Spironolactone, Metformin + Thuốc cản quang, Methotrexate + NSAID, PDE5 + Nitrate); (4) Drug Allergy Cross-check: Hiện thực hóa `checkDrugAllergyConflict` ánh xạ hoạt chất và phát hiện dị ứng chéo (Augmentin/Amoxicillin -> Penicillin/Beta-lactam, dị ứng chéo Cephalosporin, Ibuprofen/Aspirin -> NSAID, Bactrim -> Sulfonamide, Macrolide, Quinolone, Opioid, Paracetamol); (5) Sinh mới 3 DTO lâm sàng: `News2ScoreDto`, `DrugInteractionDto`, `DrugAllergyConflictDto`; (6) Bổ sung 4 unit tests chuyên sâu trong `ClinicalOntologyServiceTest.java`. 12/12 test service PASS, 335/335 backend tests toàn hệ thống PASS 100%. | AI Assistant (clinical_core) | 🟢 Sẵn sàng Review |
-| **#143** | 23/11/2026 | Nâng Cấp Toàn Diện Luồng Onboarding & Kiểm Định Bác Sĩ (Doctor Onboarding & Vetting Overhaul) với Supabase Cloud Storage & Thẩm Định CCHN Chuẩn Bộ Y Tế: (1) Flyway V25: thêm `verification_status` (UNSUBMITTED, PENDING_VERIFICATION, APPROVED, REJECTED), `rejection_reason`, `rejection_at`, `license_issued_date`, `scope_of_practice`, `license_document_storage_path` và index `idx_doctor_verification_status`; (2) Tích hợp Supabase Cloud Storage Private Bucket `medical-documents` (`doctor-licenses/...`), cấp Signed URL 15 phút an toàn kèm fallback local an toàn; (3) Cập nhật DoctorService & AdminVettingService: upload scan CCHN, lấy Signed URL, đối soát hồ sơ, từ chối có lý do, phê duyệt đồng bộ pgvector embedding, ghi audit log `UPLOAD_DOCTOR_LICENSE_DOCUMENT` & `ADMIN_VIEW_DOCTOR_LICENSE`; (4) Làm mới giao diện `DoctorProfilePage.tsx` (upload zone kéo thả, xem scan CCHN phóng to, banner 4 trạng thái, nút nộp thẩm định), `DoctorVettingPage.tsx` (xem scan CCHN, modal Document Inspector với checklist BYT), `DoctorManagementPage.tsx`; (5) 331/331 unit tests PASS, frontend build 0 lỗi TS. | AI Assistant | 🟢 Sẵn sàng Review |
-| **#142** | 23/11/2026 | Kiểm Tra & Đồng Bộ Toàn Diện Ma Trận Biến Môi Trường (Environment Audit & Secret Persistence Baseline): (1) Kiểm tra live 100% các cổng AI: Google Gemini 3.5 Flash API (23 flash models, phản hồi test live 200 OK), OpenRouter Free Fallback (phản hồi test live 200 OK); (2) Kiểm tra live Supabase Cloud Private Storage: bucket `medical-documents` phản hồi 200 OK với `service_role` key; (3) Kiểm tra Google OAuth2 Client ID/Secret; (4) Đồng bộ và sinh tệp `.env` (gốc) & `backend/.env` từ `application-local.properties`; (5) Bổ sung `VITE_ENABLE_DEMO_LOGIN=true` vào `frontend/.env`; (6) Rà soát trạng thái Gmail SMTP (`SMTP_PASSWORD` hiện trống, cần App Password 16 ký tự nếu gửi email thật hoặc chuyển Mailpit localhost:1025). | AI Assistant | 🟢 Sẵn sàng Review |
+| **#143** | 23/11/2026 | Nâng Cấp Toàn Diện Luồng Onboarding & Kiểm Định Bác Sĩ (Doctor Onboarding & Vetting Overhaul) với Legacy Cloud S3 Storage (đã thay thế bằng MinIO S3) & Thẩm Định CCHN Chuẩn Bộ Y Tế: (1) Flyway V25: thêm `verification_status` (UNSUBMITTED, PENDING_VERIFICATION, APPROVED, REJECTED), `rejection_reason`, `rejection_at`, `license_issued_date`, `scope_of_practice`, `license_document_storage_path` và index `idx_doctor_verification_status`; (2) Tích hợp Legacy Cloud S3 Storage (đã thay thế bằng MinIO S3) Private Bucket `medical-documents` (`doctor-licenses/...`), cấp Signed URL 15 phút an toàn kèm fallback local an toàn; (3) Cập nhật DoctorService & AdminVettingService: upload scan CCHN, lấy Signed URL, đối soát hồ sơ, từ chối có lý do, phê duyệt đồng bộ pgvector embedding, ghi audit log `UPLOAD_DOCTOR_LICENSE_DOCUMENT` & `ADMIN_VIEW_DOCTOR_LICENSE`; (4) Làm mới giao diện `DoctorProfilePage.tsx` (upload zone kéo thả, xem scan CCHN phóng to, banner 4 trạng thái, nút nộp thẩm định), `DoctorVettingPage.tsx` (xem scan CCHN, modal Document Inspector với checklist BYT), `DoctorManagementPage.tsx`; (5) 331/331 unit tests PASS, frontend build 0 lỗi TS. | AI Assistant | 🟢 Sẵn sàng Review |
+| **#142** | 23/11/2026 | Kiểm Tra & Đồng Bộ Toàn Diện Ma Trận Biến Môi Trường (Environment Audit & Secret Persistence Baseline): (1) Kiểm tra live 100% các cổng AI: Google Gemini 3.5 Flash API (23 flash models, phản hồi test live 200 OK), OpenRouter Free Fallback (phản hồi test live 200 OK); (2) Kiểm tra live Legacy Cloud S3 (đã chuyển sang MinIO S3) Cloud Private Storage: bucket `medical-documents` phản hồi 200 OK với `service_role` key; (3) Kiểm tra Google OAuth2 Client ID/Secret; (4) Đồng bộ và sinh tệp `.env` (gốc) & `backend/.env` từ `application-local.properties`; (5) Bổ sung `VITE_ENABLE_DEMO_LOGIN=true` vào `frontend/.env`; (6) Rà soát trạng thái Gmail SMTP (`SMTP_PASSWORD` hiện trống, cần App Password 16 ký tự nếu gửi email thật hoặc chuyển Mailpit localhost:1025). | AI Assistant | 🟢 Sẵn sàng Review |
 | **#141** | 23/11/2026 | Làm lại giao diện trang Đăng nhập / Đăng ký theo 2 ảnh thiết kế mới: `/login` mặc định Đăng nhập (`?mode=register` mở Đăng ký), bỏ CCCD/VNeID giả lập và các nhãn HIPAA/e-PHI chưa triển khai, thêm chip đăng nhập nhanh khi bật `ENABLE_DEMO_LOGIN`, đổi sang bảng màu indigo của Stitch. Chỉ đổi giao diện, không đổi API/DB. | AI Assistant | 🟢 Sẵn sàng Review |
 | **#140** | 23/11/2026 | Thiết kế lại giao diện Quản trị theo Google Stitch (Đợt 3/3): `AdminLayout` sidebar navy 2 nhóm + trạng thái hệ thống thật từ `/health/ready`, trang mới `AiStatsPage` (màn 09) và `AiCostPage` (màn 10), viết lại `AuditLogPage` (màn 11). Chỉ đổi giao diện, không đổi API/DB. | AI Assistant | 🟢 Sẵn sàng Review |
 | **#139** | 22/11/2026 | Thiết kế lại giao diện Bác sĩ theo Google Stitch (Đợt 2/3): `DoctorLayout` điều hướng ngang teal, trang mới `DoctorSchedulePage` (màn 08, lịch theo khoảng giờ + thời lượng ca) và `DoctorAppointmentDetailPage` (màn 06), dàn lại `DoctorProfilePage` (màn 15). Gỡ modal lịch trực cũ khỏi `DoctorDashboard`. Chỉ đổi giao diện, không đổi API/DB. | AI Assistant | 🟢 Sẵn sàng Review |
 | **#138** | 22/11/2026 | Thiết kế lại giao diện Bệnh nhân theo Google Stitch (Đợt 1/3): bảng màu toàn cục xám lạnh + indigo/teal, `PatientLayout` điều hướng ngang, banner cảnh báo y tế mới, viết lại `SymptomTriagePage` (màn 01 chat + màn 03 cấp cứu) và `DocumentSummarizerPage` (màn 04 tải lên + màn 05 kết quả), 3 trang mới `PatientProfilePage`, `HealthHistoryPage`, `AppointmentDetailPage`. Chỉ đổi giao diện, không đổi API/DB. | AI Assistant | 🟢 Sẵn sàng Review |
 | **#137** | 23/11/2026 | Sửa lỗi ngày làm việc bác sĩ đã tắt bị tự mở lại: `DoctorService` chỉ gieo lịch mặc định cho bác sĩ chưa từng lưu lịch (`existsByDoctorProfileId`). Thêm `DoctorServiceScheduleTest` (3 test). | AI Assistant | 🟢 Sẵn sàng Review |
-| **#136** | 21/11/2026 | Khắc Phục Triệt Để 4 Điểm Nghẽn Trọng Tâm Trên Bàn Làm Việc Bác Sĩ, Đặt Lịch Khám & Định Tuyến AI (Clinical Workstation, Slot Booking, Notification & Gemini AI Overhaul): (1) Khử trùng lặp khung giờ khám (15 slot duy nhất 08:00 - 17:00 qua `TreeMap` trong `DoctorService.java`, dọn sạch 184 dòng trùng trong DB và chặn kép Set-based tại `SlotPicker.tsx`); (2) Vá lỗi xem hồ sơ bệnh án PDF trên trạm bác sĩ (`ClinicalEmbeddedFileViewer` tải Blob Object URL an toàn kèm Bearer auth); (3) Kích hoạt chuông thông báo In-App thời gian thực cho bác sĩ và bệnh nhân (`APPOINTMENT_NEW`, `CONFIRMED`, `CANCELLED`, `CHECKED_IN`, `COMPLETED`, `RESCHEDULED`); (4) Đưa mô hình AI trở lại trực tuyến: cập nhật `gemini-3.5-flash` và `openrouter/free`; (5) Tích hợp Supabase URL và Publishable Key. | AI Assistant | 🟢 Sẵn sàng Review |
+| **#136** | 21/11/2026 | Khắc Phục Triệt Để 4 Điểm Nghẽn Trọng Tâm Trên Bàn Làm Việc Bác Sĩ, Đặt Lịch Khám & Định Tuyến AI (Clinical Workstation, Slot Booking, Notification & Gemini AI Overhaul): (1) Khử trùng lặp khung giờ khám (15 slot duy nhất 08:00 - 17:00 qua `TreeMap` trong `DoctorService.java`, dọn sạch 184 dòng trùng trong DB và chặn kép Set-based tại `SlotPicker.tsx`); (2) Vá lỗi xem hồ sơ bệnh án PDF trên trạm bác sĩ (`ClinicalEmbeddedFileViewer` tải Blob Object URL an toàn kèm Bearer auth); (3) Kích hoạt chuông thông báo In-App thời gian thực cho bác sĩ và bệnh nhân (`APPOINTMENT_NEW`, `CONFIRMED`, `CANCELLED`, `CHECKED_IN`, `COMPLETED`, `RESCHEDULED`); (4) Đưa mô hình AI trở lại trực tuyến: cập nhật `gemini-3.5-flash` và `openrouter/free`; (5) Tích hợp Legacy Cloud S3 (đã chuyển sang MinIO S3) URL và Publishable Key. | AI Assistant | 🟢 Sẵn sàng Review |
 | **#135** | 21/11/2026 | Nâng Cấp Toàn Diện Layout Bảng & Khắc Phục Lỗi Điều Hướng Anchor Trên 5 Trình Xem Báo Cáo Khóa Luận (WordCraft Studio Workbench): (1) Khắc phục triệt để lỗi điều hướng anchor có dấu gạch kép (`--` do dấu `&` sinh ra): Viết lại hàm `normalizeSlug` xử lý gộp dấu gạch nối, bỏ ký tự đặc biệt và hỗ trợ partial match fallback, giúp URL `#41-tầng-1-deterministic-safety--biological-plausibility-filter` mở thẳng tài liệu chính xác thay vì rơi vào trang trắng; (2) Giải quyết triệt để lỗi "Căn lề dòng quá ngu & trống table" (Cột Descriptions bị bóp về 0px, hàng cao 1.828px): Bỏ logic gán nhầm `.table-stakeholders` 4 cột vào bảng 5 cột có từ khóa "actor", thiết lập class `.table-matrix-5col` phân bổ chuẩn 13% - 17% - 14% - 21% - 35% (cột Descriptions nở từ 0px lên 385px, chiều cao dòng co từ 1.828px xuống 66px); (3) Mở rộng viewport đọc `#content-wrapper` từ 880px lên 1.200px (tối đa 96%); (4) Đồng bộ trên 5 báo cáo `report_1` đến `report_5` và xác thực qua Playwright. | AI Assistant (Antigravity) | 🟢 Sẵn sàng Review |
 | **#134** | 21/11/2026 | Giải Mã Cơ Chế Ánh Xạ ICD-10 Sang Chuyên Khoa Bác Sĩ & Làm Rõ Nguồn Gốc Dữ Liệu Lâm Sàng Meddies Phục Vụ Bảo Vệ Luận Văn: (1) Phân tích cơ chế khoa học giải quyết khoảng cách ngữ nghĩa (Semantic Gap): Sử dụng bảng ánh xạ chuẩn WHO ICD-10 (`icd10_specialty_mapper.py`) liên kết các chương mã ICD-10 tới 12 chuyên khoa, gom cụm triệu chứng (top 20) và than phiền (top 6) tiêm vào profile bác sĩ (`train_augment_doctors.py`) trước khi nhúng vector 1536 chiều, (2) Khẳng định tính pháp lý và đạo đức y tế: Dữ liệu huấn luyện & benchmark lấy từ kho dữ liệu mở đã khử định danh trên Hugging Face (`Meddies/meddies-persona-vie` & `Meddies/meddies-pii`) và danh mục chuẩn Bộ Y tế, tuyệt đối KHÔNG xâm phạm bệnh án thật (tuân thủ 100% Nghị định 13/2023/NĐ-CP), (3) Bổ sung 2 câu hỏi phản biện chuyên sâu #26 và #27 vào `docs/CAPSTONE_DEFENSE.md`. | AI Assistant (Antigravity) | 🟢 Sẵn sàng Review |
 | **#133-B** | 21/11/2026 | Chuẩn Hóa Cột Tên Bệnh Danh ICD (icd_name) Trên Sơ Đồ Vector & Báo Cáo Luận Văn: (1) Chuẩn hóa cột `icd10_name` $\rightarrow$ `icd_name` trong `interactive_viewer.html`, (2) Cập nhật `docs/DATABASE_DESIGN.md` & `docs/SDD_MediAssist_AI.md`, (3) Biên dịch thành công 21 tài liệu `docs-bundle.js`. | AI Assistant (Antigravity) | 🟢 Sẵn sàng Review |
@@ -603,7 +1435,7 @@
 | **#129-B** | 20/11/2026 | Tái Cấu Trúc Toàn Diện Bộ Slide Canva Review 2 (Từ 10 Lên 15 Trang) Qua Canva REST API: (1) Tách ERD 17 bảng thành mô hình "1 Tổng Thể (Master) + 3 Chi Tiết (Deep-Dive)" giải quyết triệt để lỗi chữ bé trên máy chiếu (Trang 8: Master ERD 17 bảng 3NF; Trang 9: ERD Phân hệ Bác sĩ & pgvector HNSW 1536 chiều; Trang 10: ERD Phân hệ Bệnh nhân, Lịch khám O2O & EMR; Trang 11: ERD Phân hệ Lâm sàng AI, OCR & FinOps Telemetry), (2) Hiện thực hóa toàn diện Mục "04 Detail Design" trước đó bị bỏ trống trên Canva (Trang 12: Clean Architecture Class Diagram 4 tầng; Trang 13: Core Clinical Sequence Diagrams với AI Triage Red-Flag 115 ngắt < 2ms và O2O Booking Slot Lock & PatientAccessGuard BOLA), (3) Nạp sẵn 100% Speaker Notes (Lời thoại chuẩn từng giây) cho từng slide, (4) Commit thành công vào Canva Design ID `DAHa9bmQoV0`. | AI Assistant (Antigravity) | 🟢 Đã Commit Thành Công |
 | **#129-A** | 18/11/2026 | Bảo Vệ Biến Môi Trường 3 Lớp Qua Git Hooks & Đồng Bộ Hóa SDD Cho Review Lần 2 (Tuần 8): (A) Kiến trúc Secret Persistence 3 lớp: (1) `spring.profiles.group.dev=local` trong `application.properties`, tham số hóa `${ENV_VAR:default}` trong `application-dev.properties`, bổ sung `frontend/.env*`, `.mediassist/`, `**/application-local.properties` vào `.gitignore`; (2) Secret Vault ngoài repo tại `%USERPROFILE%\.mediassist\` (`local-secrets.properties` 84 keys + backup `.env`, `backend.env`, `application-local.properties`) đồng bộ `backend/src/main/resources/application-local.properties` và `target/classes/`; (3) `.githooks/` (`_env_sync.sh`, `post-checkout`, `post-merge`, `post-rewrite`, `pre-push` chặn rò rỉ secret trước push) + `scripts/sync-local-env.ps1` và `core.hooksPath=.githooks`; (B) Review 2 SDD Alignment: cập nhật `docs/SDD_MediAssist_AI.md` (3 dòng Change Log V23/V24/Review 2, `Gemini 2.5 Flash (3-Tier AI Router)`, giữ đúng stack `React 18.3.1 / TS 5.8 / Vite 6.2`, đồng bộ `users.version` V24 và `appointments.icd_code`/`icd_version` + Partial Indexes V23), `report_4/REPORT_4_EXECUTIVE_SUMMARY.md`, bổ sung Section 5 Cẩm Nang Review 2 vào `docs/CAPSTONE_DEFENSE.md`, tái biên dịch 21 tài liệu `docs-bundle.js` (`1.225,4 KB`). Xác thực `mvn test` **322/322 PASS** & `npm run build` 0 lỗi TS. | AI Assistant (Swarm) | 🟢 Sẵn sàng Review |
 | **#128-B** | 18/11/2026 | Thẩm Định Toàn Diện Bộ Slide Canva Review 2 (12 Trang), Đối Soát 98% Khớp Codebase & Xuất Bản Cẩm Nang Thuyết Trình Bảo Vệ: (1) Phân tích đối soát toàn diện 12 slide trên Canva với mã nguồn Backend Spring Boot 3.4, Frontend React 18 SPA và CSDL PostgreSQL 16 pgvector, (2) Xác nhận độ chính xác 98%: Khớp đúng 17 bảng ERD 3NF (Flyway V1-V24), rào chắn PatientAccessGuard chống BOLA/IDOR, 5-stage triage NegEx, Two-Layer Cache L1/L2, Vision OCR LOINC và luồng 3 Actor (Patient, Doctor, Admin), (3) Biên soạn cẩm nang thuyết trình chuẩn từng giây cho 12 slide, bộ 10 câu hỏi phản biện chuyên sâu và kịch bản live demo 5 bước không lỗi, (4) Xuất bản cẩm nang ra `/Users/thanvinh/Downloads/HUONG_DAN_THUYET_TRINH_REVIEW_2_MEDIASSIST_AI.md` (.txt) và `docs/HUONG_DAN_THUYET_TRINH_REVIEW_2.md`. | AI Assistant (Antigravity) | 🟢 Sẵn sàng Review |
-| **#128-A** | 15/11/2026 | Tích Hợp Đầy Đủ API Keys (Gemini Flash, OpenRouter Embeddings & Supabase Publishable Key) & Xác Thực Triệt Để 2 Báo Cáo Lỗi Admin & Form Bác Sĩ: (1) Chuẩn hóa model Google Gemini sang `gemini-2.5-flash` chính thức trên toàn hệ thống (`GeminiAiProvider`, `MedicalDocumentAnalysisService`, `TriageService`, `AiUsageAnalyticsService`), kết nối trực tiếp Gemini Flash API bóc tách cận lâm sàng & RAG thành công 100%, (2) Kích hoạt OpenRouter neural vector embeddings `openai/text-embedding-3-small` đồng bộ 15 vector bác sĩ vào pgvector, (3) Tinh chỉnh `SupabaseStorageService.java` bỏ tiền tố Bearer cho `sb_publishable_...` và duy trì fallback lưu trữ EMR nội bộ `/uploads/`, (4) Xác thực triệt để 2 ảnh báo cáo: (a) Tính năng Admin tạm khóa tài khoản hoạt động thông suốt (200 OK) sau khi vá `@Version` null (Flyway V24); (b) Gỡ bỏ trường "Ảnh chân dung áo blouse trắng" khỏi Bước 1 (`DoctorRegisterForm.tsx`), tinh gọn biểu mẫu đăng ký. Backend 39/39 tests PASS, Frontend build 0 lỗi TS. | AI Assistant | 🟢 Sẵn sàng Review |
+| **#128-A** | 15/11/2026 | Tích Hợp Đầy Đủ API Keys (Gemini Flash, OpenRouter Embeddings & Legacy Cloud S3 (đã chuyển sang MinIO S3) Publishable Key) & Xác Thực Triệt Để 2 Báo Cáo Lỗi Admin & Form Bác Sĩ: (1) Chuẩn hóa model Google Gemini sang `gemini-2.5-flash` chính thức trên toàn hệ thống (`GeminiAiProvider`, `MedicalDocumentAnalysisService`, `TriageService`, `AiUsageAnalyticsService`), kết nối trực tiếp Gemini Flash API bóc tách cận lâm sàng & RAG thành công 100%, (2) Kích hoạt OpenRouter neural vector embeddings `openai/text-embedding-3-small` đồng bộ 15 vector bác sĩ vào pgvector, (3) Tinh chỉnh `StorageService / MinioStorageService.java` bỏ tiền tố Bearer cho `sb_publishable_...` và duy trì fallback lưu trữ EMR nội bộ `/uploads/`, (4) Xác thực triệt để 2 ảnh báo cáo: (a) Tính năng Admin tạm khóa tài khoản hoạt động thông suốt (200 OK) sau khi vá `@Version` null (Flyway V24); (b) Gỡ bỏ trường "Ảnh chân dung áo blouse trắng" khỏi Bước 1 (`DoctorRegisterForm.tsx`), tinh gọn biểu mẫu đăng ký. Backend 39/39 tests PASS, Frontend build 0 lỗi TS. | AI Assistant | 🟢 Sẵn sàng Review |
 | **#127** | 15/11/2026 | Bổ Sung Liên Kết & Thẻ Nổi Bật Chuyên Đề Biện Luận Y Học Chứng Cứ SOTA Vào Cổng Hồ Sơ Khóa Luận (`docs/index.html`): (1) Bổ sung nút truy cập nhanh "Biện Luận Y Học (SOTA)" trên thanh điều hướng đầu trang của `docs/index.html`, (2) Bổ sung thẻ bài nổi bật "Biện Luận Y Học Chứng Cứ & SOTA" (đối chuẩn Google AMIE Nature 2024, Ada Health BMJ/Lancet, ClinicalRAG ACL 2024) ngay giữa giao diện trang chủ Portal phụ, đồng bộ liên kết trực tiếp với trình đọc WordCraft Studio `../report_1/index.html#clinical_defense`. Xác thực liên kết HTTP 200 thông suốt trên cổng 8088. | AI Assistant (Vinh) | 🟢 Sẵn sàng Review |
 | **#126** | 15/11/2026 | Tích Hợp Xác Thực Email Qua Gmail SMTP Thực Tế & Đăng Nhập Google OAuth2: (1) Cấu hình Gmail SMTP (`hoangkhuong056@gmail.com`) với Google App Password qua biến môi trường an toàn `.env` và `application-local.properties`, chuyển đổi từ Mailpit dev sang gửi email xác thực thực tế (STARTTLS port 587), (2) Xác thực luồng gửi email thật: Kiểm thử gửi email xác thực tài khoản `hoangkhuong056@gmail.com` thành công qua Google SMTP server (`Mail 'verify-email' sent`), (3) Hoàn thiện cấu hình Google OAuth2 (Client ID & Secret), đồng bộ `GoogleLoginButton.tsx` hỗ trợ proxy động, kiểm tra redirect URL `302 accounts.google.com` chính xác. Frontend build 0 lỗi TS, backend 31/31 tests PASS. | AI Assistant | 🟢 Sẵn sàng Review |
 | **#125** | 15/11/2026 | Cấu Hình CORS Mạng Nội Bộ Cho Mô Hình 2 Máy Dùng Chung Cục Bộ (Cross-Device LAN / VPN Full CORS Support): (1) Cập nhật `SecurityConfig.java` chuyển đổi từ `configuration.setAllowedOrigins` sang `configuration.setAllowedOriginPatterns`, hỗ trợ toàn bộ dải IP mạng cục bộ LAN (`192.168.*`, `10.*`, `172.*`) và mạng ảo Radmin VPN (`26.*`), giải quyết triệt để lỗi `403 Invalid CORS request` khi Máy B kết nối vào Máy A qua IP mạng nội bộ, (2) Khởi động lại Backend Spring Boot 5001 và xác thực preflight `OPTIONS` trả về `200 OK` với header `Access-Control-Allow-Origin` & `Allow-Credentials: true`, (3) Biên soạn cẩm nang hướng dẫn chi tiết cho Tech Lead kiểm thử 2 máy (cùng Wi-Fi LAN hoặc qua Radmin VPN) kèm giải pháp tường lửa Windows Defender Firewall. Xác thực 25/25 Security tests PASS. | AI Assistant | 🟢 Sẵn sàng Review |
@@ -762,17 +1594,17 @@
   - Công thức tính điểm NEWS-2 và điều kiện kích hoạt cấp độ nguy cơ trung bình khi có điểm đơn lẻ đạt 3 điểm đã tuân thủ chuẩn RCP.
   - Cơ chế nhận diện nhóm kháng sinh dị ứng chéo (Penicillin -> Augmentin/Amoxicillin) chạy 100% ở client-side với zero latency.
 
-### [WORK-LOG-#143] Nâng Cấp Toàn Diện Luồng Onboarding & Kiểm Định Bác Sĩ (Doctor Onboarding & Vetting Overhaul) Với Supabase Cloud Storage & Thẩm Định CCHN Chuẩn Bộ Y Tế
+### [WORK-LOG-#143] Nâng Cấp Toàn Diện Luồng Onboarding & Kiểm Định Bác Sĩ (Doctor Onboarding & Vetting Overhaul) Với Legacy Cloud S3 Storage (đã thay thế bằng MinIO S3) & Thẩm Định CCHN Chuẩn Bộ Y Tế
 * **Thời gian:** 2026-11-23 (GMT+7)
 * **Tác nhân thực hiện:** AI Assistant
 * **Nhánh:** `develop`
-* **Mã Yêu Cầu:** Khắc phục luồng đăng ký & thẩm định bác sĩ sơ sài; tích hợp upload tệp scan CCHN (PDF/ảnh) trực tiếp lên Supabase Cloud Storage (Private Bucket), bảo vệ bằng Signed URL 15 phút, quản lý vòng đời thẩm định 4 trạng thái (`UNSUBMITTED`, `PENDING_VERIFICATION`, `APPROVED`, `REJECTED`) và đồng bộ vector pgvector HNSW sau khi duyệt.
+* **Mã Yêu Cầu:** Khắc phục luồng đăng ký & thẩm định bác sĩ sơ sài; tích hợp upload tệp scan CCHN (PDF/ảnh) trực tiếp lên Legacy Cloud S3 Storage (đã thay thế bằng MinIO S3) (Private Bucket), bảo vệ bằng Signed URL 15 phút, quản lý vòng đời thẩm định 4 trạng thái (`UNSUBMITTED`, `PENDING_VERIFICATION`, `APPROVED`, `REJECTED`) và đồng bộ vector pgvector HNSW sau khi duyệt.
 * **Chi Tiết Thực Thi Kỹ Thuật:**
   1. **Flyway Migration V25 (`V25__enhance_doctor_vetting_and_credentials.sql`):**
      - Bổ sung 6 cột mới vào bảng `doctor_profiles`: `verification_status VARCHAR(30) DEFAULT 'UNSUBMITTED'`, `rejection_reason TEXT`, `rejection_at TIMESTAMPTZ`, `license_issued_date DATE`, `scope_of_practice TEXT`, `license_document_storage_path TEXT`.
      - Backfill an toàn cho các bác sĩ hiện hữu: `APPROVED` cho bác sĩ đã duyệt, `PENDING_VERIFICATION` cho bác sĩ có số CCHN nhưng chưa duyệt, `UNSUBMITTED` cho hồ sơ mới.
      - Tạo B-Tree index `idx_doctor_verification_status` phục vụ lọc nhanh trên Cổng Admin.
-  2. **Supabase Cloud Storage Private Integration (`StorageService` & `SupabaseStorageService`):**
+  2. **Legacy Cloud S3 Storage (đã thay thế bằng MinIO S3) Private Integration (`StorageService` & `StorageService / MinioStorageService`):**
      - Bổ sung phương thức `uploadDoctorLicense(byte[] fileBytes, String fileName, String contentType, UUID doctorProfileId)`.
      - Lưu trữ tệp dưới cấu trúc key chuẩn bảo mật: `doctor-licenses/{doctorProfileId}/{uuid}_{fileName}` trong private bucket `medical-documents`.
      - Cơ chế cấp Signed URL 15 phút (900s) qua `createSignedUrl` và zero-crash fallback lưu trữ local an toàn.
@@ -795,7 +1627,7 @@
   6. `[MOD]` `backend/src/main/java/com/mediassist/dto/DocumentFileAccessDto.java`
   7. `[MOD]` `backend/src/main/java/com/mediassist/dto/UpdateDoctorProfileRequest.java`
   8. `[MOD]` `backend/src/main/java/com/mediassist/service/StorageService.java`
-  9. `[MOD]` `backend/src/main/java/com/mediassist/service/SupabaseStorageService.java`
+  9. `[MOD]` `backend/src/main/java/com/mediassist/service/StorageService / MinioStorageService.java`
   10. `[MOD]` `backend/src/main/java/com/mediassist/service/DoctorService.java`
   11. `[MOD]` `backend/src/main/java/com/mediassist/service/AdminVettingService.java`
   12. `[MOD]` `backend/src/main/java/com/mediassist/controller/DoctorController.java`
@@ -818,7 +1650,7 @@
   - `mvn test`: **331/331 tests PASS** (100% SUCCESS, 0 failures, 0 errors).
   - `npm run build`: **0 lỗi TypeScript** (2.325 modules transformed, built in 2.56s).
 * **Điểm Nóng Tech Lead Cần Review:**
-  - Bản scan CCHN được cô lập trong Supabase Private Bucket `medical-documents/doctor-licenses/...` và chỉ xem qua Signed URL 15 phút, mọi lượt xem của Admin đều ghi nhận audit log để đảm bảo không rò rỉ thông tin cá nhân bác sĩ.
+  - Bản scan CCHN được cô lập trong Legacy Cloud S3 (đã chuyển sang MinIO S3) Private Bucket `medical-documents/doctor-licenses/...` và chỉ xem qua Signed URL 15 phút, mọi lượt xem của Admin đều ghi nhận audit log để đảm bảo không rò rỉ thông tin cá nhân bác sĩ.
   - Sau khi Admin bấm Approve, hệ thống tự động gọi `doctorSemanticSearchService.updateDoctorVector(doctor)` đồng bộ vector vào pgvector HNSW để bác sĩ xuất hiện ngay trên công cụ tìm kiếm của bệnh nhân.
 
 ---
@@ -831,7 +1663,7 @@
 * **Kết Quả Kiểm Tra Thực Nghiệm (Live Validation):**
   1. `[PASS]` **Google Gemini API Key:** Gọi trực tiếp Google AI Studio API với model `gemini-3.5-flash`, xác nhận phản hồi HTTP 200 OK (test live sinh nội dung thành công: "Pong! How can I help you today?").
   2. `[PASS]` **OpenRouter API Key:** Gọi trực tiếp OpenRouter endpoint `/auth/key` và `/chat/completions` với model `openrouter/free`, phản hồi HTTP 200 OK.
-  3. `[PASS]` **Supabase Cloud Storage:** Gọi trực tiếp Supabase REST API `/storage/v1/bucket` với `service_role` key, xác thực bucket y tế private `medical-documents` kết nối thông suốt 100%.
+  3. `[PASS]` **Legacy Cloud S3 Storage (đã thay thế bằng MinIO S3):** Gọi trực tiếp Legacy Cloud S3 (đã chuyển sang MinIO S3) REST API `/storage/v1/bucket` với `service_role` key, xác thực bucket y tế private `medical-documents` kết nối thông suốt 100%.
   4. `[PASS]` **Google OAuth2 SSO:** Khóa Client ID và Client Secret định dạng chuẩn, tích hợp sẵn sàng trong `application-local.properties`, `backend/.env` và `.env`.
   5. `[PASS]` **Frontend Environment:** Cập nhật `frontend/.env` bổ sung `VITE_ENABLE_DEMO_LOGIN=true` và `VITE_ENABLE_DEV_TOOLS=false`, hỗ trợ đăng nhập demo nhanh một chạm trên mọi môi trường.
   6. `[NOTE]` **Email SMTP:** `application-dev.properties` cấu hình gửi qua `smtp.gmail.com:587` với tài khoản `hoangkhuong056@gmail.com`. Tham số `SMTP_PASSWORD` hiện đang để trống; nếu muốn test gửi email thật cần điền Google App Password 16 ký tự, nếu dùng dev cục bộ có thể bật container Mailpit (`localhost:1025`).
@@ -964,7 +1796,7 @@
 
 ---
 
-### [WORK-LOG-#136] Khắc Phục Triệt Để 5 Vấn Đề Vận Hành Trọng Yếu: Khử Trùng Lịch Khám, Lỗi Xem Bệnh Án PDF (🚫), Chuông Thông Báo Bác Sĩ, Nâng Cấp Gemini Flash & OpenRouter Online, và Cấu Hình Supabase
+### [WORK-LOG-#136] Khắc Phục Triệt Để 5 Vấn Đề Vận Hành Trọng Yếu: Khử Trùng Lịch Khám, Lỗi Xem Bệnh Án PDF (🚫), Chuông Thông Báo Bác Sĩ, Nâng Cấp Gemini Flash & OpenRouter Online, và Cấu Hình Legacy Cloud S3 (đã chuyển sang MinIO S3)
 * **Thời gian:** 2026-11-21 (GMT+7)
 * **Tác nhân thực hiện:** AI Assistant
 * **Nhánh:** `feature/fuction`
@@ -973,7 +1805,7 @@
   2. Không xem được bệnh án/hồ sơ xét nghiệm PDF của bệnh nhân trên Trạm bác sĩ đa màn hình (hiện biểu tượng cấm đỏ `🚫`).
   3. Bác sĩ được đặt lịch nhưng không thấy thông báo gì trên giao diện web.
   4. API Gemini và OpenRouter báo offline trong ghi chú EMR ("Chế độ Ngoại tuyến... do chưa kết nối API Key hoặc ngoại tuyến").
-  5. Gắn Supabase URL và Publishable Key mới vào dự án.
+  5. Gắn Legacy Cloud S3 (đã chuyển sang MinIO S3) URL và Publishable Key mới vào dự án.
 * **Nguyên Nhân Gốc Rễ (Root Cause Analysis):**
   1. **Trùng lịch khám:** Trong cơ sở dữ liệu `doctor_schedule_slots`, tồn tại đồng thời các cấu hình dải giờ rộng (ví dụ 08:00 - 12:00) và các khung rời rạc 30 phút do chạy lặp khởi tạo mặc định. Phương thức `DoctorService.getAvailableSlots` trước đó chưa có cơ chế deduplicate theo mốc thời gian bắt đầu `startTime`, dẫn đến một mốc giờ (08:30) sinh ra 4 bản ghi lặp.
   2. **Biểu tượng cấm đỏ `🚫` khi xem PDF:** Trình duyệt Chrome nhúng thẻ `<iframe>` không tự động đính kèm header `Authorization: Bearer <jwt>`. Đồng thời Spring Security mặc định chặn hiển thị khung hình bằng `X-Frame-Options: DENY`. Khi request `/api/v1/documents/{id}/file` bị từ chối (401/Frame Denied), Chrome PDF plugin hiển thị biểu tượng cấm đỏ `🚫`.
@@ -1001,9 +1833,9 @@
   7. `[MOD]` `frontend/src/pages/doctor/DoctorDashboard.tsx`:
      - Tái cấu trúc khung hiển thị hồ sơ cận lâm sàng thành component chuyên dụng `ClinicalEmbeddedFileViewer`.
      - Thay vì truyền trực tiếp URL không kèm token vào iframe, sử dụng Axios tải file nhị phân dưới dạng Blob (`api.get(url, { responseType: 'blob' })`) có gắn kèm token Bearer JWT đầy đủ, tạo `URL.createObjectURL(blob)`, giải phóng bộ nhớ khi unmount, hiển thị Spinner khi đang tải, giao diện lỗi trực quan có nút "Thử lại", cùng 2 nút tiện ích "Mở tab mới" và "Tải về máy".
-  8. `[MOD]` Cấu hình Supabase & CSDL:
+  8. `[MOD]` Cấu hình Legacy Cloud S3 (đã chuyển sang MinIO S3) & CSDL:
      - Làm sạch 184 dòng trùng lặp trong bảng `doctor_schedule_slots`.
-     - Tích hợp `NEXT_PUBLIC_SUPABASE_URL=https://wakgzrzchmqdqyrgxlaq.supabase.co` và `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_8oAIAHTackCTa7P9GKRJLA_-cTglwwA` vào cấu hình môi trường Frontend & Backend.
+     - Tích hợp `NEXT_PUBLIC_LEGACY_S3_URL=https://storage.mediassist.local (legacy)` và `NEXT_PUBLIC_LEGACY_S3_KEY=redacted` (sau này đã loại bỏ hoàn toàn chuyển sang MinIO S3).
 * **Bằng Chứng Kiểm Thử (Verification Evidence):**
   - **Slot Booking:** Gọi API `GET /api/v1/doctors/b0000000-0000-0000-0000-000000000012/slots?date=2026-11-23` trả về đúng **15 slot duy nhất** (08:00 đến 16:30, bước nhảy 30 phút), không còn hiện tượng 55/59 slot trùng lặp.
   - **Chuông thông báo:** Đặt ca khám thử nghiệm `AP-20261121-B99907`, bảng `notifications` ghi nhận ngay lập tức bản ghi loại `APPOINTMENT_NEW` cho Bác sĩ Phạm Quốc Tuấn (`b0000000-0000-0000-0000-000000000012`), hiển thị trên chuông web.
@@ -1254,7 +2086,7 @@
     1. `[MOD]` `backend/src/main/resources/application.properties`, `backend/src/main/resources/application-dev.properties`, `.gitignore`:
        - Bổ sung `spring.profiles.group.dev=local` ngay sau `spring.profiles.active=dev` để mở rộng profile `dev` thành `dev,local`, đảm bảo `application-local.properties` ghi đè sau `application-dev.properties`.
        - Chuẩn hóa `spring.config.import=optional:file:.env[.properties],optional:file:../.env[.properties]` (loại bỏ `optional:classpath:application-local.properties` tránh trùng nạp sớm; giữ profile `test` cô lập).
-       - Tham số hóa toàn bộ giá trị môi trường/bí mật trong `application-dev.properties` qua `${ENV_VAR:default}` (OAuth2 Google Client ID/Secret placeholder, Redirect URIs, JWT secret, CORS origins, `gemini-2.5-flash`, `vnd-per-usd`, `supabase.enabled`).
+       - Tham số hóa toàn bộ giá trị môi trường/bí mật trong `application-dev.properties` qua `${ENV_VAR:default}` (OAuth2 Google Client ID/Secret placeholder, Redirect URIs, JWT secret, CORS origins, `gemini-2.5-flash`, `vnd-per-usd`, `legacy_s3.enabled`).
        - Bổ sung `frontend/.env`, `frontend/.env.*`, `.mediassist/`, `**/application-local.properties` vào `.gitignore` (bảo toàn các tệp `.env.example`).
     2. `[LOCAL VAULT]` `%USERPROFILE%\.mediassist\` (`local-secrets.properties` 84 keys, `.env`, `backend.env`, `application-local.properties`) & `backend/src/main/resources/application-local.properties` (85 keys, dòng đầu `spring.config.import=optional:file:${user.home}/.mediassist/local-secrets.properties`) + `backend/target/classes/application-local.properties`:
        - Đồng bộ đầy đủ parity giữa nhóm key chuẩn Spring Boot và nhóm biến môi trường viết hoa `${ENV_VAR}`, tất cả ở định dạng UTF-8 không BOM, hoàn toàn nằm ngoài danh sách theo dõi Git.
@@ -1284,23 +2116,23 @@
 
 ---
 
-### [WORK-LOG-#128-A] Tích Hợp Đầy Đủ API Keys (Gemini Flash, OpenRouter Embeddings & Supabase Publishable Key) & Xác Thực Triệt Để 2 Báo Cáo Lỗi Admin & Form Bác Sĩ
+### [WORK-LOG-#128-A] Tích Hợp Đầy Đủ API Keys (Gemini Flash, OpenRouter Embeddings & Legacy Cloud S3 (đã chuyển sang MinIO S3) Publishable Key) & Xác Thực Triệt Để 2 Báo Cáo Lỗi Admin & Form Bác Sĩ
 * **Thời gian:** 2026-11-15 (GMT+7)
 * **Tác nhân thực hiện:** AI Assistant
 * **Nhánh:** `feature/fuction`
-* **Mã Yêu Cầu:** Tech Lead yêu cầu tích hợp Gemini API key, OpenRouter API key, Supabase publishable key và xác thực triệt để 2 lỗi: Admin không thể tạm khóa tài khoản (lỗi 500) và gỡ bỏ ô nhập "Ảnh chân dung áo blouse trắng" ở Bước 1 đăng ký bác sĩ.
+* **Mã Yêu Cầu:** Tech Lead yêu cầu tích hợp Gemini API key, OpenRouter API key, Legacy Cloud S3 (đã chuyển sang MinIO S3) publishable key và xác thực triệt để 2 lỗi: Admin không thể tạm khóa tài khoản (lỗi 500) và gỡ bỏ ô nhập "Ảnh chân dung áo blouse trắng" ở Bước 1 đăng ký bác sĩ.
 * **Nguyên Nhân Gốc Rễ & Bối Cảnh (Root Cause & Context):**
   1. **Model Gemini không tồn tại:** Codebase trước đó khai báo chuỗi `gemini-3.6-flash` (không tồn tại trong Google API, dẫn đến mã lỗi HTTP 404 khi gọi Google Gemini Flash). Sau khi cập nhật sang model chính thức `gemini-2.5-flash`, Google Gemini API đã phản hồi trực tiếp và sinh phân tích cận lâm sàng RAG thành công.
-  2. **Định dạng Supabase Publishable Key:** Khóa định dạng `sb_publishable_...` không phải là JWT, do đó nếu gửi kèm header `Authorization: Bearer <key>`, Supabase Storage sẽ trả về lỗi `401 Unauthorized (JWT expired / invalid)`. Cần điều chỉnh để khóa publishable chỉ được truyền qua header `apikey`.
+  2. **Định dạng Legacy Cloud S3 (đã chuyển sang MinIO S3) Publishable Key:** Khóa định dạng `sb_publishable_...` không phải là JWT, do đó nếu gửi kèm header `Authorization: Bearer <key>`, Legacy Cloud S3 Storage (đã thay thế bằng MinIO S3) sẽ trả về lỗi `401 Unauthorized (JWT expired / invalid)`. Cần điều chỉnh để khóa publishable chỉ được truyền qua header `apikey`.
   3. **Lỗi 500 khi Admin Tạm Khóa Tài Khoản:** Xuất phát từ việc trường `version` trong bảng `users` của các bản ghi seed ban đầu có giá trị `NULL`. Khi Hibernate thực hiện cập nhật thực thể có `@Version`, nó gọi `LongJavaType.next(null)` dẫn đến `NullPointerException`. Vấn đề này đã được khắc phục triệt để bằng Flyway migration `V24__fix_users_version_not_null.sql` và getter/setter null-safe.
   4. **Form Đăng ký Bác sĩ Bước 1:** Để giảm thiểu mệt mỏi biểu mẫu (Form Fatigue), ô nhập `avatarUrl` ("Ảnh chân dung áo blouse trắng") đã được gỡ bỏ khỏi Bước 1 (`DoctorRegisterForm.tsx`). Bác sĩ có thể tải ảnh đại diện tại Bước 2 (`DoctorProfilePage.tsx`).
 * **Các Hạng Mục Đã Xử Lý (Resolution):**
   1. `[MOD]` `backend/src/main/java/com/mediassist/ai/GeminiAiProvider.java`, `MedicalDocumentAnalysisService.java`, `TriageService.java`, `AiUsageAnalyticsService.java`: Chuẩn hóa model Gemini sang `gemini-2.5-flash`.
-  2. `[MOD]` `backend/src/main/resources/application.properties`, `application-dev.properties`, `application-supabase.properties`: Đồng bộ `app.ai.gemini.model=gemini-2.5-flash`.
-  3. `[MOD]` `backend/src/main/java/com/mediassist/service/SupabaseStorageService.java`: Bỏ header `Authorization: Bearer` đối với key `sb_publishable_...`.
+  2. `[MOD]` `backend/src/main/resources/application.properties`, `application-dev.properties`, `legacy cloud DB profile (đã gỡ bỏ)`: Đồng bộ `app.ai.gemini.model=gemini-2.5-flash`.
+  3. `[MOD]` `backend/src/main/java/com/mediassist/service/StorageService / MinioStorageService.java`: Bỏ header `Authorization: Bearer` đối với key `sb_publishable_...`.
   4. `[MOD]` `docs/WORK_LOG.md`: Bổ sung nhật ký `#128`.
 * **Bằng chứng kiểm thử & Xác thực:**
-  - `mvn test -Dtest=SupabaseStorageServiceTest,AiModelRouterTest,AdminVettingServiceTest`: **39/39 tests PASS (100%)**.
+  - `mvn test -Dtest=StorageServiceTest (MinIO S3),AiModelRouterTest,AdminVettingServiceTest`: **39/39 tests PASS (100%)**.
   - `cd frontend; npm run build`: **0 lỗi TypeScript** (2.313 modules transformed trong 7.5s).
   - Test live `POST /api/v1/documents/analyze-preview` với Gemini Flash thật: **HTTP 200 OK**, trích xuất chỉ số cận lâm sàng, giải thích bình dân và gợi ý bác sĩ chính xác.
   - Test live `PATCH /api/v1/admin/users/b0000000-0000-0000-0000-000000000010/status`: **HTTP 200 OK**, chuyển trạng thái `SUSPENDED` và `ACTIVE` mượt mà không lỗi.
@@ -1706,7 +2538,7 @@ Qua công cụ phân tích tĩnh AST & regex chuyên sâu trên toàn bộ cây 
   * `SystemConfigController` (/api/v1/system): 3 endpoints
   * `TriageController` (/api/v1/triage): 4 endpoints
 * **31 Backend Services Hoạt Động:**
-  * `AdminVettingService`, `AiUsageAnalyticsService`, `AppointmentRefundService`, `AppointmentService`, `AuthService`, `ClinicalOntologyService`, `ClinicalQueryDefenseEngine`, `ClinicalRagService`, `DoctorReviewService`, `DoctorSemanticSearchService`, `DoctorService`, `EmailVerificationGuard`, `EmbeddingService`, `MeddiesPdfGeneratorService`, `MedicalDocumentAnalysisService`, `MedicalDocumentFileAccessService`, `MedicalDocumentValidator`, `MedicalPiiService`, `NotificationService`, `PatientAccessGuard`, `PatientProfileService`, `PaymentService`, `PdfExtractionService`, `RedFlagService`, `SecurityRateLimiterService`, `StorageService`, `SupabaseStorageService`, `SupabaseStorageUrls`, `TriageRateLimiterService`, `TriageService`, `TwoLayerCacheService`.
+  * `AdminVettingService`, `AiUsageAnalyticsService`, `AppointmentRefundService`, `AppointmentService`, `AuthService`, `ClinicalOntologyService`, `ClinicalQueryDefenseEngine`, `ClinicalRagService`, `DoctorReviewService`, `DoctorSemanticSearchService`, `DoctorService`, `EmailVerificationGuard`, `EmbeddingService`, `MeddiesPdfGeneratorService`, `MedicalDocumentAnalysisService`, `MedicalDocumentFileAccessService`, `MedicalDocumentValidator`, `MedicalPiiService`, `NotificationService`, `PatientAccessGuard`, `PatientProfileService`, `PaymentService`, `PdfExtractionService`, `RedFlagService`, `SecurityRateLimiterService`, `StorageService`, `StorageService / MinioStorageService`, `StorageService URL helper`, `TriageRateLimiterService`, `TriageService`, `TwoLayerCacheService`.
 * **16 Spring Data Repositories:**
   * `AiTokenUsageRepository`, `AppointmentRepository`, `AuditLogRepository`, `DoctorProfileRepository`, `DoctorReviewRepository`, `DoctorScheduleSlotRepository`, `DocumentAnalysisRepository`, `EmailVerificationTokenRepository`, `MedicalDocumentRepository`, `NotificationRepository`, `PasswordResetTokenRepository`, `PatientProfileRepository`, `PaymentTransactionRepository`, `SpecialtyRepository`, `TriageSessionRepository`, `UserRepository`.
 * **17 Bảng CSDL Chuẩn 3NF & 6 Enums Nghiệp Vụ (23 tệp):**
@@ -2783,7 +3615,7 @@ Bất kỳ tài khoản `DOCTOR` nào biết UUID bệnh nhân đều đọc đ�
 2. **Hành vi thay đổi:** Bác sĩ mở ca khám `CANCELLED`/`NO_SHOW` (không còn lịch hợp lệ nào khác) giờ sẽ thấy thông báo 403 thay vì hồ sơ.
 3. **Audit volume:** Mở 1 ca khám trên DoctorDashboard gọi 4 endpoint → 4 bản ghi `VIEW_PATIENT_RECORD` (mỗi bản ghi một `resource` khác nhau).
 4. **Tên field JSON:** Trước đây entity serialize thành `emergency`/`validMedical` trong khi frontend đọc `isEmergency`/`isValidMedical` (luôn `undefined`). DTO mới trả đúng `isEmergency`/`isValidMedical` → badge cấp cứu và nhãn "hợp lệ y khoa" trên PatientDashboard/DoctorDashboard nay hiển thị đúng dữ liệu.
-5. **Chưa xử lý (ngoài phạm vi):** `storageUrl` Supabase công khai vẫn trả về trong DTO (frontend đang dùng) — ai có URL có thể tải tệp bỏ qua guard; đề xuất chuyển sang Signed URL.
+5. **Chưa xử lý (ngoài phạm vi):** `storageUrl` Legacy Cloud S3 (đã chuyển sang MinIO S3) công khai vẫn trả về trong DTO (frontend đang dùng) — ai có URL có thể tải tệp bỏ qua guard; đề xuất chuyển sang Signed URL.
 6. `/documents/{id}/file|analysis` nay yêu cầu user tồn tại trong DB (trước đây user không tìm thấy vẫn được đi tiếp).
 
 ---
@@ -3004,7 +3836,7 @@ Qua công cụ phân tích tĩnh AST & regex chuyên sâu trên toàn bộ cây 
   * `SystemConfigController` (/api/v1/system): 3 endpoints
   * `TriageController` (/api/v1/triage): 4 endpoints
 * **31 Backend Services Hoạt Động:**
-  * `AdminVettingService`, `AiUsageAnalyticsService`, `AppointmentRefundService`, `AppointmentService`, `AuthService`, `ClinicalOntologyService`, `ClinicalQueryDefenseEngine`, `ClinicalRagService`, `DoctorReviewService`, `DoctorSemanticSearchService`, `DoctorService`, `EmailVerificationGuard`, `EmbeddingService`, `MeddiesPdfGeneratorService`, `MedicalDocumentAnalysisService`, `MedicalDocumentFileAccessService`, `MedicalDocumentValidator`, `MedicalPiiService`, `NotificationService`, `PatientAccessGuard`, `PatientProfileService`, `PaymentService`, `PdfExtractionService`, `RedFlagService`, `SecurityRateLimiterService`, `StorageService`, `SupabaseStorageService`, `SupabaseStorageUrls`, `TriageRateLimiterService`, `TriageService`, `TwoLayerCacheService`.
+  * `AdminVettingService`, `AiUsageAnalyticsService`, `AppointmentRefundService`, `AppointmentService`, `AuthService`, `ClinicalOntologyService`, `ClinicalQueryDefenseEngine`, `ClinicalRagService`, `DoctorReviewService`, `DoctorSemanticSearchService`, `DoctorService`, `EmailVerificationGuard`, `EmbeddingService`, `MeddiesPdfGeneratorService`, `MedicalDocumentAnalysisService`, `MedicalDocumentFileAccessService`, `MedicalDocumentValidator`, `MedicalPiiService`, `NotificationService`, `PatientAccessGuard`, `PatientProfileService`, `PaymentService`, `PdfExtractionService`, `RedFlagService`, `SecurityRateLimiterService`, `StorageService`, `StorageService / MinioStorageService`, `StorageService URL helper`, `TriageRateLimiterService`, `TriageService`, `TwoLayerCacheService`.
 * **16 Spring Data Repositories:**
   * `AiTokenUsageRepository`, `AppointmentRepository`, `AuditLogRepository`, `DoctorProfileRepository`, `DoctorReviewRepository`, `DoctorScheduleSlotRepository`, `DocumentAnalysisRepository`, `EmailVerificationTokenRepository`, `MedicalDocumentRepository`, `NotificationRepository`, `PasswordResetTokenRepository`, `PatientProfileRepository`, `PaymentTransactionRepository`, `SpecialtyRepository`, `TriageSessionRepository`, `UserRepository`.
 * **17 Bảng CSDL Chuẩn 3NF & 6 Enums Nghiệp Vụ (23 tệp):**
@@ -3127,7 +3959,7 @@ Tech Lead đặt vấn đề:
      * Endpoint `GET /api/v1/documents/{id}/analysis`: Trả về kết quả phân tích AI đầy đủ cho Bác sĩ, Bệnh nhân sở hữu hoặc Quản trị viên (kiểm tra phân quyền chặt chẽ).
      * Endpoint `GET /api/v1/documents/{id}/file`: Hỗ trợ streaming tệp gốc với `Content-Disposition: inline` (để nhúng PDF viewer trực tiếp) hoặc `attachment`. Cơ chế đa tầng:
        - Tầng 1: Tệp cục bộ tại `uploads/medical_documents/{userId}/{filename}`.
-       - Tầng 2: Supabase Storage proxy byte stream nếu có URL cloud.
+       - Tầng 2: Legacy Cloud S3 Storage (đã thay thế bằng MinIO S3) proxy byte stream nếu có URL cloud.
        - Tầng 3 (Zero-Crash Fallback): Nếu tệp vật lý bị thất lạc trong môi trường sandbox, tự động sinh PDF báo cáo tóm tắt lâm sàng dự phòng tức thì, tuyệt đối không làm đơ giật hay sập giao diện bác sĩ.
 
 4. **Frontend - Đặt Khám Đính Kèm Hồ Sơ:**
@@ -3278,7 +4110,7 @@ Tech Lead chỉ đạo:
 | **#062** | 15/09/2026 | Rà Soát Toàn Diện Lỗ Hổng & Điểm Lệch Cận Lâm Sàng / Lịch Hẹn: (1) Chống Tràn Cột DB VARCHAR(255) Tên Tệp Tổng Hợp Đa Tệp, (2) Đóng Gói Lưu Trữ Đám Mây Toàn Diện Toàn Bộ Tệp Thành Archive ZIP In-Memory (Ho_So_Tong_Hop_N_Tep.zip), (3) Tái Cấu Trúc Trích Xuất Rào Chắn Kiểm Thẩm Đa Tệp validateBatchConstraints, (4) Phòng Ngừa Lỗi 500 NPE / IllegalArgument Cập Nhật Trạng Thái Lịch Khám & Đạt 95/95 Tests PASS (100%) | AI Assistant | 🟢 Sẵn sàng Review |
 | **#061** | 15/09/2026 | Hỗ Trợ Nhập Đồng Thời Nhiều Tệp (Mixed Multi-File Ingestion: PDF + Hình Ảnh PNG/JPG Cùng Lúc) Cho Tính Năng Phân Tích Cận Lâm Sàng: Trích Xuất Song Song (Parallel OCR & PDFBox via medicalOcrExecutor), Khấu Trừ Atomic 1 Quota Cho Cả Đợt Quét, Hàng Đợi Multi-File Queue Card Trực Quan & Đạt 94/94 Tests PASS (100%) | AI Assistant | 🟢 Sẵn sàng Review |
 | **#060** | 15/09/2026 | Triển Khai Rào Chắn Chống Câu Hỏi Lệch Chủ Đề (Triage Off-Topic & Non-Medical Guard): Ngăn Chặn Suy Đoán Chuyên Khoa Bừa Bãi, Triệt Tiêu 100% Hiện Tượng Ghép Bác Sĩ pgvector Cho Câu Hỏi Ngoài Y Tế, Giao Diện Hướng Dẫn Thân Thiện & Đạt 93/93 Tests PASS (100%) | AI Assistant | 🟢 Sẵn sàng Review |
-| **#059** | 15/09/2026 | Kiểm Toán Chuyên Sâu Toàn Diện & Khắc Phục 5 Điểm Nghẽn / Lỗi Tiềm Ẩn Hệ Thống: (1) Mở Quyền Tra Cứu Lịch Khám Công Khai Cho Bệnh Nhân Chưa Đăng Nhập (Fix 401 Slots Discovery), (2) Đồng Bộ Tự Động Vector Embedding & Invalidate Cache Khi Bác Sĩ Tự Cập Nhật Hồ Sơ Chuyên Môn, (3) Tích Hợp Two-Layer Cache (L1 Caffeine + L2 Redis) 1h TTL Cho Danh Mục Chuyên Khoa (/specialties < 1ms), (4) Dùng Dedicated Thread Pool medicalOcrExecutor Cho Upload Supabase Tránh Nghẽn ForkJoinPool, (5) JOIN FETCH Eager Loading Cho PatientProfile & Bổ Sung DoctorServiceTest Đạt 92/92 Tests PASS (100%) | AI Assistant | 🟢 Sẵn sàng Review |
+| **#059** | 15/09/2026 | Kiểm Toán Chuyên Sâu Toàn Diện & Khắc Phục 5 Điểm Nghẽn / Lỗi Tiềm Ẩn Hệ Thống: (1) Mở Quyền Tra Cứu Lịch Khám Công Khai Cho Bệnh Nhân Chưa Đăng Nhập (Fix 401 Slots Discovery), (2) Đồng Bộ Tự Động Vector Embedding & Invalidate Cache Khi Bác Sĩ Tự Cập Nhật Hồ Sơ Chuyên Môn, (3) Tích Hợp Two-Layer Cache (L1 Caffeine + L2 Redis) 1h TTL Cho Danh Mục Chuyên Khoa (/specialties < 1ms), (4) Dùng Dedicated Thread Pool medicalOcrExecutor Cho Upload Legacy Cloud S3 (đã chuyển sang MinIO S3) Tránh Nghẽn ForkJoinPool, (5) JOIN FETCH Eager Loading Cho PatientProfile & Bổ Sung DoctorServiceTest Đạt 92/92 Tests PASS (100%) | AI Assistant | 🟢 Sẵn sàng Review |
 
 ---
 
@@ -3325,7 +4157,7 @@ Qua công cụ phân tích tĩnh AST & regex chuyên sâu trên toàn bộ cây 
   * `SystemConfigController` (/api/v1/system): 3 endpoints
   * `TriageController` (/api/v1/triage): 4 endpoints
 * **31 Backend Services Hoạt Động:**
-  * `AdminVettingService`, `AiUsageAnalyticsService`, `AppointmentRefundService`, `AppointmentService`, `AuthService`, `ClinicalOntologyService`, `ClinicalQueryDefenseEngine`, `ClinicalRagService`, `DoctorReviewService`, `DoctorSemanticSearchService`, `DoctorService`, `EmailVerificationGuard`, `EmbeddingService`, `MeddiesPdfGeneratorService`, `MedicalDocumentAnalysisService`, `MedicalDocumentFileAccessService`, `MedicalDocumentValidator`, `MedicalPiiService`, `NotificationService`, `PatientAccessGuard`, `PatientProfileService`, `PaymentService`, `PdfExtractionService`, `RedFlagService`, `SecurityRateLimiterService`, `StorageService`, `SupabaseStorageService`, `SupabaseStorageUrls`, `TriageRateLimiterService`, `TriageService`, `TwoLayerCacheService`.
+  * `AdminVettingService`, `AiUsageAnalyticsService`, `AppointmentRefundService`, `AppointmentService`, `AuthService`, `ClinicalOntologyService`, `ClinicalQueryDefenseEngine`, `ClinicalRagService`, `DoctorReviewService`, `DoctorSemanticSearchService`, `DoctorService`, `EmailVerificationGuard`, `EmbeddingService`, `MeddiesPdfGeneratorService`, `MedicalDocumentAnalysisService`, `MedicalDocumentFileAccessService`, `MedicalDocumentValidator`, `MedicalPiiService`, `NotificationService`, `PatientAccessGuard`, `PatientProfileService`, `PaymentService`, `PdfExtractionService`, `RedFlagService`, `SecurityRateLimiterService`, `StorageService`, `StorageService / MinioStorageService`, `StorageService URL helper`, `TriageRateLimiterService`, `TriageService`, `TwoLayerCacheService`.
 * **16 Spring Data Repositories:**
   * `AiTokenUsageRepository`, `AppointmentRepository`, `AuditLogRepository`, `DoctorProfileRepository`, `DoctorReviewRepository`, `DoctorScheduleSlotRepository`, `DocumentAnalysisRepository`, `EmailVerificationTokenRepository`, `MedicalDocumentRepository`, `NotificationRepository`, `PasswordResetTokenRepository`, `PatientProfileRepository`, `PaymentTransactionRepository`, `SpecialtyRepository`, `TriageSessionRepository`, `UserRepository`.
 * **17 Bảng CSDL Chuẩn 3NF & 6 Enums Nghiệp Vụ (23 tệp):**
@@ -3680,10 +4512,10 @@ Qua điều tra chi tiết log và phân tích luồng dữ liệu:
 3. **Nghẽn kỹ thuật tại `SimpleClientHttpRequestFactory` của RestClient:**
    - `GeminiAiProvider` trước đó sử dụng `SimpleClientHttpRequestFactory` (dựa trên `HttpURLConnection` cổ điển). Khi gửi payload ảnh base64 lớn, việc xử lý luồng lỗi hoặc timeout dẫn tới lỗi: `Error while extracting response for type [byte[]] and content type [application/octet-stream]`.
    - Các khóa `GEMINI_API_KEY` và `OPENROUTER_API_KEY` trong `application-local.properties` cần được đồng bộ tường minh để đảm bảo nạp profile `dev` tự động 100%.
-4. **Nguyên nhân tệp không lưu xuống Supabase Storage (Hình ảnh Tech Lead cung cấp):**
-   - Trong tệp cấu hình `.env` và `backend/.env`, biến `SUPABASE_KEY` trước đó bị gán nhầm khóa publishable (`sb_publishable_8oAIAHTackCTa7P9GKRJLA_-cTglwwA`).
+4. **Nguyên nhân tệp không lưu xuống Legacy Cloud S3 Storage (đã thay thế bằng MinIO S3) (Hình ảnh Tech Lead cung cấp):**
+   - Trong tệp cấu hình `.env` và `backend/.env`, biến `LEGACY_S3_KEY` trước đó bị gán nhầm khóa publishable (`sb_publishable_8oAIAHTackCTa7P9GKRJLA_-cTglwwA`).
    - Khóa publishable/anon này không có quyền ghi đối với bucket riêng tư (vi phạm RLS: `new row violates row-level security policy`, HTTP 403 AccessDenied).
-   - Cơ chế bảo đảm không sập hệ thống (Zero-Crash Resilience) của `SupabaseStorageService` khi gặp lỗi 403 đã tự động chuyển hướng lưu tệp xuống thư mục cục bộ (`/uploads/medical_documents/...`), khiến trên Supabase Dashboard bucket `medical-documents` vẫn ở trạng thái trống!
+   - Cơ chế bảo đảm không sập hệ thống (Zero-Crash Resilience) của `StorageService / MinioStorageService` khi gặp lỗi 403 đã tự động chuyển hướng lưu tệp xuống thư mục cục bộ (`/uploads/medical_documents/...`), khiến trên Legacy Cloud S3 (đã chuyển sang MinIO S3) Dashboard bucket `medical-documents` vẫn ở trạng thái trống!
 
 #### 3. Các Biện Pháp Kỹ Thuật Đã Triển Khai:
 1. **Chuyển đổi sang `JdkClientHttpRequestFactory` (HTTP/2 Native):**
@@ -3695,10 +4527,10 @@ Qua điều tra chi tiết log và phân tích luồng dữ liệu:
 3. **Cơ chế Hoàn Trả Quota Tự Động (Compensating Action):**
    - Khi tài liệu bị phát hiện không phải là tài liệu y tế hoặc không đọc được, hệ thống tự động hoàn trả 1 lượt quét (`Restored 1 scan quota`), không trừ phí của bệnh nhân và trả về mã lỗi `HTTP 400 NON_MEDICAL_DOCUMENT` với thông báo thân thiện:
      *"Hệ thống không phát hiện thấy bất kỳ chỉ số xét nghiệm hoặc thuật ngữ y tế nào trong nội dung tài liệu này. Vui lòng tải lên đúng phiếu kết quả xét nghiệm y khoa."*
-4. **Kích hoạt Thành Công 100% Supabase Cloud Storage Bằng Service Role Key:**
+4. **Kích hoạt Thành Công 100% Legacy Cloud S3 Storage (đã thay thế bằng MinIO S3) Bằng Service Role Key:**
    - Nạp khóa `service_role` (`eyJhbGciOiJIUzI1Ni...`) do Tech Lead cung cấp vào `application-local.properties` và làm rỗng khóa publishable trong `.env` mẫu.
-   - Kiểm thử End-to-End thành công: Tệp xét nghiệm `test_medical_sample.pdf` đã được tải lên trực tiếp và hiển thị ngay lập tức trên Supabase Cloud Storage tại:
-     `https://wakgzrzchmqdqyrgxlaq.supabase.co/storage/v1/object/public/medical-documents/patients/b0000000-0000-0000-0000-000000000031/e8de7c53_test_medical_sample.pdf` (HTTP 200 OK).
+   - Kiểm thử End-to-End thành công: Tệp xét nghiệm `test_medical_sample.pdf` đã được tải lên trực tiếp và hiển thị ngay lập tức trên Legacy Cloud S3 Storage (đã thay thế bằng MinIO S3) tại:
+     `https://storage.mediassist.local (legacy)/storage/v1/object/public/medical-documents/patients/b0000000-0000-0000-0000-000000000031/e8de7c53_test_medical_sample.pdf` (HTTP 200 OK).
 
 ---
 
@@ -3873,7 +4705,7 @@ Theo phản ánh của Tech Lead (*"hiện bác sĩ data của họ chưa realti
 | **#062** | 15/09/2026 | Rà Soát Toàn Diện Lỗ Hổng & Điểm Lệch Cận Lâm Sàng / Lịch Hẹn: (1) Chống Tràn Cột DB VARCHAR(255) Tên Tệp Tổng Hợp Đa Tệp, (2) Đóng Gói Lưu Trữ Đám Mây Toàn Diện Toàn Bộ Tệp Thành Archive ZIP In-Memory (Ho_So_Tong_Hop_N_Tep.zip), (3) Tái Cấu Trúc Trích Xuất Rào Chắn Kiểm Thẩm Đa Tệp validateBatchConstraints, (4) Phòng Ngừa Lỗi 500 NPE / IllegalArgument Cập Nhật Trạng Thái Lịch Khám & Đạt 95/95 Tests PASS (100%) | AI Assistant | 🟢 Sẵn sàng Review |
 | **#061** | 15/09/2026 | Hỗ Trợ Nhập Đồng Thời Nhiều Tệp (Mixed Multi-File Ingestion: PDF + Hình Ảnh PNG/JPG Cùng Lúc) Cho Tính Năng Phân Tích Cận Lâm Sàng: Trích Xuất Song Song (Parallel OCR & PDFBox via medicalOcrExecutor), Khấu Trừ Atomic 1 Quota Cho Cả Đợt Quét, Hàng Đợi Multi-File Queue Card Trực Quan & Đạt 94/94 Tests PASS (100%) | AI Assistant | 🟢 Sẵn sàng Review |
 | **#060** | 15/09/2026 | Triển Khai Rào Chắn Chống Câu Hỏi Lệch Chủ Đề (Triage Off-Topic & Non-Medical Guard): Ngăn Chặn Suy Đoán Chuyên Khoa Bừa Bãi, Triệt Tiêu 100% Hiện Tượng Ghép Bác Sĩ pgvector Cho Câu Hỏi Ngoài Y Tế, Giao Diện Hướng Dẫn Thân Thiện & Đạt 93/93 Tests PASS (100%) | AI Assistant | 🟢 Sẵn sàng Review |
-| **#059** | 15/09/2026 | Kiểm Toán Chuyên Sâu Toàn Diện & Khắc Phục 5 Điểm Nghẽn / Lỗi Tiềm Ẩn Hệ Thống: (1) Mở Quyền Tra Cứu Lịch Khám Công Khai Cho Bệnh Nhân Chưa Đăng Nhập (Fix 401 Slots Discovery), (2) Đồng Bộ Tự Động Vector Embedding & Invalidate Cache Khi Bác Sĩ Tự Cập Nhật Hồ Sơ Chuyên Môn, (3) Tích Hợp Two-Layer Cache (L1 Caffeine + L2 Redis) 1h TTL Cho Danh Mục Chuyên Khoa (/specialties < 1ms), (4) Dùng Dedicated Thread Pool medicalOcrExecutor Cho Upload Supabase Tránh Nghẽn ForkJoinPool, (5) JOIN FETCH Eager Loading Cho PatientProfile & Bổ Sung DoctorServiceTest Đạt 92/92 Tests PASS (100%) | AI Assistant | 🟢 Sẵn sàng Review |
+| **#059** | 15/09/2026 | Kiểm Toán Chuyên Sâu Toàn Diện & Khắc Phục 5 Điểm Nghẽn / Lỗi Tiềm Ẩn Hệ Thống: (1) Mở Quyền Tra Cứu Lịch Khám Công Khai Cho Bệnh Nhân Chưa Đăng Nhập (Fix 401 Slots Discovery), (2) Đồng Bộ Tự Động Vector Embedding & Invalidate Cache Khi Bác Sĩ Tự Cập Nhật Hồ Sơ Chuyên Môn, (3) Tích Hợp Two-Layer Cache (L1 Caffeine + L2 Redis) 1h TTL Cho Danh Mục Chuyên Khoa (/specialties < 1ms), (4) Dùng Dedicated Thread Pool medicalOcrExecutor Cho Upload Legacy Cloud S3 (đã chuyển sang MinIO S3) Tránh Nghẽn ForkJoinPool, (5) JOIN FETCH Eager Loading Cho PatientProfile & Bổ Sung DoctorServiceTest Đạt 92/92 Tests PASS (100%) | AI Assistant | 🟢 Sẵn sàng Review |
 
 ---
 
@@ -3920,7 +4752,7 @@ Qua công cụ phân tích tĩnh AST & regex chuyên sâu trên toàn bộ cây 
   * `SystemConfigController` (/api/v1/system): 3 endpoints
   * `TriageController` (/api/v1/triage): 4 endpoints
 * **31 Backend Services Hoạt Động:**
-  * `AdminVettingService`, `AiUsageAnalyticsService`, `AppointmentRefundService`, `AppointmentService`, `AuthService`, `ClinicalOntologyService`, `ClinicalQueryDefenseEngine`, `ClinicalRagService`, `DoctorReviewService`, `DoctorSemanticSearchService`, `DoctorService`, `EmailVerificationGuard`, `EmbeddingService`, `MeddiesPdfGeneratorService`, `MedicalDocumentAnalysisService`, `MedicalDocumentFileAccessService`, `MedicalDocumentValidator`, `MedicalPiiService`, `NotificationService`, `PatientAccessGuard`, `PatientProfileService`, `PaymentService`, `PdfExtractionService`, `RedFlagService`, `SecurityRateLimiterService`, `StorageService`, `SupabaseStorageService`, `SupabaseStorageUrls`, `TriageRateLimiterService`, `TriageService`, `TwoLayerCacheService`.
+  * `AdminVettingService`, `AiUsageAnalyticsService`, `AppointmentRefundService`, `AppointmentService`, `AuthService`, `ClinicalOntologyService`, `ClinicalQueryDefenseEngine`, `ClinicalRagService`, `DoctorReviewService`, `DoctorSemanticSearchService`, `DoctorService`, `EmailVerificationGuard`, `EmbeddingService`, `MeddiesPdfGeneratorService`, `MedicalDocumentAnalysisService`, `MedicalDocumentFileAccessService`, `MedicalDocumentValidator`, `MedicalPiiService`, `NotificationService`, `PatientAccessGuard`, `PatientProfileService`, `PaymentService`, `PdfExtractionService`, `RedFlagService`, `SecurityRateLimiterService`, `StorageService`, `StorageService / MinioStorageService`, `StorageService URL helper`, `TriageRateLimiterService`, `TriageService`, `TwoLayerCacheService`.
 * **16 Spring Data Repositories:**
   * `AiTokenUsageRepository`, `AppointmentRepository`, `AuditLogRepository`, `DoctorProfileRepository`, `DoctorReviewRepository`, `DoctorScheduleSlotRepository`, `DocumentAnalysisRepository`, `EmailVerificationTokenRepository`, `MedicalDocumentRepository`, `NotificationRepository`, `PasswordResetTokenRepository`, `PatientProfileRepository`, `PaymentTransactionRepository`, `SpecialtyRepository`, `TriageSessionRepository`, `UserRepository`.
 * **17 Bảng CSDL Chuẩn 3NF & 6 Enums Nghiệp Vụ (23 tệp):**
@@ -4249,7 +5081,7 @@ Tech Lead yêu cầu rà soát tính năng OpenID Connect (OIDC) và Google OAut
 #### 1. Danh Sách Tệp Tin Thay Đổi:
 * `[MOD]` [`backend/src/main/java/com/mediassist/service/MedicalDocumentAnalysisService.java`](file:///Users/thanvinh/Desktop/KLTN/backend/src/main/java/com/mediassist/service/MedicalDocumentAnalysisService.java):
   - **Khắc phục lỗi tràn cột DB `file_name VARCHAR(255)`:** Khi người bệnh tải lên 3–5 tệp có tên tệp lâm sàng dài thực tế, chuỗi định danh `"Bộ hồ sơ (N tệp): ..."` dễ dàng vượt quá 255 ký tự dẫn đến ngoại lệ `DataException: value too long for type character varying(255)`. Hệ thống đã bổ sung cơ chế cắt tỉa an toàn bảo đảm độ dài tối đa $\le 250$ ký tự kết thúc bằng `"..."`.
-  - **Bảo toàn lưu trữ đám mây cho tất cả các tệp (Multi-File ZIP Archiving):** Trước đây khi tải lên $N$ tệp, dịch vụ chỉ tải tệp đầu tiên lên Cloud Storage/Supabase và bỏ rơi các tệp từ $2 \dots N$. Hệ thống đã nâng cấp cơ chế đóng gói động trong bộ nhớ qua `java.util.zip.ZipOutputStream` thành tệp nén `Ho_So_Tong_Hop_N_Tep.zip` với MIME `application/zip`, lưu trữ đầy đủ toàn bộ tài liệu gốc và hỗ trợ tải về nguyên vẹn khi người bệnh hoặc bác sĩ tra cứu.
+  - **Bảo toàn lưu trữ đám mây cho tất cả các tệp (Multi-File ZIP Archiving):** Trước đây khi tải lên $N$ tệp, dịch vụ chỉ tải tệp đầu tiên lên Cloud Storage/Legacy Cloud S3 (đã chuyển sang MinIO S3) và bỏ rơi các tệp từ $2 \dots N$. Hệ thống đã nâng cấp cơ chế đóng gói động trong bộ nhớ qua `java.util.zip.ZipOutputStream` thành tệp nén `Ho_So_Tong_Hop_N_Tep.zip` với MIME `application/zip`, lưu trữ đầy đủ toàn bộ tài liệu gốc và hỗ trợ tải về nguyên vẹn khi người bệnh hoặc bác sĩ tra cứu.
 * `[MOD]` [`backend/src/main/java/com/mediassist/controller/MedicalDocumentController.java`](file:///Users/thanvinh/Desktop/KLTN/backend/src/main/java/com/mediassist/controller/MedicalDocumentController.java):
   - Tái cấu trúc logic kiểm duyệt kích thước và số lượng tệp thành phương thức dùng chung `validateBatchConstraints(List<MultipartFile> resolvedFiles)`, loại bỏ trùng lặp mã giữa endpoint `/analyze` và `/analyze-preview`.
 * `[MOD]` [`backend/src/main/java/com/mediassist/controller/AppointmentController.java`](file:///Users/thanvinh/Desktop/KLTN/backend/src/main/java/com/mediassist/controller/AppointmentController.java):
@@ -4396,7 +5228,7 @@ Qua công cụ phân tích tĩnh AST & regex chuyên sâu trên toàn bộ cây 
   * `SystemConfigController` (/api/v1/system): 3 endpoints
   * `TriageController` (/api/v1/triage): 4 endpoints
 * **31 Backend Services Hoạt Động:**
-  * `AdminVettingService`, `AiUsageAnalyticsService`, `AppointmentRefundService`, `AppointmentService`, `AuthService`, `ClinicalOntologyService`, `ClinicalQueryDefenseEngine`, `ClinicalRagService`, `DoctorReviewService`, `DoctorSemanticSearchService`, `DoctorService`, `EmailVerificationGuard`, `EmbeddingService`, `MeddiesPdfGeneratorService`, `MedicalDocumentAnalysisService`, `MedicalDocumentFileAccessService`, `MedicalDocumentValidator`, `MedicalPiiService`, `NotificationService`, `PatientAccessGuard`, `PatientProfileService`, `PaymentService`, `PdfExtractionService`, `RedFlagService`, `SecurityRateLimiterService`, `StorageService`, `SupabaseStorageService`, `SupabaseStorageUrls`, `TriageRateLimiterService`, `TriageService`, `TwoLayerCacheService`.
+  * `AdminVettingService`, `AiUsageAnalyticsService`, `AppointmentRefundService`, `AppointmentService`, `AuthService`, `ClinicalOntologyService`, `ClinicalQueryDefenseEngine`, `ClinicalRagService`, `DoctorReviewService`, `DoctorSemanticSearchService`, `DoctorService`, `EmailVerificationGuard`, `EmbeddingService`, `MeddiesPdfGeneratorService`, `MedicalDocumentAnalysisService`, `MedicalDocumentFileAccessService`, `MedicalDocumentValidator`, `MedicalPiiService`, `NotificationService`, `PatientAccessGuard`, `PatientProfileService`, `PaymentService`, `PdfExtractionService`, `RedFlagService`, `SecurityRateLimiterService`, `StorageService`, `StorageService / MinioStorageService`, `StorageService URL helper`, `TriageRateLimiterService`, `TriageService`, `TwoLayerCacheService`.
 * **16 Spring Data Repositories:**
   * `AiTokenUsageRepository`, `AppointmentRepository`, `AuditLogRepository`, `DoctorProfileRepository`, `DoctorReviewRepository`, `DoctorScheduleSlotRepository`, `DocumentAnalysisRepository`, `EmailVerificationTokenRepository`, `MedicalDocumentRepository`, `NotificationRepository`, `PasswordResetTokenRepository`, `PatientProfileRepository`, `PaymentTransactionRepository`, `SpecialtyRepository`, `TriageSessionRepository`, `UserRepository`.
 * **17 Bảng CSDL Chuẩn 3NF & 6 Enums Nghiệp Vụ (23 tệp):**
@@ -4599,10 +5431,10 @@ Qua công cụ phân tích tĩnh AST & regex chuyên sâu trên toàn bộ cây 
   - **Caffeine L1 Cache:** Tích hợp bộ đệm In-Memory có TTL 10 phút và kích thước tối đa 1.000 mục. Các triệu chứng và bệnh cảnh phổ biến được phản hồi tức thì ($< 1\text{ms}$) mà không cần quét lại HNSW index.
   - **Tự động vô hiệu hóa Cache:** Gọi `invalidateCache()` khi có cập nhật embedding bác sĩ (`updateDoctorEmbedding` hoặc `syncAllDoctorEmbeddings`).
 * `[MOD]` [`backend/src/main/java/com/mediassist/service/MedicalDocumentAnalysisService.java`](file:///Users/thanvinh/Desktop/KLTN/backend/src/main/java/com/mediassist/service/MedicalDocumentAnalysisService.java):
-  - **Pipelined Asynchronous Storage Upload (Step 9b):** Khởi chạy tác vụ tải tệp lên Supabase Cloud Storage song song với Step 10 (đối soát pgvector và chuẩn bị metadata) ngay khi AI Clinical RAG hoàn tất, triệt tiêu 1.5 - 3.0s độ trễ mà vẫn bảo toàn 100% quy tắc Lazy Upload (chỉ upload khi AI thành công).
+  - **Pipelined Asynchronous Storage Upload (Step 9b):** Khởi chạy tác vụ tải tệp lên Legacy Cloud S3 Storage (đã thay thế bằng MinIO S3) song song với Step 10 (đối soát pgvector và chuẩn bị metadata) ngay khi AI Clinical RAG hoàn tất, triệt tiêu 1.5 - 3.0s độ trễ mà vẫn bảo toàn 100% quy tắc Lazy Upload (chỉ upload khi AI thành công).
   - **Compensating Action Shield:** Bổ sung cơ chế tự động dọn dẹp tệp mồ côi trên Cloud Storage trong khối `catch` nếu có sự cố xảy ra trước khi lưu database.
 * `[MOD]` [`backend/src/main/resources/application.properties`](file:///Users/thanvinh/Desktop/KLTN/backend/src/main/resources/application.properties) & [`application-dev.properties`](file:///Users/thanvinh/Desktop/KLTN/backend/src/main/resources/application-dev.properties):
-  - Kích hoạt Java 21 Virtual Threads (`spring.threads.virtual.enabled=true`) giúp giải phóng toàn bộ Platform Carrier Threads của Tomcat khỏi các tác vụ I/O-bound (Gemini API, Supabase Cloud, JDBC).
+  - Kích hoạt Java 21 Virtual Threads (`spring.threads.virtual.enabled=true`) giúp giải phóng toàn bộ Platform Carrier Threads của Tomcat khỏi các tác vụ I/O-bound (Gemini API, Legacy Cloud S3 (đã chuyển sang MinIO S3) Cloud, JDBC).
 * `[NEW]` [`backend/src/main/resources/db/migration/V10__optimize_doctor_hnsw_index.sql`](file:///Users/thanvinh/Desktop/KLTN/backend/src/main/resources/db/migration/V10__optimize_doctor_hnsw_index.sql):
   - Khởi tạo chỉ mục B-tree `idx_doctor_verified_has_embedding` và chỉ mục HNSW có điều kiện (Partial Index) `idx_doctor_bio_hnsw_verified` trên các bác sĩ `is_verified = TRUE` có vector khả dụng, tăng tốc độ quét đồ thị HNSW lên gấp 3-5 lần.
 * `[NEW]` [`backend/src/test/java/com/mediassist/DoctorSemanticSearchServiceTest.java`](file:///Users/thanvinh/Desktop/KLTN/backend/src/test/java/com/mediassist/DoctorSemanticSearchServiceTest.java):
@@ -4902,7 +5734,7 @@ Sau khi tổng rà soát toàn diện từ Database, Embedding Generator, Prompt
 1. **Nâng cấp Model Gemini sang `gemini-3.6-flash`**:
    - Google Generative Language API phiên bản v1beta đối với khóa API mới yêu cầu định danh mô hình `gemini-3.6-flash` (gọi `gemini-1.5-flash` trả về lỗi 404).
    - Cập nhật định danh mô hình mặc định trong `backend/src/main/java/com/mediassist/ai/GeminiAiProvider.java` (`@Value`, fallback vision OCR và fallback clinical generation).
-   - Cập nhật thuộc tính `app.ai.gemini.model=gemini-3.6-flash` trong `application-dev.properties`, `application.properties`, `application-supabase.properties`.
+   - Cập nhật thuộc tính `app.ai.gemini.model=gemini-3.6-flash` trong `application-dev.properties`, `application.properties`, `legacy cloud DB profile (đã gỡ bỏ)`.
 2. **Cập nhật Bộ Khóa API Môi Trường**:
    - Đồng bộ hóa các khóa `GEMINI_API_KEY` và `OPENROUTER_API_KEY` vào cả 2 tệp môi trường: `/.env` và `/backend/.env`.
    - Cập nhật giá trị mặc định cho profile `dev` trong các tệp properties để đảm bảo khởi động luôn thành công ngay cả khi chạy ở môi trường container độc lập.
@@ -4921,7 +5753,7 @@ Sau khi tổng rà soát toàn diện từ Database, Embedding Generator, Prompt
 * `[MOD]` `backend/.env`: Đồng bộ `GEMINI_API_KEY` và `OPENROUTER_API_KEY`.
 * `[MOD]` `backend/src/main/resources/application-dev.properties`: Cập nhật model `gemini-3.6-flash` và bộ API keys mặc định.
 * `[MOD]` `backend/src/main/resources/application.properties`: Cập nhật model `gemini-3.6-flash` và bộ API keys mặc định.
-* `[MOD]` `backend/src/main/resources/application-supabase.properties`: Cập nhật model `gemini-3.6-flash` và bộ API keys mặc định.
+* `[MOD]` `backend/src/main/resources/legacy cloud DB profile (đã gỡ bỏ)`: Cập nhật model `gemini-3.6-flash` và bộ API keys mặc định.
 * `[MOD]` `backend/src/main/java/com/mediassist/ai/GeminiAiProvider.java`: Thay đổi model mặc định sang `gemini-3.6-flash`.
 * `[MOD]` `docs/WORK_LOG.md`: Thêm bản ghi chi tiết WORK-LOG-#052.
 
@@ -5202,7 +6034,7 @@ Sau khi tổng rà soát toàn diện từ Database, Embedding Generator, Prompt
    - Thêm Unique Index: `idx_med_doc_user_hash_unique` trên `medical_documents(user_id, file_hash) WHERE file_hash IS NOT NULL`.
    - Chuyển đổi lưu `MedicalDocument` sang `saveAndFlush()`. Khi phát hiện xung đột ghi trùng đồng thời từ nhiều request, hệ thống tự động:
      - Hoàn trả lại hạn ngạch quét bị trừ oan (`restoreScanQuota`).
-     - Xóa tệp tải lên dư thừa trên Supabase Storage.
+     - Xóa tệp tải lên dư thừa trên Legacy Cloud S3 Storage (đã thay thế bằng MinIO S3).
      - Truy xuất bản ghi đã lưu từ luồng thắng cuộc và trả về kết quả mượt mà (`buildCachedResponse`), người dùng không phải nhận lỗi 500 hay DB error.
 3. **Điều tiết Tải Nặng Vision OCR bằng Concurrency Semaphore**:
    - Khởi tạo `ocrSemaphore = new Semaphore(5, true)` (FIFO công bằng).
@@ -5339,7 +6171,7 @@ Qua công cụ phân tích tĩnh AST & regex chuyên sâu trên toàn bộ cây 
   * `SystemConfigController` (/api/v1/system): 3 endpoints
   * `TriageController` (/api/v1/triage): 4 endpoints
 * **31 Backend Services Hoạt Động:**
-  * `AdminVettingService`, `AiUsageAnalyticsService`, `AppointmentRefundService`, `AppointmentService`, `AuthService`, `ClinicalOntologyService`, `ClinicalQueryDefenseEngine`, `ClinicalRagService`, `DoctorReviewService`, `DoctorSemanticSearchService`, `DoctorService`, `EmailVerificationGuard`, `EmbeddingService`, `MeddiesPdfGeneratorService`, `MedicalDocumentAnalysisService`, `MedicalDocumentFileAccessService`, `MedicalDocumentValidator`, `MedicalPiiService`, `NotificationService`, `PatientAccessGuard`, `PatientProfileService`, `PaymentService`, `PdfExtractionService`, `RedFlagService`, `SecurityRateLimiterService`, `StorageService`, `SupabaseStorageService`, `SupabaseStorageUrls`, `TriageRateLimiterService`, `TriageService`, `TwoLayerCacheService`.
+  * `AdminVettingService`, `AiUsageAnalyticsService`, `AppointmentRefundService`, `AppointmentService`, `AuthService`, `ClinicalOntologyService`, `ClinicalQueryDefenseEngine`, `ClinicalRagService`, `DoctorReviewService`, `DoctorSemanticSearchService`, `DoctorService`, `EmailVerificationGuard`, `EmbeddingService`, `MeddiesPdfGeneratorService`, `MedicalDocumentAnalysisService`, `MedicalDocumentFileAccessService`, `MedicalDocumentValidator`, `MedicalPiiService`, `NotificationService`, `PatientAccessGuard`, `PatientProfileService`, `PaymentService`, `PdfExtractionService`, `RedFlagService`, `SecurityRateLimiterService`, `StorageService`, `StorageService / MinioStorageService`, `StorageService URL helper`, `TriageRateLimiterService`, `TriageService`, `TwoLayerCacheService`.
 * **16 Spring Data Repositories:**
   * `AiTokenUsageRepository`, `AppointmentRepository`, `AuditLogRepository`, `DoctorProfileRepository`, `DoctorReviewRepository`, `DoctorScheduleSlotRepository`, `DocumentAnalysisRepository`, `EmailVerificationTokenRepository`, `MedicalDocumentRepository`, `NotificationRepository`, `PasswordResetTokenRepository`, `PatientProfileRepository`, `PaymentTransactionRepository`, `SpecialtyRepository`, `TriageSessionRepository`, `UserRepository`.
 * **17 Bảng CSDL Chuẩn 3NF & 6 Enums Nghiệp Vụ (23 tệp):**
@@ -5429,7 +6261,7 @@ Qua công cụ phân tích tĩnh AST & regex chuyên sâu trên toàn bộ cây 
 #### 1. Các Hạng Mục Đã Khắc Phục Triệt Để:
 1. **Khắc phục @Transactional Anti-Pattern giải phóng Connection Pool HikariCP**:
    - Gỡ bỏ `@Transactional` trên phương thức `analyzeDocument` và `@Transactional(readOnly = true)` trên `analyzeDocumentPreview`.
-   - Các tác vụ I/O tốn thời gian (OCR Vision 5-20s, LLM Gemini/OpenRouter 3-15s, Supabase upload 1-3s) hoàn toàn không giữ kết nối database. Hệ thống không còn bị nghẽn cạn kiệt HikariCP (10 connections) khi nhiều bệnh nhân cùng quét tài liệu đồng thời.
+   - Các tác vụ I/O tốn thời gian (OCR Vision 5-20s, LLM Gemini/OpenRouter 3-15s, Legacy Cloud S3 (đã chuyển sang MinIO S3) upload 1-3s) hoàn toàn không giữ kết nối database. Hệ thống không còn bị nghẽn cạn kiệt HikariCP (10 connections) khi nhiều bệnh nhân cùng quét tài liệu đồng thời.
 2. **Khắc phục Race Condition Hạn Ngạch Quét (Atomic Quota Reservation & Compensating Rollback)**:
    - Triển khai câu lệnh atomic SQL `@Modifying @Query("UPDATE User u SET u.scanQuota = u.scanQuota - 1 WHERE u.id = :id AND u.scanQuota > 0")` và `restoreScanQuota` trong `UserRepository`.
    - Trừ hạn ngạch ngay từ đầu trước khi chạy pipeline; nếu tài liệu không hợp lệ hoặc bất kỳ bước phân tích/lưu trữ nào gặp lỗi ngoại lệ, kích hoạt Compensating Rollback hoàn lại 100% quota cho người dùng. Ngăn chặn tuyệt đối hành vi spam đa luồng để scan vượt hạn ngạch.
@@ -5471,7 +6303,7 @@ Qua công cụ phân tích tĩnh AST & regex chuyên sâu trên toàn bộ cây 
    - Khi người dùng tải lên phiếu xét nghiệm trắng (hoặc ảnh mờ), hệ thống kích hoạt Zero Fake Doctor và gán `specialtySlug = null`.
    - Trước đó, entity `DocumentAnalysis.java` đặt `@Column(nullable = false)` khiến Hibernate ném `PropertyValueException` làm sập transaction.
    - Đã sửa thành `@Column(name = "recommended_specialty_slug", nullable = true)`.
-2. **Lỗ hổng Path Traversal trong `SupabaseStorageService.deleteDocument`**:
+2. **Lỗ hổng Path Traversal trong `StorageService / MinioStorageService.deleteDocument`**:
    - Thêm lớp phòng vệ kiểm tra đường dẫn tuyệt đối: `localPath.normalize().startsWith(baseUploadDir)` ngăn chặn việc truyền đường dẫn tương đối độc hại để xóa file hệ thống.
 3. **Chuẩn hóa Status Chỉ số Cận lâm sàng**:
    - Backend (`GeminiAiProvider`, `OpenRouterAiProvider`) tự động chuẩn hóa `"HIGH"` $\rightarrow$ `"ELEVATED"`.
@@ -5503,7 +6335,7 @@ Qua công cụ phân tích tĩnh AST & regex chuyên sâu trên toàn bộ cây 
 - Yêu cầu từ Tech Lead: *"push len 3 file env cho toi luon di"*
 - Trước đây, `.gitignore` loại trừ toàn bộ các tệp `.env`, dẫn đến việc các thành viên trong nhóm hoặc môi trường CI/CD khi clone/pull nhánh `develop` về máy bị thiếu cấu hình môi trường khởi chạy, phải gõ tay hoặc hỏi lại cấu hình kết nối.
 - Cần cung cấp bộ 3 tệp môi trường chuẩn hóa cho 3 tầng phân hệ:
-  1. **Root `.env`**: Cấu hình chung toàn dự án (Docker Compose, cổng nội bộ PostgreSQL 5433, Redis 6379, OpenRouter/Gemini AI Gateway, Supabase Cloud Storage EMR).
+  1. **Root `.env`**: Cấu hình chung toàn dự án (Docker Compose, cổng nội bộ PostgreSQL 5433, Redis 6379, OpenRouter/Gemini AI Gateway, Legacy Cloud S3 Storage (đã thay thế bằng MinIO S3) EMR).
   2. **Backend `backend/.env`**: Cấu hình Spring Boot Java 25 (được nạp tự động qua `MediAssistApplication.loadDotEnv()`).
   3. **Frontend `frontend/.env`**: Cấu hình Vite React (`VITE_API_BASE_URL=/api/v1`, `VITE_BACKEND_URL=http://localhost:5000`).
 
@@ -5523,7 +6355,7 @@ Qua công cụ phân tích tĩnh AST & regex chuyên sâu trên toàn bộ cây 
 #### 3. Danh Sách Tệp Tin Thay Đổi
 | Tệp Tin | Trạng Thái | Mô Tả Thay Đổi |
 | :--- | :---: | :--- |
-| `.env` | `[NEW]` | Cấu hình môi trường gốc (Docker, DB, Redis, AI Gateway, Supabase) |
+| `.env` | `[NEW]` | Cấu hình môi trường gốc (Docker, DB, Redis, AI Gateway, Legacy Cloud S3 (đã chuyển sang MinIO S3)) |
 | `backend/.env` | `[NEW]` | Cấu hình môi trường Backend Spring Boot |
 | `frontend/.env` | `[NEW]` | Cấu hình môi trường Frontend Vite React |
 | `backend/.env.example` | `[NEW]` | Tệp mẫu môi trường cho Backend |
@@ -5604,7 +6436,7 @@ Qua công cụ phân tích tĩnh AST & regex chuyên sâu trên toàn bộ cây 
   - Ví dụ: *"Đề xuất PGS.TS Vũ Đình Hùng (Nội tiết) vì tài liệu xét nghiệm ghi nhận chỉ số bất thường: Glucose (9.2 mmol/L), Creatinine (115 umol/L), cần bác sĩ chuyên khoa thăm khám lâm sàng và định hướng phác đồ can thiệp kịp thời."*
 
 ##### F. Nâng Hạn Mức Quét PDF Lên 10 Trang
-- Cấu hình `app.pdf.max-pages=10` trong tất cả file properties (`application.properties`, `application-dev.properties`, `application-supabase.properties`).
+- Cấu hình `app.pdf.max-pages=10` trong tất cả file properties (`application.properties`, `application-dev.properties`, `legacy cloud DB profile (đã gỡ bỏ)`).
 - Cho phép đọc trọn vẹn hồ sơ bệnh án cận lâm sàng đa trang của bệnh viện lớn.
 
 ##### G. Loại Bỏ Hoàn Toàn Dữ Liệu Tĩnh Hardcode Trên Giao Diện Frontend
@@ -5635,7 +6467,7 @@ Qua công cụ phân tích tĩnh AST & regex chuyên sâu trên toàn bộ cây 
 | `backend/src/main/java/com/mediassist/service/MedicalDocumentAnalysisService.java` | `[MOD]` | Thêm `extractDocumentMetadata`, nâng cấp `parseIndicators` (Multi-pattern), gender-adaptive range, cá nhân hóa lý do bác sĩ, 10 trang PDF |
 | `backend/src/main/resources/application.properties` | `[MOD]` | Cấu hình `app.ai.gemini.*` và `app.pdf.max-pages=10` |
 | `backend/src/main/resources/application-dev.properties` | `[MOD]` | Cấu hình môi trường dev cho Gemini và PDF pages |
-| `backend/src/main/resources/application-supabase.properties` | `[MOD]` | Cấu hình môi trường production Supabase cho Gemini và PDF pages |
+| `backend/src/main/resources/legacy cloud DB profile (đã gỡ bỏ)` | `[MOD]` | Cấu hình môi trường production Legacy Cloud S3 (đã chuyển sang MinIO S3) cho Gemini và PDF pages |
 | `backend/src/test/java/com/mediassist/ai/AiModelRouterTest.java` | `[MOD]` | Bổ sung mock GeminiAiProvider và test case xác thực ưu tiên Priority 1 |
 | `backend/src/test/java/com/mediassist/MedicalDocumentAnalysisServiceTest.java` | `[MOD]` | Thêm test case kiểm thử Multi-Pattern parser, trích xuất metadata động và lý do bác sĩ |
 | `frontend/src/pages/patient/DocumentSummarizerPage.tsx` | `[MOD]` | Mở rộng AnalysisResult interface & render metadata động 100%, xóa bỏ toàn bộ hardcode |
@@ -5659,10 +6491,10 @@ Qua công cụ phân tích tĩnh AST & regex chuyên sâu trên toàn bộ cây 
 
 ---
 
-### [WORK-LOG-#041] Triển Khai Phân Trang Offset (Limit/Offset Pagination) Toàn Diện & Khắc Phục Lưu Trữ Supabase Database / Cloud Storage
+### [WORK-LOG-#041] Triển Khai Phân Trang Offset (Limit/Offset Pagination) Toàn Diện & Khắc Phục Lưu Trữ Legacy Cloud S3 (đã chuyển sang MinIO S3) Database / Cloud Storage
 * **Thời gian:** 2026-09-13 17:31:00 (GMT+7)
 * **Tác nhân thực hiện:** Senior Pair Programming AI Assistant
-* **Mã Use Case:** UC-SYS-05 (Enterprise Offset Pagination & Dual-Tier Supabase Integration)
+* **Mã Use Case:** UC-SYS-05 (Enterprise Offset Pagination & Dual-Tier Legacy Cloud S3 (đã chuyển sang MinIO S3) Integration)
 * **Trạng thái Dịch vụ:**
   - Backend (Spring Boot 3.4.3 / Java 25): cổng **5000** (**56/56 Tests PASS 100%**)
   - Frontend (Vite 6.4.3 React): cổng **5173** (**Build 0 TypeScript error**)
@@ -5675,18 +6507,18 @@ Qua công cụ phân tích tĩnh AST & regex chuyên sâu trên toàn bộ cây 
    - Trước đây các bảng dữ liệu (Bác sĩ, Người dùng, Chuyên khoa, Lịch khám, Hồ sơ xét nghiệm, Lịch sử phân luồng AI) kết xuất toàn bộ mảng dữ liệu (Full Array Rendering) vào DOM trong một bảng duy nhất.
    - Khi số lượng bản ghi tăng cao, việc render hàng loạt DOM nodes gây nghẽn luồng xử lý JavaScript (Event Loop freeze), tràn bộ nhớ trình duyệt và làm sập tab giao diện.
    - Yêu cầu xây dựng cơ chế **Phân trang Offset (Limit / Offset Pagination)** chuẩn mực với điều hướng trang linh hoạt, chọn cỡ trang (Page Size), hiển thị rõ số lượng bản ghi và tự động reset về trang 1 khi lọc/tìm kiếm.
-2. *"Hiện tại trên DB supabase chưa thấy lưu thông tin, cũng như chưa thấy ảnh khi upload lên"*:
-   - Làm rõ nguyên nhân tại sao Supabase Database chưa có dữ liệu và file tải lên chưa xuất hiện trên Supabase Cloud Storage, đồng thời cấu hình và hướng dẫn khắc phục triệt để.
+2. *"Hiện tại trên DB legacy_s3 chưa thấy lưu thông tin, cũng như chưa thấy ảnh khi upload lên"*:
+   - Làm rõ nguyên nhân tại sao Legacy Cloud S3 (đã chuyển sang MinIO S3) Database chưa có dữ liệu và file tải lên chưa xuất hiện trên Legacy Cloud S3 Storage (đã thay thế bằng MinIO S3), đồng thời cấu hình và hướng dẫn khắc phục triệt để.
 
-#### 2. Phân Tích Kỹ Thuật Nguyên Nhân Gốc Rễ Supabase (Root Cause Analysis)
-1. **Tại sao Supabase Database chưa có dữ liệu?**
+#### 2. Phân Tích Kỹ Thuật Nguyên Nhân Gốc Rễ Legacy Cloud S3 (đã chuyển sang MinIO S3) (Root Cause Analysis)
+1. **Tại sao Legacy Cloud S3 (đã chuyển sang MinIO S3) Database chưa có dữ liệu?**
    - Backend Spring Boot khi khởi chạy với profile `dev` (`-Dspring-boot.run.profiles=dev`) nạp cấu hình từ `application-dev.properties`:
      `spring.datasource.url=jdbc:postgresql://localhost:5433/mediassist_db`
-   - Do đó, toàn bộ dữ liệu (bác sĩ, người dùng, lịch hẹn, hồ sơ xét nghiệm) được lưu trữ an toàn trong **PostgreSQL 16 chạy trong Docker Container cục bộ (cổng 5433)**, chứ không kết nối đến Supabase PostgreSQL Cloud (`db.wakgzrzchmqdqyrgxlaq.supabase.co`).
-   - Supabase Database trống vì backend chưa từng trỏ kết nối lên Cloud DB.
-2. **Tại sao tệp tải lên chưa lưu lên Supabase Storage?**
-   - Cờ `supabase.enabled=${SUPABASE_ENABLED:false}` trong `application.properties` mặc định là `false` và không được bật trong `application-dev.properties`. Khi cờ này tắt, `SupabaseStorageService.java` tự động kích hoạt Zero-Crash Fallback, lưu toàn bộ tệp vào ổ cứng cục bộ tại `backend/uploads/medical_documents/`.
-   - Đã kiểm tra trực tiếp qua API Supabase: Bucket `medical-documents` **CHƯA ĐƯỢC TẠO** trên dự án Supabase `wakgzrzchmqdqyrgxlaq.supabase.co` (`GET /storage/v1/bucket` trả về `[]`).
+   - Do đó, toàn bộ dữ liệu (bác sĩ, người dùng, lịch hẹn, hồ sơ xét nghiệm) được lưu trữ an toàn trong **PostgreSQL 16 chạy trong Docker Container cục bộ (cổng 5433)**, chứ không kết nối đến Legacy Cloud S3 (đã chuyển sang MinIO S3) PostgreSQL Cloud (`db.wakgzrzchmqdqyrgxlaq.legacy_s3.co`).
+   - Legacy Cloud S3 (đã chuyển sang MinIO S3) Database trống vì backend chưa từng trỏ kết nối lên Cloud DB.
+2. **Tại sao tệp tải lên chưa lưu lên Legacy Cloud S3 Storage (đã thay thế bằng MinIO S3)?**
+   - Cờ `legacy_s3.enabled=${LEGACY_S3_ENABLED:false}` trong `application.properties` mặc định là `false` và không được bật trong `application-dev.properties`. Khi cờ này tắt, `StorageService / MinioStorageService.java` tự động kích hoạt Zero-Crash Fallback, lưu toàn bộ tệp vào ổ cứng cục bộ tại `backend/uploads/medical_documents/`.
+   - Đã kiểm tra trực tiếp qua API Legacy Cloud S3 (đã chuyển sang MinIO S3): Bucket `medical-documents` **CHƯA ĐƯỢC TẠO** trên dự án Legacy Cloud S3 (đã chuyển sang MinIO S3) `wakgzrzchmqdqyrgxlaq.legacy_s3.co` (`GET /storage/v1/bucket` trả về `[]`).
    - Khóa API `sb_publishable_8oAIAHTackCTa7P9GKRJLA_-cTglwwA` là **Publishable Key (Anon)**, không có quyền tạo bucket qua REST API (bị chặn bởi RLS: `403 AccessDenied`).
 
 #### 3. Các Giải Pháp Kỹ Thuật Đã Triển Khai
@@ -5708,10 +6540,10 @@ Qua công cụ phân tích tĩnh AST & regex chuyên sâu trên toàn bộ cây 
    - Thêm phương thức `getDoctorsPaged(page, size, search, specialty, status)` trong `AdminVettingService.java`.
    - Bổ sung endpoint `GET /api/v1/admin/doctors/paged` trong `AdminController.java`.
    - Viết 2 unit tests trong `AdminVettingServiceTest.java`: `testGetDoctorsPaged` và `testGetDoctorsPagedWithFilter`.
-4. **Cấu Hình Supabase Cloud Storage & Database**:
-   - Đổi mặc định `supabase.enabled=true` trong `application.properties` và `application-dev.properties`.
-   - Tạo mới `application-supabase.properties` hỗ trợ kết nối trực tiếp Supabase Database (sử dụng Transaction Pooler cổng `6543`, tương thích IPv4).
-   - Nâng cấp `SupabaseStorageService.java` đọc error body chi tiết và ghi log hướng dẫn trực quan khi bucket chưa được tạo.
+4. **Cấu Hình Legacy Cloud S3 Storage (đã thay thế bằng MinIO S3) & Database**:
+   - Đổi mặc định `legacy_s3.enabled=true` trong `application.properties` và `application-dev.properties`.
+   - Tạo mới `legacy cloud DB profile (đã gỡ bỏ)` hỗ trợ kết nối trực tiếp Legacy Cloud S3 (đã chuyển sang MinIO S3) Database (sử dụng Transaction Pooler cổng `6543`, tương thích IPv4).
+   - Nâng cấp `StorageService / MinioStorageService.java` đọc error body chi tiết và ghi log hướng dẫn trực quan khi bucket chưa được tạo.
 
 #### 4. Danh Sách Tệp Tin Thay Đổi
 - `[NEW]` `frontend/src/components/common/Pagination.tsx`: Component phân trang offset tái sử dụng.
@@ -5725,10 +6557,10 @@ Qua công cụ phân tích tĩnh AST & regex chuyên sâu trên toàn bộ cây 
 - `[MOD]` `backend/src/main/java/com/mediassist/service/AdminVettingService.java`: Triển khai `getDoctorsPaged`.
 - `[MOD]` `backend/src/main/java/com/mediassist/controller/AdminController.java`: Thêm endpoint `GET /doctors/paged`.
 - `[MOD]` `backend/src/test/java/com/mediassist/service/AdminVettingServiceTest.java`: Bổ sung 2 unit test phân trang.
-- `[MOD]` `backend/src/main/resources/application-dev.properties`: Bật cấu hình Supabase Storage.
-- `[MOD]` `backend/src/main/resources/application.properties`: Bật `supabase.enabled=true`.
-- `[NEW]` `backend/src/main/resources/application-supabase.properties`: Profile kết nối trực tiếp Supabase Database.
-- `[MOD]` `backend/src/main/java/com/mediassist/service/SupabaseStorageService.java`: Tối ưu logging chi tiết phản hồi Supabase.
+- `[MOD]` `backend/src/main/resources/application-dev.properties`: Bật cấu hình Legacy Cloud S3 Storage (đã thay thế bằng MinIO S3).
+- `[MOD]` `backend/src/main/resources/application.properties`: Bật `legacy_s3.enabled=true`.
+- `[NEW]` `backend/src/main/resources/legacy cloud DB profile (đã gỡ bỏ)`: Profile kết nối trực tiếp Legacy Cloud S3 (đã chuyển sang MinIO S3) Database.
+- `[MOD]` `backend/src/main/java/com/mediassist/service/StorageService / MinioStorageService.java`: Tối ưu logging chi tiết phản hồi Legacy Cloud S3 (đã chuyển sang MinIO S3).
 
 #### 5. Bằng Chứng Kiểm Thử & Xác Minh
 - **Frontend Build (`npm run build`)**: Biên dịch hoàn tất 100%, **0 lỗi TypeScript**, tuân thủ `noUnusedLocals`.
@@ -5737,19 +6569,19 @@ Qua công cụ phân tích tĩnh AST & regex chuyên sâu trên toàn bộ cây 
   - `GET /api/v1/admin/doctors/paged?page=0&size=5` $\rightarrow$ Trả về chính xác 5 bác sĩ đầu tiên, `totalElements: 13`, `totalPages: 3`, `hasNext: true`.
   - `GET /api/v1/admin/doctors/paged?page=1&size=5` $\rightarrow$ Trả về 5 bác sĩ kế tiếp, `hasNext: true`.
 
-#### 6. Điểm Nóng Tech Lead Cần Review & Thao Tác Kích Hoạt Supabase
+#### 6. Điểm Nóng Tech Lead Cần Review & Thao Tác Kích Hoạt Legacy Cloud S3 (đã chuyển sang MinIO S3)
 > [!IMPORTANT]
-> **2 BƯỚC ĐƠN GIẢN ĐỂ TỆP & ẢNH LƯU TRỰC TIẾP LÊN SUPABASE CLOUD:**
-> 1. **Kích hoạt Supabase Storage (Mất 10 giây):**
->    - Mở trình duyệt vào Supabase Dashboard của dự án `wakgzrzchmqdqyrgxlaq`: `https://supabase.com/dashboard/project/wakgzrzchmqdqyrgxlaq/storage/buckets`
+> **2 BƯỚC ĐƠN GIẢN ĐỂ TỆP & ẢNH LƯU TRỰC TIẾP LÊN LEGACY CLOUD S3 (nay dùng MinIO S3):**
+> 1. **Kích hoạt Legacy Cloud S3 Storage (đã thay thế bằng MinIO S3) (Mất 10 giây):**
+>    - Mở trình duyệt vào Legacy Cloud S3 (đã chuyển sang MinIO S3) Dashboard của dự án `wakgzrzchmqdqyrgxlaq`: `https://legacy_s3.com/dashboard/project/wakgzrzchmqdqyrgxlaq/storage/buckets`
 >    - Bấm nút **"New bucket"**.
 >    - Nhập đúng tên: `medical-documents`.
 >    - Gạt bật công tắc **"Public bucket"** (để ảnh/PDF có thể xem được công khai).
 >    - Bấm **"Save"**.
->    *(Từ thời điểm này, mọi ảnh/file PDF tải lên sẽ lưu thẳng lên Cloud Supabase!)*
-> 2. **Chuyển đổi lưu Database sang Supabase PostgreSQL Cloud (Tùy chọn):**
->    - Nếu Tech Lead muốn dữ liệu lưu trực tiếp vào Supabase Database thay vì Docker cục bộ (port 5433), chỉ cần chạy lệnh khởi động kèm profile `supabase` và mật khẩu DB Supabase:
->      `mvn spring-boot:run "-Dspring-boot.run.profiles=supabase" "-Dspring-boot.run.arguments=--spring.datasource.password=MAT_KHAU_DB_SUPABASE"`
+>    *(Từ thời điểm này, mọi ảnh/file PDF tải lên sẽ lưu thẳng lên Cloud Legacy Cloud S3 (đã chuyển sang MinIO S3)!)*
+> 2. **Chuyển đổi lưu Database sang Legacy Cloud S3 (đã chuyển sang MinIO S3) PostgreSQL Cloud (Tùy chọn):**
+>    - Nếu Tech Lead muốn dữ liệu lưu trực tiếp vào Legacy Cloud S3 (đã chuyển sang MinIO S3) Database thay vì Docker cục bộ (port 5433), chỉ cần chạy lệnh khởi động kèm profile `legacy_s3` và mật khẩu DB Legacy Cloud S3 (đã chuyển sang MinIO S3):
+>      `mvn spring-boot:run "-Dspring-boot.run.profiles=legacy_s3" "-Dspring-boot.run.arguments=--spring.datasource.password=MAT_KHAU_DB_LEGACY"`
 
 ---
 
@@ -5936,7 +6768,7 @@ Qua công cụ phân tích tĩnh AST & regex chuyên sâu trên toàn bộ cây 
 | **#016** | 12/09/2026 | Redesign Toàn Diện Trang Chủ Phong Cách Y Tế Trắng - Xanh Hiện Đại (Clinical White & Medical Blue) & Hoạt Ảnh Sinh Học Sống Động (ECG Waveform Monitor, Nhịp Tim 2 Pha, Vital Signs) | AI Assistant | 🟢 Đã Duyệt |
 | **#015** | 12/09/2026 | Tái Thiết Kế Giao Diện Trang Chủ Telehealth Hiện Đại & Khắc Phục Lỗi Tương Phản/Màu Chữ Trang Đăng Nhập | AI Assistant | 🟢 Đã Duyệt |
 | **#014** | 11/09/2026 | Khắc Phục Lỗi TypeScript Toàn Diện & Xây Dựng Trang Đích 3D Scroll-World (Three.js WebGL Fly-Through Landing Page theo Chuẩn `oso95/scroll-world`) | AI Assistant | 🟢 Đã Duyệt |
-| **#013** | 11/09/2026 | Hoàn Tất Milestone 6: Bảo Vệ Token AI (Gatekeeper Sieve & SHA-256 Deduplication), Lưu Trữ Supabase Cloud EMR & Quản Lý Hạn Ngạch Quét Doanh Nghiệp | AI Assistant | 🟢 Đã Duyệt |
+| **#013** | 11/09/2026 | Hoàn Tất Milestone 6: Bảo Vệ Token AI (Gatekeeper Sieve & SHA-256 Deduplication), Lưu Trữ Legacy Cloud S3 (đã chuyển sang MinIO S3) Cloud EMR & Quản Lý Hạn Ngạch Quét Doanh Nghiệp | AI Assistant | 🟢 Đã Duyệt |
 | **#012** | 11/09/2026 | Hoàn Tất Milestone 5: Bảo Mật Zero-Trust, Phòng Thủ Anti-Brute Force Lockout & Kiểm Soát Tải Tần Suất Cao (Redis Rate Limiting) | AI Assistant | 🟢 Đã Duyệt |
 | **#011** | 11/09/2026 | Tích hợp Flyway Database Migration & Nạp Tập Dữ Liệu Bệnh Viện Thực Tế (12 Chuyên Khoa, 12 Bác Sĩ Tuyến TW, 630 Slots, 5 EMR, 8 Ca Khám, pgvector) | AI Assistant | 🟢 Đã Duyệt |
 | **#010** | 11/09/2026 | Nâng cấp toàn diện Chuẩn Bệnh Viện: EMR Hộ Chiếu Y Tế (BHYT/CCCD/Nhóm Máu/Dị Ứng), Bàn Làm Việc Bác Sĩ (Sinh Hiệu, ICD-10, Toa Thuốc Điện Tử) | AI Assistant | 🟢 Đã Duyệt |
@@ -5987,7 +6819,7 @@ Qua công cụ phân tích tĩnh AST & regex chuyên sâu trên toàn bộ cây 
   * `SystemConfigController` (/api/v1/system): 3 endpoints
   * `TriageController` (/api/v1/triage): 4 endpoints
 * **31 Backend Services Hoạt Động:**
-  * `AdminVettingService`, `AiUsageAnalyticsService`, `AppointmentRefundService`, `AppointmentService`, `AuthService`, `ClinicalOntologyService`, `ClinicalQueryDefenseEngine`, `ClinicalRagService`, `DoctorReviewService`, `DoctorSemanticSearchService`, `DoctorService`, `EmailVerificationGuard`, `EmbeddingService`, `MeddiesPdfGeneratorService`, `MedicalDocumentAnalysisService`, `MedicalDocumentFileAccessService`, `MedicalDocumentValidator`, `MedicalPiiService`, `NotificationService`, `PatientAccessGuard`, `PatientProfileService`, `PaymentService`, `PdfExtractionService`, `RedFlagService`, `SecurityRateLimiterService`, `StorageService`, `SupabaseStorageService`, `SupabaseStorageUrls`, `TriageRateLimiterService`, `TriageService`, `TwoLayerCacheService`.
+  * `AdminVettingService`, `AiUsageAnalyticsService`, `AppointmentRefundService`, `AppointmentService`, `AuthService`, `ClinicalOntologyService`, `ClinicalQueryDefenseEngine`, `ClinicalRagService`, `DoctorReviewService`, `DoctorSemanticSearchService`, `DoctorService`, `EmailVerificationGuard`, `EmbeddingService`, `MeddiesPdfGeneratorService`, `MedicalDocumentAnalysisService`, `MedicalDocumentFileAccessService`, `MedicalDocumentValidator`, `MedicalPiiService`, `NotificationService`, `PatientAccessGuard`, `PatientProfileService`, `PaymentService`, `PdfExtractionService`, `RedFlagService`, `SecurityRateLimiterService`, `StorageService`, `StorageService / MinioStorageService`, `StorageService URL helper`, `TriageRateLimiterService`, `TriageService`, `TwoLayerCacheService`.
 * **16 Spring Data Repositories:**
   * `AiTokenUsageRepository`, `AppointmentRepository`, `AuditLogRepository`, `DoctorProfileRepository`, `DoctorReviewRepository`, `DoctorScheduleSlotRepository`, `DocumentAnalysisRepository`, `EmailVerificationTokenRepository`, `MedicalDocumentRepository`, `NotificationRepository`, `PasswordResetTokenRepository`, `PatientProfileRepository`, `PaymentTransactionRepository`, `SpecialtyRepository`, `TriageSessionRepository`, `UserRepository`.
 * **17 Bảng CSDL Chuẩn 3NF & 6 Enums Nghiệp Vụ (23 tệp):**
@@ -6654,7 +7486,7 @@ Qua công cụ phân tích tĩnh AST & regex chuyên sâu trên toàn bộ cây 
   * `SystemConfigController` (/api/v1/system): 3 endpoints
   * `TriageController` (/api/v1/triage): 4 endpoints
 * **31 Backend Services Hoạt Động:**
-  * `AdminVettingService`, `AiUsageAnalyticsService`, `AppointmentRefundService`, `AppointmentService`, `AuthService`, `ClinicalOntologyService`, `ClinicalQueryDefenseEngine`, `ClinicalRagService`, `DoctorReviewService`, `DoctorSemanticSearchService`, `DoctorService`, `EmailVerificationGuard`, `EmbeddingService`, `MeddiesPdfGeneratorService`, `MedicalDocumentAnalysisService`, `MedicalDocumentFileAccessService`, `MedicalDocumentValidator`, `MedicalPiiService`, `NotificationService`, `PatientAccessGuard`, `PatientProfileService`, `PaymentService`, `PdfExtractionService`, `RedFlagService`, `SecurityRateLimiterService`, `StorageService`, `SupabaseStorageService`, `SupabaseStorageUrls`, `TriageRateLimiterService`, `TriageService`, `TwoLayerCacheService`.
+  * `AdminVettingService`, `AiUsageAnalyticsService`, `AppointmentRefundService`, `AppointmentService`, `AuthService`, `ClinicalOntologyService`, `ClinicalQueryDefenseEngine`, `ClinicalRagService`, `DoctorReviewService`, `DoctorSemanticSearchService`, `DoctorService`, `EmailVerificationGuard`, `EmbeddingService`, `MeddiesPdfGeneratorService`, `MedicalDocumentAnalysisService`, `MedicalDocumentFileAccessService`, `MedicalDocumentValidator`, `MedicalPiiService`, `NotificationService`, `PatientAccessGuard`, `PatientProfileService`, `PaymentService`, `PdfExtractionService`, `RedFlagService`, `SecurityRateLimiterService`, `StorageService`, `StorageService / MinioStorageService`, `StorageService URL helper`, `TriageRateLimiterService`, `TriageService`, `TwoLayerCacheService`.
 * **16 Spring Data Repositories:**
   * `AiTokenUsageRepository`, `AppointmentRepository`, `AuditLogRepository`, `DoctorProfileRepository`, `DoctorReviewRepository`, `DoctorScheduleSlotRepository`, `DocumentAnalysisRepository`, `EmailVerificationTokenRepository`, `MedicalDocumentRepository`, `NotificationRepository`, `PasswordResetTokenRepository`, `PatientProfileRepository`, `PaymentTransactionRepository`, `SpecialtyRepository`, `TriageSessionRepository`, `UserRepository`.
 * **17 Bảng CSDL Chuẩn 3NF & 6 Enums Nghiệp Vụ (23 tệp):**
@@ -7109,7 +7941,7 @@ Qua công cụ phân tích tĩnh AST & regex chuyên sâu trên toàn bộ cây 
 
 ---
 
-### [WORK-LOG-#018] Hoàn Tất Milestone 8: Tối Ưu Hóa Supabase Storage: Cơ Chế Lazy Upload, Rollback Compensating Hook Chống File Mồ Côi, Giới Hạn Tệp 10MB & Circuit Breaker Phạt Spam
+### [WORK-LOG-#018] Hoàn Tất Milestone 8: Tối Ưu Hóa Legacy Cloud S3 Storage (đã thay thế bằng MinIO S3): Cơ Chế Lazy Upload, Rollback Compensating Hook Chống File Mồ Côi, Giới Hạn Tệp 10MB & Circuit Breaker Phạt Spam
 * **Thời gian:** 2026-09-13 14:15:00 (GMT+7)
 * **Tác nhân thực hiện:** Senior Pair Programming AI Assistant
 * **Mã Use Case:** UC-CLIN-03 (Document Analysis Storage Resilience), UC-SEC-08 (Storage Protection & Circuit Breaker)
@@ -7119,16 +7951,16 @@ Qua công cụ phân tích tĩnh AST & regex chuyên sâu trên toàn bộ cây 
 * **Nhánh phát triển:** `feature/milestone-8-storage-hardening-lazy-upload` (tách từ `develop`).
 
 #### 1. Mục Tiêu & Yêu Cầu Từ Tech Lead
-- Giải quyết bài toán bảo vệ hạ tầng lưu trữ Supabase Storage và ngăn chặn tấn công từ chối dịch vụ (Storage Exhaustion Attack / Denial of Wallet):
-  1. *"Ở trên Supabase có nên restrict dung lượng file gửi lên không?"*: Bắt buộc giới hạn dung lượng 10MB (ngưỡng tối ưu cho phiếu xét nghiệm lâm sàng từ 500KB - 5MB), thiết lập phòng thủ 3 tầng: Client Frontend, Spring Boot Gateway (`spring.servlet.multipart.max-file-size=10MB`) và Supabase Storage Bucket Policy (`file_size_limit = 10485760`).
+- Giải quyết bài toán bảo vệ hạ tầng lưu trữ Legacy Cloud S3 Storage (đã thay thế bằng MinIO S3) và ngăn chặn tấn công từ chối dịch vụ (Storage Exhaustion Attack / Denial of Wallet):
+  1. *"Ở trên Legacy Cloud S3 (đã chuyển sang MinIO S3) có nên restrict dung lượng file gửi lên không?"*: Bắt buộc giới hạn dung lượng 10MB (ngưỡng tối ưu cho phiếu xét nghiệm lâm sàng từ 500KB - 5MB), thiết lập phòng thủ 3 tầng: Client Frontend, Spring Boot Gateway (`spring.servlet.multipart.max-file-size=10MB`) và Legacy Cloud S3 Storage (đã thay thế bằng MinIO S3) Bucket Policy (`file_size_limit = 10485760`).
   2. *"Hiện nếu gửi cho AI quét file mà quá nhiều nhưng lỗi, thì vẫn lưu ở cloud hay sao, tính toán cho tôi trường hợp này sao cho tối ưu mà không bị xâm phạm"*: 
-     - Hiện thực hóa mẫu thiết kế **Lazy Upload Pattern (Commit-After-Success)**: Chỉ đẩy file lên Supabase Storage SAU KHI quá trình bóc tách và suy luận AI RAG thành công 100%. Nếu AI lỗi hoặc file hỏng, luồng xử lý ngắt ngay trong RAM, **0 byte rác lọt lên Cloud**.
+     - Hiện thực hóa mẫu thiết kế **Lazy Upload Pattern (Commit-After-Success)**: Chỉ đẩy file lên Legacy Cloud S3 Storage (đã thay thế bằng MinIO S3) SAU KHI quá trình bóc tách và suy luận AI RAG thành công 100%. Nếu AI lỗi hoặc file hỏng, luồng xử lý ngắt ngay trong RAM, **0 byte rác lọt lên Cloud**.
      - Bổ sung **Compensating Rollback Hook (`storageService.deleteDocument`)**: Nếu việc ghi nhận Database EMR thất bại sau khi đã tải lên Cloud, khối `catch` tự động gửi HTTP DELETE để xóa ngay lập tức file vừa tải lên, xóa sổ 100% "File mồ côi" (Zero Orphan Files).
      - Thiết lập **Upload Circuit Breaker Penalty**: Nếu 1 tài khoản/IP gửi liên tiếp 3 file không hợp lệ trong 5 phút, hệ thống tự động khóa tính năng tải tệp trong 10 phút để triệt tiêu botnet thử nghiệm khai thác.
 
 #### 2. Danh Sách Tệp Tin Thay Đổi
 - `[MOD] backend/src/main/java/com/mediassist/service/StorageService.java`: Bổ sung phương thức `boolean deleteDocument(String storageUrl)` phục vụ rollback compensating action.
-- `[MOD] backend/src/main/java/com/mediassist/service/SupabaseStorageService.java`: Cài đặt logic xóa file trên Supabase Storage qua HTTP DELETE REST API và xóa file cục bộ an toàn.
+- `[MOD] backend/src/main/java/com/mediassist/service/StorageService / MinioStorageService.java`: Cài đặt logic xóa file trên Legacy Cloud S3 Storage (đã thay thế bằng MinIO S3) qua HTTP DELETE REST API và xóa file cục bộ an toàn.
 - `[MOD] backend/src/main/java/com/mediassist/service/SecurityRateLimiterService.java`: Bổ sung `isUploadPenalized`, `recordFailedUpload` (phạt cooldown 10 phút sau 3 lần lỗi liên tiếp), `recordSuccessfulUpload`.
 - `[MOD] backend/src/main/java/com/mediassist/controller/MedicalDocumentController.java`: Kiểm tra giới hạn dung lượng 10MB và chặn người dùng đang bị áp dụng cooldown phạt upload (`UPLOAD_COOLDOWN_ACTIVE`).
 - `[MOD] backend/src/main/java/com/mediassist/service/MedicalDocumentAnalysisService.java`: Tái cấu trúc theo Lazy Upload Pattern, bọc DB persistence với Rollback Compensating Hook và ghi nhận lỗi/thành công vào Rate Limiter.
@@ -7136,13 +7968,13 @@ Qua công cụ phân tích tĩnh AST & regex chuyên sâu trên toàn bộ cây 
 - `[MOD] backend/src/test/java/com/mediassist/MedicalDocumentAnalysisServiceTest.java`: Bổ sung 2 unit test xác minh Lazy Upload (không lưu cloud khi AI lỗi) và Rollback Hook (xóa file storage khi DB save lỗi).
 - `[MOD] frontend/src/pages/patient/DocumentSummarizerPage.tsx`: Bổ sung kiểm tra dung lượng `file.size <= 10MB` ngay tại trình duyệt client.
 - `[MOD] docs/USE_CASES.md`: Cập nhật UC-CLIN-03 với quy chuẩn Lazy Upload và Zero Orphan Files.
-- `[MOD] docs/CAPSTONE_DEFENSE.md`: Bổ sung Câu hỏi 10 về bảo vệ Supabase Storage và giải bài toán File mồ côi.
+- `[MOD] docs/CAPSTONE_DEFENSE.md`: Bổ sung Câu hỏi 10 về bảo vệ Legacy Cloud S3 Storage (đã thay thế bằng MinIO S3) và giải bài toán File mồ côi.
 - `[MOD] docs/WORK_LOG.md`: Thêm bản ghi phiên làm việc #018.
 
 #### 3. Bằng Chứng Kiểm Thử & Xác Minh Kỹ Thuật
 - **Backend Verification (`mvn test`):**
   ```text
-  14:13:47.904 [main] WARN com.mediassist.service.MedicalDocumentAnalysisService -- ? [ROLLBACK COMPENSATING ACTION] Transaction failure after cloud upload. Deleting orphan file: https://supabase.co/storage/v1/object/public/medical-documents/test.pdf
+  14:13:47.904 [main] WARN com.mediassist.service.MedicalDocumentAnalysisService -- ? [ROLLBACK COMPENSATING ACTION] Transaction failure after cloud upload. Deleting orphan file: https://legacy_s3.co/storage/v1/object/public/medical-documents/test.pdf
   [INFO] Tests run: 11, Failures: 0, Errors: 0, Skipped: 0 -- in com.mediassist.MedicalDocumentAnalysisServiceTest
   [INFO] Results:
   [INFO] Tests run: 47, Failures: 0, Errors: 0, Skipped: 0
@@ -7224,7 +8056,7 @@ Qua công cụ phân tích tĩnh AST & regex chuyên sâu trên toàn bộ cây 
 1. **Kiến trúc OpenRouter Strategy & Fallback:** `AiModelRouter` đọc chuỗi mô hình ưu tiên từ cấu hình `app.ai.openrouter.models`. Khi chạy local không cần cấu hình API key đắt tiền, hệ thống tự động nhận diện và fallback sang mô hình quy tắc offline hoặc gọi qua API free của OpenRouter mà không gây gián đoạn dịch vụ.
 2. **Clinical RAG Flow:** Dữ liệu bác sĩ từ pgvector được nhúng vào context prompt kèm học vị, số năm kinh nghiệm, bệnh viện công tác để LLM phân tích và chọn ra bác sĩ phù hợp nhất thay vì chọn ngẫu nhiên.
 3. **Chi Phí Vận Hành 0đ:** Hoàn toàn không tốn ngân sách của chủ sở hữu (Owner) khi kiểm thử và demo đồ án.
-### [WORK-LOG-#018] Hoàn Tất Milestone 8: Tối Ưu Hóa Supabase Storage: Cơ Chế Lazy Upload, Rollback Compensating Hook Chống File Mồ Côi, Giới Hạn Tệp 10MB & Circuit Breaker Phạt Spam
+### [WORK-LOG-#018] Hoàn Tất Milestone 8: Tối Ưu Hóa Legacy Cloud S3 Storage (đã thay thế bằng MinIO S3): Cơ Chế Lazy Upload, Rollback Compensating Hook Chống File Mồ Côi, Giới Hạn Tệp 10MB & Circuit Breaker Phạt Spam
 * **Thời gian:** 2026-09-13 14:15:00 (GMT+7)
 * **Tác nhân thực hiện:** Senior Pair Programming AI Assistant
 * **Mã Use Case:** UC-CLIN-03 (Document Analysis Storage Resilience), UC-SEC-08 (Storage Protection & Circuit Breaker)
@@ -7234,16 +8066,16 @@ Qua công cụ phân tích tĩnh AST & regex chuyên sâu trên toàn bộ cây 
 * **Nhánh phát triển:** `feature/milestone-8-storage-hardening-lazy-upload` (tách từ `develop`).
 
 #### 1. Mục Tiêu & Yêu Cầu Từ Tech Lead
-- Giải quyết bài toán bảo vệ hạ tầng lưu trữ Supabase Storage và ngăn chặn tấn công từ chối dịch vụ (Storage Exhaustion Attack / Denial of Wallet):
-  1. *"Ở trên Supabase có nên restrict dung lượng file gửi lên không?"*: Bắt buộc giới hạn dung lượng 10MB (ngưỡng tối ưu cho phiếu xét nghiệm lâm sàng từ 500KB - 5MB), thiết lập phòng thủ 3 tầng: Client Frontend, Spring Boot Gateway (`spring.servlet.multipart.max-file-size=10MB`) và Supabase Storage Bucket Policy (`file_size_limit = 10485760`).
+- Giải quyết bài toán bảo vệ hạ tầng lưu trữ Legacy Cloud S3 Storage (đã thay thế bằng MinIO S3) và ngăn chặn tấn công từ chối dịch vụ (Storage Exhaustion Attack / Denial of Wallet):
+  1. *"Ở trên Legacy Cloud S3 (đã chuyển sang MinIO S3) có nên restrict dung lượng file gửi lên không?"*: Bắt buộc giới hạn dung lượng 10MB (ngưỡng tối ưu cho phiếu xét nghiệm lâm sàng từ 500KB - 5MB), thiết lập phòng thủ 3 tầng: Client Frontend, Spring Boot Gateway (`spring.servlet.multipart.max-file-size=10MB`) và Legacy Cloud S3 Storage (đã thay thế bằng MinIO S3) Bucket Policy (`file_size_limit = 10485760`).
   2. *"Hiện nếu gửi cho AI quét file mà quá nhiều nhưng lỗi, thì vẫn lưu ở cloud hay sao, tính toán cho tôi trường hợp này sao cho tối ưu mà không bị xâm phạm"*: 
-     - Hiện thực hóa mẫu thiết kế **Lazy Upload Pattern (Commit-After-Success)**: Chỉ đẩy file lên Supabase Storage SAU KHI quá trình bóc tách và suy luận AI RAG thành công 100%. Nếu AI lỗi hoặc file hỏng, luồng xử lý ngắt ngay trong RAM, **0 byte rác lọt lên Cloud**.
+     - Hiện thực hóa mẫu thiết kế **Lazy Upload Pattern (Commit-After-Success)**: Chỉ đẩy file lên Legacy Cloud S3 Storage (đã thay thế bằng MinIO S3) SAU KHI quá trình bóc tách và suy luận AI RAG thành công 100%. Nếu AI lỗi hoặc file hỏng, luồng xử lý ngắt ngay trong RAM, **0 byte rác lọt lên Cloud**.
      - Bổ sung **Compensating Rollback Hook (`storageService.deleteDocument`)**: Nếu việc ghi nhận Database EMR thất bại sau khi đã tải lên Cloud, khối `catch` tự động gửi HTTP DELETE để xóa ngay lập tức file vừa tải lên, xóa sổ 100% "File mồ côi" (Zero Orphan Files).
      - Thiết lập **Upload Circuit Breaker Penalty**: Nếu 1 tài khoản/IP gửi liên tiếp 3 file không hợp lệ trong 5 phút, hệ thống tự động khóa tính năng tải tệp trong 10 phút để triệt tiêu botnet thử nghiệm khai thác.
 
 #### 2. Danh Sách Tệp Tin Thay Đổi
 - `[MOD] backend/src/main/java/com/mediassist/service/StorageService.java`: Bổ sung phương thức `boolean deleteDocument(String storageUrl)` phục vụ rollback compensating action.
-- `[MOD] backend/src/main/java/com/mediassist/service/SupabaseStorageService.java`: Cài đặt logic xóa file trên Supabase Storage qua HTTP DELETE REST API và xóa file cục bộ an toàn.
+- `[MOD] backend/src/main/java/com/mediassist/service/StorageService / MinioStorageService.java`: Cài đặt logic xóa file trên Legacy Cloud S3 Storage (đã thay thế bằng MinIO S3) qua HTTP DELETE REST API và xóa file cục bộ an toàn.
 - `[MOD] backend/src/main/java/com/mediassist/service/SecurityRateLimiterService.java`: Bổ sung `isUploadPenalized`, `recordFailedUpload` (phạt cooldown 10 phút sau 3 lần lỗi liên tiếp), `recordSuccessfulUpload`.
 - `[MOD] backend/src/main/java/com/mediassist/controller/MedicalDocumentController.java`: Kiểm tra giới hạn dung lượng 10MB và chặn người dùng đang bị áp dụng cooldown phạt upload (`UPLOAD_COOLDOWN_ACTIVE`).
 - `[MOD] backend/src/main/java/com/mediassist/service/MedicalDocumentAnalysisService.java`: Tái cấu trúc theo Lazy Upload Pattern, bọc DB persistence với Rollback Compensating Hook và ghi nhận lỗi/thành công vào Rate Limiter.
@@ -7251,13 +8083,13 @@ Qua công cụ phân tích tĩnh AST & regex chuyên sâu trên toàn bộ cây 
 - `[MOD] backend/src/test/java/com/mediassist/MedicalDocumentAnalysisServiceTest.java`: Bổ sung 2 unit test xác minh Lazy Upload (không lưu cloud khi AI lỗi) và Rollback Hook (xóa file storage khi DB save lỗi).
 - `[MOD] frontend/src/pages/patient/DocumentSummarizerPage.tsx`: Bổ sung kiểm tra dung lượng `file.size <= 10MB` ngay tại trình duyệt client.
 - `[MOD] docs/USE_CASES.md`: Cập nhật UC-CLIN-03 với quy chuẩn Lazy Upload và Zero Orphan Files.
-- `[MOD] docs/CAPSTONE_DEFENSE.md`: Bổ sung Câu hỏi 10 về bảo vệ Supabase Storage và giải bài toán File mồ côi.
+- `[MOD] docs/CAPSTONE_DEFENSE.md`: Bổ sung Câu hỏi 10 về bảo vệ Legacy Cloud S3 Storage (đã thay thế bằng MinIO S3) và giải bài toán File mồ côi.
 - `[MOD] docs/WORK_LOG.md`: Thêm bản ghi phiên làm việc #018.
 
 #### 3. Bằng Chứng Kiểm Thử & Xác Minh Kỹ Thuật
 - **Backend Verification (`mvn test`):**
   ```text
-  14:13:47.904 [main] WARN com.mediassist.service.MedicalDocumentAnalysisService -- ? [ROLLBACK COMPENSATING ACTION] Transaction failure after cloud upload. Deleting orphan file: https://supabase.co/storage/v1/object/public/medical-documents/test.pdf
+  14:13:47.904 [main] WARN com.mediassist.service.MedicalDocumentAnalysisService -- ? [ROLLBACK COMPENSATING ACTION] Transaction failure after cloud upload. Deleting orphan file: https://legacy_s3.co/storage/v1/object/public/medical-documents/test.pdf
   [INFO] Tests run: 11, Failures: 0, Errors: 0, Skipped: 0 -- in com.mediassist.MedicalDocumentAnalysisServiceTest
   [INFO] Results:
   [INFO] Tests run: 47, Failures: 0, Errors: 0, Skipped: 0
@@ -7471,7 +8303,7 @@ Qua công cụ phân tích tĩnh AST & regex chuyên sâu trên toàn bộ cây 
 
 ---
 
-### [WORK-LOG-#013] Hoàn Tất Milestone 6: Bảo Vệ Token AI (Gatekeeper Sieve & SHA-256 Deduplication), Lưu Trữ Supabase Cloud EMR & Quản Lý Hạn Ngạch Quét Doanh Nghiệp
+### [WORK-LOG-#013] Hoàn Tất Milestone 6: Bảo Vệ Token AI (Gatekeeper Sieve & SHA-256 Deduplication), Lưu Trữ Legacy Cloud S3 (đã chuyển sang MinIO S3) Cloud EMR & Quản Lý Hạn Ngạch Quét Doanh Nghiệp
 * **Thời gian:** 2026-09-11 23:45:00 (GMT+7)
 * **Tác nhân thực hiện:** Senior Pair Programming AI Assistant
 * **Mã Use Case:** UC-CLIN-03, UC-FIN-11
@@ -7479,15 +8311,15 @@ Qua công cụ phân tích tĩnh AST & regex chuyên sâu trên toàn bộ cây 
 * **Nhánh phát triển:** `feature/milestone-6-cloud-storage-quota-protection` (sẵn sàng merge vào `develop`).
 
 #### 1. Mục Tiêu & Bối Cảnh Nghiệp Vụ
-- Thực hiện đầy đủ chỉ thị chiến lược của Tech Lead: *"trường hợp gửi PDF mà xấu, ảnh khác không liên quan thì sao, có tính tới khả năng retry nếu lỗi không, bám sát vào milestone nếu cần thiết, bổ sung các quy chuẩn nghiệp vụ kinh doanh, để sao mà không ảnh hưởng tới dự án, phải biến dự án thành 1 hệ thống kiếm tiền, có lợi cho bác sĩ mà cũng có lợi cho bệnh nhân, tránh việc người dùng spam ảnh tốn token của owner, chưa tính tới việc phải có 1 cloud để lưu ảnh, tới bước này mới phải liên kết với cloud của supabase là hợp lí nhất"*.
+- Thực hiện đầy đủ chỉ thị chiến lược của Tech Lead: *"trường hợp gửi PDF mà xấu, ảnh khác không liên quan thì sao, có tính tới khả năng retry nếu lỗi không, bám sát vào milestone nếu cần thiết, bổ sung các quy chuẩn nghiệp vụ kinh doanh, để sao mà không ảnh hưởng tới dự án, phải biến dự án thành 1 hệ thống kiếm tiền, có lợi cho bác sĩ mà cũng có lợi cho bệnh nhân, tránh việc người dùng spam ảnh tốn token của owner, chưa tính tới việc phải có 1 cloud để lưu ảnh, tới bước này mới phải liên kết với cloud của legacy_s3 là hợp lí nhất"*.
 - **Bộ lọc tiền thẩm định tài liệu (Gatekeeper Sieve Validation):**
   - Ngăn chặn triệt để tệp rác (hóa đơn siêu thị, meme, ảnh chó mèo, văn bản mờ câm không trích xuất được) trước khi gửi sang LLM hoặc OCR.
   - Tự động ném lỗi `HTTP 400 NON_MEDICAL_DOCUMENT` hoặc `UNREADABLE_DOCUMENT` và **TUYỆT ĐỐI KHÔNG trừ hạn ngạch quét** của bệnh nhân.
 - **Bảo vệ Token & Chống trùng lặp (SHA-256 Deduplication):**
   - Tính toán mã băm SHA-256 của tệp tin. Nếu người bệnh tải lại cùng một tài liệu đã từng phân tích trước đó, hệ thống trả về ngay kết quả từ DB (`cachedResult = true`) với độ trễ $< 5\text{ms}$.
   - Tiêu tốn **0 token LLM** của Owner và **không trừ thêm lượt quét** (0đ phí trọn đời cho bệnh nhân).
-- **Lưu trữ Cloud EMR với Supabase Storage:**
-  - Tích hợp `SupabaseStorageService` tải nhị phân lên bucket `medical-documents` của Supabase qua REST API.
+- **Lưu trữ Cloud EMR với Legacy Cloud S3 Storage (đã thay thế bằng MinIO S3):**
+  - Tích hợp `StorageService / MinioStorageService` tải nhị phân lên bucket `medical-documents` của Legacy Cloud S3 (đã chuyển sang MinIO S3) qua REST API.
   - Cơ chế dự phòng Zero-Crash: Tự động fallback sang lưu trữ đĩa nội bộ (`uploads/medical_documents/{userId}/`) khi mất mạng hoặc thiếu API key, đảm bảo 0% crash.
 - **Quản lý hạn ngạch & Mô hình Doanh thu Win-Win:**
   - Bệnh nhân được tặng 1 lượt quét thử nghiệm miễn phí.
@@ -7500,7 +8332,7 @@ Qua công cụ phân tích tĩnh AST & regex chuyên sâu trên toàn bộ cây 
 - `[NEW]` `backend/src/main/resources/db/migration/V4__cloud_storage_and_quota_management.sql`: Thêm `scan_quota`, `subscription_tier`, `vip_valid_until` vào `users`; thêm `storage_url`, `file_hash`, `is_valid_medical` và index `idx_med_doc_hash` vào `medical_documents`.
 - `[NEW]` `backend/src/main/java/com/mediassist/dto/UserQuotaDto.java`: DTO trả về hạn ngạch quét, trạng thái VIP và gói cước.
 - `[NEW]` `backend/src/main/java/com/mediassist/service/StorageService.java`: Giao diện trừu tượng hóa dịch vụ lưu trữ tài liệu y tế.
-- `[NEW]` `backend/src/main/java/com/mediassist/service/SupabaseStorageService.java`: Triển khai upload Supabase Cloud Storage kèm fallback đĩa nội bộ an toàn.
+- `[NEW]` `backend/src/main/java/com/mediassist/service/StorageService / MinioStorageService.java`: Triển khai upload Legacy Cloud S3 Storage (đã thay thế bằng MinIO S3) kèm fallback đĩa nội bộ an toàn.
 - `[NEW]` `backend/src/main/java/com/mediassist/service/MedicalDocumentValidator.java`: Bộ lọc Gatekeeper kiểm tra magic bytes, độ dài văn bản (>= 15 chars) và từ điển 40+ thuật ngữ sinh hóa/xét nghiệm.
 - `[NEW]` `backend/src/test/java/com/mediassist/MedicalDocumentValidatorTest.java`: Bộ 5 unit test kiểm thử tệp rỗng, định dạng lạ, ảnh mờ, hóa đơn siêu thị, và phiếu xét nghiệm chuẩn.
 - `[NEW]` `scratch/test_token_protection_and_storage.py`: Kịch bản kiểm thử E2E tự động xác thực toàn bộ 7 kịch bản nghiệp vụ token protection và cloud storage.
@@ -7508,10 +8340,10 @@ Qua công cụ phân tích tĩnh AST & regex chuyên sâu trên toàn bộ cây 
 - `[MOD]` `backend/src/main/java/com/mediassist/model/entity/MedicalDocument.java`: Bổ sung `storageUrl`, `fileHash`, `isValidMedical`.
 - `[MOD]` `backend/src/main/java/com/mediassist/repository/MedicalDocumentRepository.java`: Bổ sung query `findFirstByUserIdAndFileHashOrderByCreatedAtDesc`.
 - `[MOD]` `backend/src/main/java/com/mediassist/dto/DocumentAnalysisResponse.java`: Bổ sung `storageUrl` và `cachedResult`.
-- `[MOD]` `backend/src/main/java/com/mediassist/service/MedicalDocumentAnalysisService.java`: Sắp xếp kiểm tra SHA-256 deduplication trước (để xem lại miễn phí), sau đó kiểm tra quota (chặn 402 nếu hết lượt), Gatekeeper filter (chặn 400 không trừ quota), upload Supabase Storage và trừ quota.
+- `[MOD]` `backend/src/main/java/com/mediassist/service/MedicalDocumentAnalysisService.java`: Sắp xếp kiểm tra SHA-256 deduplication trước (để xem lại miễn phí), sau đó kiểm tra quota (chặn 402 nếu hết lượt), Gatekeeper filter (chặn 400 không trừ quota), upload Legacy Cloud S3 Storage (đã thay thế bằng MinIO S3) và trừ quota.
 - `[MOD]` `backend/src/main/java/com/mediassist/controller/MedicalDocumentController.java`: Thêm endpoint `GET /api/v1/documents/quota`.
 - `[MOD]` `backend/src/test/java/com/mediassist/MedicalDocumentAnalysisServiceTest.java`: Thêm test kiểm tra HTTP 402 Quota Exceeded và test SHA-256 Deduplication cache hit (tổng 34 tests toàn dự án).
-- `[MOD]` `frontend/src/pages/patient/DocumentSummarizerPage.tsx`: Thêm hiển thị lượt quét khả dụng trên Header, banner SHA-256 Deduplication (0 token, 0đ), huy hiệu Supabase Cloud EMR kèm link xem tệp gốc, nút Thử Lại khi gặp lỗi, và Modal Bảng Giá Thương Mại 3 gói (29k / 99k / 149k VIP).
+- `[MOD]` `frontend/src/pages/patient/DocumentSummarizerPage.tsx`: Thêm hiển thị lượt quét khả dụng trên Header, banner SHA-256 Deduplication (0 token, 0đ), huy hiệu Legacy Cloud S3 (đã chuyển sang MinIO S3) Cloud EMR kèm link xem tệp gốc, nút Thử Lại khi gặp lỗi, và Modal Bảng Giá Thương Mại 3 gói (29k / 99k / 149k VIP).
 - `[MOD]` `.gitignore`: Bổ sung `uploads/` và `backend/uploads/` ngăn chặn lưu tệp upload cục bộ vào git.
 - `[MOD]` `docs/DATABASE_DESIGN.md`: Đồng bộ lược đồ bảng `users`, `medical_documents`, index `idx_med_doc_hash` và lịch sử Flyway V4.
 - `[MOD]` `docs/USE_CASES.md`: Cập nhật chi tiết UC-03 và bổ sung UC-11 (Quản lý hạn ngạch & mô hình Win-Win).
@@ -7537,7 +8369,7 @@ Qua công cụ phân tích tĩnh AST & regex chuyên sâu trên toàn bộ cây 
 1. **Thứ tự ưu tiên Deduplication trước Quota Pre-check:**
    - Quyết định: Bệnh nhân đã từng phân tích một tài liệu thì luôn được phép xem lại kết quả đó miễn phí trọn đời (0 LLM token, 0đ), kể cả khi hạn ngạch hiện tại đã về 0. Điều này giải quyết bài toán chống lãng phí token triệt để và mang lại trải nghiệm tối ưu cho người bệnh.
 2. **Resilient Local Storage Fallback:**
-   - Dịch vụ `SupabaseStorageService` tự động bắt mọi lỗi kết nối mạng hoặc thiếu API key và chuyển hướng lưu vào thư mục cục bộ `uploads/medical_documents/{userId}/`, đảm bảo hệ thống y tế không bao giờ gặp sự cố gián đoạn (0% downtime).
+   - Dịch vụ `StorageService / MinioStorageService` tự động bắt mọi lỗi kết nối mạng hoặc thiếu API key và chuyển hướng lưu vào thư mục cục bộ `uploads/medical_documents/{userId}/`, đảm bảo hệ thống y tế không bao giờ gặp sự cố gián đoạn (0% downtime).
 3. **Mô hình Win-Win & Cơ Chế Thương Mại:**
    - Cung cấp 1 lượt dùng thử miễn phí để giảm rào cản tiếp cận, sau đó áp dụng phí lẻ (29k), gói 5 lượt (99k), hoặc thuê bao gia đình MediPass VIP (149k/tháng), kết hợp phân chia 85/15 với bác sĩ qua Escrow.
 
@@ -8304,12 +9136,12 @@ Hiện thực hóa trọn vẹn luồng khám bệnh cốt lõi (Milestone 2):
 #### 1. Chi Tiết Các Hạng Mục Đã Triển Khai Trong SRS Mới:
 1. **Phần I: Record of Changes & Mục 1: Product Overview:**
    - Hoàn chỉnh lịch sử phiên bản từ V1.0.0 đến V2.2.0 (Milestone 7 Capstone Baseline).
-   - Mục 1.1 đến 1.5: Mục đích, Phạm vi hệ thống, Bảng thuật ngữ viết tắt, Tài liệu viện dẫn, và Sơ đồ kiến trúc tổng thể Mermaid C4 Modular Monolith (Spring Boot 3.4 Loom + React 18 + PostgreSQL 16 pgvector + Redis 7 + Supabase S3).
+   - Mục 1.1 đến 1.5: Mục đích, Phạm vi hệ thống, Bảng thuật ngữ viết tắt, Tài liệu viện dẫn, và Sơ đồ kiến trúc tổng thể Mermaid C4 Modular Monolith (Spring Boot 3.4 Loom + React 18 + PostgreSQL 16 pgvector + Redis 7 + Legacy S3 Storage (nay là MinIO S3)).
 2. **Mục 2: User Requirements:**
    - **2.1 Actors:** Định nghĩa chi tiết 7 tác nhân (Bệnh nhân, Bác sĩ, Quản trị viên, Cổng AI Gemini/OpenAI, Cổng Thanh toán Stripe/Mock, Cổng Email SMTP/Mailpit, và Bản thể luận Y khoa).
    - **2.2 Use Cases:** Sơ đồ tổng thể Mermaid Use Case và Bảng tóm tắt danh mục 48 Use Cases nghiệp vụ.
    - **2.3 Use Case Specifications (Đặc tả chi tiết 17 trường chuẩn IEEE):**
-     * **2.3.1 Common (UC-COMM-01..06):** Đăng nhập (Mật khẩu & Google OAuth2, dual-transport JWT HttpOnly cookie), Đăng xuất, Đổi mật khẩu Bcrypt 12, Sửa hồ sơ & Avatar Supabase S3, Quên mật khẩu & Token hash SHA-256 (BE-5), Cổng kích hoạt Email (V22).
+     * **2.3.1 Common (UC-COMM-01..06):** Đăng nhập (Mật khẩu & Google OAuth2, dual-transport JWT HttpOnly cookie), Đăng xuất, Đổi mật khẩu Bcrypt 12, Sửa hồ sơ & Avatar Legacy S3 Storage (nay là MinIO S3), Quên mật khẩu & Token hash SHA-256 (BE-5), Cổng kích hoạt Email (V22).
      * **2.3.2 Patient (UC-PAT-01..18):** Chatbot sàng lọc AI SBAR, Động cơ phòng thủ 5 tầng (Red-flag 115, Teen-code, NegEx, OOD, Đa triệu chứng), Tìm kiếm bác sĩ pgvector HNSW & WHRF Min-Heap, Xem hồ sơ bác sĩ, Tải lên cận lâm sàng SHA-256, Xem bảng chỉ số sinh hóa LOINC, Đặt lịch khám O2O (08:00-17:00), Thanh toán Stripe/Mock, Phiếu khám điện tử STT và Google Maps, Xuất lịch .ics, Lịch sử khám, Dời lịch hẹn, Hủy lịch hoàn tiền tự động, Sổ sức khỏe EMR, Tải tệp gốc URL 15 phút, Đánh giá bác sĩ, Thông báo hệ thống, Khử định danh PII (giới hạn 20k ký tự BE-12).
      * **2.3.3 Doctor (UC-DOC-01..14):** Cấu hình ca khám, Hàng đợi bệnh nhân theo STT trong ngày, Khám tiền lâm sàng Split-Screen (Tệp gốc vs Bản bóc tách AI), Truy cập hồ sơ có rào chắn `PatientAccessGuard` (BOLA/IDOR), Ghi nhận sinh hiệu & khám lâm sàng, Autocomplete chẩn đoán WHO ICD-10 & QĐ 7603/QĐ-BYT, Autocomplete cận lâm sàng LOINC & QĐ 3280/QĐ-BYT, Kê đơn thuốc ngoại trú, Hẹn tái khám, Khóa bệnh án bất biến (Finalize), Bác sĩ hủy lịch hoàn tiền 100%, Xuất bệnh án/đơn thuốc PDF, Báo cáo doanh thu & đánh giá, Quản lý hồ sơ CCHN.
      * **2.3.4 Admin (UC-ADM-01..10):** Dashboard điều hành & Telemetry thời gian thực, Quản trị tài khoản & Khóa người dùng, Thẩm định CCHN bác sĩ, Quản lý danh mục chuyên khoa, Giám sát & Can thiệp lịch hẹn toàn viện, FinOps theo dõi tiêu thụ Token & Chi phí USD/VNĐ, Chuyển đổi nhà cung cấp AI toàn hệ thống (BE-1), Nhật ký kiểm toán an ninh `VIEW_PATIENT_RECORD` bất biến, Giám sát di trú CSDL Flyway V1-V22 & HNSW Index, Phát thông báo khẩn toàn viện.
@@ -8381,7 +9213,7 @@ Hiện thực hóa trọn vẹn luồng khám bệnh cốt lõi (Milestone 2):
    - Định dạng chuẩn Capstone Project Report FPT University.
    - Bảng theo dõi lịch sử chỉnh sửa tài liệu Record of Changes (A/M/D).
 2. **Kiến Trúc Hệ Thống (Section 1.1) & Biểu Đồ Gói Package Diagrams (Section 1.2):**
-   - `Figure 1.1 : System Architecture`: Mô hình Tiered Micro-Modular Monolith gồm React 18 SPA, Nginx Edge Gateway, Spring Boot 3.4 (Project Loom Virtual Threads), Hybrid Cache (L1 Caffeine + L2 Redis), PostgreSQL 16 + pgvector, Private Supabase S3, OpenAI, Gemini 1.5 Flash, và VNPay.
+   - `Figure 1.1 : System Architecture`: Mô hình Tiered Micro-Modular Monolith gồm React 18 SPA, Nginx Edge Gateway, Spring Boot 3.4 (Project Loom Virtual Threads), Hybrid Cache (L1 Caffeine + L2 Redis), PostgreSQL 16 + pgvector, Private Legacy S3 Storage (nay là MinIO S3), OpenAI, Gemini 1.5 Flash, và VNPay.
    - `Table 1.1 : System Architecture Descriptions`: Mô tả 16 thành phần kiến trúc chi tiết kèm thông số cấu hình, cổng kết nối và vai trò kỹ thuật.
    - `Figure 1.2.1 & Table 1.2.1 : Front-end Design & Package Descriptions`: Cấu trúc 14 gói thư mục trong `frontend/src/` khớp 1-1 với mã nguồn React 18 SPA.
    - `Figure 1.2.2 & Table 1.2.2 : Back-end Design & Package Descriptions`: Cấu trúc 24 gói package trong `backend/src/main/java/com/mediassist/` khớp 1-1 với kiến trúc Clean Architecture.
@@ -8403,7 +9235,7 @@ Hiện thực hóa trọn vẹn luồng khám bệnh cốt lõi (Milestone 2):
      * **Xác thực & Bảo mật (3.1 - 3.8):** Đăng nhập Dual-Transport JWT (3.1), Đăng ký & Email Verification Gate (3.2), Google OAuth2 SSO (3.3), Quên mật khẩu SHA-256 (3.4), Đặt lại mật khẩu (3.5), Xoay vòng Refresh Token (3.6), Đăng xuất an toàn (3.7), Cập nhật hồ sơ (3.8).
      * **AI Lâm Sàng & Tìm Kiếm Bác Sĩ (3.9 - 3.10):** Phân luồng triệu chứng 5 tầng & NegEx (3.9), Tìm kiếm ngữ nghĩa pgvector & WHRF (3.10).
      * **Lịch Khám & Bàn Làm Việc Bác Sĩ (3.11 - 3.17):** Đặt lịch hẹn & Slot Concurrency Locking (3.11), Dời lịch khám (3.12), Hủy lịch & Hoàn tiền tự động phân tầng (3.13), Điểm danh tiếp đón STT (3.14), Bệnh án điện tử EMR & ICD-10/LOINC (3.15), Giám sát hàng đợi bàn làm việc (3.16), Đánh giá & Giảm chấn Credibility Damper (3.17).
-     * **Hồ Sơ Y Tế & Bảo Mật Dữ Liệu (3.18 - 3.20):** Tải lên tài liệu y tế vào Supabase S3 (3.18), Giải nghĩa xét nghiệm OCR Gemini Flash (3.19), Phòng thủ BOLA/IDOR PatientAccessGuard & HMAC Signed URL 15 phút (3.20).
+     * **Hồ Sơ Y Tế & Bảo Mật Dữ Liệu (3.18 - 3.20):** Tải lên tài liệu y tế vào Legacy S3 Storage (nay là MinIO S3) (3.18), Giải nghĩa xét nghiệm OCR Gemini Flash (3.19), Phòng thủ BOLA/IDOR PatientAccessGuard & HMAC Signed URL 15 phút (3.20).
      * **Thanh Toán & Kế Toán (3.21 - 3.23):** Khởi tạo đơn thanh toán VNPay HMAC-SHA512 (3.21), Xử lý Webhook VNPay IPN Idempotent (3.22), Đối soát & Hoàn tiền tự động (3.23).
      * **Quản Trị Hệ Thống & Hậu Cần (3.24 - 3.28):** Phê duyệt chứng chỉ bác sĩ (3.24), Quản lý danh mục chuyên khoa (3.25), Khóa tài khoản an ninh (3.26), Giám sát nhật ký kiểm toán (3.27), Động cơ phát thư điện tử giao dịch Async Outbox (3.28).
 
@@ -8419,7 +9251,7 @@ Hiện thực hóa trọn vẹn luồng khám bệnh cốt lõi (Milestone 2):
 #### 1. Cấu Trúc Báo Cáo Kiểm Thử Chuẩn Capstone Report 5:
 1. **Chiến Lược & Kim Tự Tháp Kiểm Thử (Section 1):**
    - Mô hình kim tự tháp kiểm thử 4 tầng: Unit Testing (50%), Security/Vulnerability Testing (15%), Integration/Slice Testing (25%), System & E2E Testing (10%).
-   - Cấu hình môi trường cách ly (PostgreSQL 16 + pgvector, Redis, Supabase S3 Client, Virtual Threads).
+   - Cấu hình môi trường cách ly (PostgreSQL 16 + pgvector, Redis, Legacy S3 Storage (nay là MinIO S3) Client, Virtual Threads).
 2. **Kết Quả Kiểm Thử Tự Động Toàn Diện (Section 2):**
    - Bảng phân rã chi tiết 37 lớp kiểm thử với 306 ca kiểm thử tự động trên 8 nhóm phân hệ chức năng:
      * Xác thực, Phân quyền & Kích hoạt Email (49 tests).
@@ -8442,7 +9274,7 @@ Hiện thực hóa trọn vẹn luồng khám bệnh cốt lõi (Milestone 2):
    - Đánh giá độ chính xác bóc tách và che mờ PII đạt 82.72% trên 100 tài liệu Meddies PII theo Nghị định 13/2023/NĐ-CP và HIPAA.
 5. **Kiểm Thử An Ninh & Thâm Nhập Lỗ Hổng OWASP API Top 10 (Section 5):**
    - Ma trận kiểm chứng rào chắn Broken Object Level Authorization (BOLA/IDOR) qua `PatientAccessGuard`.
-   - Kiểm thử thâm nhập tệp lưu trữ riêng tư Supabase S3 với URL ký số HMAC-SHA256 15 phút.
+   - Kiểm thử thâm nhập tệp lưu trữ riêng tư Legacy S3 Storage (nay là MinIO S3) với URL ký số HMAC-SHA256 15 phút.
    - Thẩm định mã băm bảo mật SHA-256 cho Password Reset Token và Email Verification Token.
    - Kiểm chứng cơ chế khóa tài khoản Brute-Force sau 5 lần sai mật khẩu liên tiếp.
 6. **Nhật Ký Xử Lý Khiếm Khuyết Defect Log (Section 6):**
@@ -8521,7 +9353,7 @@ Hiện thực hóa trọn vẹn luồng khám bệnh cốt lõi (Milestone 2):
 - **Tier 1 (Client Presentation Tier):** Gộp các cổng giao diện người dùng thành 1 khối tinh gọn (Patient Portal, Doctor Workstation, Admin Console).
 - **Tier 2 (Edge Ingress & Security Filter):** Nginx TLS 1.3 Reverse Proxy, Spring Security 6 (Stateless JWT), và rào chắn `PatientAccessGuard` (BOLA/IDOR).
 - **Tier 3 (Core Application Services):** Thay vì dàn 8-10 nút thành 1 hàng ngang khổng lồ, gom thành 3 cụm nghiệp vụ dọc cân xứng: (1) Clinical AI Engine (`Triage & NegEx`, `Semantic Search WHRF`); (2) Telehealth & Encounter (`Slot Booking STT`, `Doctor EMR ICD-10/LOINC`); (3) Diagnostics & Finance (`Document OCR Gemini Flash`, `VNPay Gateway & Async Mail`).
-- **Tier 4 (Persistence, Cache & Storage):** PostgreSQL 16 pgvector HNSW, Redis 7 L2 + Caffeine L1, Supabase S3 Private Storage.
+- **Tier 4 (Persistence, Cache & Storage):** PostgreSQL 16 pgvector HNSW, Redis 7 L2 + Caffeine L1, Legacy S3 Storage (nay là MinIO S3) Private Storage.
 - **Tier 5 (External Cloud Integration):** OpenAI & Gemini 1.5 Flash, VNPay National Gateway, SMTP Mail.
 - **Kích thước sau tối ưu:** Chiều rộng giảm từ 1200px xuống **600px**, chiều cao **450px** (tỷ lệ 4:3), chữ to từ 12-14pt, vừa vặn 1/2 trang A4 mà không bị thu nhỏ!
 

@@ -1,5 +1,6 @@
 package com.mediassist;
 
+import com.mediassist.dto.AiTraceItemDto;
 import com.mediassist.dto.AiUsageStatsDto;
 import com.mediassist.model.entity.AiTokenUsage;
 import com.mediassist.repository.AiTokenUsageRepository;
@@ -98,5 +99,135 @@ class AiUsageAnalyticsServiceTest {
 
         assertEquals(2, stats.getDailyStats().size());
         assertEquals(2, stats.getServiceStats().size());
+    }
+
+    @Test
+    @DisplayName("calculateCost: boundary case 0 tokens returns zero USD cost")
+    void testCalculateCost_ZeroTokens() {
+        BigDecimal cost = aiUsageAnalyticsService.calculateCost(0, 0);
+        assertEquals(new BigDecimal("0.000000"), cost);
+    }
+
+    @Test
+    @DisplayName("recordUsage: defaults blank model to gemini-2.5-flash, null status to SUCCESS, and swallows persistence errors")
+    void testRecordUsage_DefaultsAndSwallowsRepositoryFailure() {
+        when(aiTokenUsageRepository.save(any(AiTokenUsage.class))).thenThrow(new RuntimeException("DB timeout"));
+
+        assertDoesNotThrow(() -> aiUsageAnalyticsService.recordUsage(
+                AiTokenUsage.ServiceType.DOCUMENT_ANALYSIS,
+                "   ",
+                1200,
+                300,
+                null,
+                null,
+                null
+        ));
+
+        verify(aiTokenUsageRepository).save(argThat(u ->
+                "gemini-2.5-flash".equals(u.getModelName())
+                        && u.getRequestStatus() == AiTokenUsage.RequestStatus.SUCCESS
+                        && u.getTotalTokens() == 1500));
+    }
+
+    @Test
+    @DisplayName("getUsageStats: empty stats window and non-positive days safely return zeroed FinOps DTO")
+    void testGetUsageStats_EmptyAndInvalidDaysWindow() {
+        when(aiTokenUsageRepository.findAggregateStats(any(LocalDateTime.class), any(LocalDateTime.class)))
+                .thenReturn(new Object[]{ null, null, null });
+        when(aiTokenUsageRepository.findDailyStats(any(LocalDateTime.class))).thenReturn(List.of());
+        when(aiTokenUsageRepository.findStatsByServiceType(any(LocalDateTime.class))).thenReturn(List.of());
+        when(aiTokenUsageRepository.findErrorRateStats(any(LocalDateTime.class))).thenReturn(List.of());
+
+        AiUsageStatsDto stats = aiUsageAnalyticsService.getUsageStats(0);
+
+        assertNotNull(stats);
+        assertEquals(0L, stats.getTotalRequests());
+        assertEquals(0L, stats.getTotalTokens());
+        assertEquals(BigDecimal.ZERO, stats.getTotalCostUsd());
+        assertEquals(BigDecimal.ZERO, stats.getTotalCostVnd());
+        assertEquals(0.0, stats.getErrorRatePercent());
+        assertTrue(stats.getDailyStats().isEmpty());
+        assertTrue(stats.getServiceStats().isEmpty());
+    }
+
+    @Test
+    @DisplayName("getUsageStats: combines ERROR and TIMEOUT counts when calculating rounded error rate percentage")
+    void testGetUsageStats_IncludesTimeoutInErrorRate() {
+        Object[] aggregateMock = new Object[]{ 8000L, new BigDecimal("0.020000"), 15L };
+        when(aiTokenUsageRepository.findAggregateStats(any(LocalDateTime.class), any(LocalDateTime.class)))
+                .thenReturn(aggregateMock);
+        when(aiTokenUsageRepository.findDailyStats(any(LocalDateTime.class))).thenReturn(List.of());
+        when(aiTokenUsageRepository.findStatsByServiceType(any(LocalDateTime.class))).thenReturn(List.of());
+        when(aiTokenUsageRepository.findErrorRateStats(any(LocalDateTime.class))).thenReturn(List.of(
+                new Object[]{ "SUCCESS", 11L },
+                new Object[]{ "ERROR", 2L },
+                new Object[]{ "TIMEOUT", 2L }
+        ));
+
+        AiUsageStatsDto stats = aiUsageAnalyticsService.getUsageStats(7);
+
+        // 4 / 15 = 26.666... -> 26.7%
+        assertEquals(26.7, stats.getErrorRatePercent());
+        assertEquals(new BigDecimal("500"), stats.getTotalCostVnd());
+    }
+
+    @Test
+    @DisplayName("calculateCost(modelName): charges $0 for OpenRouter :free and deterministic offline models")
+    void testCalculateCost_ZeroCostForFreeAndOfflineModels() {
+        assertEquals(new BigDecimal("0.000000"),
+                aiUsageAnalyticsService.calculateCost("google/gemma-4-26b-a4b-it:free", 1000, 500));
+        assertEquals(new BigDecimal("0.000000"),
+                aiUsageAnalyticsService.calculateCost("openrouter/free", 800, 400));
+        assertEquals(new BigDecimal("0.000000"),
+                aiUsageAnalyticsService.calculateCost("local-deterministic-engine (Safe Offline Fallback)", 300, 200));
+        assertEquals(new BigDecimal("0.006250"),
+                aiUsageAnalyticsService.calculateCost("gemini-3-flash-preview", 1000, 1000));
+    }
+
+    @Test
+    @DisplayName("recordUsageWithTrace & getRecentTraces: stores and returns rotation chain, error details, and zero cost for free pool")
+    void testRecordUsageWithTraceAndGetRecentTraces() {
+        when(aiTokenUsageRepository.save(any(AiTokenUsage.class))).thenAnswer(i -> i.getArgument(0));
+
+        aiUsageAnalyticsService.recordUsageWithTrace(
+                AiTokenUsage.ServiceType.TRIAGE,
+                "google/gemma-4-26b-a4b-it:free",
+                400,
+                200,
+                "PROVIDER_API",
+                AiTokenUsage.RequestStatus.FALLBACK,
+                true,
+                2150L,
+                "gemini-3-flash-preview [429] → google/gemma-4-26b-a4b-it:free [OK]",
+                "gemini-3-flash-preview: HTTP 429",
+                "Đau ngực trái âm ỉ",
+                null,
+                null
+        );
+
+        verify(aiTokenUsageRepository).save(argThat(u ->
+                "PROVIDER_API".equals(u.getTokenSource())
+                        && Boolean.TRUE.equals(u.getFallbackUsed())
+                        && Long.valueOf(2150L).equals(u.getLatencyMs())
+                        && new BigDecimal("0.000000").equals(u.getCostUsd())
+                        && u.getRotationTrace().contains("[429]")));
+
+        AiTokenUsage saved = new AiTokenUsage();
+        saved.setServiceType(AiTokenUsage.ServiceType.TRIAGE);
+        saved.setModelName("google/gemma-4-26b-a4b-it:free");
+        saved.setTotalTokens(600);
+        saved.setCostUsd(BigDecimal.ZERO);
+        saved.setRequestStatus(AiTokenUsage.RequestStatus.FALLBACK);
+        saved.setTokenSource("PROVIDER_API");
+        saved.setFallbackUsed(true);
+        saved.setRotationTrace("gemini-3-flash-preview [429] → google/gemma-4-26b-a4b-it:free [OK]");
+
+        when(aiTokenUsageRepository.findRecentTraces(any(), eq(AiTokenUsage.RequestStatus.FALLBACK), isNull(), eq(true), any()))
+                .thenReturn(List.of(saved));
+
+        List<AiTraceItemDto> traces = aiUsageAnalyticsService.getRecentTraces(30, "FALLBACK", "ALL", true, 50);
+        assertEquals(1, traces.size());
+        assertEquals("PROVIDER_API", traces.get(0).getTokenSource());
+        assertTrue(traces.get(0).isFallbackUsed());
     }
 }
