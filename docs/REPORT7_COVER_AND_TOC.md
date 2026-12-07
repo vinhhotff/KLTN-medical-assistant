@@ -29,10 +29,10 @@ Semantic Doctor Matching Telehealth Platform
 
 | Cột 1 (Trái) | Cột 2 (Phải) |
 | :--- | :--- |
-| **SEP490.11** | **Group Members**<br>Nguyễn Thành Vinh - QE180174 (Leader & Solution Architect)<br>Phan Cao Hoàng Khương (Core Backend & Cloud Developer)<br>Phan Nhật Bảo (Frontend & Quality Assurance Specialist)<br><br>**Supervisor**<br>[Họ và tên Giảng viên Hướng dẫn 1]<br>[Họ và tên Giảng viên Hướng dẫn 2]<br><br>**Ext Supervisor**<br>Hội đồng Cố vấn Y khoa & Lâm sàng Telehealth<br><br>**Capstone Project code**<br>FPTU-KLTN-2026-MEDIASSIST |
+| **SEP490.11** | **Group Members**<br>Phạm Cao Hoàng Khương - QE180164 (Tech Lead & Solution Architect)<br>Thân Đức Quang Vinh - QE180174 (Core Backend & Data Engineer)<br>Phạm Nhật Bảo - QE180165 (Frontend, UI/UX & Quality Assurance)<br><br>**Supervisor**<br>Nguyễn Văn Vịnh<br><br>**Ext Supervisor**<br>Hội đồng Cố vấn Y khoa & Lâm sàng Telehealth<br><br>**Capstone Project code**<br>SEP490.02 (FPTU-KLTN-2026-MEDIASSIST) |
 
 ```text
-- Quy Nhon, November 2026 -
+- Quy Nhon, December 2026 -
 ```
 
 *(Ngắt trang: Cmd + Enter / Ctrl + Enter sang Trang 2)*
@@ -156,9 +156,9 @@ VI. Release Package & User Guides ..............................................
 ## TRANG 3: ACKNOWLEDGEMENT & DEFINITION AND ACRONYMS
 
 ### Acknowledgement
-We would like to express our deepest gratitude to our faculty supervisors and clinical advisors at FPT University for their insightful advice, architectural rigor, and steadfast guidance throughout the engineering and verification of our capstone project, **MediAssist-AI (Intelligent Clinical Triage, Multimodal Lab Explanation & Semantic Doctor Matching Telehealth Platform)**. Their clear explanations, practical clinical feedback, and patient mentoring helped us navigate the immense complexities of building an enterprise medical assistant system with defensive Red-Flag triage, dense pgvector cosine matching, and isolated Supabase S3 clinical document vaults. Their continuous support encouraged us to think critically and optimize our application to meet real-world Vietnamese healthcare standards, Ministry of Health regulations, and empirical production requirements.
+We would like to express our deepest gratitude to our faculty supervisors and clinical advisors at FPT University for their insightful advice, architectural rigor, and steadfast guidance throughout the engineering and verification of our capstone project, **MediAssist-AI (Intelligent Clinical Triage, Multimodal Lab Explanation & Semantic Doctor Matching Telehealth Platform)**. Their clear explanations, practical clinical feedback, and patient mentoring helped us navigate the immense complexities of building an enterprise medical assistant system with defensive Red-Flag triage, dense pgvector cosine matching, and isolated MinIO S3 clinical document vaults. Their continuous support encouraged us to think critically and optimize our application to meet real-world Vietnamese healthcare standards, Ministry of Health regulations, and empirical production requirements.
 
-Finally, we extend our heartfelt appreciation to our core team members—**Nguyễn Thành Vinh, Phan Cao Hoàng Khương, and Phan Nhật Bảo**—for their collaborative spirit, engineering discipline, and countless late-night coding sessions across 113 documented development iterations. The successful completion of this project stands as a testament to the team's unwavering commitment to creating an innovative, patient-centered, and clinically resilient telehealth solution.
+Finally, we extend our heartfelt appreciation to our core team members—**Phạm Cao Hoàng Khương, Thân Đức Quang Vinh, and Phạm Nhật Bảo**—for their collaborative spirit, engineering discipline, and countless late-night coding sessions across documented development iterations. The successful completion of this project stands as a testament to the team's unwavering commitment to creating an innovative, patient-centered, and clinically resilient telehealth solution.
 
 ### Definition and Acronyms
 
@@ -195,7 +195,7 @@ Finally, we extend our heartfelt appreciation to our core team members—**Nguy�
 | Version | Date | Author | Description of Baseline Synchronization |
 | :---: | :---: | :---: | :--- |
 | **v1.0** | 2026-06-15 | Capstone Team | Initial Charter, Problem Statement, and Domain Modeling baseline (Reports 1 & 2). |
-| **v2.0** | 2026-09-20 | Tech Lead (VinhHT) | Full SRS (49 Use Cases) and SDD (17 Tables 3NF, 28 Detailed Design Sequences) synchronization. |
+| **v2.0** | 2026-09-20 | Tech Lead (VinhTDQ) | Full SRS (49 Use Cases) and SDD (17 Tables 3NF, 28 Detailed Design Sequences) synchronization. |
 | **v3.0** | 2026-10-24 | QA & Dev Team | Verified M1–M7 completion: 308/308 Unit Tests PASS, Playwright E2E, k6 500-VU stress test, Flyway V23 (ICD-10). |
 | **v3.1** | 2026-11-19 | Coordinator & Tech Lead | Exhaustive 1-to-1 Final Project Report (Report 7) mirror mapped directly to verified source code (15 Controllers / 87 Endpoints, 31 Services, V1-V23). |
 | **v3.2** | 2026-11-24 | Solution Architect | Standardize FPT Cover Page with University Logo, Full 1-to-1 Hierarchical Table of Contents, List of Figures/Tables, and 338 Unit Tests baseline. |

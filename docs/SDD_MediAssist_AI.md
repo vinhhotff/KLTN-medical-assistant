@@ -9,7 +9,7 @@
 * **Mã dự án (Capstone Project ID):** FPTU-KLTN-2026-MEDIASSIST
 * **Khóa luận:** Khóa luận Tốt nghiệp Đại học FPT – Chuyên ngành Kỹ thuật Phần mềm (Software Engineering)
 * **Thời gian thực hiện:** Tháng 05/2026 – Tháng 10/2026
-* **Địa điểm:** Quy Nhon / Da Nang – October 2026
+* **Địa điểm:** Trường Đại học FPT – October 2026
 * **Tiêu chuẩn thiết kế:** IEEE Std 1016-2009 (Software Design Descriptions) & ISO/IEC/IEEE 42010
 
 ---
@@ -84,20 +84,20 @@
 
 | Date | A / M / D (*) | In Charge | Change Description |
 | :--- | :---: | :--- | :--- |
-| **14/09/2026** | A | VinhHT | Khởi tạo cấu trúc System Architecture, Package Diagram và Database Design ban đầu (Flyway V1–V3: users, specialties, doctor_profiles, patient_profiles, appointments, triage_sessions, medical_documents, audit_logs). |
-| **15/09/2026** | A | VinhHT | Tối ưu hóa chỉ mục HNSW trên cột `bio_embedding` của doctor_profiles (V10) và thêm các chỉ mục phức hợp Composite Indexes cho lịch hẹn và tài liệu (V11). |
-| **16/09/2026** | A | VinhHT | Bổ sung các chỉ mục phục vụ giám sát thời gian thực Real-time Supervision Indexes và Partial Indexes cho cấp cứu (V12); tích hợp bảng sổ cái giao dịch tài chính `payment_transactions` (V13). |
-| **18/09/2026** | A | VinhHT | Thiết kế liên kết hồ sơ xét nghiệm đính kèm vào lịch hẹn khám `medical_document_id` (V14). |
-| **06/10/2026** | A | VinhHT | Tích hợp liên kết phiên phân luồng `triage_session_id` và chính sách hoàn tiền vào lịch hẹn (V15); khởi tạo bảng `password_reset_tokens` và `notifications` (V16); thiết kế hệ thống đánh giá bác sĩ `doctor_reviews` và xếp hạng uy tín (V17); chuẩn hóa lược đồ FinOps `ai_token_usage` (V18). |
-| **10/10/2026** | M | VinhHT | Tối ưu hóa đồ thị vector HNSW (`m=24`, `ef_construction=128`) kết hợp GIN Trigram Full-Text Search tiếng Việt (V19). |
-| **17/10/2026** | M | VinhHT | Tái cấu trúc cơ chế bảo mật Private Cloud Storage S3: Triệt tiêu hoàn toàn URL công khai, chuyển sang lưu `storage_path` nội bộ với URL ký số HMAC-SHA256 15 phút (V20). |
-| **17/10/2026** | M | VinhHT | Nâng cấp bảo mật mã hóa SHA-256 cho Password Reset Token (`token_hash` 64 hex) chống lộ lọt dữ liệu (V21). |
-| **17/10/2026** | M | VinhHT | Thiết lập cổng kích hoạt tài khoản Email Verification Gate với bảng `email_verification_tokens` (V22) và cột `email_verified` trên `users`. |
-| **18/10/2026** | M | VinhHT | Hoàn thiện toàn diện tài liệu SDD Report 4 theo chuẩn FPT University Capstone, tích hợp 88 biểu đồ Mermaid Class & Sequence diagrams kèm bảng đặc tả phương thức, bảng luồng sự kiện chi tiết và ma trận mã lỗi xử lý ngoại lệ cho 28 quy trình nghiệp vụ cốt lõi. |
-| **06/11/2026** | M | VinhHT & KhuongH | Chuẩn hóa đa phiên bản chẩn đoán quốc tế Flyway V23: Đổi tên cột `icd10_code` thành `icd_code VARCHAR(20)`, bổ sung `icd_version VARCHAR(10) DEFAULT 'ICD-10'` và Partial Index `idx_appointments_icd_code`. |
-| **15/11/2026** | M | KhuongH & VinhHT | Nâng cấp cơ chế chống xung đột đồng thời Optimistic Locking (`@Version`) Flyway V24 (`version BIGINT NOT NULL DEFAULT 0` trên `users`, `appointments`, `payment_transactions`) và quy trình Onboarding Bác sĩ 2 bước. |
-| **18/11/2026** | M | KhuongH & VinhHT | Review lần 2 (Tuần thứ 8) – Đồng bộ hóa SDD với kiến trúc thực tế: React 18.3 SPA (Vite 6.2, TypeScript 5.8), bộ định tuyến AI 3 tầng (`Gemini 2.5 Flash -> OpenRouter Pool -> Offline Deterministic FNV-1a`), và kiến trúc bảo vệ biến môi trường 3 lớp (`spring.profiles.group.dev=local` + User-Home Secret Vault + Git Hooks). |
-| **23/11/2026** | M | VinhHT | Nâng cấp toàn diện luồng Onboarding & Kiểm định Bác sĩ theo Luật Khám bệnh, chữa bệnh 2023 (Flyway V25): Tích hợp MinIO S3 Object Storage Private Bucket lưu tệp scan CCHN, cấp Signed URL 15 phút an toàn, quản lý vòng đời 4 trạng thái `verification_status` (`UNSUBMITTED`, `PENDING_VERIFICATION`, `APPROVED`, `REJECTED`), lưu vết lý do từ chối `rejection_reason`/`rejection_at`, chỉ mục B-Tree `idx_doctor_verification_status`, và tự động đồng bộ vector pgvector HNSW sau khi duyệt. |
+| **14/09/2026** | A | VinhTDQ | Khởi tạo cấu trúc System Architecture, Package Diagram và Database Design ban đầu (Flyway V1–V3: users, specialties, doctor_profiles, patient_profiles, appointments, triage_sessions, medical_documents, audit_logs). |
+| **15/09/2026** | A | VinhTDQ | Tối ưu hóa chỉ mục HNSW trên cột `bio_embedding` của doctor_profiles (V10) và thêm các chỉ mục phức hợp Composite Indexes cho lịch hẹn và tài liệu (V11). |
+| **16/09/2026** | A | VinhTDQ | Bổ sung các chỉ mục phục vụ giám sát thời gian thực Real-time Supervision Indexes và Partial Indexes cho cấp cứu (V12); tích hợp bảng sổ cái giao dịch tài chính `payment_transactions` (V13). |
+| **18/09/2026** | A | VinhTDQ | Thiết kế liên kết hồ sơ xét nghiệm đính kèm vào lịch hẹn khám `medical_document_id` (V14). |
+| **06/10/2026** | A | VinhTDQ | Tích hợp liên kết phiên phân luồng `triage_session_id` và chính sách hoàn tiền vào lịch hẹn (V15); khởi tạo bảng `password_reset_tokens` và `notifications` (V16); thiết kế hệ thống đánh giá bác sĩ `doctor_reviews` và xếp hạng uy tín (V17); chuẩn hóa lược đồ FinOps `ai_token_usage` (V18). |
+| **10/10/2026** | M | VinhTDQ | Tối ưu hóa đồ thị vector HNSW (`m=24`, `ef_construction=128`) kết hợp GIN Trigram Full-Text Search tiếng Việt (V19). |
+| **17/10/2026** | M | VinhTDQ | Tái cấu trúc cơ chế bảo mật Private Cloud Storage S3: Triệt tiêu hoàn toàn URL công khai, chuyển sang lưu `storage_path` nội bộ với URL ký số HMAC-SHA256 15 phút (V20). |
+| **17/10/2026** | M | VinhTDQ | Nâng cấp bảo mật mã hóa SHA-256 cho Password Reset Token (`token_hash` 64 hex) chống lộ lọt dữ liệu (V21). |
+| **17/10/2026** | M | VinhTDQ | Thiết lập cổng kích hoạt tài khoản Email Verification Gate với bảng `email_verification_tokens` (V22) và cột `email_verified` trên `users`. |
+| **18/10/2026** | M | VinhTDQ | Hoàn thiện toàn diện tài liệu SDD Report 4 theo chuẩn FPT University Capstone, tích hợp 88 biểu đồ Mermaid Class & Sequence diagrams kèm bảng đặc tả phương thức, bảng luồng sự kiện chi tiết và ma trận mã lỗi xử lý ngoại lệ cho 28 quy trình nghiệp vụ cốt lõi. |
+| **06/11/2026** | M | VinhTDQ & KhuongPCH | Chuẩn hóa đa phiên bản chẩn đoán quốc tế Flyway V23: Đổi tên cột `icd10_code` thành `icd_code VARCHAR(20)`, bổ sung `icd_version VARCHAR(10) DEFAULT 'ICD-10'` và Partial Index `idx_appointments_icd_code`. |
+| **15/11/2026** | M | KhuongPCH & VinhTDQ | Nâng cấp cơ chế chống xung đột đồng thời Optimistic Locking (`@Version`) Flyway V24 (`version BIGINT NOT NULL DEFAULT 0` trên `users`, `appointments`, `payment_transactions`) và quy trình Onboarding Bác sĩ 2 bước. |
+| **18/11/2026** | M | KhuongPCH & VinhTDQ | Review lần 2 (Tuần thứ 8) – Đồng bộ hóa SDD với kiến trúc thực tế: React 18.3 SPA (Vite 6.2, TypeScript 5.8), bộ định tuyến AI 3 tầng (`Gemini 2.5 Flash -> OpenRouter Pool -> Offline Deterministic FNV-1a`), và kiến trúc bảo vệ biến môi trường 3 lớp (`spring.profiles.group.dev=local` + User-Home Secret Vault + Git Hooks). |
+| **23/11/2026** | M | VinhTDQ | Nâng cấp toàn diện luồng Onboarding & Kiểm định Bác sĩ theo Luật Khám bệnh, chữa bệnh 2023 (Flyway V25): Tích hợp MinIO S3 Object Storage Private Bucket lưu tệp scan CCHN, cấp Signed URL 15 phút an toàn, quản lý vòng đời 4 trạng thái `verification_status` (`UNSUBMITTED`, `PENDING_VERIFICATION`, `APPROVED`, `REJECTED`), lưu vết lý do từ chối `rejection_reason`/`rejection_at`, chỉ mục B-Tree `idx_doctor_verification_status`, và tự động đồng bộ vector pgvector HNSW sau khi duyệt. |
 
 *(*) Ghi chú: **A** - Added (Thêm mới), **M** - Modified (Chỉnh sửa/Cập nhật), **D** - Deleted (Xóa).*
 

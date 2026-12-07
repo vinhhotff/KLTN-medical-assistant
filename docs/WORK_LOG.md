@@ -7,6 +7,30 @@
 
 ---
 
+## [2026-12-07 21:10:00] - LÀM SẠCH 100% LỖI TEMPLATE (`T02`), ĐỒNG BỘ CẨM NANG PHẢN BIỆN & XUẤT BIÊN BẢN GIẢI TRÌNH WORD (`T01`, `v3.0.1-defense-docs`)
+- **Thời gian & Tiêu đề:** `2026-12-07 21:10:00` — Hoàn tất Phần 2 gói chuẩn bị bảo vệ trước Hội đồng: quét sạch 100% tàn dư template (`VinhHT`, `Quy Nhon / Da Nang`, tên thành viên/Supabase cũ trong `REPORT7_COVER_AND_TOC.md`), đồng bộ toàn diện [HUONG_DAN_PHAN_BIEN_VA_HOC_CODE_HOI_DONG.md](./HUONG_DAN_PHAN_BIEN_VA_HOC_CODE_HOI_DONG.md) theo hiện trạng hậu `V36`/`V37`, và biên soạn/xuất bản Biên bản Giải trình 14 điểm chuẩn Word [Bien_Ban_Giai_Trinh_Hoi_Dong.docx](./Bien_Ban_Giai_Trinh_Hoi_Dong.docx).
+- **Quyết định kỹ thuật & Thay đổi chính:**
+  1. **Quét sạch tàn dư template (`T02` — 0 kết quả lệch):**
+     - Sửa toàn bộ `VinhHT` $\rightarrow$ `VinhTDQ` và `KhuongH` $\rightarrow$ `KhuongPCH` trong `PROJECT_CHARTER_AND_PLAN.md`, `REQUIREMENTS_ANALYSIS_AND_DOMAIN_MODEL.md`, `SDD_MediAssist_AI.md`, `HUONG_DAN_THUYET_TRINH_REVIEW_2.md`, `REPORT7_COVER_AND_TOC.md`.
+     - Sửa dòng địa điểm `Quy Nhon / Da Nang – October 2026` $\rightarrow$ `Trường Đại học FPT – October 2026` trong `SDD_MediAssist_AI.md` (`report_4/`), chuẩn hóa danh sách 3 thành viên chính thức (`Phạm Cao Hoàng Khương - QE180164`, `Thân Đức Quang Vinh - QE180174`, `Phạm Nhật Bảo - QE180165`, GVHD `Nguyễn Văn Vịnh`) và `MinIO S3` trong `REPORT7_COVER_AND_TOC.md`.
+     - Chạy `python3 scripts/compile_docs_bundle.py` đồng bộ `report_1/`, `report_2/`, `report_4/` và 6 tệp `docs-bundle.js`.
+  2. **Đồng bộ Cẩm nang Phản biện & Xuất Biên bản Giải trình Word (`T01`, `T05`, `T11`, `T30`):**
+     - Cập nhật `docs/HUONG_DAN_PHAN_BIEN_VA_HOC_CODE_HOI_DONG.md` theo đúng baseline mới: `189` chunks `V31` (`120` ICD-10 + `45` LOINC + `24` phác đồ BYT), bảng mapping `14 UC-DOC -> 8 Module Slide 9`, tinh gọn `V36` (bỏ NEWS-2/E-Rx) & `V37` (bỏ Queue STT/Check-in), Modal 5 duyệt CCHN, và tọa độ dòng code thực tế `< 5 giây`.
+     - Biên soạn `docs/BIEN_BAN_GIAI_TRINH_HOI_DONG.md` và xuất `docs/Bien_Ban_Giai_Trinh_Hoi_Dong.docx` (`2.5 MB`, có mục lục, đủ 14/14 giải trình, bảng 104 ca AI, k6 concurrency, mapping 14 UC, khung ký 3 thành viên & nhúng trực tiếp 4 ảnh PNG OWASP Security).
+- **Danh sách tệp tin:**
+  - `[NEW]` `docs/BIEN_BAN_GIAI_TRINH_HOI_DONG.md`, `docs/Bien_Ban_Giai_Trinh_Hoi_Dong.docx`
+  - `[MOD]` `docs/HUONG_DAN_PHAN_BIEN_VA_HOC_CODE_HOI_DONG.md`, `docs/PROJECT_CHARTER_AND_PLAN.md`, `docs/REQUIREMENTS_ANALYSIS_AND_DOMAIN_MODEL.md`, `docs/SDD_MediAssist_AI.md`, `docs/HUONG_DAN_THUYET_TRINH_REVIEW_2.md`, `docs/REPORT7_COVER_AND_TOC.md`, `docs/WORK_LOG.md`
+  - `[MOD]` `report_1/REPORT_1_PROJECT_CHARTER_AND_PLAN.md`, `report_2/REPORT_2_REQUIREMENTS_ANALYSIS_AND_DOMAIN_MODEL.md`, `report_4/REPORT_4_SDD_SOFTWARE_DESIGN_DOCUMENT.md`, `report_4/DATABASE_DESIGN.md`, `docs-bundle.js`, `report_{1..5}/docs-bundle.js`
+- **Tài liệu đã đồng bộ:** `[MOD]` `docs/WORK_LOG.md`, Google Sheet Action Plan (`T01`, `T02`, `T05`, Biên bản mục `#1`–`#4`).
+- **Bằng chứng kiểm thử:**
+  - `grep -rn "VinhHT\|Vinh HT\|Quy Nhon / Da Nang\|Nguyễn Thành Vinh\|Phan Cao Hoàng Khương" ...`: **0 matches** trên toàn bộ hệ thống báo cáo & `docs-bundle.js`.
+  - `python3 scripts/compile_docs_bundle.py`: **21/21 documents compiled cleanly** (`1322.0 KB`).
+  - `pandoc` + `/usr/bin/python3` ZIP/XML inspection: `docs/Bien_Ban_Giai_Trinh_Hoi_Dong.docx` (`2.5 MB`), **4/4 PNGs** nhúng trong `word/media/`, hợp lệ UTF-8 (`23,356` ký tự text).
+- **Điểm nóng Tech Lead cần Review:**
+  - Bộ tài liệu báo cáo (`docs/`, `report_1..5/`, Google Doc Report 7, Biên bản Word) đã nhất quán hoàn toàn theo nhánh `master` tag `v3.0.1-defense-docs`; nhóm chỉ cần đọc ký Biên bản Word, cập nhật Canva Slide `DAHb4VpfAYA` (`T29`), nạp API key sạch và tổng duyệt demo.
+
+---
+
 ## [2026-12-07 20:55:00] - ĐỒNG BỘ EXCEL BÁO CÁO KIỂM THỬ v3.3 (51 CLASSES / 513 UNIT TESTS) & PHÁT HÀNH GITFLOW LÊN MASTER (`v3.0.0-defense`)
 - **Thời gian & Tiêu đề:** `2026-12-07 20:55:00` — Hoàn tất Phần 1 gói Go-Live trước Hội đồng: cập nhật `scripts/update_report5_excel.py` theo hiện trạng hậu `V36`/`V37`, tái tạo `report_5/Report5_Unit_Test.xlsx` (**51 classes / 513 tests**) và `report_5/Report5_Test_Report.xlsx` (**146/146 PASS**) phiên bản `v3.3`, đồng thời hoàn tất đóng gói GitFlow `feature/functionall` $\rightarrow$ `develop` $\rightarrow$ `master` gắn tag phát hành `v3.0.0-defense`.
 - **Quyết định kỹ thuật & Thay đổi chính:**

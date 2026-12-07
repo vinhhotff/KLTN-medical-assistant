@@ -48,13 +48,13 @@
 
 | Date | Version | A / M / D (*) | In Charge | Change Description |
 | :---: | :---: | :---: | :--- | :--- |
-| **15/05/2026** | 1.0 | A | VinhHT | Khởi tạo Project Charter, xác định bài toán thực tế, mục tiêu dự án, phạm vi hệ thống và phân bổ nhân sự ban đầu. |
-| **01/06/2026** | 1.1 | A | VinhHT | Thiết lập cấu trúc phân rã công việc Work Breakdown Structure (WBS) 4 cấp độ và ma trận trách nhiệm RACI cho 7 Milestones. |
-| **15/07/2026** | 1.2 | M | VinhHT | Cập nhật kế hoạch quản trị rủi ro kỹ thuật: Tích hợp phương án dự phòng ngoại tuyến Unsupervised Feature Hashing khi mạng ngoài gặp sự cố. |
-| **15/08/2026** | 1.3 | M | VinhHT | Bổ sung kế hoạch tuân thủ pháp lý y tế theo Nghị định 13/2023/NĐ-CP và Thông tư 46/2018/TT-BYT vào tiêu chuẩn Definition of Done (DoD). |
-| **18/10/2026** | 1.4 | M | VinhHT | Đồng bộ hóa Báo cáo Report 1 với mốc 306 bài test lịch sử và kết quả thực nghiệm Meddies 150.000 ca bệnh. |
-| **24/10/2026** | 2.0 | M | VinhHT | Hoàn thiện phiên bản Master Defense Report 1: Bổ sung ma trận trade-off API vs Open-source, kiến trúc chống hallucination 4 tầng, chiến lược phân tách 4 môi trường và xuất bản gói tài liệu độc lập `report_1/`. |
-| **30/11/2026** | 3.1 | M | VinhHT | Đồng bộ Final Defense Baseline: **48 Test Classes / 457 Unit Tests (`N=231, A=144, B=82`, `mvn clean test`)**, **126/126 Test Cases (29 SC)**, Playwright **74 PASS**, CSDL 20 bảng (`V1–V32`), MinIO S3 Private Bucket, `Gemini 3 Flash Preview` & Neural HNSW benchmark 2,355 ca phân tầng. |
+| **15/05/2026** | 1.0 | A | VinhTDQ | Khởi tạo Project Charter, xác định bài toán thực tế, mục tiêu dự án, phạm vi hệ thống và phân bổ nhân sự ban đầu. |
+| **01/06/2026** | 1.1 | A | VinhTDQ | Thiết lập cấu trúc phân rã công việc Work Breakdown Structure (WBS) 4 cấp độ và ma trận trách nhiệm RACI cho 7 Milestones. |
+| **15/07/2026** | 1.2 | M | VinhTDQ | Cập nhật kế hoạch quản trị rủi ro kỹ thuật: Tích hợp phương án dự phòng ngoại tuyến Unsupervised Feature Hashing khi mạng ngoài gặp sự cố. |
+| **15/08/2026** | 1.3 | M | VinhTDQ | Bổ sung kế hoạch tuân thủ pháp lý y tế theo Nghị định 13/2023/NĐ-CP và Thông tư 46/2018/TT-BYT vào tiêu chuẩn Definition of Done (DoD). |
+| **18/10/2026** | 1.4 | M | VinhTDQ | Đồng bộ hóa Báo cáo Report 1 với mốc 306 bài test lịch sử và kết quả thực nghiệm Meddies 150.000 ca bệnh. |
+| **24/10/2026** | 2.0 | M | VinhTDQ | Hoàn thiện phiên bản Master Defense Report 1: Bổ sung ma trận trade-off API vs Open-source, kiến trúc chống hallucination 4 tầng, chiến lược phân tách 4 môi trường và xuất bản gói tài liệu độc lập `report_1/`. |
+| **30/11/2026** | 3.1 | M | VinhTDQ | Đồng bộ Final Defense Baseline: **48 Test Classes / 457 Unit Tests (`N=231, A=144, B=82`, `mvn clean test`)**, **126/126 Test Cases (29 SC)**, Playwright **74 PASS**, CSDL 20 bảng (`V1–V32`), MinIO S3 Private Bucket, `Gemini 3 Flash Preview` & Neural HNSW benchmark 2,355 ca phân tầng. |
 
 *(*) Ghi chú: **A** - Added (Thêm mới), **M** - Modified (Chỉnh sửa/Cập nhật), **D** - Deleted (Xóa).*
 
@@ -168,7 +168,7 @@ graph TD
     end
 
     subgraph ProjectTeam["Ban Kỹ Thuật Đồ Án MediAssist-AI"]
-        Lead["VinhHT - Project Lead & Fullstack Architect"]
+        Lead["VinhTDQ - Project Lead & Fullstack Architect"]
         BackendEng["Backend & Security Engineer (Java 21, Spring Boot, Loom, PostgreSQL)"]
         AiEng["AI & Data Science Engineer (pgvector, WHRF, Meddies, Vision OCR)"]
         FrontendEng["Frontend & UI/UX Engineer (React 18 SPA, TypeScript, Tailwind)"]
@@ -184,7 +184,7 @@ graph TD
 
 | Thành Viên / Vị Trí | Trách Nhiệm Thiết Kế & Lĩnh Vực Chuyên Môn | Công Nghệ & Công Cụ Phụ Trách Chính |
 | :--- | :--- | :--- |
-| **VinhHT (Project Lead & Fullstack Architect)** | - Quản trị tiến độ tổng thể, phân rã WBS và kiểm soát rủi ro đồ án.<br>- Thiết kế kiến trúc tổng thể Tiered Micro-Modular Monolith.<br>- Hiện thực hóa rào chắn phân quyền đối tượng `PatientAccessGuard` chống BOLA/IDOR.<br>- Thiết lập đường ống CI/CD và cấu hình Nginx Edge Gateway TLS 1.3.<br>- Biên tập toàn diện hệ thống báo cáo Capstone Report 1 đến Report 5. | Spring Boot 3.4, Java 21, React 18, Nginx, Docker, GitHub Actions, PMBOK. |
+| **VinhTDQ (Project Lead & Fullstack Architect)** | - Quản trị tiến độ tổng thể, phân rã WBS và kiểm soát rủi ro đồ án.<br>- Thiết kế kiến trúc tổng thể Tiered Micro-Modular Monolith.<br>- Hiện thực hóa rào chắn phân quyền đối tượng `PatientAccessGuard` chống BOLA/IDOR.<br>- Thiết lập đường ống CI/CD và cấu hình Nginx Edge Gateway TLS 1.3.<br>- Biên tập toàn diện hệ thống báo cáo Capstone Report 1 đến Report 5. | Spring Boot 3.4, Java 21, React 18, Nginx, Docker, GitHub Actions, PMBOK. |
 | **Backend & Security Engineer** | - Hiện thực hóa tầng dịch vụ REST Controllers và Spring Data JPA Repositories.<br>- Xây dựng kiến trúc bảo mật kép Dual-Transport JWT (HttpOnly Cookie + Bearer).<br>- Tích hợp cổng thanh toán quốc gia VNPay (HMAC-SHA512) và xử lý IPN Webhook.<br>- Xây dựng động cơ phát tán thư điện tử giao dịch không chặn `@Async` và Email Outbox.<br>- Quản lý và thực thi 22 bản di trú CSDL Flyway V1 – V22. | Spring Security 6, JJWT, PostgreSQL 16, Redis 7, Flyway, VNPay API. |
 | **AI & Data Science Engineer** | - Tối ưu hóa chỉ mục vector HNSW (`m=24`, `ef_construction=128`) trên `pgvector`.<br>- Hiện thực hóa thuật toán tái xếp hạng đa tiêu chí WHRF-SOTA và Sigmoid Sharpening.<br>- Xây dựng đường ống phân luồng 5 tầng kết hợp Vietnamese NegEx bóc tách phủ định.<br>- Triển khai trích xuất cận lâm sàng OCR qua Gemini 1.5 Flash Vision chuẩn LOINC.<br>- Huấn luyện và đánh giá thực nghiệm trên kho dữ liệu 150.000 ca bệnh Meddies Persona. | Python 3, PyTorch, pgvector, Gemini 1.5 Flash, Hugging Face Datasets, scikit-learn. |
 | **Frontend & UI/UX Engineer** | - Xây dựng giao diện Single Page Application đĩa đơn React 18 SPA với Tailwind CSS.<br>- Hiện thực hóa 18 màn hình chức năng (SCR-01 đến SCR-18).<br>- Phát triển Bàn làm việc Bác sĩ (Doctor Workstation) hỗ trợ ICD-10 và LOINC Auto-complete.<br>- Xây dựng mô hình 3D tương tác giải phẫu cơ thể người bằng Three.js trên Trang chủ.<br>- Thiết lập kiểm thử giao diện khép kín E2E bằng Playwright. | React 18, TypeScript, Vite, Tailwind CSS, Three.js, Lucide Icons, Playwright. |
@@ -261,34 +261,34 @@ graph TD
 
 | Mã (Cấp) | Gói Công Việc (Work Package) | Sản Phẩm Bàn Giao Kỹ Thuật (Deliverables) | Tiêu Chí Nghiệm Thu (Definition of Done - DoD) | Phụ Trách |
 | :---: | :--- | :--- | :--- | :---: |
-| **1.0 (L2)** | **Khởi Tạo & Quản Trị Dự Án** | Project Charter, Kế hoạch quản trị Agile/Scrum | Phê duyệt phạm vi In-Scope/Out-of-Scope, ma trận RACI | VinhHT |
-| **1.1 (L3)** | Nghiên cứu thực trạng & Bài toán nghiệp vụ | Báo cáo nỗi đau y tế O2O, 3 chân dung người dùng | Khảo sát quy trình As-Is vs To-Be tại phòng khám | VinhHT |
-| **1.2 (L3)** | Lập kế hoạch tài chính AI FinOps | Bảng dự toán ngân sách hạ tầng $120/tháng | Cơ chế băm SHA-256 tránh gọi trùng API trả phí | VinhHT |
-| **1.3 (L3)** | Thiết lập quy chuẩn Gitflow & CI Gate | GitHub Repository, Branching Rules, Commit Hook | Bắt buộc 100% PR qua Code Review & CI Runner pass | VinhHT |
-| **2.0 (L2)** | **Hạ Tầng CSDL & Bảo Mật Lõi** | Schema CSDL 17 bảng 3NF, Pipeline Flyway | CSDL sẵn sàng, 0 lỗi migration, chuẩn HIPAA | VinhHT |
-| **2.1 (L3)** | Thiết kế CSDL PostgreSQL 16 & pgvector | **32 file Migration Script `V1` – `V32` Flyway** (20 bảng 3NF) | Tối ưu hóa chỉ mục HNSW vector 1536 chiều (`doctor_profiles`, `clinical_knowledge_chunks`), composite index | VinhHT |
-| **2.2 (L3)** | Xác thực đa kênh Dual-Transport JWT | AuthController, Token Service, Google OAuth2 | HttpOnly Cookie + Bearer Header, chống XSS/CSRF | VinhHT |
-| **2.3 (L3)** | Rào chắn an toàn BOLA/IDOR & Khử PII | `PatientAccessGuard`, `MedicalPiiService` | 0 lỗ hổng IDOR, che mờ 6 thực thể nhạy cảm (NĐ 13) | VinhHT |
-| **3.0 (L2)** | **Động Cơ AI Phân Luồng & Cận Lâm Sàng** | AI Triage Engine, OCR Vision, Semantic Matching | Độ trễ phân luồng $< 1.5\text{s}$, rào chắn 115 $< 2\text{ms}$ | VinhHT |
-| **3.1 (L3)** | Phân luồng triệu chứng 5 tầng & NegEx | `RedFlagService`, `VietnameseNegEx`, SBAR Generator | Phát hiện cấp cứu 115 tức thời, bóc tách câu phủ định | VinhHT |
-| **3.2 (L3)** | Động cơ ghép nối Bác sĩ pgvector HNSW | `DoctorSemanticSearchService`, thuật toán WHRF | Top-1 Accuracy tăng 3.9 lần, triệt tiêu Semantic Mismatch | VinhHT |
-| **3.3 (L3)** | Bóc tách OCR phiếu xét nghiệm & LOINC | `MedicalDocumentAnalysisService`, Gemini Vision | Ánh xạ chỉ số sinh hóa chuẩn WHO LOINC (QĐ 3280/BYT) | VinhHT |
-| **4.0 (L2)** | **Phân Hệ Khám Chữa Bệnh Telehealth** | Đặt lịch O2O, Bàn làm việc Bác sĩ EMR | Khóa Redis Semaphore, cấp STT khám minh bạch | VinhHT |
-| **4.1 (L3)** | Đặt lịch giữ chỗ & Khóa xung đột Slot | `AppointmentService`, Redis Distributed Lock | Triệt tiêu xung đột giờ khám (`SLOT_CONFLICT`), mã QR | VinhHT |
-| **4.2 (L3)** | Bàn làm việc Bác sĩ (Doctor Workstation) | Giao diện Split-screen, tra cứu ICD-10/LOINC | Kê đơn thuốc điện tử trong 30s, quản lý hàng đợi STT | VinhHT |
-| **4.3 (L3)** | Bệnh án điện tử EMR & Hồ sơ sức khỏe | `PatientProfileService`, lịch sử cận lâm sàng | Lưu trữ sinh hiệu, đơn thuốc số hóa chuẩn TT 46/2018 | VinhHT |
-| **5.0 (L2)** | **Phân Hệ Tài Chính & Cổng VNPay** | Cổng VNPay, Sổ cái giao dịch, Hoàn tiền tự động | Khóa giao dịch Idempotency, chữ ký HMAC-SHA512 | VinhHT |
-| **5.1 (L3)** | Tích hợp cổng thanh toán quốc gia VNPay | `VnPayService`, IPN Webhook Controller | Kiểm thực chữ ký SHA-512, xác nhận thanh toán an toàn | VinhHT |
-| **5.2 (L3)** | Xử lý hoàn tiền phân tầng tự động | `AppointmentRefundService` | Hoàn tiền 100%, 80%, 0% minh bạch theo mốc hủy hẹn | VinhHT |
-| **5.3 (L3)** | Hệ thống đánh giá bác sĩ sau buổi khám | `DoctorReviewService`, tích hợp điểm tín nhiệm | Bệnh nhân đánh giá 1-5 sao sau trạng thái COMPLETED | VinhHT |
-| **6.0 (L2)** | **Kiểm Thử Chịu Tải & Đảm Bảo Chất Lượng** | Bộ kiểm thử tự động, Báo cáo k6, Benchmark | Tỷ lệ lỗi 0.00% dưới tải cao 500 VUs | VinhHT |
-| **6.1 (L3)** | Bộ kiểm thử tự động Unit & Integration | **457 bài test (`48` Test Classes)** JUnit 5 / Mockito / AssertJ | **457/457 bài test PASS 100%** (`N=231, A=144, B=82`, suite `20.221s`, clean build `35.798s`) | VinhHT |
-| **6.2 (L3)** | Kiểm thử tải cao k6 Stress Testing | Kịch bản k6 500 Virtual Users đồng thời | Thông lượng $> 500\text{ req/s}$, P95 $< 18\text{ms}$ | VinhHT |
-| **6.3 (L3)** | Thực nghiệm khoa học dữ liệu Meddies | Benchmark đồ thị HNSW trên 150.000 ca bệnh | Recall@3 đạt $33.0\%$, độ trễ quét vector $0.72\text{ms}$ | VinhHT |
-| **7.0 (L2)** | **Nghiệm Thu & Hồ Sơ Bảo Vệ Khóa Luận** | Bộ 5 Báo Cáo Capstone, Slide Deck, Web Portal | Sẵn sàng bảo vệ Hội đồng chấm Khóa luận FPTU | VinhHT |
-| **7.1 (L3)** | Bộ 5 Báo cáo KLTN chuẩn quốc tế | Report 1 đến Report 5 (ISO 29148, IEEE 1016, IEEE 829) | Xuất bản độc lập kèm WordCraft Viewer offline 100% | VinhHT |
-| **7.2 (L3)** | Slide thuyết trình bảo vệ đồ án | Bộ slide 24 trang chuẩn học thuật & biểu đồ vector | Trình diễn đầy đủ Business Case, Tech Stack, Demo O2O | VinhHT |
-| **7.3 (L3)** | Kịch bản phản biện Hội đồng SOTA | Bộ 25 Q&A phản biện + Biện luận chứng cứ y khoa | Luận giải vững chắc Luật KCB 2023, AMIE Nature 2024 | VinhHT |
+| **1.0 (L2)** | **Khởi Tạo & Quản Trị Dự Án** | Project Charter, Kế hoạch quản trị Agile/Scrum | Phê duyệt phạm vi In-Scope/Out-of-Scope, ma trận RACI | VinhTDQ |
+| **1.1 (L3)** | Nghiên cứu thực trạng & Bài toán nghiệp vụ | Báo cáo nỗi đau y tế O2O, 3 chân dung người dùng | Khảo sát quy trình As-Is vs To-Be tại phòng khám | VinhTDQ |
+| **1.2 (L3)** | Lập kế hoạch tài chính AI FinOps | Bảng dự toán ngân sách hạ tầng $120/tháng | Cơ chế băm SHA-256 tránh gọi trùng API trả phí | VinhTDQ |
+| **1.3 (L3)** | Thiết lập quy chuẩn Gitflow & CI Gate | GitHub Repository, Branching Rules, Commit Hook | Bắt buộc 100% PR qua Code Review & CI Runner pass | VinhTDQ |
+| **2.0 (L2)** | **Hạ Tầng CSDL & Bảo Mật Lõi** | Schema CSDL 17 bảng 3NF, Pipeline Flyway | CSDL sẵn sàng, 0 lỗi migration, chuẩn HIPAA | VinhTDQ |
+| **2.1 (L3)** | Thiết kế CSDL PostgreSQL 16 & pgvector | **32 file Migration Script `V1` – `V32` Flyway** (20 bảng 3NF) | Tối ưu hóa chỉ mục HNSW vector 1536 chiều (`doctor_profiles`, `clinical_knowledge_chunks`), composite index | VinhTDQ |
+| **2.2 (L3)** | Xác thực đa kênh Dual-Transport JWT | AuthController, Token Service, Google OAuth2 | HttpOnly Cookie + Bearer Header, chống XSS/CSRF | VinhTDQ |
+| **2.3 (L3)** | Rào chắn an toàn BOLA/IDOR & Khử PII | `PatientAccessGuard`, `MedicalPiiService` | 0 lỗ hổng IDOR, che mờ 6 thực thể nhạy cảm (NĐ 13) | VinhTDQ |
+| **3.0 (L2)** | **Động Cơ AI Phân Luồng & Cận Lâm Sàng** | AI Triage Engine, OCR Vision, Semantic Matching | Độ trễ phân luồng $< 1.5\text{s}$, rào chắn 115 $< 2\text{ms}$ | VinhTDQ |
+| **3.1 (L3)** | Phân luồng triệu chứng 5 tầng & NegEx | `RedFlagService`, `VietnameseNegEx`, SBAR Generator | Phát hiện cấp cứu 115 tức thời, bóc tách câu phủ định | VinhTDQ |
+| **3.2 (L3)** | Động cơ ghép nối Bác sĩ pgvector HNSW | `DoctorSemanticSearchService`, thuật toán WHRF | Top-1 Accuracy tăng 3.9 lần, triệt tiêu Semantic Mismatch | VinhTDQ |
+| **3.3 (L3)** | Bóc tách OCR phiếu xét nghiệm & LOINC | `MedicalDocumentAnalysisService`, Gemini Vision | Ánh xạ chỉ số sinh hóa chuẩn WHO LOINC (QĐ 3280/BYT) | VinhTDQ |
+| **4.0 (L2)** | **Phân Hệ Khám Chữa Bệnh Telehealth** | Đặt lịch O2O, Bàn làm việc Bác sĩ EMR | Khóa Redis Semaphore, cấp STT khám minh bạch | VinhTDQ |
+| **4.1 (L3)** | Đặt lịch giữ chỗ & Khóa xung đột Slot | `AppointmentService`, Redis Distributed Lock | Triệt tiêu xung đột giờ khám (`SLOT_CONFLICT`), mã QR | VinhTDQ |
+| **4.2 (L3)** | Bàn làm việc Bác sĩ (Doctor Workstation) | Giao diện Split-screen, tra cứu ICD-10/LOINC | Kê đơn thuốc điện tử trong 30s, quản lý hàng đợi STT | VinhTDQ |
+| **4.3 (L3)** | Bệnh án điện tử EMR & Hồ sơ sức khỏe | `PatientProfileService`, lịch sử cận lâm sàng | Lưu trữ sinh hiệu, đơn thuốc số hóa chuẩn TT 46/2018 | VinhTDQ |
+| **5.0 (L2)** | **Phân Hệ Tài Chính & Cổng VNPay** | Cổng VNPay, Sổ cái giao dịch, Hoàn tiền tự động | Khóa giao dịch Idempotency, chữ ký HMAC-SHA512 | VinhTDQ |
+| **5.1 (L3)** | Tích hợp cổng thanh toán quốc gia VNPay | `VnPayService`, IPN Webhook Controller | Kiểm thực chữ ký SHA-512, xác nhận thanh toán an toàn | VinhTDQ |
+| **5.2 (L3)** | Xử lý hoàn tiền phân tầng tự động | `AppointmentRefundService` | Hoàn tiền 100%, 80%, 0% minh bạch theo mốc hủy hẹn | VinhTDQ |
+| **5.3 (L3)** | Hệ thống đánh giá bác sĩ sau buổi khám | `DoctorReviewService`, tích hợp điểm tín nhiệm | Bệnh nhân đánh giá 1-5 sao sau trạng thái COMPLETED | VinhTDQ |
+| **6.0 (L2)** | **Kiểm Thử Chịu Tải & Đảm Bảo Chất Lượng** | Bộ kiểm thử tự động, Báo cáo k6, Benchmark | Tỷ lệ lỗi 0.00% dưới tải cao 500 VUs | VinhTDQ |
+| **6.1 (L3)** | Bộ kiểm thử tự động Unit & Integration | **457 bài test (`48` Test Classes)** JUnit 5 / Mockito / AssertJ | **457/457 bài test PASS 100%** (`N=231, A=144, B=82`, suite `20.221s`, clean build `35.798s`) | VinhTDQ |
+| **6.2 (L3)** | Kiểm thử tải cao k6 Stress Testing | Kịch bản k6 500 Virtual Users đồng thời | Thông lượng $> 500\text{ req/s}$, P95 $< 18\text{ms}$ | VinhTDQ |
+| **6.3 (L3)** | Thực nghiệm khoa học dữ liệu Meddies | Benchmark đồ thị HNSW trên 150.000 ca bệnh | Recall@3 đạt $33.0\%$, độ trễ quét vector $0.72\text{ms}$ | VinhTDQ |
+| **7.0 (L2)** | **Nghiệm Thu & Hồ Sơ Bảo Vệ Khóa Luận** | Bộ 5 Báo Cáo Capstone, Slide Deck, Web Portal | Sẵn sàng bảo vệ Hội đồng chấm Khóa luận FPTU | VinhTDQ |
+| **7.1 (L3)** | Bộ 5 Báo cáo KLTN chuẩn quốc tế | Report 1 đến Report 5 (ISO 29148, IEEE 1016, IEEE 829) | Xuất bản độc lập kèm WordCraft Viewer offline 100% | VinhTDQ |
+| **7.2 (L3)** | Slide thuyết trình bảo vệ đồ án | Bộ slide 24 trang chuẩn học thuật & biểu đồ vector | Trình diễn đầy đủ Business Case, Tech Stack, Demo O2O | VinhTDQ |
+| **7.3 (L3)** | Kịch bản phản biện Hội đồng SOTA | Bộ 25 Q&A phản biện + Biện luận chứng cứ y khoa | Luận giải vững chắc Luật KCB 2023, AMIE Nature 2024 | VinhTDQ |
 
 ---
 
