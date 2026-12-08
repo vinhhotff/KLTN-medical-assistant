@@ -112,7 +112,7 @@ DOCS_DEF = [
         "id": "report_3_exec",
         "category": "📑 Bộ Báo Cáo 5 Cột Mốc (Reports 1 - 5)",
         "title": "Report 3: SRS Executive Summary",
-        "badge": "49 Use Cases",
+        "badge": "57 Active UCs (V37)",
         "badgeColor": "slate",
         "filename": "REPORT_3_EXECUTIVE_SUMMARY.md",
         "path": "report_3/REPORT_3_EXECUTIVE_SUMMARY.md"
@@ -138,7 +138,7 @@ DOCS_DEF = [
     {
         "id": "report_5_main",
         "category": "📑 Bộ Báo Cáo 5 Cột Mốc (Reports 1 - 5)",
-        "title": "Report 5: Test Report & Verification (457 Tests & k6)",
+        "title": "Report 5: Test Report & Verification (513 Tests & 18/18 OWASP)",
         "badge": "IEEE 829",
         "badgeColor": "emerald",
         "filename": "TEST_REPORT_MediAssist_AI.md",
@@ -148,7 +148,7 @@ DOCS_DEF = [
         "id": "report_5_exec",
         "category": "📑 Bộ Báo Cáo 5 Cột Mốc (Reports 1 - 5)",
         "title": "Report 5: Test Executive Summary",
-        "badge": "457 Tests PASS",
+        "badge": "513 Tests PASS",
         "badgeColor": "slate",
         "filename": "REPORT_5_EXECUTIVE_SUMMARY.md",
         "path": "report_5/REPORT_5_EXECUTIVE_SUMMARY.md"
