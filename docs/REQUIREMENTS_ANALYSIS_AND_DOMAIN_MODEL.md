@@ -181,7 +181,7 @@ graph TD
 * **Nhu cầu cốt lõi:**
   - Xem ngay bản tóm tắt lâm sàng chuẩn cấu trúc **SBAR** do AI tổng hợp sẵn trước khi bệnh nhân bước vào phòng.
   - Có thanh công cụ tìm kiếm chẩn đoán tự động hoàn thiện (Autocomplete) theo mã quốc tế **WHO ICD-10** và chỉ số cận lâm sàng **LOINC** để kê đơn điện tử trong 30 giây.
-  - Hệ thống hàng đợi tự động gọi lượt tiếp theo (`call-next`), kiểm soát bệnh nhân đã có mặt tại sảnh (`checked_in_at`).
+  - Vòng đời lịch khám 4 trạng thái (`SCHEDULED -> IN_PROGRESS -> COMPLETED / CANCELLED`, đã gỡ hàng đợi STT/check-in ở Flyway V37).
 * **Nỗi sợ:** Bệnh nhân tự ý mua thuốc kháng sinh uống bừa bãi trước khi đến khám; hệ thống phần mềm chậm chạp làm gián đoạn buổi khám.
 
 ---
@@ -721,7 +721,7 @@ graph TD
 | **UC-PAT-01**| Phân luồng triệu chứng 5 tầng | **X** | - | - | Gemini 1.5 Flash | Rào chắn cấp cứu 115 & Vietnamese NegEx |
 | **UC-PAT-02**| Tìm kiếm bác sĩ ngữ nghĩa đa tiêu chí | **X** | - | - | pgvector HNSW | Thuật toán WHRF-SOTA & Sigmoid Sharpening |
 | **UC-PAT-03**| Đặt lịch hẹn khám & Cấp số thứ tự STT | **X** | - | - | Redis Cache | Khóa phân tán chống trùng slot `SLOT_CONFLICT` |
-| **UC-PAT-04**| Điểm danh tiếp đón tại phòng khám | **X** | - | - | - | Kiểm tra đúng ngày hẹn khám `checked_in_at` |
+| **UC-PAT-04**| [Đã gỡ V37] Điểm danh / Hàng đợi STT | - | - | - | - | Đã tinh gọn trực tiếp `SCHEDULED → IN_PROGRESS` ở Flyway V37 |
 | **UC-PAT-05**| Giải nghĩa xét nghiệm OCR & Khử PII | **X** | - | - | Gemini Vision | Khử định danh theo Nghị định 13/2023/NĐ-CP |
 | **UC-PAT-06**| Thanh toán viện phí VNPay trực tuyến | **X** | - | - | VNPay Gateway | Ký số HMAC-SHA512 & Webhook Idempotency |
 | **UC-PAT-07**| Đánh giá bác sĩ sau ca khám hoàn tất | **X** | - | - | - | Chỉ cho phép đánh giá ca khám `COMPLETED` |
@@ -746,7 +746,7 @@ graph TD
    - **ClinicalRAG Framework (ACL 2024):** Giảm $>40\%$ ảo giác y khoa nhờ neo giữ thực thể vào LOINC và ICD-10 Ontology.
 3. **Tuân thủ pháp lý bảo vệ dữ liệu cá nhân & Tiêu chuẩn Quốc tế:**
    - **Nghị định 13/2023/NĐ-CP (Việt Nam):** Dữ liệu sức khỏe, tiền sử bệnh án và kết quả xét nghiệm được định danh là **Dữ liệu cá nhân nhạy cảm**. Bắt buộc phải triển khai lá chắn khử định danh (De-identification) 6 trường PII trước khi truyền gửi sang dịch vụ AI ngoài và phải có sự đồng thuận rõ ràng của chủ thể dữ liệu.
-   - **HIPAA Security Rule (45 CFR Part 160 & Part 164 Subparts A & C):** Bắt buộc ghi vết kiểm toán (Audit Trail) bất biến cho mọi lượt đọc/sửa hồ sơ bệnh án điện tử EMR, mã hóa dữ liệu tĩnh (At-Rest) bằng AES-256 và dữ liệu truyền trên đường truyền (In-Transit) qua TLS 1.3.
+   - **HIPAA Security Rule (45 CFR Part 160 & Part 164 Subparts A & C):** Bắt buộc ghi vết kiểm toán (Audit Trail) bất biến (`audit_logs`) cho mọi lượt truy cập hồ sơ bệnh án EMR; tệp y tế lưu riêng tư trên MinIO S3 Private Bucket (Presigned URL HMAC-SHA256 15 phút) và đường truyền HTTPS qua Nginx/Cloudflare TLS 1.3 ở môi trường production (PostgreSQL Docker cục bộ chưa bật TDE tablespace AES-256).
 4. **Ràng buộc hiệu năng vận hành (Non-Functional Operational Constraints - ISO/IEC 25010):**
    - Độ trễ tìm kiếm vector đồ thị HNSW không được vượt quá **$5\text{ms}$** trên tập dữ liệu $100.000$ hồ sơ bác sĩ và ca bệnh.
    - Độ sẵn sàng của hệ thống đạt tối thiểu **$99.9\%$ High Availability** với cơ chế phục hồi tự động Circuit Breaker và Speculative Failover.
@@ -892,21 +892,21 @@ sequenceDiagram
 
     Doctor->>Frontend: Mở Bàn làm việc Bác sĩ (Doctor Workstation)
     Frontend->>API: GET /api/doctor/appointments/today<br/>?status=SCHEDULED&page=0&size=20
-    API->>DB: SELECT a.*, p.*, ts.sbar_summary<br/>FROM appointments a<br/>JOIN patient_profiles p ...<br/>LEFT JOIN triage_sessions ts ...<br/>WHERE a.doctor_id=? AND DATE(a.scheduled_start)=TODAY<br/>ORDER BY a.queue_number ASC
-    DB-->>API: PageResponse<AppointmentDTO> (8 ca khám)
-    API-->>Frontend: Danh sách hàng đợi với STT, tên BN,<br/>mức khẩn cấp, trạng thái check-in
-    Frontend-->>Doctor: 📋 Bảng hàng đợi bệnh nhân<br/>(STT 01 ✅ Đã check-in | STT 02 ⏳ Chờ...)
+    API->>DB: SELECT a.*, p.*, ts.sbar_summary<br/>FROM appointments a<br/>JOIN patient_profiles p ...<br/>LEFT JOIN triage_sessions ts ...<br/>WHERE a.doctor_id=? AND DATE(a.scheduled_start)=TODAY<br/>ORDER BY a.scheduled_start ASC
+    DB-->>API: List<AppointmentDTO> (danh sách ca hẹn theo giờ)
+    API-->>Frontend: Danh sách bệnh nhân hẹn khám, tên BN,<br/>tóm tắt SBAR & trạng thái 4-state V37
+    Frontend-->>Doctor: 📋 Bảng ca khám hôm nay (SCHEDULED / IN_PROGRESS)
 
-    Note over Doctor,Frontend: 🔔 Bước 1: Gọi bệnh nhân tiếp theo
-    Doctor->>Frontend: Bấm "Gọi Lượt Tiếp Theo" (Call Next)
-    Frontend->>API: PATCH /api/doctor/appointments/{id}/call-next
-    API->>DB: UPDATE appointments<br/>SET status='IN_PROGRESS'<br/>WHERE id=? AND status='SCHEDULED'<br/>AND checked_in_at IS NOT NULL
+    Note over Doctor,Frontend: 🔔 Bước 1: Bắt đầu ca khám (V37)
+    Doctor->>Frontend: Bấm "Bắt Đầu Khám"
+    Frontend->>API: PATCH /api/v1/appointments/{id}/status {status:'IN_PROGRESS'}
+    API->>DB: UPDATE appointments<br/>SET status='IN_PROGRESS'<br/>WHERE id=? AND status='SCHEDULED'
     DB-->>API: Updated (1 row)
     API-->>Frontend: Appointment status → IN_PROGRESS
 
     Note over Doctor,Guard: 🛡️ Bước 2: Xem hồ sơ bệnh nhân (BOLA Guard)
     Doctor->>Frontend: Xem tóm tắt SBAR + Phiếu xét nghiệm
-    Frontend->>API: GET /api/doctor/appointments/{id}/patient-record
+    Frontend->>API: GET /api/v1/appointments/patient/{patientId}
     API->>Guard: Kiểm tra quan hệ điều trị:<br/>existsByDoctorIdAndPatientIdAndStatusIn<br/>(doctorId, patientId, [SCHEDULED, IN_PROGRESS, COMPLETED])
     Guard-->>API: ✅ Care Relationship xác lập
     API->>Audit: INSERT audit_logs<br/>(action='VIEW_PATIENT_RECORD',<br/>actor=doctorId, resource=patientId, ip, user_agent)
@@ -915,13 +915,13 @@ sequenceDiagram
     API-->>Frontend: PatientRecordDTO (SBAR + EMR + Xét nghiệm OCR)
     Frontend-->>Doctor: 🖥️ Split-Screen:<br/>Trái: Phiếu XN gốc + AI OCR<br/>Phải: SBAR Summary + Tiền sử dị ứng
 
-    Note over Doctor,DB: 📝 Bước 3: Ghi nhận kết quả khám & Kê đơn
-    Doctor->>Frontend: Nhập: Sinh hiệu, ICD-10 "I20.9",<br/>Đơn thuốc, Kế hoạch điều trị
-    Frontend->>API: PUT /api/doctor/appointments/{id}/complete<br/>{vitalSignsJson, icd10Code='I20.9',<br/>icd10Name='Đau thắt ngực không xác định',<br/>prescriptionJson=[{drug:'Aspirin 81mg',...}],<br/>treatmentPlan, followUpDate}
-    API->>DB: UPDATE appointments SET<br/>status='COMPLETED',<br/>vital_signs_json='{BP:"130/85", HR:78, ...}',<br/>icd10_code='I20.9',<br/>prescription_json='[{...}]',<br/>follow_up_date='2026-12-15'
+    Note over Doctor,DB: 📝 Bước 3: Ghi nhận chẩn đoán ICD-10 & Phác đồ (V36)
+    Doctor->>Frontend: Nhập: ICD-10 "I20.9", Ghi chú lâm sàng,<br/>Phác đồ điều trị, Ngày tái khám
+    Frontend->>API: POST /api/v1/appointments/{id}/complete-clinical<br/>{icdCode='I20.9', icdVersion='ICD-10',<br/>icdName='Đau thắt ngực không xác định',<br/>consultationNotes, treatmentPlan, followUpDate}
+    API->>DB: UPDATE appointments SET<br/>status='COMPLETED',<br/>icd_code='I20.9',<br/>treatment_plan=...,<br/>follow_up_date='2026-12-15'
     DB-->>API: Updated
     API-->>Frontend: Appointment status → COMPLETED
-    Frontend-->>Doctor: ✅ Ca khám hoàn tất<br/>→ Tự động chuyển sang STT tiếp theo
+    Frontend-->>Doctor: ✅ Ca khám hoàn tất (Bản ghi EMR khóa bất biến)
 ```
 
 **Bảng CSDL tham gia:** `appointments` (trung tâm – lưu toàn bộ diễn tiến ca khám), `patient_profiles` (EMR Passport), `triage_sessions` (SBAR nguồn), `medical_documents` + `document_analyses` (xét nghiệm OCR), `audit_logs` (ghi vết truy cập hồ sơ), `doctor_reviews` (đánh giá sau khám).
@@ -1047,8 +1047,8 @@ Ma trận ánh xạ 1-1 giữa 7 Bounded Contexts và 17 bảng CSDL thực tế
 | **BC1** | **Identity & Access** | `users`, `password_reset_tokens`, `email_verification_tokens` | `User` | `UserRegistered`, `PasswordReset`, `EmailVerified`, `AccountLocked` |
 | **BC2** | **Clinical Triage** | `triage_sessions` | `TriageSession` | `TriageCompleted`, `EmergencyDetected`, `SpecialtySuggested` |
 | **BC3** | **Semantic Doctor Matching** | `doctor_profiles`, `specialties`, `doctor_specialties` | `DoctorProfile` | `DoctorVerified`, `VectorEmbeddingUpdated`, `DoctorSearched` |
-| **BC4** | **Telehealth Scheduling** | `appointments`, `doctor_schedule_slots` | `Appointment` | `AppointmentBooked`, `SlotLocked`, `PatientCheckedIn`, `AppointmentCancelled` |
-| **BC5** | **Clinical EMR & Ontology** | `patient_profiles`, `appointments` (cột ICD-10, prescription_json) | `PatientProfile` | `EMRUpdated`, `ICD10Diagnosed`, `PrescriptionIssued` |
+| **BC4** | **Telehealth Scheduling** | `appointments`, `doctor_schedule_slots`, `doctor_schedule_exceptions` | `Appointment` | `AppointmentBooked`, `SlotLocked`, `AppointmentCompleted`, `AppointmentCancelled` |
+| **BC5** | **Clinical EMR & Ontology** | `patient_profiles`, `appointments` (cột `icd_code`, `consultation_notes`, `treatment_plan`) | `PatientProfile` | `EMRUpdated`, `ICD10Diagnosed`, `EncounterCompleted` |
 | **BC6** | **Multimodal Document OCR** | `medical_documents`, `document_analyses` | `MedicalDocument` | `DocumentUploaded`, `OCRCompleted`, `AbnormalDetected` |
 | **BC7** | **Financial Settlement** | `payment_transactions` | `PaymentTransaction` | `PaymentCompleted`, `RefundIssued`, `QuotaPurchased` |
 | **Cross** | **Hạ tầng chung** | `audit_logs`, `notifications`, `ai_token_usage`, `doctor_reviews` | — | `AuditRecorded`, `NotificationSent`, `TokenConsumed`, `ReviewSubmitted` |
@@ -1133,12 +1133,10 @@ erDiagram
 | `doctor_id` | UUID | FK → users(id), NOT NULL | Bác sĩ tiếp nhận khám |
 | `triage_session_id` | UUID | FK → triage_sessions(id) | Nguồn gốc phân luồng AI |
 | `scheduled_start` | TIMESTAMPTZ | NOT NULL | Thời điểm bắt đầu ca khám |
-| `status` | VARCHAR(30) | CHECK IN ('SCHEDULED','IN_PROGRESS','COMPLETED','CANCELLED','NO_SHOW') | Máy trạng thái ca khám 5 trạng thái |
+| `status` | VARCHAR(30) | CHECK IN ('SCHEDULED','IN_PROGRESS','COMPLETED','CANCELLED') | Máy trạng thái ca khám 4 trạng thái (V37) |
 | `payment_status` | VARCHAR(30) | CHECK IN ('UNPAID','PAID','REFUNDED') | Trạng thái thanh toán viện phí |
-| `queue_number` | VARCHAR(50) | | Số thứ tự tiếp đón (STT 01, STT 02...) |
-| `icd10_code` | VARCHAR(20) | | Mã chẩn đoán quốc tế WHO ICD-10 |
-| `prescription_json` | TEXT | | Đơn thuốc điện tử (JSON cấu trúc) |
-| `vital_signs_json` | TEXT | | Chỉ số sinh hiệu (BP, HR, SpO2, Temp, BMI) |
+| `icd_code` | VARCHAR(20) | | Mã chẩn đoán quốc tế WHO ICD-10/ICD-11 (V23) |
+| `treatment_plan` | TEXT | | Phác đồ điều trị & dặn dò sau khám (`V36` bỏ sinh hiệu/đơn thuốc JSON) |
 | `version` | BIGINT | NOT NULL, DEFAULT 0 | Optimistic Locking JPA @Version |
 | `medical_document_id` | UUID | FK → medical_documents(id) | Tệp xét nghiệm đính kèm |
 

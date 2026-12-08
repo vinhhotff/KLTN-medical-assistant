@@ -204,7 +204,7 @@ Dưới đây là 6 câu hỏi "hóc búa" nhất mà Hội đồng KLTN thườ
 > 1. **Kiến trúc Pre-RAG và Đồ thị Vector cục bộ:** Nhóm cài đặt thuật toán tìm kiếm vector `pgvector HNSW` 1536 chiều trên PostgreSQL 16 và thuật toán tái xếp hạng `WHRF-SOTA` độc quyền để giải quyết bài toán Lệch ngữ nghĩa (Semantic Mismatch).  
 > 2. **Pipeline An toàn & Khử PII:** Bộ lọc `MedicalPiiService` tự động che giấu thông tin nhạy cảm của người bệnh theo Nghị định 13/2023/NĐ-CP trước khi gửi sang bất kỳ bên thứ ba nào.  
 > 3. **Cơ chế Hedged Requests & Failover đa tầng:** Module `AiModelRouter` tự động đua song song giữa Gemini và cụm mô hình mã nguồn mở trên OpenRouter khi độ trễ vượt mốc P95, giúp triệt tiêu 95% độ trễ đuôi và bảo vệ luồng xử lý không bị treo.  
-> 4. **Hệ thống phần mềm hoàn chỉnh O2O:** Bao gồm đầy đủ Ca sử dụng (Use Cases), CSDL **20 bảng** chuẩn hóa 3NF (`V1–V32`), tích hợp thanh toán **Stripe/VietQR**, cấp số thứ tự điện tử và bàn làm việc Bác sĩ EMR được chứng thực bởi **457 bài test tự động qua 48 Test Classes vượt qua 100%**."*
+> 4. **Hệ thống phần mềm hoàn chỉnh O2O:** Bao gồm đầy đủ Ca sử dụng (Use Cases), CSDL **20 bảng** chuẩn hóa 3NF (`V1–V37`), tích hợp thanh toán **Stripe Sandbox / VietQR** và bàn làm việc Bác sĩ EMR được chứng thực bởi **513 bài test tự động qua 51 Test Classes vượt qua 100%** cùng **18/18 OWASP live proofs**."*
 
 ---
 
@@ -222,7 +222,7 @@ Dưới đây là 6 câu hỏi "hóc búa" nhất mà Hội đồng KLTN thườ
 > *"Dạ thưa Hội đồng, các công trình nổi tiếng trên thế giới tập trung giải quyết từng bài toán đơn lẻ ở môi trường phòng lab: AMIE của Google chỉ là mô hình hội thoại văn bản chưa kết nối hệ sinh thái y tế; Ada Health yêu cầu người dùng phải trả lời trắc nghiệm hàng chục câu hỏi tốn thời gian; còn ClinicalRAG chỉ là bài báo học thuật.  
 > **Điểm đột phá của MediAssist-AI là hiện thực hóa một vòng đời dịch vụ hoàn chỉnh (End-to-End Online-to-Offline Telehealth Platform)** được bản địa hóa 100% cho thực trạng y tế Việt Nam:  
 > - Bệnh nhân chỉ cần tải ảnh chụp phiếu xét nghiệm viết tắt bằng tiếng Việt hoặc gõ triệu chứng tự do.  
-> - Hệ thống giải nghĩa bằng ngôn ngữ bình dân, tự động phân luồng đúng chuyên khoa, ghép nối đúng bác sĩ qua vector ngữ nghĩa, thanh toán giữ chỗ trực tuyến và cấp số thứ tự khám điện tử để khi đến bệnh viện, bệnh nhân không phải xếp hàng chờ đợi 6-8 tiếng."*
+> - Hệ thống giải nghĩa bằng ngôn ngữ bình dân, tự động phân luồng đúng chuyên khoa, ghép nối đúng bác sĩ qua vector ngữ nghĩa và đặt lịch giữ chỗ trực tuyến theo chu trình 4 trạng thái tinh gọn (`SCHEDULED -> IN_PROGRESS -> COMPLETED / CANCELLED`) giúp bệnh nhân chuẩn bị sẵn hồ sơ tiền lâm sàng trước giờ khám."*
 
 ---
 
@@ -237,4 +237,4 @@ Dưới đây là 6 câu hỏi "hóc búa" nhất mà Hội đồng KLTN thườ
 > **Trả lời tự tin:**  
 > *"Dạ thưa Thầy/Cô, nhóm kiên quyết tuân thủ chính sách **Zero-Mock Data Policy** (Không dùng dữ liệu tự chế).  
 > Nhóm sử dụng bộ dữ liệu lâm sàng mở chuẩn mực **Meddies Persona** (`Meddies/meddies-persona-vie` trên Hugging Face) với quy mô gốc 150.000 ca bệnh Việt Nam. Từ đó, nhóm trích xuất tập mẫu vàng (Gold Benchmark Set) gồm **$N = 500$ ca bệnh nhân đối chứng chuẩn**, bao phủ đầy đủ 12 chuyên khoa bệnh viện.  
-> Kết quả thực nghiệm đối soát phân luồng trên **2,355 ca phân tầng (từ 150,000 ca Meddies)** cho thấy kho tri thức V31 đạt **57.62% Recall@5** (Doctors R@5 **42.08%**, 2.87ms), và toàn bộ **457 bài test tự động (48 Test Classes)** bao gồm kiểm thử logic phân luồng, thuật toán xếp hạng WHRF, và rào chắn cấp cứu 115 đều đã vượt qua 100%."*
+> Kết quả thực nghiệm đối soát phân luồng trên **2,355 ca phân tầng (từ 150,000 ca Meddies)** cho thấy kho tri thức V31 (`189` chunks hiện hành) đạt **57.62% Recall@5** (Doctors R@5 **42.08%**, 2.87ms), kết hợp **104-ca AI benchmark (89.71% acceptable specialty)** và toàn bộ **513 bài test tự động (51 Test Classes)** đều đã vượt qua 100%."*

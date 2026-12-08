@@ -124,7 +124,8 @@
 | **2.0.0** | 2026-08-30 | SE-AI Capstone Team | Pre-defense overhaul: Integrated 5-stage Clinical Defense Engine, WHRF-SOTA Re-ranking, and Doctor Workstation Split-Screen UI. | Approved (Milestone 6) |
 | **2.1.0** | 2026-10-05 | SE-AI Capstone Team | Enterprise Hardening: Fixed BOLA/IDOR vulnerability with `PatientAccessGuard`, private MinIO S3 bucket with 15-minute signed URLs, Bcrypt cost 12, PII de-identification limit (20k chars). | Approved (Internal Audit) |
 | **2.2.0** | 2026-10-18 | SE-AI Capstone Team | Initial Capstone baseline: IEEE 830 alignment with FPT Capstone structure (superseded by live V1–V32 / 450-test verification below). | Historical Baseline |
-| **3.1.0** | 2026-11-30 | SE-AI Capstone Team | Current Production Baseline: 48 Test Classes (457/457 PASS), 126/126 System TCs (29 SC), 74/74 Playwright E2E, MinIO S3 Private Bucket, 102 Vector Chunks (60 ICD-10 + 30 LOINC + 12 BYT), Flyway V1–V32, Gemini 3 Flash Preview. | Approved (Final Defense) |
+| **3.1.0** | 2026-11-30 | SE-AI Capstone Team | Pre-cleanup Production Baseline (48 Classes / 457 Tests, 102 Chunks, V1–V32). | Superseded |
+| **3.2.0** | 2026-12-08 | SE-AI Capstone Team | **Post-V37 Reconciled Baseline (`master` `v3.0.1-defense-docs`):** **51 Test Classes / 513 Unit Tests PASS**, **146/146 TCs (30 SC incl. 18/18 OWASP Live)**, **12 Playwright Specs (73 Functional + 32 UX Capture, MockAPI)**, **189 V31 Vector Chunks (120 ICD-10 + 45 LOINC + 24 BYT)**, **Flyway V1–V37** (retired V36 NEWS-2/e-Rx & V37 STT/check-in). | Approved (Defense Ready) |
 
 ---
 
@@ -441,7 +442,7 @@ flowchart LR
 | **UC-PAT-10** | Process Payment | Patient | `PaymentController.createPaymentUrl`, `handleVnpayIpn` | Pay appointment consultation fee via VNPay Online Payment Gateway (HMAC-SHA512) or Mock Sandbox. |
 | **UC-PAT-11** | View Admission Slip (STT) | Patient | `AppointmentController.getTicket` | Render digital encounter ticket with queue number, clinic room, and preparation instructions. |
 | **UC-PAT-12** | View Appointment History | Patient | `AppointmentController.getMyAppointments` | List patient appointments with status badges (`SCHEDULED`, `CONFIRMED`, `COMPLETED`, `CANCELLED`). |
-| **UC-PAT-13** | Patient Check-In | Patient | `AppointmentController.checkIn` | Mark patient arrival at clinic (`checked_in_at`), advancing queue status. |
+| **UC-PAT-13** | [Retired V37] Patient Check-In | — | Retired in `V37__remove_queue_checkin_and_noshow.sql` | Lifecycle streamlined directly `SCHEDULED -> IN_PROGRESS`. |
 | **UC-PAT-14** | Reschedule Appointment | Patient | `AppointmentController.rescheduleAppointment` | Move active appointment to a new slot (allowed up to 2 hours in advance). |
 | **UC-PAT-15** | Cancel & Auto-Refund | Patient | `AppointmentController.updateStatus` | Cancel booking and trigger automated refund via `AppointmentRefundService`. |
 | **UC-PAT-16** | Submit Doctor Review | Patient | `DoctorReviewController.createReview` | Rate consultation (1–5 stars) and comment (allowed only once per completed appointment). |
@@ -808,7 +809,7 @@ flowchart LR
 | **Trigger** | Patient clicks "Mua Thêm Hạn Ngạch" on `/patient/documents`. |
 | **Pre-conditions** | Patient is authenticated. |
 | **Post-conditions** | Payment checkout initiated; quota credited upon successful transaction. |
-| **Normal Flow** | Step 1: Patient opens Quota Purchase modal on `/patient/documents`.<br>Step 2: Frontend calls HTTP GET `/api/v1/payments/packages` to display quota tiers:<br>- Gói Tiêu Chuẩn: 5 lượt phân tích (50.000 VNĐ).<br>- Gói Nâng Cao: 15 lượt phân tích (120.000 VNĐ).<br>- Gói Không Giới Hạn: 50 lượt phân tích (300.000 VNĐ).<br>Step 3: Patient selects package and clicks "Thanh Toán".<br>Step 4: Frontend calls HTTP POST `/api/v1/payments/create-url` with `orderType = QUOTA_PURCHASE`.<br>Step 5: Backend initializes payment via VNPay or Mock Sandbox.<br>Step 6: Patient completes payment; transaction verified via `POST /api/v1/payments/verify`.<br>Step 7: Backend increments `patient_profiles.remaining_ai_quota`.<br>Step 8: Frontend updates quota balance badge. |
+| **Normal Flow** | Step 1: Patient opens Quota Purchase modal on `/patient/documents`.<br>Step 2: Frontend calls HTTP GET `/api/v1/payments/packages` to display quota tiers (`Gói Tiêu Chuẩn`, `Gói Nâng Cao`, `Gói Không Giới Hạn`).<br>Step 3: Patient selects package and clicks "Thanh Toán".<br>Step 4: Frontend calls HTTP POST `/api/v1/payments/checkout` with `orderType = QUOTA_PURCHASE`.<br>Step 5: Backend initializes payment via Stripe Checkout Sandbox (`mock.enabled = false`) or Mock VietQR Sandbox (`mock.enabled = true`).<br>Step 6: Patient completes payment; transaction verified via `POST /api/v1/payments/verify` or webhook `/api/v1/payments/webhook/stripe`.<br>Step 7: Backend increments `patient_profiles.remaining_ai_quota`.<br>Step 8: Frontend updates quota balance badge. |
 | **Alternative Flow** | None. |
 | **Exceptions** | None. |
 | **Priority** | Medium (P2) |
@@ -828,66 +829,51 @@ flowchart LR
 | **Created Date** | 15/02/2026 |
 | **Primary Actor** | Patient |
 | **Secondary Actor** | External Gateway |
-| **Description** | MediAssist-AI Clinical Scheduling Subsystem — - Appointment record created with status `SCHEDULED` and payment status `UNPAID`.<br>- Sequential daily STT queue number assigned (`queue_number = 'STT 01'`).<br>- Clinic room assigned from doctor profile. |
+| **Description** | MediAssist-AI Clinical Scheduling Subsystem — Appointment record created with status `SCHEDULED` and payment status `UNPAID`; atomic slot reservation enforced (`REPEATABLE_READ` + `idx_appointment_unique_active_slot`) and clinic room assigned from doctor profile (queue STT retired in V37). |
 | **Trigger** | Patient confirms slot selection in `BookingModal`. |
 | **Pre-conditions** | - Patient is authenticated with verified email (`email_verified = true`).<br>- Doctor is verified (`is_verified = true`) and active (`is_active = true`). |
-| **Post-conditions** | - Appointment record created with status `SCHEDULED` and payment status `UNPAID`.<br>- Sequential daily STT queue number assigned (`queue_number = 'STT 01'`).<br>- Clinic room assigned from doctor profile. |
-| **Normal Flow** | Step 1: Patient selects doctor and 30-min slot on `/patient/doctors` (e.g., 2026-10-20 09:00:00 to 09:30:00).<br>Step 2: Patient opens `BookingModal`, enters chief complaint, and optionally selects an uploaded `medicalDocumentId`.<br>Step 3: Frontend calls HTTP POST `/api/v1/appointments` with `CreateAppointmentRequest`.<br>Step 4: Backend checks doctor status (`DOCTOR_NOT_ACTIVE`, `DOCTOR_NOT_VERIFIED`).<br>Step 5: Backend checks clinic hours: Monday–Saturday, 08:00–12:00 & 13:30–17:00 (Sundays blocked).<br>Step 6: Backend verifies slot vacancy:<br>`SELECT COUNT(*) FROM appointments WHERE doctor_id = :d AND scheduled_start = :s AND status NOT IN ('CANCELLED')`<br>Step 7: Backend calculates next daily sequential queue number:<br>`queue_number = String.format("STT %02d", countToday + 1)`.<br>Step 8: Backend generates unique `appointment_code` (e.g., `AP-20261020-XXXX`).<br>Step 9: Backend sets `clinic_room = doctorProfile.getClinicRoom()`.<br>Step 10: Backend inserts record into `appointments` with status `SCHEDULED`.<br>Step 11: Backend returns HTTP 201 Created with `AppointmentDto`.<br>Step 12: Frontend opens payment modal or redirects to checkout. |
-| **Alternative Flow** | - Alt Flow 11a: Concurrent Slot Collision:<br>1. Another patient booked the same slot milliseconds earlier.<br>2. Backend detects conflict and throws `AppException(HttpStatus.CONFLICT, "SLOT_CONFLICT", "Khung giờ này đã có bệnh nhân khác nhanh tay đặt trước. Vui lòng chọn khung giờ khác.")`.<br>3. Frontend refreshes slot picker. |
-| **Exceptions** | - Exc Flow 12a: Sunday Booking Attempt:<br>1. Backend throws `AppException(HttpStatus.BAD_REQUEST, "INVALID_SLOT_DAY", "Bệnh viện không tiếp nhận lịch hẹn vào Chủ Nhật.")`.<br>- Exc Flow 12b: Outside Operating Hours:<br>1. Backend throws `AppException(HttpStatus.BAD_REQUEST, "INVALID_SLOT_TIME", "Khung giờ khám hợp lệ là 08:00-12:00 và 13:30-17:00.")`. |
+| **Post-conditions** | - Appointment record created with status `SCHEDULED` and payment status `UNPAID`.<br>- Slot reserved atomically without queue STT (retired in V37).<br>- Clinic room assigned from doctor profile. |
+| **Normal Flow** | Step 1: Patient selects doctor and available slot on `/patient/doctors`.<br>Step 2: Patient opens `BookingModal`, enters chief complaint, and optionally attaches an uploaded `medicalDocumentId`.<br>Step 3: Frontend calls HTTP POST `/api/v1/appointments` with `CreateAppointmentRequest`.<br>Step 4: Backend checks doctor status (`DOCTOR_NOT_ACTIVE`, `DOCTOR_NOT_VERIFIED`).<br>Step 5: Backend checks clinic operating schedule / Doctor Schedule V2 availability.<br>Step 6: Backend verifies slot vacancy under `REPEATABLE_READ` isolation + partial unique index `idx_appointment_unique_active_slot`.<br>Step 7: Backend generates unique `appointment_code` (e.g., `AP-20261020-XXXX`).<br>Step 8: Backend sets `clinic_room = doctorProfile.getClinicRoom()`.<br>Step 9: Backend inserts record into `appointments` with status `SCHEDULED`.<br>Step 10: Backend returns HTTP 201 Created with `AppointmentDto`.<br>Step 11: Frontend opens payment modal or redirects to checkout. |
+| **Alternative Flow** | - Alt Flow 11a: Concurrent Slot Collision:<br>1. Another patient booked the same slot milliseconds earlier.<br>2. Backend detects conflict (`DataIntegrityViolationException` / `existsConflict`) and throws `AppException(HttpStatus.CONFLICT, "SLOT_CONFLICT", ...)`.<br>3. Frontend refreshes slot picker. |
+| **Exceptions** | - Exc Flow 12a: Outside schedule / past slot -> HTTP 400 (`INVALID_SLOT_DAY`, `INVALID_SLOT_TIME`, `PAST_DATE`). |
 | **Priority** | High (P0) |
 | **Frequency of Use** | High (Frequent operational use) |
-| **Business Rules** | - BR-17: In-clinic consultations operate strictly Monday–Saturday, 08:00–12:00 & 13:30–17:00.<br>- BR-20: Queue numbers (STT) are sequential per doctor per calendar date starting at STT 01. |
+| **Business Rules** | - BR-17: In-clinic & telehealth scheduling rules.<br>- BR-20 [Updated V37]: Sequential STT queue retired; bookings order chronologically by `scheduled_start`. |
 | **Data Entities Involved** | `appointments`, `doctor_profiles`, `users`. |
 | **User Interface Controls** | `BookingModal`, slot pills, document select dropdown, "Xác Nhận Đặt Lịch" button. |
 
 
-##### 2.3.2.10 Process Payment via VNPay / Mock Sandbox (UC-PAT-10)
+##### 2.3.2.10 Process Payment via Stripe Checkout Sandbox / Mock VietQR (UC-PAT-10)
 
 | Attribute | Specification Details |
 | :--- | :--- |
 | **Use Case ID** | `UC-PAT-10` |
-| **Use Case Name** | Process Payment via VNPay / Mock Sandbox |
+| **Use Case Name** | Process Payment via Stripe Checkout Sandbox / Mock VietQR |
 | **Created By** | SE-AI Capstone Team |
 | **Created Date** | 15/02/2026 |
 | **Primary Actor** | Patient |
-| **Secondary Actor** | VNPay Payment Gateway, Mock Payment Sandbox |
-| **Description** | MediAssist-AI Payment Gateway Subsystem — - Payment authorized and settled.<br>- `appointments.payment_status` updated to `PAID`.<br>- Record inserted in `payment_transactions` with status `SUCCESS`.<br>- Confirmation notification dispatched to patient. |
+| **Secondary Actor** | Stripe Sandbox Payment Gateway, Mock Payment Sandbox |
+| **Description** | MediAssist-AI Payment Gateway Subsystem — Payment authorized and settled; `appointments.payment_status` updated to `PAID`; record inserted in `payment_transactions` with status `SUCCESS`. |
 | **Trigger** | Patient proceeds to pay consultation fee for scheduled appointment. |
 | **Pre-conditions** | Appointment exists with `payment_status = UNPAID`. |
 | **Post-conditions** | - Payment authorized and settled.<br>- `appointments.payment_status` updated to `PAID`.<br>- Record inserted in `payment_transactions` with status `SUCCESS`.<br>- Confirmation notification dispatched to patient. |
-| **Normal Flow** | Step 1: Patient selects payment method (VNPay QR / ATM Card or Mock Sandbox).<br>Step 2: Frontend calls HTTP POST `/api/v1/payments/checkout` with `CreatePaymentRequest(orderType=APPOINTMENT_FEE, appointmentId=...)`.<br>Step 3: Backend verifies `app.payment.mock.enabled`:<br>- If production (`mock.enabled = false`): Routes to VNPay Payment Gateway, generates HMAC-SHA512 checksum URL.<br>- If demo/dev (`mock.enabled = true`): Routes to Mock Payment Gateway.<br>Step 4: Backend creates `PaymentTransaction` record with status `PENDING`.<br>Step 5: Patient submits payment details; gateway returns transaction confirmation.<br>Step 6: Frontend calls HTTP VNPay IPN Webhook `/api/v1/payments/vnpay-ipn` with `VerifyPaymentRequest(transactionCode)`.<br>Step 7: Backend verifies transaction with gateway and updates `payment_transactions.status = SUCCESS`.<br>Step 8: Backend updates `appointments.payment_status = PAID`.<br>Step 9: Backend publishes `PaymentCompletedEvent` -> dispatches confirmation email.<br>Step 10: Frontend redirects to `/payment/success` with receipt details. |
-| **Alternative Flow** | - Alt Flow 11a: VNPay IPN Webhook Asynchronous Capture:<br>1. VNPay posts webhook to `/api/v1/payments/vnpay-ipn`.<br>2. Backend validates HMAC-SHA512 checksum and auto-fulfills with idempotency lock appointment payment status. |
+| **Normal Flow** | Step 1: Patient selects payment method (Stripe Checkout Sandbox or Mock Sandbox).<br>Step 2: Frontend calls HTTP POST `/api/v1/payments/checkout` with `CreatePaymentRequest(orderType=APPOINTMENT_FEE, appointmentId=...)`.<br>Step 3: Backend checks payment mode config (`StripePaymentGateway` or `MockPaymentGateway` guarded by `mock.enabled`).<br>Step 4: Backend creates `PaymentTransaction` record with status `PENDING`.<br>Step 5: Patient completes checkout; frontend verifies transaction via `POST /api/v1/payments/verify`.<br>Step 6: Backend updates `payment_transactions.status = SUCCESS` and `appointments.payment_status = PAID` idempotently.<br>Step 7: Backend publishes `PaymentCompletedEvent` -> dispatches confirmation email (`AFTER_COMMIT`).<br>Step 8: Frontend redirects to `/payment/success` with receipt details. |
+| **Alternative Flow** | - Alt Flow 11a: Asynchronous Stripe Webhook Capture:<br>1. Stripe posts webhook event to `POST /api/v1/payments/webhook/stripe`.<br>2. Backend validates Stripe webhook signature and fulfills transaction idempotently. |
 | **Exceptions** | - Exc Flow 12a: Mock Payment Attempt in Production:<br>1. Backend detects `mock.enabled = false` and throws `AppException(HttpStatus.FORBIDDEN, "MOCK_PAYMENT_DISABLED", ...)`. |
 | **Priority** | High (P0) |
 | **Frequency of Use** | High (Frequent operational use) |
 | **Business Rules** | - BR-19: Mock payment permanently disabled in production mode (Security Audit BE-10). |
 | **Data Entities Involved** | `payment_transactions`, `appointments`. |
-| **User Interface Controls** | Payment modal, VNPay QR iframe, "Thanh Toán VNPay" button. |
+| **User Interface Controls** | Payment modal, `StripeCheckoutPage.tsx`, payment confirmation button. |
 
 
-##### 2.3.2.11 View Electronic Encounter Slip & Admission STT (UC-PAT-11)
+##### 2.3.2.11 [Retired in V37] Electronic Encounter Slip (Superseded by AppointmentDetailPage) (UC-PAT-11)
 
 | Attribute | Specification Details |
 | :--- | :--- |
 | **Use Case ID** | `UC-PAT-11` |
-| **Use Case Name** | View Electronic Encounter Slip & Admission STT |
-| **Created By** | SE-AI Capstone Team |
-| **Created Date** | 15/02/2026 |
-| **Primary Actor** | Patient, Clinic Reception |
-| **Secondary Actor** | External Gateway |
-| **Description** | MediAssist-AI Appointment Subsystem — Electronic admission slip rendered with clinic navigation details. |
-| **Trigger** | Patient accesses ticket view for confirmed appointment. |
-| **Pre-conditions** | Appointment exists. |
-| **Post-conditions** | Electronic admission slip rendered with clinic navigation details. |
-| **Normal Flow** | Step 1: Patient clicks "Xem Phiếu Khám" from dashboard or appointment card.<br>Step 2: Frontend calls HTTP GET `/api/v1/appointments/{id}/ticket`.<br>Step 3: Backend verifies user ownership or staff access via `PatientAccessGuard`.<br>Step 4: Backend returns ticket DTO:<br>- Sequential Queue Number (e.g., `STT 05`).<br>- Appointment Code (e.g., `AP-20261020-0012`).<br>- Patient Name, Scheduled Date & Time Window.<br>- Attending Doctor Name, Academic Title, Specialty.<br>- Clinic Room (e.g., "Phòng Khám 204 - Khu Khám Yêu Cầu").<br>- Preparation Instructions (nhịn ăn 8h nếu xét nghiệm máu, mang CCCD).<br>Step 5: Frontend renders styled digital encounter ticket card with print button. |
-| **Alternative Flow** | None. |
-| **Exceptions** | None. |
-| **Priority** | High (P1) |
-| **Frequency of Use** | High (Frequent operational use) |
-| **Business Rules** | - BR-20: Sequential STT displayed prominently on all tickets. |
-| **Data Entities Involved** | `appointments`, `doctor_profiles`, `users`. |
-| **User Interface Controls** | Ticket frame, "In Phiếu Khám" button, "Xem Lịch Hẹn" link. |
+| **Use Case Name** | [Retired in V37] Electronic Encounter Slip (Superseded by `AppointmentDetailPage`) |
+| **Description** | **Retired in Flyway V37:** Endpoint `GET /api/v1/appointments/{id}/ticket`, column `queue_number` (STT), and `AdmissionTicketModal` were removed from code & DB; appointment details & `.ics` export live on `/patient/appointments/:id`. |
 
 
 ##### 2.3.2.12 View Patient Appointment History (UC-PAT-12)
@@ -900,42 +886,27 @@ flowchart LR
 | **Created Date** | 15/02/2026 |
 | **Primary Actor** | Patient |
 | **Secondary Actor** | External Gateway |
-| **Description** | MediAssist-AI Patient Appointment Subsystem — List of user appointments rendered with status badges. |
-| **Trigger** | Patient navigates to appointments section on `/patient`. |
+| **Description** | MediAssist-AI Patient Appointment Subsystem — List of user appointments rendered across the 4-state V37 lifecycle. |
+| **Trigger** | Patient navigates to `/patient` or `/patient/appointments/:id`. |
 | **Pre-conditions** | Patient is authenticated. |
-| **Post-conditions** | List of user appointments rendered with status badges. |
-| **Normal Flow** | Step 1: Patient views appointments section on `/patient`.<br>Step 2: Frontend calls HTTP GET `/api/v1/appointments/my`.<br>Step 3: Backend queries `appointments` for `patient_id = currentUserId` ordered by `scheduled_start DESC`.<br>Step 4: Backend returns `List<AppointmentDto>`.<br>Step 5: Frontend renders cards showing Doctor name, Date/Time, STT, and status badge (`SCHEDULED`, `CONFIRMED`, `COMPLETED`, `CANCELLED`). |
+| **Post-conditions** | List of user appointments rendered with V37 status badges. |
+| **Normal Flow** | Step 1: Patient views appointments section on `/patient`.<br>Step 2: Frontend calls HTTP GET `/api/v1/appointments/my`.<br>Step 3: Backend queries `appointments` for `patient_id = currentUserId` ordered by `scheduled_start DESC`.<br>Step 4: Backend returns `List<AppointmentDto>`.<br>Step 5: Frontend renders cards showing Doctor name, Date/Time, and 4-state status badge (`SCHEDULED`, `IN_PROGRESS`, `COMPLETED`, `CANCELLED`). |
 | **Alternative Flow** | None. |
 | **Exceptions** | None. |
 | **Priority** | Medium (P1) |
 | **Frequency of Use** | High (Frequent operational use) |
-| **Business Rules** | None. |
+| **Business Rules** | Strict 4-state lifecycle (`V37`). |
 | **Data Entities Involved** | `appointments`, `users`, `doctor_profiles`. |
 | **User Interface Controls** | Appointment cards, status pills, filter tabs. |
 
 
-##### 2.3.2.13 Patient Check-In for In-Clinic Appointment (UC-PAT-13)
+##### 2.3.2.13 [Retired in V37] Patient Check-In (Direct `SCHEDULED → IN_PROGRESS`) (UC-PAT-13)
 
 | Attribute | Specification Details |
 | :--- | :--- |
 | **Use Case ID** | `UC-PAT-13` |
-| **Use Case Name** | Patient Check-In for In-Clinic Appointment |
-| **Created By** | SE-AI Capstone Team |
-| **Created Date** | 15/02/2026 |
-| **Primary Actor** | Patient, Clinic Receptionist |
-| **Secondary Actor** | External Gateway |
-| **Description** | MediAssist-AI Clinical Scheduling Subsystem — `checked_in_at` timestamp recorded; appointment marked ready in doctor queue. |
-| **Trigger** | Patient arrives at hospital and checks in. |
-| **Pre-conditions** | Appointment status is `SCHEDULED`. |
-| **Post-conditions** | `checked_in_at` timestamp recorded; appointment marked ready in doctor queue. |
-| **Normal Flow** | Step 1: Patient clicks "Tôi Đã Đến Phòng Khám (Check-in)" on appointment card.<br>Step 2: Frontend calls HTTP PATCH `/api/v1/appointments/{id}/check-in`.<br>Step 3: Backend verifies user is the appointment patient or assigned doctor.<br>Step 4: Backend sets `checkedInAt = LocalDateTime.now()`.<br>Step 5: Backend commits update to `appointments` table.<br>Step 6: Backend returns HTTP 200 OK with updated appointment DTO.<br>Step 7: Frontend updates appointment badge to "Đã Check-in / Sẵn Sàng Khám". |
-| **Alternative Flow** | None. |
-| **Exceptions** | - Exc Flow 12a: Check-in on non-scheduled appointment:<br>1. Backend throws `AppException(HttpStatus.BAD_REQUEST, "INVALID_CHECKIN", ...)`. |
-| **Priority** | Medium (P2) |
-| **Frequency of Use** | High (Frequent operational use) |
-| **Business Rules** | None. |
-| **Data Entities Involved** | `appointments`. |
-| **User Interface Controls** | "Check-in Ngay" button, check-in confirmation badge. |
+| **Use Case Name** | [Retired in V37] Patient Check-In |
+| **Description** | **Retired in Flyway V37 (`V37__remove_queue_checkin_and_noshow.sql`):** Endpoint `PATCH /api/v1/appointments/{id}/check-in`, status `CHECKED_IN`/`NO_SHOW`, and column `checked_in_at` were permanently removed. Doctors start encounters directly (`SCHEDULED → IN_PROGRESS`). |
 
 
 ##### 2.3.2.14 Reschedule Active Appointment (UC-PAT-14)
@@ -1114,16 +1085,16 @@ flowchart LR
 | Attribute | Specification Details |
 | :--- | :--- |
 | **Use Case ID** | `UC-DOC-03` |
-| **Use Case Name** | View Daily Patient Queue & Call Next Patient |
+| **Use Case Name** | View Scheduled Patients & Launch Encounter (`V37` 4-State Lifecycle) |
 | **Created By** | SE-AI Capstone Team |
 | **Created Date** | 15/02/2026 |
 | **Primary Actor** | Doctor |
 | **Secondary Actor** | Clinical Ontology Registry (WHO ICD-10 & LOINC), PDF Scribe |
-| **Description** | MediAssist-AI Doctor Workstation Subsystem — - Next waiting patient in queue selected by sequential STT.<br>- `appointments.status` transitions from `SCHEDULED` to `IN_PROGRESS`.<br>- Active clinical encounter opened on doctor workstation. |
-| **Trigger** | Doctor clicks "Gọi Bệnh Nhân Tiếp Theo" on workstation. |
-| **Pre-conditions** | There are waiting patients scheduled today. |
-| **Post-conditions** | - Next waiting patient in queue selected by sequential STT.<br>- `appointments.status` transitions from `SCHEDULED` to `IN_PROGRESS`.<br>- Active clinical encounter opened on doctor workstation. |
-| **Normal Flow** | Step 1: Doctor inspects today's patient queue on `/doctor`.<br>Step 2: Doctor clicks "Gọi Khám Tiếp" (`POST /api/v1/doctors/me/call-next`).<br>Step 3: Backend locates next appointment for this doctor today where `status IN ('SCHEDULED')` ordered by `queue_number ASC`.<br>Step 4: If previous appointment was `IN_PROGRESS`, backend marks it completed or requires finalization.<br>Step 5: Backend updates target appointment `status = IN_PROGRESS`.<br>Step 6: Backend logs call event in application log.<br>Step 7: Backend returns `AppointmentDto` with patient details, STT, and attached document ID.<br>Step 8: Frontend opens Split-Screen Clinical Encounter Modal with patient's case loaded. |
+| **Description** | MediAssist-AI Doctor Workstation Subsystem — Doctor views scheduled patients ordered chronologically and transitions selected `SCHEDULED` appointment directly to `IN_PROGRESS` (`V37` retired STT / check-in queues). |
+| **Trigger** | Doctor inspects `/doctor` queue and starts encounter for an appointment. |
+| **Pre-conditions** | Target appointment is in `SCHEDULED` status (and `PAID` if online telehealth). |
+| **Post-conditions** | - `appointments.status` transitions from `SCHEDULED` to `IN_PROGRESS`.<br>- Active clinical encounter opened on doctor workstation. |
+| **Normal Flow** | Step 1: Doctor inspects today's scheduled patients via `GET /api/v1/doctors/me/patients` on `/doctor`.<br>Step 2: Doctor clicks "Bắt Đầu Khám" -> Frontend calls `PATCH /api/v1/appointments/{id}/status` with `status = IN_PROGRESS` (or `POST /api/v1/consultations/{id}/start` for online telehealth).<br>Step 3: Backend validates ownership, payment gate (for telehealth), and V37 lifecycle transition.<br>Step 4: Backend updates appointment `status = IN_PROGRESS` and returns updated `AppointmentDto`.<br>Step 5: Frontend opens Split-Screen Clinical Encounter inspection & completion view. |
 | **Alternative Flow** | None. |
 | **Exceptions** | - Exc Flow 12a: Queue Empty:<br>1. No patients waiting in queue today.<br>2. Backend throws `AppException(HttpStatus.NOT_FOUND, "QUEUE_EMPTY", "Đã phục vụ hết tất cả bệnh nhân trong hàng đợi hôm nay.")`.<br>3. Frontend displays: "Đã phục vụ hết tất cả bệnh nhân trong hàng đợi hôm nay." |
 | **Priority** | High (P0) |
@@ -2028,32 +1999,33 @@ Where:
 #### 3.2.6 O2O In-Clinic Scheduling & Multi-Channel Payment (FR-BOK)
 
 ##### 3.2.6.1 O2O Scheduling Engine & Concurrency Lock
-- In-clinic consultations operate strictly Monday–Saturday, 08:00–12:00 and 13:30–17:00 (BR-17).
-- Enforces slot conflict lock: Rejects concurrent booking collisions with `AppException(HttpStatus.CONFLICT, "SLOT_CONFLICT")` (BR-18).
-- Sequential STT allocation per doctor per day starting at STT 01 at 08:00 AM (BR-20).
+- In-clinic & telehealth consultations operate under Schedule V2 availability (BR-17).
+- Enforces slot conflict lock: Rejects concurrent booking collisions via `REPEATABLE_READ` + partial unique index `idx_appointment_unique_active_slot` with `AppException(HttpStatus.CONFLICT, "SLOT_CONFLICT")` (BR-18).
+- Chronological ordering by `scheduled_start` (`SCHEDULED -> IN_PROGRESS -> COMPLETED / CANCELLED`; STT queue retired in V37 — BR-20).
 
 ##### 3.2.6.2 Multi-Channel Payment Processing
-- `PaymentController.createPaymentUrl`: Initializes VNPay Order or Mock Sandbox based on `app.payment.mock.enabled`.
+- `PaymentController.checkout` (`POST /api/v1/payments/checkout`): Initializes Stripe Checkout Sandbox (`StripePaymentGateway`) or Mock VietQR Sandbox (`MockPaymentGateway`) based on `app.payment.mock.enabled`.
 - Production lockdown: In production (`mock.enabled = false`), mock verification throws `MOCK_PAYMENT_DISABLED` (Security Audit BE-10).
-- Webhook signature verification: Verifies VNPay HMAC-SHA512 checksum on `/api/v1/payments/vnpay-ipn` with idempotency locking (`SELECT ... FOR UPDATE`).
+- Webhook & payment verification: Validates Stripe webhook signature on `POST /api/v1/payments/webhook/stripe` and transaction verification on `POST /api/v1/payments/verify` with idempotent status locking.
 
-##### 3.2.6.3 Electronic Patient Admission Slip (`AppointmentController.getTicket`)
-- Generates digital admission ticket with Queue Number (`STT 05`), Clinic Room ("Phòng Khám 204"), Doctor Name, Google Maps coordinates, and fasting/preparation instructions.
+##### 3.2.6.3 [Retired in V37] Electronic Admission Slip
+- Superseded by `AppointmentDetailPage.tsx` (`/patient/appointments/:id`) and `.ics` calendar export (`V37__remove_queue_checkin_and_noshow.sql` removed `/ticket` and `queue_number`).
 
 ##### 3.2.6.4 Appointment Rescheduling & Automated Refund Engine
 - **Rescheduling (`PATCH /appointments/{id}/reschedule`):** Permitted up to 2 hours prior to scheduled appointment time (`PAST_DATE` - BR-21).
 - **Automated Refund Calculation (`AppointmentRefundService.java` - BR-22):**
-  $$\text{RefundAmount} = \begin{cases} 1.00 \times \text{Fee} & \text{if cancelled } > 24\text{ hours before appointment} \\ 0.80 \times \text{Fee} & \text{if cancelled between } 2 \text{ and } 24\text{ hours (20\% admin retention)} \\ 0.00 & \text{if cancelled } < 2\text{ hours before appointment} \\ 1.00 \times \text{Fee} & \text{if cancellation is doctor-initiated (unconditional 100\% refund)} \end{cases}$$\n
-##### 3.2.6.5 Patient Arrival Check-In Protocol
-- Patient or reception triggers `PATCH /api/v1/appointments/{id}/check-in`. Records `checked_in_at = now()`, advancing patient in doctor queue.
+  $$\text{RefundAmount} = \begin{cases} 1.00 \times \text{Fee} & \text{if cancelled } > 24\text{ hours before appointment} \\ 0.80 \times \text{Fee} & \text{if cancelled between } 2 \text{ and } 24\text{ hours (20\% admin retention)} \\ 0.00 & \text{if cancelled } < 2\text{ hours before appointment} \\ 1.00 \times \text{Fee} & \text{if cancellation is doctor-initiated (unconditional 100\% refund)} \end{cases}$$
+
+##### 3.2.6.5 [Retired in V37] Patient Arrival Check-In Protocol
+- Retired in `V37__remove_queue_checkin_and_noshow.sql`: encounters transition directly `SCHEDULED -> IN_PROGRESS` via `PATCH /api/v1/appointments/{id}/status`.
 
 ---
 
 #### 3.2.7 Doctor Clinical Workstation Subsystem (FR-CLIN)
 
-##### 3.2.7.1 Daily Sequential Patient Queue & Call-Next Dispatcher (`SCR-12`)
-- Workstation renders patients scheduled today ordered by `queue_number ASC` (STT 01, STT 02...).
-- Doctor clicks "Gọi Khám Tiếp" (`POST /api/v1/doctors/me/call-next`): Advances queue pointer, sets next patient's status to `IN_PROGRESS`, and opens Clinical Encounter Modal.
+##### 3.2.7.1 Daily Scheduled Patient List (`SCR-12`, V37 4-State Lifecycle)
+- Workstation renders scheduled appointments (`GET /api/v1/doctors/me/patients`) ordered chronologically (`scheduled_start ASC`).
+- Doctor initiates consultation directly via `PATCH /api/v1/appointments/{id}/status` (`IN_PROGRESS`) or `POST /api/v1/consultations/{id}/start`, then completes with `POST /api/v1/appointments/{id}/complete-clinical` (ICD-10 + notes + `treatment_plan`, zero `vital_signs_json`/`prescription_json`).
 
 ##### 3.2.7.2 Pre-Encounter Split-Screen Clinical Inspection Workspace
 - Left pane renders high-resolution source lab scan via 15-minute signed URL.
@@ -2204,11 +2176,11 @@ public void assertCanAccessPatient(UUID actorUserId, Role role, UUID patientId, 
 - **NFR-SEC-08 Transport Layer Security:** All client-server and inter-service communications shall be strictly encrypted using TLS 1.3 over HTTPS, with HTTP Strict Transport Security (HSTS) headers enforced.
 
 #### 4.2.5 Maintainability & Observability (NFR-MAINT)
-- **NFR-MAINT-01 Comprehensive Automated Testing Baseline:** The backend codebase shall maintain a 100% pass rate across **457 automated unit and integration tests over 48 Test Classes** (`N=231, A=144, B=82` via `mvn -f backend/pom.xml clean test` executing JUnit 5, Mockito, and AssertJ).
-- **NFR-MAINT-02 Strict TypeScript Compilation:** The frontend codebase shall compile with zero TypeScript errors under strict mode (`npm --prefix frontend run build` compiling 2,357 modules + Playwright E2E `73 passed`).
-- **NFR-MAINT-03 Deterministic Database Migrations:** Database schema evolution shall be managed exclusively through sequential Flyway migrations (`V1` through `V32`), ensuring 100% reproducible environments across development, staging, and production.
-- **NFR-MAINT-04 Centralized Application Logging:** Application events shall be logged using SLF4J and Logback with structured JSON formatting.
-- **NFR-MAINT-05 Metric Observability:** System shall expose Spring Boot Actuator health and metrics endpoints (`/actuator/health`, `/actuator/metrics`) for continuous infrastructure monitoring.
+- **NFR-MAINT-01 Comprehensive Automated Testing Baseline:** The backend codebase maintains a 100% pass rate across **513 automated unit and integration tests over 51 Test Classes** on `master` (`N=271, A=146, B=96` via `mvn -f backend/pom.xml clean test` executing JUnit 5, Mockito, and AssertJ; plus 18/18 live OWASP security cases).
+- **NFR-MAINT-02 Strict TypeScript Compilation:** The frontend codebase compiles with zero TypeScript errors under strict mode (`VITE_USE_MOCK=false npm --prefix frontend run build` transforming 2,355 modules) paired with 12 Playwright E2E spec files (`73` functional + `32` ux-capture tests using `mockApi` fixtures).
+- **NFR-MAINT-03 Deterministic Database Migrations:** Database schema evolution is managed exclusively through sequential Flyway migrations (`V1` through `V37`), ensuring 100% reproducible environments across development, staging, and production.
+- **NFR-MAINT-04 Centralized Application Logging:** Application events are logged using SLF4J and Logback with PII redaction (`0` raw CCCD/BHYT/phone/email leaks).
+- **NFR-MAINT-05 Metric Observability:** System exposes `HealthController` readiness/liveness probes (`/api/v1/health`, `/api/v1/health/ready`, `/ready`) and `/api/v1/admin/stats` for continuous infrastructure monitoring (`/actuator` is blocked at public ingress).
 
 ---
 
@@ -2237,7 +2209,7 @@ public void assertCanAccessPatient(UUID actorUserId, Role role, UUID patientId, 
 | **BR-17** | Hospital Operating Hours | In-clinic appointments operate strictly Monday–Saturday, 08:00–12:00 and 13:30–17:00 (`INVALID_SLOT_DAY`, `INVALID_SLOT_TIME`). | Scheduling Subsystem |
 | **BR-18** | Slot Concurrency Lock | Concurrent bookings for the same doctor and slot trigger optimistic lock conflict rejection (`SLOT_CONFLICT`). | Scheduling Subsystem |
 | **BR-19** | Mock Payment Lockdown | In production mode (`mock.enabled = false`), the mock payment gateway is permanently disabled (`MOCK_PAYMENT_DISABLED`). | Payment Gateway Subsystem |
-| **BR-20** | Sequential Queue (STT) | Admission queue numbers (STT) are sequential per doctor per day starting at STT 01 at 08:00 AM (`queue_number`). | Scheduling Subsystem |
+| **BR-20** | Chronological Booking Order (V37) | Sequential STT queue numbers retired in Flyway V37; appointments are ordered by `scheduled_start` (`SCHEDULED -> IN_PROGRESS -> COMPLETED / CANCELLED`). | Scheduling Subsystem |
 | **BR-21** | Reschedule Policy | Patients may reschedule appointments up to 2 hours in advance without penalty (`CANNOT_RESCHEDULE`, `PAST_DATE`). | Scheduling Subsystem |
 | **BR-22** | Cancellation Refund Policy | Patient refunds: >24h = 100%, 2-24h = 80%, <2h = 0%. Doctor cancellations always refund 100%. | Refund Subsystem |
 | **BR-23** | Verified Review Policy | Only patients with verified `COMPLETED` appointments with a doctor can submit reviews for that doctor (`APPOINTMENT_NOT_COMPLETED`). | Feedback Subsystem |
@@ -2245,7 +2217,7 @@ public void assertCanAccessPatient(UUID actorUserId, Role role, UUID patientId, 
 | **BR-25** | Pre-Encounter Clinical Review | Doctors must review the pre-encounter inspection split-screen before completing an encounter. | Doctor Workstation |
 | **BR-26** | BOLA/IDOR Record Protection | Doctors cannot access medical records of patients with whom they have no verified care relationship (`FORBIDDEN_PATIENT_ACCESS`). | PatientAccessGuard |
 | **BR-27** | Mandatory ICD-10 Coding | Finalized clinical encounters must include at least 1 primary standardized WHO ICD-10 diagnosis (`icd10_code`). | Doctor Workstation |
-| **BR-28** | Prescription Direction Rigor | Prescription items must include dosage, administration route, frequency, and relationship to meals (`prescription_json`). | Outpatient Pharmacy |
+| **BR-28** | Consultation Plan Integrity (V36) | Outpatient JSON e-prescriptions (`prescription_json`) retired in Flyway V36; clinicians finalize encounters with mandatory WHO ICD-10 code, clinical notes, and `treatment_plan`. | Clinical EMR |
 | **BR-29** | Medical Record Immutability | Finalized clinical encounter records are legally immutable (`AppointmentStatus.COMPLETED`). | EMR Subsystem |
 | **BR-30** | Doctor Cancel Full Refund | Any appointment cancellation initiated by a doctor triggers an automatic 100% full refund to the patient. | Refund Subsystem |
 | **BR-31** | CCHN Immutability | A doctor cannot modify their CCHN license number once approved without administrative re-vetting. | Admin Governance |
@@ -2346,7 +2318,7 @@ public void assertCanAccessPatient(UUID actorUserId, Role role, UUID patientId, 
 
 ### 5.5 Requirements Traceability Matrix (RTM)
 
-The Requirements Traceability Matrix maps every Functional Requirement (FR) to its corresponding Use Case, Flyway Database Migration, and Automated Test Suite within the **457/457 passing test baseline (48 Test Classes)**:
+The Requirements Traceability Matrix maps every Functional Requirement (FR) to its corresponding Use Case, Flyway Database Migration (`V1–V37`), and Automated Test Suite within the **513/513 passing test baseline (51 Test Classes on `master`, synchronized with `Report5_Unit_Test.xlsx` v3.3)**:
 
 | Functional Req ID | Core Feature / Capability | Use Case Specification | Flyway DB Migration | Automated Verification Test Case | Pass Rate |
 | :--- | :--- | :--- | :--- | :--- | :---: |
@@ -2377,17 +2349,17 @@ The Requirements Traceability Matrix maps every Functional Requirement (FR) to i
 | **FR-DOC-06** | Layperson Translation | UC-PAT-06 | V1, V5 | `MedicalDocumentAnalysisServiceTest` | 100% PASS |
 | **FR-BOK-01** | Schedule & Exception Validation | UC-PAT-09 | V1, V26 | `DoctorScheduleManagementTest.scheduleExceptionCustomShiftsOverridesWeekly` | 100% PASS |
 | **FR-BOK-02** | Slot Concurrency Lock | UC-PAT-09 | V7 (`unique_slot_booking`) | `AppointmentServiceTest.testBookAppointment_ConcurrentSlotCollision_DataIntegrityViolation_ThrowsSlotConflict` | 100% PASS |
-| **FR-BOK-03** | Sequential STT Allocation | UC-PAT-09 | V19 (`queue_number`) | `AppointmentServiceTest.testGetAppointmentTicket_Success` | 100% PASS |
-| **FR-BOK-04** | Electronic Admission Slip | UC-PAT-11 | V19 | `AppointmentServiceTest.testGetAppointmentTicket_Success` | 100% PASS |
-| **FR-BOK-05** | Patient Arrival Check-In | UC-PAT-13 | V1 | `AppointmentServiceTest.testCheckInPatient_Success` | 100% PASS |
+| **FR-BOK-03** | Chronological Booking Order | UC-PAT-09 | V37 (retired `queue_number`) | `AppointmentServiceTest` | 100% PASS |
+| **FR-BOK-04** | Encounter Detail & .ics Export | UC-PAT-11 [Retired -> Detail] | V37 (retired `/ticket`) | `AppointmentServiceTest` | 100% PASS |
+| **FR-BOK-05** | Direct Lifecycle `SCHEDULED → IN_PROGRESS` | UC-PAT-13 [Retired V37] | V37 (retired `CHECKED_IN`) | `AppointmentServiceTest.testUpdateStatus_ValidTransition` | 100% PASS |
 | **FR-BOK-06** | 2-Hour Reschedule Window | UC-PAT-14 | V7 | `AppointmentServiceTest.testRescheduleAppointment_LeadTimeLessThan2Hours_ThrowsPastDate` | 100% PASS |
 | **FR-BOK-07** | Automated Policy Refund | UC-PAT-15 | V15, V28 | `AppointmentRefundServiceTest.patientCancel_Between2And24Hours_Refunds80Percent` | 100% PASS |
-| **FR-CLIN-01** | Doctor Queue & Call Next | UC-DOC-03 | V1 | `DoctorServiceTest.testCallNextPatient_PrioritizesCheckedInOverScheduled` | 100% PASS |
+| **FR-CLIN-01** | Doctor Scheduled Patients Desk | UC-DOC-03 | V1, V37 | `DoctorServiceTest` & `AppointmentServiceTest` | 100% PASS |
 | **FR-CLIN-02** | Split-Screen Pre-Check | UC-DOC-04 | V5, V20, V32 | `MedicalDocumentFileAccessServiceTest` & `ConsultationServiceTest` | 100% PASS |
 | **FR-CLIN-03** | BOLA IDOR Defense Guard | UC-DOC-05 | V1, V6 | `PatientAccessGuardTest.doctorWithoutCareRelationship_IsForbidden` | 100% PASS |
-| **FR-CLIN-04** | Vital Signs Recording | UC-DOC-08 | V18 (`vital_signs_json`) | `AppointmentServiceTest.testCompleteClinicalEncounter_Success` | 100% PASS |
+| **FR-CLIN-04** | [Retired V36] Vital Signs / NEWS-2 | — | V36 (removed) | Intentionally retired (`V36__remove_vitals_and_prescriptions.sql`) | Retired V36 |
 | **FR-CLIN-05** | Mandatory ICD-10 Finalize | UC-DOC-08 | V18, V23 (`icd_code`) | `AppointmentServiceTest.testCompleteClinicalEncounter_InvalidStatus_ThrowsException` | 100% PASS |
-| **FR-CLIN-06** | Outpatient Prescriptions | UC-DOC-08 | V1 (`prescription_json`) | `AppointmentServiceTest.testCompleteClinicalEncounter_Success` | 100% PASS |
+| **FR-CLIN-06** | [Retired V36] Outpatient E-Rx JSON | — | V36 (removed) | Replaced by `treatment_plan` (`V36__remove_vitals_and_prescriptions.sql`) | Retired V36 |
 | **FR-CLIN-07** | EMR Legal Immutability | UC-DOC-08 | V1 | `AppointmentServiceTest.testUpdateStatus_InvalidTransition_ThrowsException` | 100% PASS |
 | **FR-CLIN-08** | Encounter Summary PDF | UC-DOC-13 | In-memory | `MeddiesPdfGeneratorServiceTest` | 100% PASS |
 | **FR-ADM-01** | Executive Telemetry & Vetting | UC-ADM-01 | V1, V12 | `AdminVettingServiceTest` | 100% PASS |
@@ -2395,7 +2367,7 @@ The Requirements Traceability Matrix maps every Functional Requirement (FR) to i
 | **FR-ADM-03** | AI FinOps Token Monitor | UC-ADM-02 | V18 (`ai_token_usage`) | `AiUsageAnalyticsServiceTest` | 100% PASS |
 | **FR-ADM-04** | AI Provider Failover Mode | UC-ADM-03 | In-memory | `SystemConfigControllerTest.testToggleAiMode` & `AiModelRouterTest` | 100% PASS |
 | **FR-ADM-05** | Immutable Audit Trail | UC-ADM-11 | V6 (`audit_logs`) | `PatientAccessGuardTest.doctorWithCareRelationship_IsAllowedAndAudited` | 100% PASS |
-| **FR-ADM-06** | Flyway & Schema Integrity | Infr | V1 – V32 | `OAuth2SecurityTest.newGoogleUser_IsVerified` & Clean Flyway Boot (`32` scripts) | 100% PASS |
+| **FR-ADM-06** | Flyway & Schema Integrity | Infr | V1 – V37 | `OAuth2SecurityTest.newGoogleUser_IsVerified` & Clean Flyway Boot (`37` scripts) | 100% PASS |
 
 ---
 
