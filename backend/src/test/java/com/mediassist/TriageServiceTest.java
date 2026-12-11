@@ -812,5 +812,27 @@ class TriageServiceTest {
                 "Negated chest pain must not pollute pgvector retrieval: " + kbQueryCaptor.getValue());
         assertFalse(kbQueryCaptor.getValue().contains("khó thở"));
         assertTrue(kbQueryCaptor.getValue().contains("nổi mẩn đỏ"));
+
+        // Verify End-to-End OCR -> Symptom Triage handoff attaches verified OCR context without breaking NegEx
+        UUID ocrDocId = UUID.randomUUID();
+        TriageRequest linkedReq = new TriageRequest("không đau thắt ngực, không khó thở, chỉ bị nổi mẩn đỏ ngứa ngoài da hai cánh tay", null);
+        linkedReq.setMedicalDocumentId(ocrDocId);
+        linkedReq.setOcrClinicalContext("Tệp: Xet_Nghiem_Di_Ung.pdf | Chỉ số bất thường: IgE: 420 IU/mL (Cao)");
+        when(clinicalRagService.performTriageRagAnalysis(anyString(), isNull(), anyList(), anyList(), anyString(), isNull()))
+                .thenReturn(offlineResult);
+
+        TriageResponse linkedResp = triageService.assessSymptoms(linkedReq, null);
+        assertEquals("dermatology", linkedResp.getPrimarySpecialtySlug());
+        assertTrue(linkedResp.isProfileContextUsed());
+        assertTrue(linkedResp.getProfileContextItems().contains("Kết quả OCR phiếu xét nghiệm"));
+        assertEquals(ocrDocId, linkedResp.getLinkedDocumentId());
+        verify(clinicalRagService).performTriageRagAnalysis(
+                eq("không đau thắt ngực, không khó thở, chỉ bị nổi mẩn đỏ ngứa ngoài da hai cánh tay"),
+                isNull(),
+                anyList(),
+                anyList(),
+                org.mockito.ArgumentMatchers.contains("IgE: 420 IU/mL"),
+                isNull()
+        );
     }
 }

@@ -7,6 +7,8 @@ import com.mediassist.dto.TriageRequest;
 import com.mediassist.dto.TriageResponse;
 import com.mediassist.dto.clinical.ClinicalKnowledgeChunkDto;
 import com.mediassist.model.entity.*;
+import com.mediassist.repository.DocumentAnalysisRepository;
+import com.mediassist.repository.MedicalDocumentRepository;
 import com.mediassist.repository.PatientProfileRepository;
 import com.mediassist.repository.SpecialtyRepository;
 import com.mediassist.repository.TriageSessionRepository;
@@ -43,6 +45,8 @@ public class TriageService {
     private ClinicalKnowledgeRagService clinicalKnowledgeRagService;
     private PatientProfileRepository patientProfileRepository;
     private DoctorService doctorService;
+    private MedicalDocumentRepository medicalDocumentRepository;
+    private DocumentAnalysisRepository documentAnalysisRepository;
 
     public TriageService(RedFlagService redFlagService,
                          DoctorSemanticSearchService doctorSemanticSearchService,
@@ -93,6 +97,16 @@ public class TriageService {
     }
 
     @Autowired(required = false)
+    public void setMedicalDocumentRepository(MedicalDocumentRepository medicalDocumentRepository) {
+        this.medicalDocumentRepository = medicalDocumentRepository;
+    }
+
+    @Autowired(required = false)
+    public void setDocumentAnalysisRepository(DocumentAnalysisRepository documentAnalysisRepository) {
+        this.documentAnalysisRepository = documentAnalysisRepository;
+    }
+
+    @Autowired(required = false)
     public void setClinicalQueryDefenseEngine(ClinicalQueryDefenseEngine clinicalQueryDefenseEngine) {
         if (clinicalQueryDefenseEngine != null) {
             this.clinicalQueryDefenseEngine = clinicalQueryDefenseEngine;
@@ -125,6 +139,8 @@ public class TriageService {
         }
         PatientClinicalContextBuilder.PatientClinicalContext patientContext =
                 PatientClinicalContextBuilder.fromProfile(patientProfile);
+        OcrContextResolution ocrContext = resolveOcrContext(request, patientUser);
+        String resolvedOcrContext = ocrContext.combinedText();
 
         // 1. HARD RULE: Check Emergency Red Flags (Zero LLM latency)
         Optional<String> redFlag = redFlagService.evaluateRedFlag(symptoms);
@@ -139,6 +155,14 @@ public class TriageService {
             return handleEmergency(symptoms, defense.getEmergencyWarning(), patientUser);
         }
         String retrievalQuery = buildSanitizedRetrievalQuery(defense, symptoms);
+        String kbRetrievalQuery = retrievalQuery;
+        if (!defense.isOutOfDomain() && !resolvedOcrContext.isBlank()) {
+            String hint = ocrContext.specialtyHint() != null && !ocrContext.specialtyHint().isBlank()
+                    ? ocrContext.specialtyHint() + " " : "";
+            String snippet = resolvedOcrContext.length() > 160
+                    ? resolvedOcrContext.substring(0, 160) : resolvedOcrContext;
+            kbRetrievalQuery = (retrievalQuery + " " + hint + snippet).trim();
+        }
 
         String effectiveLocation = null;
         if (request.getLocation() != null && !request.getLocation().isBlank()) {
@@ -156,10 +180,10 @@ public class TriageService {
         List<DoctorMatchDto> preRagCandidates = Collections.emptyList();
         if (!defense.isOutOfDomain()) {
             evidenceSources = (clinicalKnowledgeRagService != null)
-                    ? clinicalKnowledgeRagService.retrieveRelevantKnowledge(retrievalQuery, 5)
+                    ? clinicalKnowledgeRagService.retrieveRelevantKnowledge(kbRetrievalQuery, 5)
                     : Collections.emptyList();
             log.info("📚 [STRICT VECTOR-RAG] Retrieved {} verified clinical knowledge chunks from pgvector (query: '{}')",
-                    evidenceSources != null ? evidenceSources.size() : 0, retrievalQuery);
+                    evidenceSources != null ? evidenceSources.size() : 0, kbRetrievalQuery);
 
             // 2b. Pre-RAG Semantic Retrieval: Seed candidate query with Top-1 V31 clinical guideline specialty when available
             //     so Gemini evaluates genuine in-specialty doctor profiles rather than skewed cross-specialty candidates.
@@ -187,20 +211,24 @@ public class TriageService {
         boolean hasConversationHistory = conversationHistory != null
                 && conversationHistory.stream().anyMatch(h -> h != null && !h.isBlank());
         List<ClinicalKnowledgeChunkDto> safeEvidence = evidenceSources != null ? evidenceSources : Collections.emptyList();
+        String combinedClinicalContext = combinePatientAndOcrContext(patientContext.promptBlock(), ocrContext);
         com.mediassist.ai.ClinicalAiResult ragResult;
-        if (patientContext.hasClinicalContext() || hasConversationHistory) {
+        if (patientContext.hasClinicalContext() || !resolvedOcrContext.isBlank() || hasConversationHistory) {
             ragResult = clinicalRagService.performTriageRagAnalysis(
                     symptoms,
                     null,
                     safePreRagDoctors,
                     safeEvidence,
-                    patientContext.promptBlock(),
+                    combinedClinicalContext,
                     conversationHistory
             );
         } else if (!safeEvidence.isEmpty()) {
             ragResult = clinicalRagService.performTriageRagAnalysis(symptoms, null, safePreRagDoctors, safeEvidence);
         } else {
             ragResult = clinicalRagService.performTriageRagAnalysis(symptoms, safePreRagDoctors);
+        }
+        if (ragResult == null) {
+            ragResult = new com.mediassist.ai.ClinicalAiResult();
         }
 
         boolean isMedical = ragResult.isMedicalRelated();
@@ -225,6 +253,12 @@ public class TriageService {
                     topEvidence.getSourceAuthority());
             if (patientContext.hasClinicalContext()) {
                 backgroundDetail = "Hồ sơ nền: " + patientContext.promptBlock() + ". " + backgroundDetail;
+            }
+            if (!resolvedOcrContext.isBlank()) {
+                String ocrBrief = resolvedOcrContext.length() > 180
+                        ? resolvedOcrContext.substring(0, 180) + "..."
+                        : resolvedOcrContext;
+                backgroundDetail = backgroundDetail + " Phiếu xét nghiệm OCR đính kèm: " + ocrBrief;
             }
             ragResult.setSbarSummary(String.format("""
                     • Situation (Tình huống): Bệnh nhân mô tả triệu chứng "%s".
@@ -436,8 +470,24 @@ public class TriageService {
         response.setDoctorRecommendationReason(ragResult.getDoctorRecommendationReason());
         response.setPiiProtected(ragResult.isPiiProtected());
         response.setPiiEntitiesCount(ragResult.getPiiEntitiesCount());
-        response.setProfileContextUsed(patientContext.hasClinicalContext());
-        response.setProfileContextItems(patientContext.activeItems());
+        UUID responseDocId = ocrContext.documentId() != null
+                ? ocrContext.documentId()
+                : (medicalDocumentRepository == null ? request.getMedicalDocumentId() : null);
+        response.setLinkedDocumentId(responseDocId);
+        response.setLinkedDocumentName(ocrContext.documentName());
+        if (!resolvedOcrContext.isBlank()) {
+            List<String> contextItems = patientContext.activeItems() != null
+                    ? new ArrayList<>(patientContext.activeItems())
+                    : new ArrayList<>();
+            contextItems.add(ocrContext.documentName() != null
+                    ? "Phiếu OCR: " + ocrContext.documentName()
+                    : "Kết quả OCR phiếu xét nghiệm");
+            response.setProfileContextUsed(true);
+            response.setProfileContextItems(contextItems);
+        } else {
+            response.setProfileContextUsed(patientContext.hasClinicalContext());
+            response.setProfileContextItems(patientContext.activeItems());
+        }
         response.setAppliedLocation(effectiveLocation != null
                 ? PatientClinicalContextBuilder.extractCityLabel(effectiveLocation)
                 : (request.getLatitude() != null ? "Vị trí GPS" : null));
@@ -757,5 +807,78 @@ public class TriageService {
         }
         String prefix = (baseReason == null || baseReason.isBlank()) ? "" : baseReason + " ";
         return prefix + "⚠️ Lưu ý lịch khám: " + warning;
+    }
+
+    private record OcrContextResolution(UUID documentId, String documentName, String specialtyHint, String combinedText) {}
+
+    /** Resolves verified OCR summary from DB (anti-BOLA ownership checked) plus sanitized client OCR snippet. */
+    private OcrContextResolution resolveOcrContext(TriageRequest request, User patientUser) {
+        UUID verifiedDocId = null;
+        String verifiedDocName = null;
+        String specialtyHint = null;
+        StringBuilder builder = new StringBuilder();
+
+        if (request.getMedicalDocumentId() != null && patientUser != null && medicalDocumentRepository != null) {
+            MedicalDocument doc = medicalDocumentRepository.findById(request.getMedicalDocumentId()).orElse(null);
+            if (doc != null && doc.getUser() != null && patientUser.getId().equals(doc.getUser().getId())) {
+                verifiedDocId = doc.getId();
+                verifiedDocName = doc.getFileName();
+                if (documentAnalysisRepository != null) {
+                    DocumentAnalysis analysis = documentAnalysisRepository.findByDocumentId(doc.getId()).orElse(null);
+                    if (analysis != null) {
+                        if (analysis.getRecommendedSpecialtyName() != null && !analysis.getRecommendedSpecialtyName().isBlank()) {
+                            specialtyHint = analysis.getRecommendedSpecialtyName().trim();
+                        }
+                        if (analysis.getClinicalSummary() != null && !analysis.getClinicalSummary().isBlank()) {
+                            builder.append(analysis.getClinicalSummary().trim());
+                        }
+                        if (analysis.getAbnormalIndicatorsJson() != null && !analysis.getAbnormalIndicatorsJson().isBlank()
+                                && !"[]".equals(analysis.getAbnormalIndicatorsJson().trim())) {
+                            String compact = analysis.getAbnormalIndicatorsJson().trim();
+                            if (compact.length() > 350) {
+                                compact = compact.substring(0, 350) + "...";
+                            }
+                            if (!builder.isEmpty()) builder.append(" | ");
+                            builder.append("Chỉ số: ").append(compact);
+                        }
+                    }
+                }
+            }
+        }
+
+        if (request.getOcrClinicalContext() != null && !request.getOcrClinicalContext().isBlank()) {
+            String sanitizedOcr = request.getOcrClinicalContext()
+                    .replaceAll("<[^>]*>", "")
+                    .replaceAll("[\\x00-\\x08\\x0B-\\x0C\\x0E-\\x1F]", " ")
+                    .trim();
+            if (sanitizedOcr.length() > 1000) {
+                sanitizedOcr = sanitizedOcr.substring(0, 1000);
+            }
+            String existing = builder.toString();
+            if (existing.isBlank() || !existing.contains(sanitizedOcr)) {
+                if (!builder.isEmpty()) builder.append(" | ");
+                builder.append(sanitizedOcr);
+            }
+        }
+
+        String combined = builder.toString().trim();
+        if (combined.length() > 1200) {
+            combined = combined.substring(0, 1200);
+        }
+        return new OcrContextResolution(verifiedDocId, verifiedDocName, specialtyHint, combined);
+    }
+
+    private String combinePatientAndOcrContext(String patientBlock, OcrContextResolution ocrContext) {
+        if (ocrContext == null || ocrContext.combinedText().isBlank()) {
+            return patientBlock;
+        }
+        String label = ocrContext.documentName() != null && !ocrContext.documentName().isBlank()
+                ? " (" + ocrContext.documentName() + ")"
+                : "";
+        String ocrSection = "[KẾT QUẢ OCR PHIẾU XÉT NGHIỆM / TOA THUỐC ĐÍNH KÈM" + label + "]: " + ocrContext.combinedText();
+        if (patientBlock == null || patientBlock.isBlank()) {
+            return ocrSection;
+        }
+        return patientBlock.trim() + "\n" + ocrSection;
     }
 }

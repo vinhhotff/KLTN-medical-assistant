@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import {
   TriangleAlert,
   Phone,
@@ -22,6 +22,8 @@ import {
   MapPin,
   Navigation,
   Loader2,
+  FileText,
+  X,
 } from 'lucide-react';
 import { api } from '../../services/api';
 import { useAuthStore } from '../../store/useAuthStore';
@@ -87,6 +89,17 @@ interface LockoutState {
   sessionId?: string;
 }
 
+interface LinkedOcrState {
+  fromOcr?: boolean;
+  medicalDocumentId?: string | null;
+  fileName?: string;
+  recommendedSpecialtyName?: string | null;
+  recommendedSpecialtySlug?: string | null;
+  abnormalSummary?: string;
+  clinicalSummary?: string;
+  ocrClinicalContext?: string;
+}
+
 /** Red-flag groups screened by backend RedFlagService before any LLM call. */
 const RED_FLAG_GROUPS = [
   'Đau ngực nghi hội chứng vành cấp',
@@ -108,19 +121,38 @@ const WAITING_FOR_AMBULANCE = [
   'Chuẩn bị giấy tờ tùy thân, thẻ BHYT và danh sách thuốc đang dùng.',
 ];
 
-const welcomeMessage = (): ChatMessage => ({
-  id: 'welcome',
-  role: 'ai',
-  content:
-    'Chào bạn. Bạn đang gặp triệu chứng gì? Hãy kể bằng lời của bạn: đau ở đâu, từ khi nào, và điều gì làm nặng hơn.',
-  timestamp: new Date(),
-  clarifyingQuestions: [
-    'Tôi hay bị hồi hộp, đánh trống ngực khi vận động mạnh',
-    'Tôi thường xuyên bị đau đầu âm ỉ kèm chóng mặt và mất ngủ',
-    'Tôi bị đau quặn vùng thượng vị, đầy bụng ợ chua sau ăn',
-    'Da tôi nổi nhiều nốt mẩn đỏ ngứa ngáy sau khi ăn hải sản',
-  ],
-});
+const welcomeMessage = (ocr?: LinkedOcrState | null): ChatMessage => {
+  if (ocr?.fromOcr) {
+    const detail = ocr.abnormalSummary
+      ? `Các chỉ số cần lưu ý trên phiếu "${ocr.fileName || 'xét nghiệm'}" gồm: ${ocr.abnormalSummary}.`
+      : `Hệ thống đã nhận tóm tắt từ tệp "${ocr.fileName || 'tài liệu y tế'}".`;
+    return {
+      id: 'welcome',
+      role: 'ai',
+      content: `${detail} Bây giờ bạn hãy mô tả thêm triệu chứng thực tế đang cảm thấy trong người (đau ở đâu, mệt ra sao, từ khi nào...) để AI phân tích kết hợp và đề xuất đúng bác sĩ.`,
+      timestamp: new Date(),
+      clarifyingQuestions: [
+        'Tôi hay bị mệt mỏi, khát nước nhiều và tiểu đêm gần đây',
+        'Tôi bị chóng mặt, đau âm ỉ vùng chẩm khi huyết áp lên cao',
+        'Tôi thấy tức nhẹ vùng ngực, khó thở khi gắng sức',
+        'Tôi không có triệu chứng khó chịu rõ rệt, chỉ muốn khám theo chỉ số xét nghiệm',
+      ],
+    };
+  }
+  return {
+    id: 'welcome',
+    role: 'ai',
+    content:
+      'Chào bạn. Bạn đang gặp triệu chứng gì? Hãy kể bằng lời của bạn: đau ở đâu, từ khi nào, và điều gì làm nặng hơn.',
+    timestamp: new Date(),
+    clarifyingQuestions: [
+      'Tôi hay bị hồi hộp, đánh trống ngực khi vận động mạnh',
+      'Tôi thường xuyên bị đau đầu âm ỉ kèm chóng mặt và mất ngủ',
+      'Tôi bị đau quặn vùng thượng vị, đầy bụng ợ chua sau ăn',
+      'Da tôi nổi nhiều nốt mẩn đỏ ngứa ngáy sau khi ăn hải sản',
+    ],
+  };
+};
 
 const readLockout = (): LockoutState | null => {
   try {
@@ -227,7 +259,15 @@ const extractCityLabel = (address?: string | null): string | null => {
 export const SymptomTriagePage: React.FC = () => {
   const { user } = useAuthStore();
   const toast = useToast();
-  const [messages, setMessages] = useState<ChatMessage[]>(() => [welcomeMessage()]);
+  const location = useLocation();
+  const [linkedOcr, setLinkedOcr] = useState<LinkedOcrState | null>(() => {
+    const st = location.state as LinkedOcrState | null;
+    return st?.fromOcr ? st : null;
+  });
+  const [messages, setMessages] = useState<ChatMessage[]>(() => {
+    const st = location.state as LinkedOcrState | null;
+    return [welcomeMessage(st?.fromOcr ? st : null)];
+  });
   const [inputText, setInputText] = useState('');
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [isTyping, setIsTyping] = useState(false);
@@ -334,7 +374,8 @@ export const SymptomTriagePage: React.FC = () => {
   const latestResult = useMemo(() => [...messages].reverse().find(hasResult), [messages]);
 
   const handleResetChat = () => {
-    setMessages([welcomeMessage()]);
+    setLinkedOcr(null);
+    setMessages([welcomeMessage(null)]);
     setInputText('');
     setSessionId(null);
     setLockout(null);
@@ -359,6 +400,10 @@ export const SymptomTriagePage: React.FC = () => {
       const res = await api.post('/triage/assess', {
         symptoms: text,
         conversationHistory: historyStrings.length > 0 ? historyStrings : undefined,
+        ...(linkedOcr?.medicalDocumentId && UUID_RE.test(linkedOcr.medicalDocumentId)
+          ? { medicalDocumentId: linkedOcr.medicalDocumentId }
+          : {}),
+        ...(linkedOcr?.ocrClinicalContext ? { ocrClinicalContext: linkedOcr.ocrClinicalContext } : {}),
         ...(gpsCoords && locationMode === 'gps'
           ? { latitude: gpsCoords.lat, longitude: gpsCoords.lng }
           : profile?.address
@@ -425,7 +470,14 @@ export const SymptomTriagePage: React.FC = () => {
         .filter(Boolean)
         .slice(-3)
         .join('; ');
-      const parts = [symptoms && `Triệu chứng: ${symptoms}`, msg.recommendedSpecialty && `Chuyên khoa AI gợi ý: ${msg.recommendedSpecialty}`].filter(Boolean);
+      const ocrLine = linkedOcr?.fileName
+        ? `Phiếu xét nghiệm đính kèm: ${linkedOcr.fileName}${linkedOcr.abnormalSummary ? ` (${linkedOcr.abnormalSummary})` : ''}`
+        : null;
+      const parts = [
+        symptoms && `Triệu chứng: ${symptoms}`,
+        ocrLine,
+        msg.recommendedSpecialty && `Chuyên khoa AI gợi ý: ${msg.recommendedSpecialty}`,
+      ].filter(Boolean);
       setBookingNotes(parts.join('\n'));
       const triageSessionId = msg.sessionId || sessionId;
       setBookingSessionId(triageSessionId && UUID_RE.test(triageSessionId) ? triageSessionId : null);
@@ -442,6 +494,11 @@ export const SymptomTriagePage: React.FC = () => {
     });
   };
 
+  const linkedDocIdForBooking =
+    linkedOcr?.medicalDocumentId && UUID_RE.test(linkedOcr.medicalDocumentId)
+      ? linkedOcr.medicalDocumentId
+      : undefined;
+
   const bookingModal = (
     <BookingModal
       open={bookingDoctor !== null}
@@ -449,7 +506,14 @@ export const SymptomTriagePage: React.FC = () => {
       onClose={() => setBookingDoctor(null)}
       initialNotes={bookingNotes}
       notesLabel="Ghi chú cho bác sĩ (triệu chứng bạn đã nhập — bạn có thể sửa)"
-      extra={{ triageSessionId: bookingSessionId }}
+      extra={{ triageSessionId: bookingSessionId, medicalDocumentId: linkedDocIdForBooking }}
+      context={
+        linkedOcr?.fileName && shareSummary ? (
+          <p className="text-xs p-3 rounded-xl bg-sky-50 border border-sky-200 text-sky-900">
+            Hồ sơ <strong>{linkedOcr.fileName}</strong> cùng bản tóm tắt SBAR sẽ được đính kèm để bác sĩ xem trước buổi khám.
+          </p>
+        ) : undefined
+      }
       fromTriage
     />
   );
@@ -650,6 +714,35 @@ export const SymptomTriagePage: React.FC = () => {
               </p>
             )
           )}
+        </div>
+      )}
+
+      {linkedOcr && (
+        <div
+          data-testid="linked-ocr-banner"
+          className="rounded-2xl border border-sky-200 bg-sky-50/70 px-4 py-3 flex items-start justify-between gap-3"
+        >
+          <div className="flex items-start gap-2.5 min-w-0">
+            <FileText className="w-4 h-4 text-sky-700 mt-0.5 shrink-0" aria-hidden />
+            <div className="min-w-0 space-y-0.5 text-xs">
+              <p className="font-semibold text-sky-950">
+                Đang kết hợp ngữ cảnh phiếu OCR: <span className="underline underline-offset-2">{linkedOcr.fileName || 'Tài liệu xét nghiệm'}</span>
+                {linkedOcr.recommendedSpecialtyName ? ` · Gợi ý cận lâm sàng: ${linkedOcr.recommendedSpecialtyName}` : ''}
+              </p>
+              {linkedOcr.abnormalSummary && (
+                <p className="text-sky-900/90 break-words">Chỉ số chú ý: {linkedOcr.abnormalSummary}</p>
+              )}
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => setLinkedOcr(null)}
+            className="p-1 rounded-lg text-sky-800 hover:bg-sky-100 transition cursor-pointer shrink-0"
+            title="Gỡ liên kết phiếu xét nghiệm này"
+            aria-label="Gỡ liên kết phiếu xét nghiệm"
+          >
+            <X className="w-4 h-4" />
+          </button>
         </div>
       )}
 
