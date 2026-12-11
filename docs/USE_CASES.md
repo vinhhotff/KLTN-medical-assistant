@@ -21,10 +21,9 @@ graph TD
     Admin((Quản trị viên))
     AIGateway[AI Gateway Service]
 
-    subgraph "Common Subsystem (06 Use Cases)"
+    subgraph "Common Subsystem (05 Use Cases)"
         C01[UC-COMM-01: Đăng Nhập & Google SSO]
         C02[UC-COMM-02: Đăng Xuất An Toàn]
-        C03[UC-COMM-03: Đổi Mật Khẩu Bcrypt]
         C04[UC-COMM-04: Cập Nhật Hồ Sơ Căn Cước Y Tế]
         C05[UC-COMM-05: Quên & Đặt Lại Mật Khẩu]
         C06[UC-COMM-06: Đăng Ký Độc Lập & Xác Thực Email]
@@ -37,7 +36,7 @@ graph TD
         P05[UC-PAT-05: OCR Hồ Sơ Cận Lâm Sàng]
         P08[UC-PAT-08: Nạp Quota & Kích Hoạt VIP]
         P09[UC-PAT-09: Đặt Lịch Khám & Chống Trùng Slot]
-        P10[UC-PAT-10: Thanh Toán VietQR / Stripe Sandbox]
+        P10[UC-PAT-10: Thanh Toán Stripe Sandbox]
         P15[UC-PAT-15: Hủy Lịch Khám & Hoàn Tiền Tự Động]
         P16[UC-PAT-16: Đánh Giá & Chấm Sao Bác Sĩ]
     end
@@ -50,7 +49,7 @@ graph TD
         D05[UC-DOC-05: Xem Bệnh Án Qua PatientAccessGuard]
         D06[UC-DOC-06: Gợi Ý Mã Bệnh WHO ICD-10]
         D08[UC-DOC-08: Khám Lâm Sàng, Chẩn Đoán ICD-10 & Kế Hoạch Điều Trị]
-        D13[UC-DOC-13: Xuất Phiếu Khám Bệnh PDF]
+        D13[UC-DOC-13: In Phiếu Khám & Bệnh Án Qua Trình Duyệt]
     end
 
     subgraph "Admin Subsystem (11 Use Cases)"
@@ -66,7 +65,7 @@ graph TD
 
     Patient --> C01 & C02 & C04 & C05 & C06
     Patient --> P01 & P02 & P03 & P05 & P08 & P09 & P10 & P15 & P16
-    Doctor --> C01 & C02 & C03 & C06
+    Doctor --> C01 & C02 & C06
     Doctor --> D01 & D02 & D03 & D04 & D05 & D06 & D08 & D13
     Admin --> C01 & C02
     Admin --> A01 & A02 & A03 & A04 & A05 & A07 & A09 & A11
@@ -77,9 +76,9 @@ graph TD
 
 ---
 
-## 2. Chi Tiết 49 Use Cases Chuẩn Doanh Nghiệp (Phân Vùng 4 Phân Hệ)
+## 2. Chi Tiết 48 Use Cases Chuẩn Doanh Nghiệp (Phân Vùng 4 Phân Hệ)
 
-### 2.1 Phân Hệ Dùng Chung (Common Subsystem - 06 Use Cases)
+### 2.1 Phân Hệ Dùng Chung (Common Subsystem - 05 Use Cases)
 
 #### UC-COMM-01: Xác Thực Kép & Single Sign-On (Dual-Transport Authentication & Google OAuth2 SSO)
 
@@ -147,36 +146,7 @@ graph TD
 
 ---
 
-#### UC-COMM-03: Đổi Mật Khẩu & Bảo Mật Bcrypt (Change Password & Bcrypt Hash Update)
-
-> [!IMPORTANT]
-> **ÁNH XẠ KỸ THUẬT 1-TO-1 (TECHNICAL TRACEABILITY MAPPING)**
-> - **Backend Controller & Endpoint:** `AuthController` $\rightarrow$ `POST /api/v1/auth/reset-password` (Quyền: `PUBLIC / AUTH_DEFAULT`)
-> - **Frontend Tuyến & Giao Diện:** Tuyến `/reset-password` $\rightarrow$ Màn hình `ResetPasswordPage.tsx, DoctorProfilePage.tsx`
-> - **Cơ Sở Dữ Liệu & Di Trú Flyway:** Bảng `users` $\rightarrow$ Bản di trú `V1__initial_schema.sql, V21__password_reset_token_hash.sql`
-> - **Tầng Dịch Vụ & Kho Dữ Liệu:** `AuthService` $\rightarrow$ `UserRepository`
-> - **Kiểm Thử Tự Động (Unit / Integration Test):** `AuthServicePasswordResetTest.java, AuthControllerPasswordResetTest.java` (**100% PASS**)
-
-| Attribute | Specification Details |
-| :--- | :--- |
-| **Use Case ID** | `UC-COMM-03` |
-| **Use Case Name** | Change Password |
-| **Created By** | SE-AI Capstone Team |
-| **Created Date** | 15/02/2026 |
-| **Primary Actor** | Patient, Doctor, Admin |
-| **Secondary Actor** | Google Identity Provider, Transactional Email Gateway |
-| **Description** | MediAssist-AI Identity & Access Management (IAM) — - Old password hash in database is replaced with new Bcrypt hash.<br>- Security confirmation notification is dispatched. |
-| **Trigger** | User submits password update form in settings. |
-| **Pre-conditions** | User is authenticated and knows their current password. |
-| **Post-conditions** | - Old password hash in database is replaced with new Bcrypt hash.<br>- Security confirmation notification is dispatched. |
-| **Normal Flow** | Step 1: User navigates to security settings and inputs Current and New Password.<br>Step 2: Client validates matching passwords and complexity regex in real time.<br>Step 3: Frontend sends HTTP POST to `/api/v1/auth/reset-password` with `ResetPasswordRequest`.<br>Step 4: Backend verifies password complexity.<br>Step 5: Backend encodes new password with `BCryptPasswordEncoder(12)`.<br>Step 6: Backend commits update to `users.password_hash` within `@Transactional`.<br>Step 7: Backend publishes `PasswordChangedEvent` -> triggers async security notice email.<br>Step 8: Backend returns HTTP 200 OK.<br>Step 9: Frontend displays success toast: "Mật khẩu đã được cập nhật thành công." |
-| **Alternative Flow** | None. |
-| **Exceptions** | - Exc Flow 12a: Weak New Password:<br>1. Backend throws `AppException(HttpStatus.BAD_REQUEST, "WEAK_PASSWORD", ...)`.<br>2. Frontend displays: "Mật khẩu mới phải có ít nhất 8 ký tự, bao gồm chữ hoa, chữ thường và chữ số." |
-| **Priority** | Medium (P2) |
-| **Frequency of Use** | High (Frequent operational use) |
-| **Business Rules** | - BR-01: Minimum 8 characters, at least 1 uppercase letter, 1 number, and 1 special symbol.<br>- BR-05: New password cannot be identical to the previous password. |
-| **Data Entities Involved** | - `users` (password_hash, updated_at). |
-| **User Interface Controls** | - Password inputs: `Mật khẩu mới`, `Xác nhận mật khẩu mới`. |
+> *(Lưu ý: `UC-COMM-03` đã được loại bỏ khỏi đặc tả — hệ thống chuẩn hóa đổi mật khẩu thông qua luồng Quên & Đặt lại mật khẩu có xác thực email token SHA-256 tại `UC-COMM-05`.)*
 
 ---
 
@@ -533,12 +503,12 @@ graph TD
 | **Created By** | SE-AI Capstone Team |
 | **Created Date** | 15/02/2026 |
 | **Primary Actor** | Patient |
-| **Secondary Actor** | VNPay Payment Gateway, Mock Payment Sandbox |
+| **Secondary Actor** | Stripe Payment Gateway (Stripe Hosted Checkout Sandbox) |
 | **Description** | MediAssist-AI Payment & Quota Subsystem — Payment checkout initiated; quota credited upon successful transaction. |
 | **Trigger** | Patient clicks "Mua Thêm Hạn Ngạch" on `/patient/documents`. |
 | **Pre-conditions** | Patient is authenticated. |
 | **Post-conditions** | Payment checkout initiated; quota credited upon successful transaction. |
-| **Normal Flow** | Step 1: Patient opens Quota Purchase modal on `/patient/documents`.<br>Step 2: Frontend calls HTTP GET `/api/v1/payments/packages` to display quota tiers:<br>- Gói Tiêu Chuẩn: 5 lượt phân tích (50.000 VNĐ).<br>- Gói Nâng Cao: 15 lượt phân tích (120.000 VNĐ).<br>- Gói Không Giới Hạn: 50 lượt phân tích (300.000 VNĐ).<br>Step 3: Patient selects package and clicks "Thanh Toán".<br>Step 4: Frontend calls HTTP POST `/api/v1/payments/checkout` with `orderType = QUOTA_PURCHASE`.<br>Step 5: Backend initializes payment via Stripe Checkout Sandbox or Mock Sandbox.<br>Step 6: Patient completes payment; transaction verified via `POST /api/v1/payments/verify` or Stripe webhook `/api/v1/payments/webhook/stripe`.<br>Step 7: Backend increments `patient_profiles.remaining_ai_quota`.<br>Step 8: Frontend updates quota balance badge. |
+| **Normal Flow** | Step 1: Patient opens Quota Purchase modal on `/patient/documents`.<br>Step 2: Frontend calls HTTP GET `/api/v1/payments/packages` to display quota tiers (`BASIC_5`, `VIP_MONTHLY`, `VIP_ENTERPRISE`).<br>Step 3: Patient selects package and clicks "Thanh toán qua Stripe".<br>Step 4: Frontend calls HTTP POST `/api/v1/payments/checkout` with `orderType = QUOTA_PURCHASE, paymentMethod = STRIPE`.<br>Step 5: Backend initializes Stripe Hosted Checkout Sandbox session.<br>Step 6: Patient completes payment on Stripe Hosted Checkout; transaction verified via `POST /api/v1/payments/verify` or Stripe webhook `/api/v1/payments/webhook/stripe`.<br>Step 7: Backend increments `patient_profiles.remaining_ai_quota`.<br>Step 8: Frontend updates quota balance badge. |
 | **Alternative Flow** | None. |
 | **Exceptions** | None. |
 | **Priority** | Medium (P2) |
@@ -582,36 +552,36 @@ graph TD
 
 ---
 
-#### UC-PAT-10: Thanh Toán Đa Cổng VietQR / Stripe Sandbox & Đối Soát Sổ Cái (Process Payment via VietQR / Stripe Sandbox)
+#### UC-PAT-10: Thanh Toán Qua Stripe Sandbox & Đối Soát Sổ Cái (Process Payment via Stripe Sandbox)
 
 > [!IMPORTANT]
 > **ÁNH XẠ KỸ THUẬT 1-TO-1 (TECHNICAL TRACEABILITY MAPPING)**
-> - **Backend Controller & Endpoint:** `PaymentController` $\rightarrow$ `POST /api/v1/payments/checkout, POST /api/v1/payments/verify, POST /api/v1/payments/webhook/stripe, GET /api/v1/payments/transactions/{code}` (Quyền: `PUBLIC / AUTH_DEFAULT`)
-> - **Frontend Tuyến & Giao Diện:** Tuyến `/payment/success, /patient/documents` $\rightarrow$ Màn hình `PaymentSuccessPage.tsx, DocumentSummarizerPage.tsx`
+> - **Backend Controller & Endpoint:** `PaymentController` $\rightarrow$ `POST /api/v1/payments/checkout, POST /api/v1/payments/verify, POST /api/v1/payments/webhook/stripe, GET /api/v1/payments/transactions/{code}` (Quyền: `isAuthenticated()`, Webhook HMAC verified)
+> - **Frontend Tuyến & Giao Diện:** Tuyến `/payment/success, /patient/documents, /patient/appointments/:id` $\rightarrow$ Màn hình `PaymentSuccessPage.tsx, DocumentSummarizerPage.tsx, AppointmentDetailPage.tsx`
 > - **Cơ Sở Dữ Liệu & Di Trú Flyway:** Bảng `payment_transactions, appointments, users` $\rightarrow$ Bản di trú `V13__create_payment_transactions.sql`
 > - **Tầng Dịch Vụ & Kho Dữ Liệu:** `PaymentService, NotificationService, EmailService` $\rightarrow$ `PaymentTransactionRepository, AppointmentRepository, UserRepository`
-> - **Kiểm Thử Tự Động (Unit / Integration Test):** `PaymentServiceTest.java` (**100% PASS**)
+> - **Kiểm Thử Tự Động (Unit / Integration Test):** `PaymentServiceTest.java, StripePaymentGatewayTest.java` (**100% PASS**)
 
 | Attribute | Specification Details |
 | :--- | :--- |
 | **Use Case ID** | `UC-PAT-10` |
-| **Use Case Name** | Process Payment via VNPay / Mock Sandbox |
+| **Use Case Name** | Process Payment via Stripe Sandbox |
 | **Created By** | SE-AI Capstone Team |
 | **Created Date** | 15/02/2026 |
 | **Primary Actor** | Patient |
-| **Secondary Actor** | VNPay Payment Gateway, Mock Payment Sandbox |
-| **Description** | MediAssist-AI Payment Gateway Subsystem — - Payment authorized and settled.<br>- `appointments.payment_status` updated to `PAID`.<br>- Record inserted in `payment_transactions` with status `SUCCESS`.<br>- Confirmation notification dispatched to patient. |
-| **Trigger** | Patient proceeds to pay consultation fee for scheduled appointment. |
-| **Pre-conditions** | Appointment exists with `payment_status = UNPAID`. |
+| **Secondary Actor** | Stripe Payment Gateway (Stripe Hosted Checkout Sandbox) |
+| **Description** | MediAssist-AI Payment Gateway Subsystem — - Payment authorized and settled via Stripe Checkout Sandbox.<br>- `appointments.payment_status` updated to `PAID`.<br>- Record inserted in `payment_transactions` with status `SUCCESS`.<br>- Confirmation notification dispatched to patient. |
+| **Trigger** | Patient proceeds to pay consultation fee or scan package via Stripe Sandbox. |
+| **Pre-conditions** | Appointment exists with `payment_status = UNPAID` or patient selects a scan quota package. |
 | **Post-conditions** | - Payment authorized and settled.<br>- `appointments.payment_status` updated to `PAID`.<br>- Record inserted in `payment_transactions` with status `SUCCESS`.<br>- Confirmation notification dispatched to patient. |
-| **Normal Flow** | Step 1: Patient selects payment method (Stripe Checkout Sandbox or Mock VietQR Sandbox).<br>Step 2: Frontend calls HTTP POST `/api/v1/payments/checkout` with `CreatePaymentRequest(orderType=APPOINTMENT_FEE, appointmentId=...)`.<br>Step 3: Backend verifies `app.payment.mock.enabled`:<br>- If production (`mock.enabled = false`): Routes to Stripe Payment Gateway.<br>- If demo/dev (`mock.enabled = true`): Routes to Mock Payment Gateway.<br>Step 4: Backend creates `PaymentTransaction` record with status `PENDING`.<br>Step 5: Patient submits payment details; gateway returns transaction confirmation.<br>Step 6: Frontend calls HTTP POST `/api/v1/payments/verify` with `VerifyPaymentRequest(transactionCode)`.<br>Step 7: Backend verifies transaction with gateway and updates `payment_transactions.status = SUCCESS`.<br>Step 8: Backend updates `appointments.payment_status = PAID`.<br>Step 9: Backend publishes `PaymentCompletedEvent` -> dispatches confirmation email.<br>Step 10: Frontend redirects to `/payment/success` with receipt details. |
-| **Alternative Flow** | - Alt Flow 11a: Stripe Webhook Asynchronous Capture:<br>1. Stripe posts webhook to `/api/v1/payments/webhook/stripe`.<br>2. Backend validates Stripe webhook signature and auto-fulfills with idempotency lock appointment payment status. |
-| **Exceptions** | - Exc Flow 12a: Mock Payment Attempt in Production:<br>1. Backend detects `mock.enabled = false` and throws `AppException(HttpStatus.FORBIDDEN, "MOCK_PAYMENT_DISABLED", ...)`. |
+| **Normal Flow** | Step 1: Patient selects consultation payment or quota package checkout.<br>Step 2: Frontend calls HTTP POST `/api/v1/payments/checkout` with `CreatePaymentRequest(orderType=APPOINTMENT_FEE|QUOTA_PURCHASE, paymentMethod=STRIPE)`.<br>Step 3: Backend routes to `StripePaymentGateway`, creates a `PaymentTransaction` record (`PENDING`), and returns `checkoutUrl`.<br>Step 4: Patient completes test card payment on Stripe Hosted Checkout Sandbox.<br>Step 5: Stripe redirects to `/payment/success` or delivers webhook to `/api/v1/payments/webhook/stripe`; Frontend/Webhook verifies via `POST /api/v1/payments/verify`.<br>Step 6: Backend updates `payment_transactions.status = SUCCESS` and `appointments.payment_status = PAID`.<br>Step 7: Backend publishes `PaymentCompletedEvent` -> dispatches confirmation email. |
+| **Alternative Flow** | - Alt Flow 11a: Stripe Webhook Asynchronous Capture:<br>1. Stripe posts webhook to `/api/v1/payments/webhook/stripe`.<br>2. Backend validates Stripe webhook signature and auto-fulfills with idempotency lock. |
+| **Exceptions** | - Exc Flow 12a: Mock Payment Attempt in Production:<br>1. Backend detects `app.payment.mock.enabled = false` and throws `AppException(HttpStatus.FORBIDDEN, "MOCK_PAYMENT_DISABLED", ...)`. |
 | **Priority** | High (P0) |
 | **Frequency of Use** | High (Frequent operational use) |
-| **Business Rules** | - BR-19: Mock payment permanently disabled in production mode (Security Audit BE-10). |
+| **Business Rules** | - BR-19: Mock payment permanently disabled in production mode (`app.payment.mock.enabled = false`); Frontend exposes Stripe Sandbox only. |
 | **Data Entities Involved** | `payment_transactions`, `appointments`. |
-| **User Interface Controls** | Payment modal, VNPay QR iframe, "Thanh Toán VNPay" button. |
+| **User Interface Controls** | Stripe Checkout button `"Thanh toán qua Stripe"`, Stripe Hosted Checkout Sandbox page, PaymentSuccess receipt view. |
 
 ---
 
@@ -823,36 +793,36 @@ graph TD
 
 ---
 
-#### UC-PAT-18: Khử Định Danh Dữ Liệu PII Y Tế Chuẩn NĐ 13/2023 & HIPAA (De-identify Medical PII in Text)
+#### UC-PAT-18: Cơ Chế Bảo Vệ PII Tự Động Nội Bộ Trước Khi Gọi LLM (Automated Internal PII Guardrail & Backend API)
 
 > [!IMPORTANT]
 > **ÁNH XẠ KỸ THUẬT 1-TO-1 (TECHNICAL TRACEABILITY MAPPING)**
-> - **Backend Controller & Endpoint:** `MedicalPiiController` $\rightarrow$ `POST /api/v1/pii/deidentify` (Quyền: `PUBLIC / AUTH_DEFAULT`)
-> - **Frontend Tuyến & Giao Diện:** Tuyến `/patient/documents` $\rightarrow$ Màn hình `DocumentSummarizerPage.tsx (Bảo vệ PII trước khi gửi AI)`
-> - **Cơ Sở Dữ Liệu & Di Trú Flyway:** Bảng `N/A (Stateless Memory)` $\rightarrow$ Bản di trú `N/A`
-> - **Tầng Dịch Vụ & Kho Dữ Liệu:** `MedicalPiiService` $\rightarrow$ `N/A (Stateless Regex & NER Pipeline)`
-> - **Kiểm Thử Tự Động (Unit / Integration Test):** `MedicalPiiServiceTest.java` (**100% PASS**)
+> - **Backend Controller & Endpoint:** `MedicalPiiController` $\rightarrow$ `POST /api/v1/pii/deidentify` (API nội bộ/tiện ích xác minh; thực thi tự động trong `TriageService`, `MedicalDocumentAnalysisService`, `ClinicalQueryDefenseEngine`)
+> - **Frontend Tuyến & Giao Diện:** Không có màn hình UI riêng lẻ — chạy tự động trong luồng `/patient/triage` và `/patient/documents` trước khi gửi ngữ cảnh tới LLM
+> - **Cơ Sở Dữ Liệu & Di Trú Flyway:** `N/A (Stateless Memory)`
+> - **Tầng Dịch Vụ & Kho Dữ Liệu:** `MedicalPiiService` $\rightarrow$ Stateless Regex & NER Pipeline (6 nhóm PII: Họ tên, CCCD, BHYT, SĐT, địa chỉ, ngày sinh)
+> - **Kiểm Thử Tự Động (Unit / Integration Test):** `MedicalPiiServiceTest.java`, `verify_security_owasp.py` (`TC-SEC-05`) (**100% PASS**)
 
 | Attribute | Specification Details |
 | :--- | :--- |
 | **Use Case ID** | `UC-PAT-18` |
-| **Use Case Name** | De-identify Medical PII in Text |
+| **Use Case Name** | Automated Internal Medical PII De-identification (Backend Guardrail) |
 | **Created By** | SE-AI Capstone Team |
 | **Created Date** | 15/02/2026 |
-| **Primary Actor** | Patient (System Pre-processor) |
-| **Secondary Actor** | External Gateway |
-| **Description** | MediAssist-AI Privacy Engine — PII tokens (names, phone numbers, CCCD) redacted with privacy placeholders. |
-| **Trigger** | Patient submits clinical text for PII sanitization. |
+| **Primary Actor** | System Pre-processor (Triggered automatically by Triage & OCR flows) |
+| **Secondary Actor** | External LLM Gateway (receives sanitized text only) |
+| **Description** | Automated Privacy Engine — Redacts sensitive personal identifiers (names, phone numbers, CCCD, BHYT, address, DOB) internally before external LLM invocation or security logging, and exposes verification API `/api/v1/pii/deidentify`. |
+| **Trigger** | Patient submits symptoms (`/api/v1/triage/assess`) or uploads a medical document (`/api/v1/documents/analyze`). |
 | **Pre-conditions** | Input text length <= 20,000 characters (`@Size(max = 20000)`). |
-| **Post-conditions** | PII tokens (names, phone numbers, CCCD) redacted with privacy placeholders. |
-| **Normal Flow** | Step 1: Frontend calls HTTP POST `/api/v1/pii/deidentify` with `DeidentifyTextRequest(text)`.<br>Step 2: Backend `MedicalPiiService` scans for Vietnamese identifiers:<br>- Phone numbers: replaced with `[PHONE_REDACTED]`<br>- Citizen ID / CCCD: replaced with `[CITIZEN_ID_REDACTED]`<br>- Email addresses: replaced with `[EMAIL_REDACTED]`<br>- Personal patient names: replaced with `[PATIENT_NAME]`<br>Step 3: Backend returns `DeidentificationResult(sanitizedText, entitiesFound)`. |
+| **Post-conditions** | PII tokens redacted with placeholders (`[PHONE_REDACTED]`, `[CITIZEN_ID_REDACTED]`, `[EMAIL_REDACTED]`, `[PATIENT_NAME]`); 0 raw PII leaked in logs (`TC-SEC-05`). |
+| **Normal Flow** | Step 1: Backend `TriageService` / `MedicalDocumentAnalysisService` invokes `MedicalPiiService.maskPii(...)` internally (or via `/api/v1/pii/deidentify` endpoint).<br>Step 2: `MedicalPiiService` replaces phone numbers, CCCD, BHYT, email addresses, street addresses, and personal names with placeholders.<br>Step 3: Sanitized text (`sanitizedText`) is forwarded to LLM while `piiProtected=true` and `entitiesFound` count are returned in metadata. |
 | **Alternative Flow** | None. |
 | **Exceptions** | - Exc Flow 12a: Text Exceeds 20,000 Characters:<br>1. Validation fails; backend returns HTTP 400 Bad Request (Security Fix BE-12). |
 | **Priority** | High (P1) |
-| **Frequency of Use** | High (Frequent operational use) |
+| **Frequency of Use** | High (Automated on every AI call) |
 | **Business Rules** | - BR-24: De-identification complies with Decree 13/2023/NĐ-CP and HIPAA Safe Harbor. |
 | **Data Entities Involved** | None (pure in-memory text filter). |
-| **User Interface Controls** | Privacy badge, toggle "Bảo vệ thông tin cá nhân (Ẩn PII)". |
+| **User Interface Controls** | Không có màn hình bật/tắt riêng — hiển thị trạng thái bảo vệ PII (`piiProtected`) trên kết quả phân tích tài liệu OCR. |
 
 
 
@@ -1258,36 +1228,35 @@ graph TD
 
 ---
 
-#### UC-DOC-13: Xuất Phiếu Khám & Bệnh Án Điện Tử Ra Tệp PDF Chuẩn Meddies (Export Medical Record PDF)
+#### UC-DOC-13: In Phiếu Khám & Bệnh Án Qua Trình Duyệt (`window.print()`) (Browser Print Consultation Record)
 
 > [!IMPORTANT]
 > **ÁNH XẠ KỸ THUẬT 1-TO-1 (TECHNICAL TRACEABILITY MAPPING)**
-> - **Backend Controller & Endpoint:** `MedicalDocumentController` $\rightarrow$ `GET /api/v1/documents/sample-random-pdf` (Quyền: `PUBLIC / AUTH_DEFAULT, isAuthenticated()`)
-> - **Frontend Tuyến & Giao Diện:** Tuyến `/doctor, /patient` $\rightarrow$ Màn hình `DoctorDashboard.tsx, PatientDashboard.tsx`
+> - **Backend Controller & Endpoint:** Dữ liệu hồ sơ tải từ `AppointmentController` (`GET /api/v1/appointments/{id}`); riêng `MedicalDocumentController` (`GET /api/v1/documents/sample-random-pdf`) + `MeddiesPdfGeneratorService` chỉ phục vụ sinh phiếu xét nghiệm mẫu thử nghiệm OCR trên Landing Page.
+> - **Frontend Tuyến & Giao Diện:** Tuyến `/doctor, /doctor/patients, /patient` $\rightarrow$ Màn hình `DoctorDashboard.tsx`, `DoctorPatientRecordsPage.tsx`, `PatientDashboard.tsx` (gọi trực tiếp `window.print()`).
 > - **Cơ Sở Dữ Liệu & Di Trú Flyway:** Bảng `appointments` $\rightarrow$ Bản di trú `V1__initial_schema.sql, V36__remove_vitals_and_prescriptions.sql`
-> - **Tầng Dịch Vụ & Kho Dữ Liệu:** `MeddiesPdfGeneratorService` $\rightarrow$ `AppointmentRepository`
 > - **Kiểm Thử Tự Động (Unit / Integration Test):** `MeddiesPdfGeneratorServiceTest.java` (**100% PASS**)
 
 | Attribute | Specification Details |
 | :--- | :--- |
 | **Use Case ID** | `UC-DOC-13` |
-| **Use Case Name** | Export Medical Record PDF |
+| **Use Case Name** | Print Consultation & Medical Record via Browser (`window.print()`) |
 | **Created By** | SE-AI Capstone Team |
 | **Created Date** | 15/02/2026 |
 | **Primary Actor** | Doctor, Patient |
-| **Secondary Actor** | Clinical Ontology Registry (WHO ICD-10 & LOINC), PDF Scribe |
-| **Description** | MediAssist-AI Document Generation Subsystem — Printable PDF file generated via `MeddiesPdfGeneratorService`. |
-| **Trigger** | User clicks "In Phiếu Khám / Bệnh Án" on completed encounter. |
-| **Pre-conditions** | Appointment status is `COMPLETED`. |
-| **Post-conditions** | Printable PDF file generated via `MeddiesPdfGeneratorService`. |
-| **Normal Flow** | Step 1: User clicks print icon on encounter card.<br>Step 2: Backend generates official medical report PDF including hospital header, patient info, chief complaint, ICD-10 diagnosis, consultation notes, treatment plan, follow-up date, and doctor sign-off.<br>Step 3: Browser opens PDF print preview. |
-| **Alternative Flow** | None. |
+| **Secondary Actor** | Browser Print / Save-as-PDF Dialog |
+| **Description** | Printable clinical encounter summary rendered cleanly via browser `window.print()` (Save as PDF with full Unicode Vietnamese typography). |
+| **Trigger** | User clicks Print button on encounter record card/modal. |
+| **Pre-conditions** | Appointment details are loaded. |
+| **Post-conditions** | Browser print dialog opens ready for physical printing or Save-as-PDF export. |
+| **Normal Flow** | Step 1: User opens an encounter summary on `DoctorDashboard`, `DoctorPatientRecordsPage`, or `PatientDashboard`.<br>Step 2: User clicks the Print button (`onClick={() => window.print()}`).<br>Step 3: Browser opens native print/Save-as-PDF preview showing patient info, ICD-10 diagnosis, clinical notes, and treatment plan. |
+| **Alternative Flow** | - Demo Sample PDF: `LandingPage.tsx` calls `GET /api/v1/documents/sample-random-pdf` (`MeddiesPdfGeneratorService`) to generate a sample laboratory PDF for trying OCR. |
 | **Exceptions** | None. |
 | **Priority** | Medium (P2) |
 | **Frequency of Use** | Medium (Periodic / Administrative) |
 | **Business Rules** | None. |
 | **Data Entities Involved** | `appointments`, `doctor_profiles`, `users`. |
-| **User Interface Controls** | Print / Export PDF button. |
+| **User Interface Controls** | Print button (`window.print()`) on Doctor/Patient encounter views. |
 
 ---
 
