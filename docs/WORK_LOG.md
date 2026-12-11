@@ -7,6 +7,29 @@
 
 ---
 
+## [2026-12-11 09:58:00] - NỐI LIỀN LUỒNG END-TO-END: UPLOAD OCR -> AI TRIAGE KÈM NGỮ CẢNH OCR -> ĐẶT LỊCH KẾT HỢP (`develop` -> `master`)
+- **Thời gian & Tiêu đề:** `2026-12-11 09:58:00` — Hiện thực hóa cầu nối End-to-End trọn vẹn từ màn hình Upload OCR (`/patient/documents`, `DocumentSummarizerPage.tsx`) sang AI Phân tích triệu chứng (`/patient/triage`, `SymptomTriagePage.tsx` + `TriageService.java`) để bệnh nhân mô tả thêm triệu chứng thực tế kèm ngữ cảnh chỉ số OCR trước khi xếp hạng bác sĩ `WHRF-SOTA` và đặt lịch đính kèm cả `medicalDocumentId` lẫn `triageSessionId`.
+- **Quyết định kỹ thuật & Thay đổi chính:**
+  1. **Backend DTO & Service (`TriageRequest.java`, `TriageResponse.java`, `TriageService.java`):**
+     - Bổ sung `medicalDocumentId`, `ocrClinicalContext` vào `TriageRequest` và `linkedDocumentId`, `linkedDocumentName` vào `TriageResponse`.
+     - Trong `TriageService.assessSymptoms(...)`: giữ `RedFlagService` & `ClinicalQueryDefenseEngine` chạy thuần trên `symptoms` của bệnh nhân; tách `resolveOcrContext(...)` kiểm tra quyền sở hữu tài liệu (`MedicalDocumentRepository` + `DocumentAnalysisRepository`, chống BOLA/IDOR) rồi hợp nhất ngữ cảnh OCR vào truy xuất tri thức `V31`, prompt `ClinicalRagService.performTriageRagAnalysis(...)` (cả online LLM & deterministic offline fallback), và phản hồi `profileContextUsed`/`profileContextItems`.
+  2. **Frontend OCR -> Triage -> Combined Booking (`DocumentSummarizerPage.tsx`, `SymptomTriagePage.tsx`):**
+     - `DocumentSummarizerPage.tsx`: Thêm nút `"Mô tả thêm triệu chứng với AI"` và thẻ callout *"Bước tiếp theo · Kết hợp OCR & Triệu chứng lâm sàng"* (`"Phân tích triệu chứng kèm phiếu này"`) chuyển hướng sang `/patient/triage` mang theo `medicalDocumentId`, `fileName`, `abnormalSummary` và `ocrClinicalContext`.
+     - `SymptomTriagePage.tsx`: Đọc `location.state`, hiển thị banner xác nhận phiếu OCR đính kèm (`linked-ocr-banner`), gửi kèm `medicalDocumentId` & `ocrClinicalContext` tới `POST /api/v1/triage/assess`, và truyền cả `triageSessionId` lẫn `medicalDocumentId` sang `BookingModal` để bác sĩ xem đồng thời cả phiếu xét nghiệm lẫn SBAR trên Consultation Desk.
+- **Danh sách tệp tin:**
+  - `[MOD]` `backend/src/main/java/com/mediassist/dto/TriageRequest.java`, `backend/src/main/java/com/mediassist/dto/TriageResponse.java`, `backend/src/main/java/com/mediassist/service/TriageService.java`
+  - `[MOD]` `backend/src/test/java/com/mediassist/TriageServiceTest.java`
+  - `[MOD]` `frontend/src/pages/patient/DocumentSummarizerPage.tsx`, `frontend/src/pages/patient/SymptomTriagePage.tsx`
+  - `[MOD]` `docs/USE_CASES.md`, `docs/WORK_LOG.md`, `report_2/*` (qua `compile_docs_bundle.py`), `docs-bundle.js`, `report_{1..5}/docs-bundle.js`
+- **Tài liệu đã đồng bộ:** `docs/USE_CASES.md` (`UC-PAT-01`, `UC-PAT-05`), `docs/WORK_LOG.md`, Google Doc Biên bản Hội đồng 1.2 (`1EUwHx3ngBKo0_ARI5bxyFeAHR5Ap8Iweb2yv_3ATdJ0`).
+- **Bằng chứng kiểm thử:**
+  - `mvn -f backend/pom.xml clean test`: **`Tests run: 513, Failures: 0, Errors: 0, Skipped: 0`** (`BUILD SUCCESS` trong `19.922s`, `51` classes giữ nguyên 1:1 với `Report5_Unit_Test.xlsx`).
+  - `VITE_USE_MOCK=false npm run build`: **`2355 modules transformed`**, **`built in 3.04s`** (`0` lỗi TypeScript).
+- **Điểm nóng Tech Lead cần Review:**
+  - Đường truyền OCR (`medicalDocumentId` + `ocrClinicalContext`) luôn kiểm tra quyền sở hữu `doc.getUser().getId()` trên `TriageService` và không làm ô nhiễm lớp tiền xử lý Red-Flag / NegEx.
+
+---
+
 ## [2026-12-11 09:24:00] - ĐỒNG BỘ BÁO CÁO EXCEL REPORT 5, TÀI LIỆU HỘI ĐỒNG 1.2 & PHÁT HÀNH GITFLOW `v3.0.2-defense-ready` (`develop` -> `master`)
 - **Thời gian & Tiêu đề:** `2026-12-11 09:24:00` — Khôi phục nhánh làm việc về `develop`, chạy kiểm thử thực tế, dọn sạch và tái tạo 2 tệp Excel Report 5 (`0` lỗi công thức / `0` Fail), đồng bộ 100% số liệu `143/143 QA Test Cases` trên toàn bộ `docs/` & `report_1..5/`, cập nhật `develop` và đóng gói phát hành lên `master` (`v3.0.2-defense-ready`).
 - **Quyết định kỹ thuật & Thay đổi chính:**

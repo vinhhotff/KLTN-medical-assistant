@@ -2,6 +2,7 @@ package com.mediassist.dto;
 
 import jakarta.validation.constraints.NotBlank;
 import java.util.List;
+import java.util.UUID;
 
 public class TriageRequest {
 
@@ -15,6 +16,11 @@ public class TriageRequest {
     private Double latitude;
     private Double longitude;
     private String location;
+
+    // Optional linked OCR document context from /patient/documents -> /patient/triage handoff
+    private UUID medicalDocumentId;
+    @jakarta.validation.constraints.Size(max = 2000, message = "Ngữ cảnh xét nghiệm không được vượt quá 2000 ký tự")
+    private String ocrClinicalContext;
 
     public TriageRequest() {}
 
@@ -37,4 +43,10 @@ public class TriageRequest {
 
     public String getLocation() { return location; }
     public void setLocation(String location) { this.location = location; }
+
+    public UUID getMedicalDocumentId() { return medicalDocumentId; }
+    public void setMedicalDocumentId(UUID medicalDocumentId) { this.medicalDocumentId = medicalDocumentId; }
+
+    public String getOcrClinicalContext() { return ocrClinicalContext; }
+    public void setOcrClinicalContext(String ocrClinicalContext) { this.ocrClinicalContext = ocrClinicalContext; }
 }

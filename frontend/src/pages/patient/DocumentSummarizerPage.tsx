@@ -101,7 +101,7 @@ const PACKAGE_DISPLAY: Record<PackageCode, { tag: string; badge?: string; highli
     tone: 'amber',
   },
 };
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import type { PatientDocumentItem, PatientProfileData } from '../../types/patient';
 import { placeOnRange } from '../../utils/labRange';
 
@@ -267,6 +267,7 @@ interface UserQuota {
 export const DocumentSummarizerPage: React.FC = () => {
   const { user } = useAuthStore();
   const toast = useToast();
+  const navigate = useNavigate();
   const { isUnverified } = useEmailVerification();
   const [searchParams, setSearchParams] = useSearchParams();
   const focusId = searchParams.get('focusId');
@@ -939,6 +940,37 @@ Kết luận: Thiểu năng tuần hoàn não, rối loạn tiền đình trung 
             analysis.filesCount && analysis.filesCount > 1 ? `${analysis.filesCount} tệp` : null,
           ].filter(Boolean);
 
+          const handleContinueToSymptomTriage = () => {
+            const abnormalSummary = abnormal
+              .slice(0, 8)
+              .map(
+                (i) =>
+                  `${i.name}: ${i.value}${i.unit ? ' ' + i.unit : ''} (${
+                    i.status === 'CRITICAL_PANIC' ? 'Nguy kịch' : isHigh(i) ? 'Cao' : 'Thấp'
+                  })`,
+              )
+              .join('; ');
+            const ocrParts = [
+              displayFileName && `Tệp: ${displayFileName}`,
+              abnormalSummary && `Chỉ số bất thường: ${abnormalSummary}`,
+              displaySpecialtyName && `Định hướng cận lâm sàng: ${displaySpecialtyName}`,
+              (displaySummary || displayExplanation) &&
+                `Tóm tắt OCR: ${(displaySummary || displayExplanation).slice(0, 400)}`,
+            ].filter(Boolean);
+            navigate('/patient/triage', {
+              state: {
+                fromOcr: true,
+                medicalDocumentId: analysis.documentId || null,
+                fileName: displayFileName,
+                recommendedSpecialtyName: displaySpecialtyName || null,
+                recommendedSpecialtySlug: displaySpecialtySlug || null,
+                abnormalSummary,
+                clinicalSummary: (displaySummary || displayExplanation || '').slice(0, 400),
+                ocrClinicalContext: ocrParts.join(' | '),
+              },
+            });
+          };
+
           return (
             <div id="analysis-results" className="space-y-5 scroll-mt-6">
               <button
@@ -964,6 +996,14 @@ Kết luận: Thiểu năng tuần hoàn não, rối loạn tiền đình trung 
                     className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border border-slate-200 bg-white text-sm font-medium text-slate-800 hover:bg-slate-50 transition cursor-pointer"
                   >
                     <Printer className="w-4 h-4" /> In kết quả
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleContinueToSymptomTriage}
+                    data-testid="continue-to-triage-btn"
+                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold transition cursor-pointer shadow-xs"
+                  >
+                    <Sparkles className="w-4 h-4" /> Mô tả thêm triệu chứng với AI
                   </button>
                   {displaySpecialtySlug && displayDoctors.length > 0 && (
                     <a
@@ -1122,6 +1162,25 @@ Kết luận: Thiểu năng tuần hoàn não, rối loạn tiền đình trung 
                         </div>
                       </div>
                     )}
+                  </section>
+
+                  {/* End-to-End handoff to Symptom Triage AI with OCR context */}
+                  <section className="rounded-2xl border border-teal-200 bg-teal-50/70 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 print:hidden">
+                    <div className="space-y-1">
+                      <p className="text-xs font-bold uppercase tracking-wider text-teal-800 flex items-center gap-1.5">
+                        <Sparkles className="w-3.5 h-3.5" /> Bước tiếp theo · Kết hợp OCR &amp; Triệu chứng lâm sàng
+                      </p>
+                      <p className="text-sm text-slate-800">
+                        Phiếu xét nghiệm chỉ phản ánh chỉ số cận lâm sàng. Hãy mô tả thêm triệu chứng bạn đang cảm thấy trong người để AI phân tích tổng hợp và đề xuất bác sĩ sát nhất.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleContinueToSymptomTriage}
+                      className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-sm font-semibold transition cursor-pointer shrink-0"
+                    >
+                      Phân tích triệu chứng kèm phiếu này <ChevronRight className="w-4 h-4" />
+                    </button>
                   </section>
 
                   {/* Indicator table */}

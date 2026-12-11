@@ -33,6 +33,10 @@ public class TriageResponse {
     private List<String> profileContextItems;
     private String appliedLocation;
 
+    // Linked OCR document metadata when triage is combined with uploaded lab/Rx OCR
+    private UUID linkedDocumentId;
+    private String linkedDocumentName;
+
     public TriageResponse() {}
 
     public boolean isMedicalRelated() { return medicalRelated; }
@@ -91,4 +95,10 @@ public class TriageResponse {
 
     public String getAppliedLocation() { return appliedLocation; }
     public void setAppliedLocation(String appliedLocation) { this.appliedLocation = appliedLocation; }
+
+    public UUID getLinkedDocumentId() { return linkedDocumentId; }
+    public void setLinkedDocumentId(UUID linkedDocumentId) { this.linkedDocumentId = linkedDocumentId; }
+
+    public String getLinkedDocumentName() { return linkedDocumentName; }
+    public void setLinkedDocumentName(String linkedDocumentName) { this.linkedDocumentName = linkedDocumentName; }
 }
