@@ -764,7 +764,7 @@ LIMIT 5;
 
 * **RPO (Recovery Point Objective):** $\le 5$ phút thông qua **PostgreSQL WAL Archiving** (Write-Ahead Logging) lưu trữ trên S3 Cold Storage.
 * **RTO (Recovery Time Objective):** $\le 30$ phút cho khôi phục tự động toàn bộ cụm Primary-Replica.
-* **Mã hóa:** Toàn bộ dữ liệu at-rest (Data at Rest) được mã hóa AES-256 ở tầng Tablespace; đường truyền (Data in Transit) bắt buộc TLS 1.3.
+* **Bảo mật & Mã hóa dữ liệu (Thẩm định thực tế):** Mật khẩu lưu dạng **BCrypt**, token khôi phục/xác minh email lưu băm **SHA-256** (`64` hex chars), tệp bệnh án trên MinIO S3 Private Bucket chỉ cấp quyền qua Presigned URL **HMAC-SHA256** (TTL `900s`). Đường truyền Production dùng **Cloudflare Edge HTTPS / Nginx TLS 1.2–1.3** (`nginx/nginx.conf`); cụm PostgreSQL 16 Docker (`pgvector:pg16`) dùng Docker volume nội bộ (chưa bật TDE mã hóa tablespace cấp OS/DB).
 
 ---
 

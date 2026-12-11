@@ -7,6 +7,49 @@
 
 ---
 
+## [2026-12-11 09:24:00] - ĐỒNG BỘ BÁO CÁO EXCEL REPORT 5, TÀI LIỆU HỘI ĐỒNG 1.2 & PHÁT HÀNH GITFLOW `v3.0.2-defense-ready` (`develop` -> `master`)
+- **Thời gian & Tiêu đề:** `2026-12-11 09:24:00` — Khôi phục nhánh làm việc về `develop`, chạy kiểm thử thực tế, dọn sạch và tái tạo 2 tệp Excel Report 5 (`0` lỗi công thức / `0` Fail), đồng bộ 100% số liệu `143/143 QA Test Cases` trên toàn bộ `docs/` & `report_1..5/`, cập nhật `develop` và đóng gói phát hành lên `master` (`v3.0.2-defense-ready`).
+- **Quyết định kỹ thuật & Thay đổi chính:**
+  1. **Làm sạch & tái tạo 2 bảng tính Excel Report 5 (`scripts/update_report5_excel.py`):**
+     - `report_5/Report5_Unit_Test.xlsx`: **55 sheets** (`UT01`–`UT51`), **51/51 Classes — 513/513 PASS 100%** (`N=271`, `A=146`, `B=96`), vá lỗi cache công thức `Functions!E4/E5`, `887` công thức (`0` lỗi công thức, `0` ô thiếu cached value).
+     - `report_5/Report5_Test_Report.xlsx`: **33 sheets** (`SC01`–`SC30`), **143/143 Test Cases PASS 100%** qua cả Rounds 1–3 (`0` Failed, gồm `SC30_SecurityOWASP` **18/18 PASS**), loại bỏ `3` dead test cases của các tính năng đã gỡ tại `V36`/`V37` (`146 -> 143`: `TC-SC07-02` QR Ticket, `TC-SC12-05` NEWS-2, `TC-SC12-06` DDI/E-Rx), sửa `DoctorVettingPage`/`AiStatsPage` và ánh xạ đủ 100% ảnh `report_5/images/`, `585` công thức (`0` lỗi công thức, `0` ô thiếu cached value).
+  2. **Đồng bộ tài liệu & Bundle (`143/143 QA Test Cases`):**
+     - Cập nhật đồng nhất số liệu `143/143` trong 9 tệp `docs/*.md` và biên dịch lại `report_1..5/*.md` + 6 tệp `docs-bundle.js` (`21` docs, `1320.9 KB`).
+  3. **Đồng bộ GitFlow (`develop` & `master`):**
+     - Đẩy đầy đủ `develop` (gồm cả bản vá `feature/docs-reconcile-v3` và bản cập nhật Report 5 mới) lên `origin/develop`, merge `--no-ff` vào `master`, gắn tag `v3.0.2-defense-ready` và đẩy `origin/master --tags`.
+- **Danh sách tệp tin:**
+  - `[MOD]` `scripts/update_report5_excel.py`, `report_5/Report5_Unit_Test.xlsx`, `report_5/Report5_Test_Report.xlsx`, `docs/WORK_LOG.md`
+  - `[MOD]` `docs/BIEN_BAN_GIAI_TRINH_HOI_DONG.md`, `docs/CAPSTONE_DEFENSE.md`, `docs/CAPSTONE_PRESENTATION_SLIDES.md`, `docs/HUONG_DAN_PHAN_BIEN_VA_HOC_CODE_HOI_DONG.md`, `docs/MASTER_TRACEABILITY_INDEX.md`, `docs/PROJECT_CHARTER_AND_PLAN.md`, `docs/README.md`, `docs/SRS_MediAssist_AI.md`, `docs/TEST_REPORT_MediAssist_AI.md`
+  - `[MOD]` `report_1/REPORT_1_PROJECT_CHARTER_AND_PLAN.md`, `report_3/REPORT_3_SRS_SOFTWARE_REQUIREMENTS_SPECIFICATION.md`, `report_5/REPORT_5_TEST_REPORT_AND_VERIFICATION.md`, `docs-bundle.js`, `report_{1..5}/docs-bundle.js`
+- **Tài liệu đã đồng bộ:** Toàn bộ `docs/`, `report_1..5/` và Google Doc Biên bản Hội đồng 1.2 (`1EUwHx3ngBKo0_ARI5bxyFeAHR5Ap8Iweb2yv_3ATdJ0`).
+- **Bằng chứng kiểm thử (sau chỉnh sửa trên `develop`):**
+  - `mvn -f backend/pom.xml clean test`: `Tests run: 513, Failures: 0, Errors: 0, Skipped: 0` (`BUILD SUCCESS` trong `26.362s`).
+  - `VITE_USE_MOCK=false npm run build`: `2355 modules transformed`, `built in 7.75s` (`0` lỗi TypeScript).
+  - `/usr/bin/python3` + `openpyxl`: `Report5_Unit_Test.xlsx` (`55` sheets, `887` formulas, `missing_cached=0`, `formula_errors=0`); `Report5_Test_Report.xlsx` (`33` sheets, `585` formulas, `missing_cached=0`, `formula_errors=0`).
+- **Điểm nóng Tech Lead cần Review:**
+  - Kiểm tra đồng bộ cuối cùng trên Slide Canva (`T29`) ngoài repo để khớp `143/143` & `51/513` trước ngày bảo vệ Hội đồng 1.2.
+
+---
+
+## [2026-12-08 10:30:00] - RÀ SOÁT 2 CHIỀU CODE–DOC & ĐỒNG BỘ HOÀN CHỈNH HỆ THỐNG TÀI LIỆU (`feature/docs-reconcile-v3`)
+- **Thời gian & Tiêu đề:** `2026-12-08 10:30:00` — Thực hiện rà soát 2 chiều nghiêm ngặt (Doc có mà Project không có vs Project có mà Doc chưa có, đặc biệt kiểm chứng chéo phần Security & Tests) và đồng bộ 100% `docs/*.md`, `report_1..5/`, `docs-bundle.js` cùng Google Doc Report 7 theo đúng thực tế mã nguồn `master` (`v3.0.1-defense-docs`).
+- **Quyết định kỹ thuật & Thay đổi chính:**
+  1. **Gỡ bỏ thông số ma & tính năng đã loại bỏ (`V36`, `V37`, VNPay cũ, AES-256 giả định):**
+     - Sửa `docs/TEST_REPORT_MediAssist_AI.md` & `docs/MASTER_TRACEABILITY_INDEX.md`: gỡ bỏ lớp test không còn tồn tại `PrescriptionNormalizationTest` (đưa về chuẩn **`51` Classes / `513` Unit Tests PASS 100%**, `N=271 · A=146 · B=96`, khớp `Report5_Unit_Test.xlsx` `v3.3`), cập nhật kho RAG `V31` lên **`189` chunks** (`120` ICD-10 + `45` LOINC + `24` BYT), sửa URL thật `/api/v1/clinical/ontology/*` (khóa `hasAnyRole('DOCTOR','ADMIN')` trên `SecurityConfig`), sửa OWASP Proof #1 (`PATCH /appointments/{id}/status` thay vì `/ticket` đã xóa), sửa diễn giải `SEC-17` (`evilCorsReflected=False` + security headers), và ghi rõ Playwright E2E gồm **12 specs (`73` ca chức năng + `32` `ux-capture`) dùng `mockApi`**.
+     - Sửa `docs/DATABASE_DESIGN.md` & `docs/REQUIREMENTS_ANALYSIS_AND_DOMAIN_MODEL.md`: bỏ khẳng định sai `"mã hóa AES-256 ở tầng Tablespace PostgreSQL"`, nêu đúng hiện trạng bảo mật thực tế (BCrypt, SHA-256 token hash, MinIO Private HMAC-SHA256 15p, Nginx/Cloudflare TLS 1.3 prod; volume Docker PG16 cục bộ chưa bật TDE).
+     - Sửa `docs/SRS_MediAssist_AI.md`, `docs/SDD_MediAssist_AI.md`, `docs/USE_CASES.md`, `docs/PROJECT_CHARTER_AND_PLAN.md`, `docs/CAPSTONE_DEFENSE.md`, `docs/CAPSTONE_PRESENTATION_SLIDES.md`, `docs/CLINICAL_GROUNDING_AND_EVIDENCE_DEFENSE.md`, `docs/README.md`, `scripts/compile_docs_bundle.py`: gỡ toàn bộ endpoint/tính năng không tồn tại (`/payments/create-url`, `/payments/vnpay-ipn`, `/appointments/{id}/check-in`, `/ticket`, `/doctors/me/call-next`, `/admin/audit-logs/export`, `/auth/refresh`, `/doctor-reviews`, `/doctors/search`, `/patient-profiles/me`, `/triage/analyze`, `NEWS-2`, `vital_signs_json`, `prescription_json`).
+  2. **Đồng bộ Google Doc Report 7 (`1rN9agEpzg1me6q2AV8S2UWjr5E5fnlSiSybQsUj1Clo`):**
+     - Vá `UC-ONT-01` (`Doctor, Admin`), `UC-CLIN-SAFE` (bỏ `NEWS-2` & `DDI`), `UC-DOC-12` post-conditions (bỏ `Vital signs JSON` & `prescription JSON`), `UC-PAT-08` & `UC-PAT-10` (`/checkout`, `/verify`, `/webhook/stripe`), `EV-06`/`EV-12` (`12 Active Specs`, bỏ tham chiếu `payment-refund.spec.ts` không tồn tại), `EV-15` (minh bạch `88/104` ca chạy `Deterministic Offline Fallback` khi cạn quota Gemini free), và số lượng bác sĩ baseline.
+- **Danh sách tệp tin:**
+  - `[MOD]` `docs/TEST_REPORT_MediAssist_AI.md`, `docs/MASTER_TRACEABILITY_INDEX.md`, `docs/DATABASE_DESIGN.md`, `docs/SRS_MediAssist_AI.md`, `docs/SDD_MediAssist_AI.md`, `docs/USE_CASES.md`, `docs/PROJECT_CHARTER_AND_PLAN.md`, `docs/REQUIREMENTS_ANALYSIS_AND_DOMAIN_MODEL.md`, `docs/CAPSTONE_DEFENSE.md`, `docs/CAPSTONE_PRESENTATION_SLIDES.md`, `docs/CLINICAL_GROUNDING_AND_EVIDENCE_DEFENSE.md`, `docs/README.md`, `docs/WORK_LOG.md`, `scripts/compile_docs_bundle.py`
+  - `[MOD]` `report_{1..5}/*.md`, `docs-bundle.js`, `report_{1..5}/docs-bundle.js`
+- **Tài liệu đã đồng bộ:** Toàn bộ hệ thống báo cáo trong `docs/`, `report_1..5/` và Google Doc Report 7.
+- **Điểm nóng Tech Lead cần Review:**
+  - Nhánh `feature/perf-scale-test` (`+3` endpoint `/paged`, `52` classes / `525` tests, `1,025` bác sĩ) vẫn giữ tách biệt, chưa merge vào `develop`/`master`.
+  - Slide Canva `DAHb4VpfAYA` (`T29`) vẫn chưa được sửa trong phiên này (vẫn giữ trạng thái cần Tech Lead duyệt chỉnh).
+
+---
+
 ## [2026-12-07 21:10:00] - LÀM SẠCH 100% LỖI TEMPLATE (`T02`), ĐỒNG BỘ CẨM NANG PHẢN BIỆN & XUẤT BIÊN BẢN GIẢI TRÌNH WORD (`T01`, `v3.0.1-defense-docs`)
 - **Thời gian & Tiêu đề:** `2026-12-07 21:10:00` — Hoàn tất Phần 2 gói chuẩn bị bảo vệ trước Hội đồng: quét sạch 100% tàn dư template (`VinhHT`, `Quy Nhon / Da Nang`, tên thành viên/Supabase cũ trong `REPORT7_COVER_AND_TOC.md`), đồng bộ toàn diện [HUONG_DAN_PHAN_BIEN_VA_HOC_CODE_HOI_DONG.md](./HUONG_DAN_PHAN_BIEN_VA_HOC_CODE_HOI_DONG.md) theo hiện trạng hậu `V36`/`V37`, và biên soạn/xuất bản Biên bản Giải trình 14 điểm chuẩn Word [Bien_Ban_Giai_Trinh_Hoi_Dong.docx](./Bien_Ban_Giai_Trinh_Hoi_Dong.docx).
 - **Quyết định kỹ thuật & Thay đổi chính:**

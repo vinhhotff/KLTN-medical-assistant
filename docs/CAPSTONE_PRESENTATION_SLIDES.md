@@ -34,7 +34,7 @@
   - Slide 19: Quản Trị Tài Chính AI FinOps & Bảng Kiểm Toán Chi Phí Token
 - **PHẦN 5: LIVE DEMO, KIỂM THỬ & KẾT LUẬN (Slide 20 - 24)**
   - Slide 20: Kịch Bản Live Demo 5 Phút Vàng Trước Hội Đồng
-  - Slide 21: Đảm Bảo Chất Lượng Toàn Diện (457 Tests Backend / 48 Classes, 126 TCs, 74 Playwright E2E, k6 Load Test)
+  - Slide 21: Đảm Bảo Chất Lượng Toàn Diện (513 Tests Backend / 51 Classes, 143 TCs, 18/18 OWASP, 12 Playwright E2E Specs, k6 Load & Concurrency)
   - Slide 22: Kế Hoạch Mở Rộng Hệ Thống Trên Máy Chủ 16GB RAM / 512GB SSD
   - Slide 23: Đóng Góp Khoa Học, Hạn Chế & Hướng Phát Triển
   - Slide 24: Kết Luận, Lời Cảm Ơn & Sẵn Sàng Trả Lời Phản Biện (Q&A)
@@ -474,18 +474,17 @@
 * **Thời lượng:** 50 giây
 * **Gợi ý thiết kế Visual:**
   - Huy hiệu chất lượng (Quality Badges):
-    - `457 / 457 Backend Tests PASS trên 48 Test Classes (100%: 231N / 144A / 82B)` (Màu xanh lá rực rỡ).
-    - `TypeScript Strict Mode: 0 Error | 126/126 Test Cases (29 SC) | Playwright E2E: 74 PASS` (Build sạch 100%).
-    - Biểu đồ kết quả k6 Load Testing (500 Virtual Users, 0% Error Rate, Latency P95 $< 18\text{ms}$).
+    - `513 / 513 Backend Tests PASS trên 51 Test Classes (100%: 271N / 146A / 96B)` (Màu xanh lá rực rỡ).
+    - `TypeScript Strict Mode: 0 Error | 143/143 Test Cases (30 SC) | 18/18 OWASP Live | Playwright: 12 Specs (73 Functional + 32 UX Capture, MockAPI)` (Build sạch 100%).
+    - Biểu đồ kết quả k6 Load Testing (`500` VUs đọc cache `6,447 req/s`, `0%` Error) & Double-Booking Postgres (`1x 201` + `1x 409 SLOT_CONFLICT`).
 * **Nội dung hiển thị trên Slide:**
   - **Kiểm thử tự động hóa toàn diện:**
-    - **457/457 Unit & Slice Tests Backend trên 48 Test Classes vượt qua 100% (`mvn clean test`):** Bao phủ toàn bộ các dịch vụ trọng yếu (`AppointmentServiceTest`, `MedicalDocumentAnalysisServiceTest`, `AdminVettingServiceTest`, `AuthServiceEmailVerificationTest`, `DoctorSemanticSearchServiceTest`, `MinioStorageServiceTest`, `ClinicalKnowledgeRagServiceTest`, `ClinicalOntologyControllerTest`, `PatientAccessGuardTest`...).
-    - **Frontend Compile sạch 100% (`npm run build`):** **2,357 modules** được biên dịch trong `9.67s` với 0 lỗi TypeScript dưới chế độ nghiêm ngặt và chia nhỏ bundle tự động (Code-splitting).
-  - **Kiểm thử khả năng chịu tải (k6 Load Test):**
-    - Duy trì ổn định ở mức 500 người dùng ảo đồng thời (Virtual Users).
-    - Tỷ lệ lỗi giao dịch: **0.00%**, độ trễ $P95 < 18\text{ms}$ nhờ bộ nhớ đệm 2 lớp L1/L2.
+    - **513/513 Unit & Slice Tests Backend trên 51 Test Classes vượt qua 100% (`mvn -f backend/pom.xml clean test`):** Bao phủ toàn bộ các dịch vụ trọng yếu (`AppointmentServiceTest`, `MedicalDocumentAnalysisServiceTest`, `AdminVettingServiceTest`, `AuthServiceEmailVerificationTest`, `DoctorSemanticSearchServiceTest`, `MinioStorageServiceTest`, `ClinicalKnowledgeRagServiceTest`, `ClinicalOntologyControllerTest`, `PatientAccessGuardTest`...).
+    - **Frontend Compile sạch 100% (`npm run build`):** **2,355 modules** (`VITE_USE_MOCK=false`) được biên dịch với 0 lỗi TypeScript dưới chế độ nghiêm ngặt và chia nhỏ bundle tự động (Code-splitting).
+  - **Kiểm thử khả năng chịu tải & bảo mật (k6 + OWASP):**
+    - `k6` 500 VUs cho `0.00%` lỗi; Double-Booking Postgres trả chuẩn `1x 201` + `1x 409 SLOT_CONFLICT`; **18/18 OWASP API Security PASS**.
 * **Kịch bản lời thoại (Speaker Notes):**
-  > *"Để đảm bảo chất lượng phần mềm chuẩn doanh nghiệp, nhóm duy trì bộ kiểm thử tự động với **457 trên 457 bài test Backend qua 48 Test Classes**, **126/126 ca kiểm thử hệ thống trên 29 Scenarios** chạy thành công 100%, **74 kịch bản Playwright E2E PASS** và Frontend không có bất kỳ lỗi TypeScript nào. Thử nghiệm tải bằng k6 với 500 người dùng đồng thời cho tỷ lệ lỗi bằng 0% và độ trễ P95 dưới 18 mili-giây."*
+  > *"Để đảm bảo chất lượng phần mềm chuẩn doanh nghiệp, nhóm duy trì bộ kiểm thử tự động với **513/513 bài test Backend qua 51 Test Classes**, **143/143 ca kiểm thử hệ thống trên 30 Scenarios (bao gồm 18/18 kiểm thử bảo mật OWASP live)**, bộ **12 tệp Playwright E2E (73 ca chức năng + 32 ca chụp UX với mockApi)** và Frontend không có bất kỳ lỗi TypeScript nào. Thử nghiệm k6 Double-Booking trên PostgreSQL thật xác nhận chỉ duy nhất 1 giao dịch thành công (`201`), giao dịch trùng trả `409 SLOT_CONFLICT`."*
 
 ---
 

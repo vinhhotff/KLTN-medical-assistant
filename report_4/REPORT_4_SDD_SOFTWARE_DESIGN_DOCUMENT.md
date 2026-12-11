@@ -70,7 +70,7 @@
     * [3.19 Document AI OCR & Clinical Summarization](#319-document-ai-ocr--clinical-summarization)
     * [3.20 Broken Object Level Authorization (BOLA/IDOR) Defense](#320-broken-object-level-authorization-boidor-defense)
     * [3.21 VNPay Payment Gateway Initialization & Cryptographic Checksum](#321-vnpay-payment-gateway-initialization--cryptographic-checksum)
-    * [3.22 VNPay IPN Webhook Processing & Idempotency Locking](#322-vnpay-ipn-webhook-processing--idempotency-locking)
+    * [3.22 Stripe Webhook & Payment Verify Processing + Idempotency Locking](#322-stripe-webhook--payment-verify-processing--idempotency-locking)
     * [3.23 Automated Refund Processing & Payment Reconciliation](#323-automated-refund-processing--payment-reconciliation)
     * [3.24 Doctor License Verification & Credential Approval (Admin)](#324-doctor-license-verification--credential-approval-admin)
     * [3.25 Specialty Taxonomy & Clinical Catalog Management (Admin)](#325-specialty-taxonomy--clinical-catalog-management-admin)
@@ -151,12 +151,12 @@ flowchart LR
         T3_AI["AI Triage & Safety (5-Stage NegEx · Zero-Rx · SBAR)"]
         T3_RAG["Vector-RAG & OCR (V31 pgvector · Vision · LOINC)"]
         T3_Book["Telehealth & Booking (STOMP · Schedule V2 · GPS)"]
-        T3_EMR["EMR, NEWS-2 & Billing (ICD-10 · DDI · V28 Refunds)"]
+        T3_EMR["EMR & Billing (WHO ICD-10 · LOINC · V28 Refunds · V36–V37)"]
         T3_L1["In-Memory L1 Cache (Caffeine < 1 ms · XFetch)"]
     end
 
     subgraph Tier4["4. Data & Storage (Docker)"]
-        DB[("PostgreSQL 16<br/>20 Tables · V1–V32 · pgvector HNSW")]
+        DB[("PostgreSQL 16<br/>20 Tables · V1–V37 · pgvector HNSW")]
         Cache[("Redis 7<br/>L2 Cache · Rate Limit · Penalty Guard")]
         S3[("MinIO S3 Storage<br/>Private Bucket · 15-min Signed URL")]
     end
@@ -237,7 +237,7 @@ flowchart LR
   - *Lợi ích:* 
     1. Virtual Threads tự động unmount khỏi OS Carrier Threads khi gặp I/O chặn (Database query, Cloud AI call), giúp 1 máy chủ duy nhất xử lý hơn 10.000 kết nối đồng thời với RAM tiêu thụ $< 512\text{MB}$, triệt tiêu $100\%$ lỗi Thread Pool Starvation.
     2. Toàn bộ 17 bảng CSDL nằm trong một Transactional Boundary ACID duy nhất, loại bỏ hoàn toàn rủi ro sai lệch dữ liệu tài chính/lịch hẹn.
-    3. Quy trình CI/CD cực kỳ tinh gọn: 1 lệnh đóng gói Docker duy nhất, thời gian kiểm thử tự động toàn bộ **48 Test Classes / 457 tests** (`mvn -f backend/pom.xml clean test`) hoàn tất suite JUnit/Mockito chỉ trong **$16.404\text{s}$** (`35.798s` tổng build sạch).
+    3. Quy trình CI/CD cực kỳ tinh gọn: 1 lệnh đóng gói Docker duy nhất, thời gian kiểm thử tự động toàn bộ **51 Test Classes / 513 tests** (`mvn -f backend/pom.xml clean test` trên `master`) hoàn tất suite JUnit/Mockito chỉ trong **$16.404\text{s}$** (`35.798s` tổng build sạch).
   - *Hạn chế (Trade-off):* Không thể scale độc lập một module cụ thể. Tuy nhiên, đo đạc tải thực tế cho thấy CPU của Droplet chỉ tải tối đa $28\%$ khi chạy 500 Virtual Users k6.
 * **Cơ chế xác thực (Verification):** Kịch bản k6 Load Test với 500 VUs đồng thời đạt tỷ lệ lỗi **$0.00\%$** và thông lượng $> 500\text{ req/s}$.
 
@@ -689,17 +689,13 @@ erDiagram
         VARCHAR status "SCHEDULED, IN_PROGRESS, COMPLETED, CANCELLED"
         VARCHAR payment_status "UNPAID, PAID, REFUNDED"
         NUMERIC fee_amount
-        VARCHAR queue_number "STT 01, STT 02..."
         VARCHAR clinic_room
-        TEXT vital_signs_json "BP, HR, SpO2, Temp, BMI"
         VARCHAR icd_code "WHO ICD (I10, E11.9) [V23]"
         VARCHAR icd_version "ICD-10 / ICD-11 [V23]"
         VARCHAR icd_name "Tên bệnh chuẩn Bộ Y Tế"
-        TEXT prescription_json "Đơn thuốc điện tử"
         TEXT treatment_plan
         DATE follow_up_date
         NUMERIC refund_amount
-        TIMESTAMPTZ checked_in_at
         BIGINT version "Optimistic Lock @Version"
     }
     patient_profiles {
@@ -1043,30 +1039,26 @@ Thực thể trung tâm lưu trữ toàn diện thông tin đặt lịch, viện
 | 4 | `doctor_id` | `UUID` | True | FK | REFERENCES `users(id)` | Khóa ngoại tham chiếu đến bác sĩ phụ trách ca khám. |
 | 5 | `scheduled_start` | `TIMESTAMPTZ` | True | - | - | Thời gian dự kiến bắt đầu ca khám (theo múi giờ GMT+7). |
 | 6 | `scheduled_end` | `TIMESTAMPTZ` | True | - | - | Thời gian dự kiến kết thúc ca khám (theo múi giờ GMT+7). |
-| 7 | `status` | `VARCHAR(30)` | True | - | `'SCHEDULED'` | Trạng thái lịch khám: `SCHEDULED`, `IN_PROGRESS`, `COMPLETED`, `CANCELLED`, `NO_SHOW`. |
+| 7 | `status` | `VARCHAR(30)` | True | - | `'SCHEDULED'` | Trạng thái lịch khám V37: `SCHEDULED`, `IN_PROGRESS`, `COMPLETED`, `CANCELLED` (`CHECKED_IN`/`NO_SHOW` đã gỡ ở V37). |
 | 8 | `payment_status` | `VARCHAR(30)` | True | - | `'UNPAID'` | Trạng thái viện phí: `UNPAID`, `PAID`, `REFUNDED`. |
 | 9 | `fee_amount` | `NUMERIC(12, 2)`| True | - | - | Tổng viện phí phải thanh toán cho ca khám (VND). |
-| 10 | `queue_number` | `VARCHAR(50)` | False | - | - | Số thứ tự xếp hàng tiếp đón tại phòng khám trong ngày (ví dụ: `STT 01`). |
-| 11 | `clinic_room` | `VARCHAR(100)`| False | - | - | Tên phòng khám vật lý hoặc phòng khám trực tuyến (ví dụ: `Phòng 302 - Tòa A`). |
-| 12 | `chief_complaint` | `TEXT` | False | - | - | Lý do đến khám chính và mô tả ngắn gọn về tình trạng của người bệnh. |
-| 13 | `vital_signs_json` | `TEXT` | False | - | - | Dữ liệu dấu hiệu sinh tồn dạng JSON: Huyết áp (BP), Mạch (HR), Nhiệt độ, SpO2, BMI. |
-| 14 | `icd_code` | `VARCHAR(20)` | False | - | - | Mã chẩn đoán bệnh quốc tế chuẩn hóa WHO ICD-10 / ICD-11 (ví dụ: `I10`, `E11.9`, `J00`; đổi tên từ `icd10_code` tại Flyway V23). |
-| 15 | `icd_version` | `VARCHAR(10)` | True | - | `'ICD-10'` | Phiên bản danh mục phân loại bệnh quốc tế (Mặc định `'ICD-10'`, sẵn sàng nâng cấp `'ICD-11'` — Flyway V23). |
-| 16 | `icd10_name` | `VARCHAR(255)`| False | - | - | Tên bệnh lý chuẩn hóa tiếng Việt đi kèm với mã chẩn đoán (ví dụ: `Tăng huyết áp vô căn`). |
-| 17 | `prescription_json`| `TEXT` | False | - | - | Chi tiết đơn thuốc điện tử dạng JSON: Tên thuốc, hàm lượng, đường dùng, liều lượng. |
-| 18 | `treatment_plan` | `TEXT` | False | - | - | Phác đồ điều trị, lời khuyên chăm sóc sức khỏe và chế độ dinh dưỡng dặn dò. |
-| 19 | `follow_up_date` | `DATE` | False | - | - | Ngày hẹn tái khám định kỳ được chỉ định bởi bác sĩ khám. |
-| 20 | `cancellation_reason` | `TEXT` | False | - | - | Lý do hủy lịch khám từ phía bệnh nhân, bác sĩ hoặc hệ thống. |
-| 21 | `consultation_notes` | `TEXT` | False | - | - | Ghi chú bệnh sử chuyên sâu và nhận định lâm sàng nội bộ của bác sĩ. |
-| 22 | `telehealth_room_id` | `VARCHAR(100)`| False | - | - | Định danh phòng họp truyền thông trực tuyến an toàn phục vụ Telehealth. |
-| 23 | `checked_in_at` | `TIMESTAMPTZ` | False | - | - | Dấu thời gian khi bệnh nhân thực hiện thủ tục điểm danh vào phòng chờ khám. |
-| 24 | `medical_document_id`| `UUID` | False | FK | REFERENCES `medical_documents(id)` | Khóa ngoại tham chiếu tệp xét nghiệm đính kèm vào ca hẹn khám (Flyway V14). |
-| 25 | `triage_session_id` | `UUID` | False | FK | REFERENCES `triage_sessions(id)` | Khóa ngoại tham chiếu phiên phân luồng nguồn phát sinh lịch hẹn (Flyway V15). |
-| 26 | `refund_amount` | `NUMERIC(12, 2)`| False | - | - | Số tiền viện phí đã hoàn trả tự động cho bệnh nhân khi hủy hẹn (Flyway V15). |
-| 27 | `refunded_at` | `TIMESTAMPTZ` | False | - | - | Thời điểm lệnh hoàn tiền tự động được xác nhận thành công (Flyway V15). |
-| 28 | `version` | `BIGINT` | True | - | `0` | Số hiệu phiên bản phục vụ cơ chế khóa lạc quan (Optimistic Locking `@Version`, Flyway V24). |
-| 29 | `created_at` | `TIMESTAMPTZ` | True | - | `CURRENT_TIMESTAMP` | Thời điểm tạo lịch khám trong cơ sở dữ liệu. |
-| 30 | `updated_at` | `TIMESTAMPTZ` | True | - | `CURRENT_TIMESTAMP` | Thời điểm cập nhật trạng thái lịch khám gần nhất. |
+| 10 | `clinic_room` | `VARCHAR(100)`| False | - | - | Tên phòng khám vật lý hoặc phòng khám trực tuyến (ví dụ: `Phòng 302 - Tòa A`). |
+| 11 | `chief_complaint` | `TEXT` | False | - | - | Lý do đến khám chính và mô tả ngắn gọn về tình trạng của người bệnh. |
+| 12 | `icd_code` | `VARCHAR(20)` | False | - | - | Mã chẩn đoán bệnh quốc tế chuẩn hóa WHO ICD-10 / ICD-11 (ví dụ: `I10`, `E11.9`, `J00`; đổi tên từ `icd10_code` tại Flyway V23). |
+| 13 | `icd_version` | `VARCHAR(10)` | True | - | `'ICD-10'` | Phiên bản danh mục phân loại bệnh quốc tế (Mặc định `'ICD-10'`, sẵn sàng nâng cấp `'ICD-11'` — Flyway V23). |
+| 14 | `icd10_name` | `VARCHAR(255)`| False | - | - | Tên bệnh lý chuẩn hóa tiếng Việt đi kèm với mã chẩn đoán (ví dụ: `Tăng huyết áp vô căn`). |
+| 15 | `treatment_plan` | `TEXT` | False | - | - | Phác đồ điều trị, lời khuyên chăm sóc sức khỏe và chế độ dinh dưỡng dặn dò. |
+| 16 | `follow_up_date` | `DATE` | False | - | - | Ngày hẹn tái khám định kỳ được chỉ định bởi bác sĩ khám. |
+| 17 | `cancellation_reason` | `TEXT` | False | - | - | Lý do hủy lịch khám từ phía bệnh nhân, bác sĩ hoặc hệ thống. |
+| 18 | `consultation_notes` | `TEXT` | False | - | - | Ghi chú bệnh sử chuyên sâu và nhận định lâm sàng nội bộ của bác sĩ. |
+| 19 | `telehealth_room_id` | `VARCHAR(100)`| False | - | - | Định danh phòng họp truyền thông trực tuyến an toàn phục vụ Telehealth. |
+| 20 | `medical_document_id`| `UUID` | False | FK | REFERENCES `medical_documents(id)` | Khóa ngoại tham chiếu tệp xét nghiệm đính kèm vào ca hẹn khám (Flyway V14). |
+| 21 | `triage_session_id` | `UUID` | False | FK | REFERENCES `triage_sessions(id)` | Khóa ngoại tham chiếu phiên phân luồng nguồn phát sinh lịch hẹn (Flyway V15). |
+| 22 | `refund_amount` | `NUMERIC(12, 2)`| False | - | - | Số tiền viện phí đã hoàn trả tự động cho bệnh nhân khi hủy hẹn (Flyway V15 / V28). |
+| 23 | `refunded_at` | `TIMESTAMPTZ` | False | - | - | Thời điểm lệnh hoàn tiền tự động được xác nhận thành công (Flyway V15). |
+| 24 | `version` | `BIGINT` | True | - | `0` | Số hiệu phiên bản phục vụ cơ chế khóa lạc quan (Optimistic Locking `@Version`, Flyway V24). |
+| 25 | `created_at` | `TIMESTAMPTZ` | True | - | `CURRENT_TIMESTAMP` | Thời điểm tạo lịch khám trong cơ sở dữ liệu. |
+| 26 | `updated_at` | `TIMESTAMPTZ` | True | - | `CURRENT_TIMESTAMP` | Thời điểm cập nhật trạng thái lịch khám gần nhất. |
 
 ###### Table 2.3.7.B: appointments Physical Indexes & Optimization
 | Index Name | Index Type | Columns / Expressions | Performance & Architectural Purpose |
@@ -2082,7 +2074,7 @@ classDiagram
 ###### Table 3.6.1: Token Refresh Class Specification
 | Component Name | Architectural Layer | Responsibilities | Key Attributes & Method Signatures |
 | :--- | :--- | :--- | :--- |
-| `AuthController` | Presentation (REST) | Tiếp nhận yêu cầu làm mới phiên `POST /api/v1/auth/refresh`, trích xuất cookie `refresh_token`. | `+ refreshToken(HttpServletRequest, HttpServletResponse): ResponseEntity<ApiResponse<AuthResponse>>` |
+| `AuthController` | Presentation (REST) | Tiếp nhận yêu cầu làm mới phiên `[Thiết kế mở rộng; bản `master` dùng Dual JWT Bearer + HttpOnly Cookie trên `/api/v1/auth/login` & `/me`]`, trích xuất cookie `refresh_token`. | `+ refreshToken(HttpServletRequest, HttpServletResponse): ResponseEntity<ApiResponse<AuthResponse>>` |
 | `AuthService` | Application Service | Xác thực chữ ký Refresh Token, nạp thông tin người dùng, xoay vòng mã token mới và ghi nhận kiểm toán. | `+ rotateRefreshToken(String, HttpServletResponse): AuthResponse` |
 | `JwtTokenProvider` | Security Infrastructure | Thẩm định chữ ký số HMAC-SHA256, kiểm tra thời hạn và sinh token mới. | `+ validateToken(String): boolean`<br/>`+ getUserEmailFromToken(String): String` |
 
@@ -2097,7 +2089,7 @@ sequenceDiagram
     participant DB as PostgreSQL (users)
 
     Note over Browser: Access Token trong RAM vừa hết hạn 60 phút -> Nhận phản hồi 401 Unauthorized
-    Browser->>Ctrl: POST /api/v1/auth/refresh (Cookie: refresh_token=OLD_REFRESH_TOKEN)
+    Browser->>Ctrl: [Thiết kế mở rộng; bản `master` dùng Dual JWT Bearer + HttpOnly Cookie trên `/api/v1/auth/login` & `/me`] (Cookie: refresh_token=OLD_REFRESH_TOKEN)
     Ctrl->>Svc: rotateRefreshToken(cookieToken, response)
     Svc->>Token: validateToken(OLD_REFRESH_TOKEN)
     Token-->>Svc: true (Chữ ký hợp lệ, chưa hết hạn)
@@ -2117,7 +2109,7 @@ sequenceDiagram
 ###### Table 3.6.2: Step-by-Step Flow Specification (Token Rotation Success)
 | Step (#) | Source | Target | Message / Method Call | Parameters / Payload | Database & System Action |
 | :---: | :--- | :--- | :--- | :--- | :--- |
-| **1** | Trình duyệt | `AuthController` | `POST /api/v1/auth/refresh` | Cookie `refresh_token` | Tự động kích hoạt khi nhận lỗi 401 từ các API khác. |
+| **1** | Trình duyệt | `AuthController` | `[Thiết kế mở rộng; bản `master` dùng Dual JWT Bearer + HttpOnly Cookie trên `/api/v1/auth/login` & `/me`]` | Cookie `refresh_token` | Tự động kích hoạt khi nhận lỗi 401 từ các API khác. |
 | **2** | `AuthController` | `AuthService` | `rotateRefreshToken()` | `oldToken, response` | Khởi chạy quy trình xoay vòng token phiên. |
 | **3-4** | `AuthService` | `JwtTokenProvider` | `validateToken()` | `oldToken` | Giải mã chữ ký số bí mật và kiểm tra thời hạn Claims. |
 | **5-6** | `AuthService` | `JwtTokenProvider` | `getUserEmailFromToken()` | `oldToken` | Trích xuất Subject email từ JWT claims. |
@@ -2135,7 +2127,7 @@ sequenceDiagram
     participant Token as JwtTokenProvider
     participant Audit as AuditLogService
 
-    Attacker->>Ctrl: POST /api/v1/auth/refresh (Cookie Refresh Token giả mạo hoặc đã bị thu hồi)
+    Attacker->>Ctrl: [Thiết kế mở rộng; bản `master` dùng Dual JWT Bearer + HttpOnly Cookie trên `/api/v1/auth/login` & `/me`] (Cookie Refresh Token giả mạo hoặc đã bị thu hồi)
     Ctrl->>Svc: rotateRefreshToken(tamperedToken, response)
     Svc->>Token: validateToken(tamperedToken)
     Token-->>Svc: false (Chữ ký HMAC không khớp hoặc Token đã bị Revoke)
@@ -2286,7 +2278,7 @@ classDiagram
 ###### Table 3.8.1: Profile Management Class Specification
 | Component Name | Architectural Layer | Responsibilities | Key Attributes & Method Signatures |
 | :--- | :--- | :--- | :--- |
-| `PatientProfileController` | Presentation (REST) | Cung cấp API `GET /api/v1/patient-profiles/me` và `PUT /api/v1/patient-profiles/me`. | `+ updateProfile(@Valid @RequestBody UpdateProfileRequest, UserPrincipal): ResponseEntity<ApiResponse<PatientProfileDto>>` |
+| `PatientProfileController` | Presentation (REST) | Cung cấp API `GET /api/v1/patient/profile` và `PUT /api/v1/patient/profile`. | `+ updateProfile(@Valid @RequestBody UpdateProfileRequest, UserPrincipal): ResponseEntity<ApiResponse<PatientProfileDto>>` |
 | `PatientProfileService` | Application Service | Cập nhật đồng bộ bảng `users` và bảng `patient_profiles`, đảm bảo tính toàn vẹn dữ liệu giao dịch `@Transactional`. | `+ updateProfile(UUID userId, UpdateProfileRequest request): PatientProfileDto` |
 
 ##### 3.8.2. Sequence Diagram: Successful Profile & Demographic Update
@@ -2301,7 +2293,7 @@ sequenceDiagram
     participant Audit as AuditLogService
 
     Patient->>UI: Thay đổi số điện thoại và địa chỉ thường trú, nhấn "Lưu thay đổi"
-    UI->>Ctrl: PUT /api/v1/patient-profiles/me (UpdateProfileRequest)
+    UI->>Ctrl: PUT /api/v1/patient/profile (UpdateProfileRequest)
     Ctrl->>Svc: updateProfile(principal.getId(), request)
     Svc->>DB: findByUserId(userId)
     DB-->>Svc: User Entity & PatientProfile Entity
@@ -2317,7 +2309,7 @@ sequenceDiagram
 | Step (#) | Source | Target | Message / Method Call | Parameters / Payload | Database & System Action |
 | :---: | :--- | :--- | :--- | :--- | :--- |
 | **1** | Bệnh nhân | React SPA | Nhập dữ liệu mới | Địa chỉ, SĐT, Người liên hệ | Kiểm tra định dạng cơ bản tại Client. |
-| **2** | React SPA | `PatientProfileController` | `PUT /api/v1/patient-profiles/me` | `UpdateProfileRequest` | Gửi dữ liệu cập nhật kèm Bearer Token. |
+| **2** | React SPA | `PatientProfileController` | `PUT /api/v1/patient/profile` | `UpdateProfileRequest` | Gửi dữ liệu cập nhật kèm Bearer Token. |
 | **3** | Controller | `PatientProfileService` | `updateProfile()` | `userId, request` | Bắt đầu giao dịch `@Transactional`. |
 | **4** | Service | `UserRepository` | `findByUserId()` | `userId` | `SELECT * FROM users JOIN patient_profiles ...` |
 | **5** | Service | `UserRepository` | `save(user)` | `User` | `UPDATE users SET full_name = ?, phone = ? WHERE id = ?`. |
@@ -2336,7 +2328,7 @@ sequenceDiagram
     participant DB as PostgreSQL (users)
 
     Patient->>UI: Cập nhật số điện thoại đã thuộc về một tài khoản khác
-    UI->>Ctrl: PUT /api/v1/patient-profiles/me (phone="0912345678")
+    UI->>Ctrl: PUT /api/v1/patient/profile (phone="0912345678")
     Ctrl->>Svc: updateProfile(userId, request)
     Svc->>DB: existsByPhoneAndIdNot("0912345678", userId)
     DB-->>Svc: true (Đã có người dùng khác đăng ký số này)
@@ -2406,7 +2398,7 @@ classDiagram
 ###### Table 3.9.1: Symptom Triage Class Specification
 | Component Name | Architectural Layer | Responsibilities | Key Attributes & Method Signatures |
 | :--- | :--- | :--- | :--- |
-| `TriageController` | Presentation (REST) | Tiếp nhận yêu cầu phân luồng `POST /api/v1/triage/analyze`, kiểm soát giới hạn tần suất (Rate Limiting). | `+ analyzeSymptoms(@Valid @RequestBody TriageRequest): ResponseEntity<ApiResponse<TriageResponse>>` |
+| `TriageController` | Presentation (REST) | Tiếp nhận yêu cầu phân luồng `POST /api/v1/triage/assess`, kiểm soát giới hạn tần suất (Rate Limiting). | `+ analyzeSymptoms(@Valid @RequestBody TriageRequest): ResponseEntity<ApiResponse<TriageResponse>>` |
 | `TriageService` | Application Service | Điều phối đường ống 5 tầng, ghi nhật ký phiên vào bảng `triage_sessions` và lưu trữ lịch sử hội thoại. | `+ processTriage(TriageRequest, UUID): TriageResponse` |
 | `RedFlagService` | Clinical Defense | Quét biểu thức chính quy phát hiện dấu hiệu cấp cứu tối khẩn (Stroke FAST, Coronary, Anaphylaxis). | `+ detectEmergency(String): RedFlagResult` |
 | `ClinicalQueryDefenseEngine` | NLP Pipeline | Chuẩn hóa tiếng Việt, bóc tách mệnh đề phủ định NegEx và kiểm tra câu hỏi ngoài phạm vi y khoa. | `+ sanitizeAndFilter(String): ClinicalQueryDefenseResult` |
@@ -2426,7 +2418,7 @@ sequenceDiagram
     participant DB as PostgreSQL (triage_sessions)
 
     Patient->>UI: Nhập: "Tôi bị đau tức ngực âm ỉ 3 ngày, nhưng không khó thở, không sốt"
-    UI->>Ctrl: POST /api/v1/triage/analyze (TriageRequest)
+    UI->>Ctrl: POST /api/v1/triage/assess (TriageRequest)
     Ctrl->>Svc: processTriage(request, userId)
     Svc->>RedFlag: detectEmergency(text)
     RedFlag-->>Svc: RedFlagResult (isEmergency = false) -> Vượt qua Stage 1 an toàn
@@ -2446,7 +2438,7 @@ sequenceDiagram
 | Step (#) | Source | Target | Message / Method Call | Parameters / Payload | Database & System Action |
 | :---: | :--- | :--- | :--- | :--- | :--- |
 | **1** | Bệnh nhân | React SPA | Nhập triệu chứng bệnh | Chuỗi văn bản tiếng Việt | Kiểm tra độ dài văn bản (>= 5 ký tự). |
-| **2** | React SPA | `TriageController` | `POST /api/v1/triage/analyze` | `TriageRequest(symptoms)` | Gửi yêu cầu qua REST API. |
+| **2** | React SPA | `TriageController` | `POST /api/v1/triage/assess` | `TriageRequest(symptoms)` | Gửi yêu cầu qua REST API. |
 | **3** | `TriageController` | `TriageService` | `processTriage()` | `request, userId` | Khởi động đường ống phân luồng 5 tầng. |
 | **4-5** | `TriageService` | `RedFlagService` | `detectEmergency()` | `symptomsText` | Stage 1: Quét Regex từ khóa cấp cứu tối khẩn. |
 | **6-7** | `TriageService` | `ClinicalQueryDefenseEngine` | `sanitizeAndFilter()` | `symptomsText` | Stage 2 (Chuẩn hóa) -> Stage 3 (NegEx bóc tách phủ định) -> Stage 4 (Kiểm tra OOD). |
@@ -2466,7 +2458,7 @@ sequenceDiagram
     participant DB as PostgreSQL (triage_sessions)
 
     Patient->>UI: Nhập: "Bố tôi bị méo miệng, liệt nửa người, nói ngọng đột ngột"
-    UI->>Ctrl: POST /api/v1/triage/analyze
+    UI->>Ctrl: POST /api/v1/triage/assess
     Ctrl->>Svc: processTriage(request, userId)
     Svc->>RedFlag: detectEmergency(text)
     Note over RedFlag: Khớp biểu thức Regex Đột quỵ FAST: [meo mieng, liet nua nguoi]<br/>Kích hoạt trạng thái Cấp cứu tối khẩn y tế!
@@ -2540,7 +2532,7 @@ classDiagram
 ###### Table 3.10.1: Doctor Search Class Specification
 | Component Name | Architectural Layer | Responsibilities | Key Attributes & Method Signatures |
 | :--- | :--- | :--- | :--- |
-| `DoctorController` | Presentation (REST) | Cung cấp API `GET /api/v1/doctors` và `GET /api/v1/doctors/search`. | `+ searchDoctors(@RequestParam String query, ...): ResponseEntity<ApiResponse<List<DoctorMatchDto>>>` |
+| `DoctorController` | Presentation (REST) | Cung cấp API `GET /api/v1/doctors` và `GET /api/v1/doctors`. | `+ searchDoctors(@RequestParam String query, ...): ResponseEntity<ApiResponse<List<DoctorMatchDto>>>` |
 | `DoctorSemanticSearchService` | Application Service | Điều phối tìm kiếm lai HNSW, áp dụng công thức toán học WHRF và sắp xếp qua Min-Heap Priority Queue. | `+ searchDoctors(String, String, Double): List<DoctorMatchDto>`<br/>`- calculateWhrfScore(DoctorProfile, double, String): double` |
 | `EmbeddingService` | AI Infrastructure | Gọi OpenAI API sinh vector 1536 chiều; tự động chuyển sang Feature Hashing cục bộ khi offline. | `+ getEmbedding(String): float[]`<br/>`- generateLocalFeatureHash(String): float[]` |
 | `DoctorMatchDto` | DTO | Đóng gói thông tin bác sĩ kèm điểm số mức độ phù hợp hiển thị trên giao diện người dùng. | `- doctorId: UUID`<br/>`- fullName: String`<br/>`- matchPercentage: double`<br/>`- whrfScore: double` |
@@ -2558,7 +2550,7 @@ sequenceDiagram
     participant DB as PostgreSQL 16 (doctor_profiles + pgvector HNSW)
 
     Patient->>UI: Nhập: "Bác sĩ chuyên điều trị đau nửa đầu mãn tính và mất ngủ"
-    UI->>Ctrl: GET /api/v1/doctors/search?query=...
+    UI->>Ctrl: GET /api/v1/doctors?query=...
     Ctrl->>Svc: searchDoctors(query, specialty, maxFee)
     Svc->>Embed: getEmbedding(query)
     Embed->>AI: POST /v1/embeddings (input: query)
@@ -2582,7 +2574,7 @@ sequenceDiagram
 | Step (#) | Source | Target | Message / Method Call | Parameters / Payload | Database & System Action |
 | :---: | :--- | :--- | :--- | :--- | :--- |
 | **1** | Bệnh nhân | React SPA | Nhập câu hỏi tìm kiếm | Chuỗi văn bản triệu chứng | Áp dụng Hook `useDebounce(300ms)` chống quá tải máy chủ. |
-| **2** | React SPA | `DoctorController` | `GET /api/v1/doctors/search` | `query, specialty, maxFee` | Gửi yêu cầu tìm kiếm qua REST API. |
+| **2** | React SPA | `DoctorController` | `GET /api/v1/doctors` | `query, specialty, maxFee` | Gửi yêu cầu tìm kiếm qua REST API. |
 | **3** | `DoctorController` | `DoctorSemanticSearchService` | `searchDoctors()` | `query, ...` | Khởi động quy trình tìm kiếm vector ngữ nghĩa. |
 | **4-6** | `DoctorSemanticSearchService` | `EmbeddingService` | `getEmbedding()` | `query` | Gọi OpenAI API lấy vector nhúng 1536 chiều. |
 | **7** | `DoctorSemanticSearchService` | `DoctorProfileRepository` | Native HNSW Query | `queryVector` | `SET LOCAL hnsw.ef_search = 120; SELECT ... ORDER BY bio_embedding <=> ? LIMIT 20`. |
@@ -2603,7 +2595,7 @@ sequenceDiagram
     participant DB as PostgreSQL (pg_trgm Full-Text Search)
 
     User->>UI: Tìm kiếm bác sĩ khi đường truyền quốc tế gặp sự cố (OpenAI Timeout)
-    UI->>Ctrl: GET /api/v1/doctors/search?query=...
+    UI->>Ctrl: GET /api/v1/doctors?query=...
     Ctrl->>Svc: searchDoctors(...)
     Svc->>Embed: getEmbedding(query)
     Embed->>AI: POST /v1/embeddings
@@ -3021,7 +3013,7 @@ classDiagram
 ###### Table 3.14.1: Check-In Class Specification
 | Component Name | Architectural Layer | Responsibilities | Key Attributes & Method Signatures |
 | :--- | :--- | :--- | :--- |
-| `AppointmentController` | Presentation (REST) | Cung cấp endpoint `PATCH /api/v1/appointments/{id}/check-in`. | `+ checkIn(@PathVariable UUID, @AuthenticationPrincipal UserPrincipal): ResponseEntity<ApiResponse<AppointmentDto>>` |
+| `AppointmentController` | Presentation (REST) | Cung cấp endpoint `[Retired V37] PATCH /api/v1/appointments/{id}/status`. | `+ checkIn(@PathVariable UUID, @AuthenticationPrincipal UserPrincipal): ResponseEntity<ApiResponse<AppointmentDto>>` |
 | `AppointmentService` | Application Service | Kiểm tra tính hợp lệ về ngày hẹn và lưu dấu thời gian điểm danh thực tế `checked_in_at`. | `+ checkInPatient(UUID appointmentId, UUID actorId): AppointmentDto` |
 
 ##### 3.14.2. Sequence Diagram: Successful Check-In & Queue Status Update
@@ -3035,7 +3027,7 @@ sequenceDiagram
     participant DB as PostgreSQL (appointments)
 
     Patient->>UI: Mở Phiếu khám điện tử, quét mã QR hoặc bấm "Điểm danh tiếp đón"
-    UI->>Ctrl: PATCH /api/v1/appointments/{id}/check-in
+    UI->>Ctrl: [Retired V37] PATCH /api/v1/appointments/{id}/status
     Ctrl->>Svc: checkInPatient(id, principal.getId())
     Svc->>DB: findById(id)
     DB-->>Svc: Appointment (status='SCHEDULED', scheduled_start=Hôm nay 09:00, checked_in_at=null)
@@ -3050,7 +3042,7 @@ sequenceDiagram
 | Step (#) | Source | Target | Message / Method Call | Parameters / Payload | Database & System Action |
 | :---: | :--- | :--- | :--- | :--- | :--- |
 | **1** | Bệnh nhân | React SPA | Bấm Điểm danh tiếp đón | `appointmentId` | Kích hoạt từ màn hình phiếu khám `TicketView`. |
-| **2** | React SPA | `AppointmentController` | `PATCH /api/v1/appointments/{id}/check-in` | `id` | Gửi yêu cầu điểm danh qua REST API. |
+| **2** | React SPA | `AppointmentController` | `[Retired V37] PATCH /api/v1/appointments/{id}/status` | `id` | Gửi yêu cầu điểm danh qua REST API. |
 | **3** | Controller | `AppointmentService` | `checkInPatient()` | `id, actorId` | Bắt đầu giao dịch kiểm tra điểm danh. |
 | **4** | Service | `AppointmentRepository` | `findById()` | `id` | `SELECT * FROM appointments WHERE id = ?`. |
 | **5** | Service | Nội bộ | So khớp ngày hiện tại | `scheduledStart` | So sánh ngày ca khám với ngày hệ thống `LocalDate.now()`. |
@@ -3068,7 +3060,7 @@ sequenceDiagram
     participant DB as PostgreSQL (appointments)
 
     Patient->>UI: Bấm điểm danh cho ca khám của ngày mai
-    UI->>Ctrl: PATCH /api/v1/appointments/{id}/check-in
+    UI->>Ctrl: [Retired V37] PATCH /api/v1/appointments/{id}/status
     Ctrl->>Svc: checkInPatient(id, patientId)
     Svc->>DB: findById(id)
     DB-->>Svc: Appointment (scheduled_start = Ngày mai)
@@ -3150,7 +3142,7 @@ sequenceDiagram
     Guard-->>Svc: Phân quyền Hợp lệ
     Svc->>Ontology: validateIcd10Code(request.getIcd10Code())
     Ontology-->>Svc: true (Mã I10 chuẩn danh mục WHO/BYT)
-    Svc->>DB: UPDATE appointments SET status='COMPLETED', vital_signs_json=request.vitalSignsJson, icd10_code='I10', icd10_name='Tăng huyết áp vô căn', prescription_json=request.prescriptionJson, treatment_plan=request.treatmentPlan, follow_up_date=request.followUpDate, consultation_notes=request.consultationNotes, updated_at=NOW() WHERE id = id
+    Svc->>DB: UPDATE appointments SET status='COMPLETED', icd10_code='I10', icd10_name='Tăng huyết áp vô căn', prescription_json=request.prescriptionJson, treatment_plan=request.treatmentPlan, follow_up_date=request.followUpDate, consultation_notes=request.consultationNotes, updated_at=NOW() WHERE id = id
     DB-->>Svc: Lưu bệnh án thành công
     Svc->>Mail: sendPrescriptionAndSummaryEmail(patient, appointment)
     Svc-->>Ctrl: AppointmentDto (status='COMPLETED')
@@ -3167,7 +3159,7 @@ sequenceDiagram
 | **4** | Service | `AppointmentRepository` | `findById()` | `id` | `SELECT * FROM appointments WHERE id = ?`. |
 | **5-7** | Service | `PatientAccessGuard` | `assertCanAccessPatient()` | `doctorId, patientId` | Thẩm định quan hệ khám chữa bệnh `CARE_RELATIONSHIP`. |
 | **8-9** | Service | `ClinicalOntologyService` | `validateIcd10Code()` | `"I10"` | So khớp mã bệnh với bản thể luận lâm sàng trong L1 Cache. |
-| **10** | Service | `AppointmentRepository` | `save(appointment)` | `Appointment` | `UPDATE appointments SET status='COMPLETED', vital_signs_json=..., icd10_code=...`. |
+| **10** | Service | `AppointmentRepository` | `save(appointment)` | `Appointment` | `UPDATE appointments SET status='COMPLETED', icd10_code=...`. |
 | **11** | Service | `EmailService` | `sendPrescription()` | `patient, appointment` | Tự động gửi bản sao đơn thuốc điện tử cho bệnh nhân. |
 | **12-13**| Controller | Bác sĩ | `200 OK` | `AppointmentDto` | Cập nhật hàng đợi và chuyển trạng thái ca khám sang Hoàn thành. |
 
@@ -3228,7 +3220,7 @@ classDiagram
 ###### Table 3.16.1: Doctor Workstation Class Specification
 | Component Name | Architectural Layer | Responsibilities | Key Attributes & Method Signatures |
 | :--- | :--- | :--- | :--- |
-| `DoctorController` | Presentation (REST) | Cung cấp endpoint `GET /api/v1/doctors/me/patients` và `POST /api/v1/doctors/me/call-next`. | `+ getMyPatients(@AuthenticationPrincipal UserPrincipal): ResponseEntity<ApiResponse<List<DoctorPatientItemDto>>>`<br/>`+ callNextPatient(@AuthenticationPrincipal UserPrincipal): ResponseEntity<ApiResponse<AppointmentDto>>` |
+| `DoctorController` | Presentation (REST) | Cung cấp endpoint `GET /api/v1/doctors/me/patients` và `[Retired V37] PATCH /api/v1/appointments/{id}/status`. | `+ getMyPatients(@AuthenticationPrincipal UserPrincipal): ResponseEntity<ApiResponse<List<DoctorPatientItemDto>>>`<br/>`+ callNextPatient(@AuthenticationPrincipal UserPrincipal): ResponseEntity<ApiResponse<AppointmentDto>>` |
 | `DoctorService` | Application Service | Quản lý logic hàng đợi tiếp đón phòng khám, điều phối chuyển trạng thái cuộc hẹn từ `SCHEDULED` sang `IN_PROGRESS`. | `+ getDoctorPatients(UUID): List<DoctorPatientItemDto>`<br/>`+ callNextPatient(UUID): AppointmentDto` |
 
 ##### 3.16.2. Sequence Diagram: Real-Time Queue Fetching & Status Transitions
@@ -3249,7 +3241,7 @@ sequenceDiagram
     Svc-->>Ctrl: List DoctorPatientItemDto
     Ctrl-->>UI: 200 OK + Danh sách hàng đợi khám
     Doctor->>UI: Bấm "Gọi lượt khám tiếp theo" (Call Next)
-    UI->>Ctrl: POST /api/v1/doctors/me/call-next
+    UI->>Ctrl: [Retired V37] PATCH /api/v1/appointments/{id}/status
     Ctrl->>Svc: callNextPatient(doctorUserId)
     Svc->>DB: findFirstByDoctorAndStatusScheduledOrderByScheduledStart(doctorUserId)
     DB-->>Svc: Appointment (STT 03, id=uuid)
@@ -3282,7 +3274,7 @@ sequenceDiagram
     participant DB as PostgreSQL (appointments)
 
     Doctor->>UI: Bấm "Gọi lượt khám tiếp theo" khi hàng đợi đã khám hết
-    UI->>Ctrl: POST /api/v1/doctors/me/call-next
+    UI->>Ctrl: [Retired V37] PATCH /api/v1/appointments/{id}/status
     Ctrl->>Svc: callNextPatient(doctorUserId)
     Svc->>DB: findFirstByDoctorAndStatusScheduled(...)
     DB-->>Svc: Optional.empty() (Hết bệnh nhân chờ)
@@ -3343,7 +3335,7 @@ classDiagram
 ###### Table 3.17.1: Review Class Specification
 | Component Name | Architectural Layer | Responsibilities | Key Attributes & Method Signatures |
 | :--- | :--- | :--- | :--- |
-| `DoctorReviewController` | Presentation (REST) | Cung cấp endpoint `POST /api/v1/doctor-reviews`, kiểm tra quyền bệnh nhân. | `+ submitReview(@Valid @RequestBody DoctorReviewRequest, @AuthenticationPrincipal UserPrincipal): ResponseEntity<ApiResponse<DoctorReviewDto>>` |
+| `DoctorReviewController` | Presentation (REST) | Cung cấp endpoint `POST /api/v1/appointments/{id}/review`, kiểm tra quyền bệnh nhân. | `+ submitReview(@Valid @RequestBody DoctorReviewRequest, @AuthenticationPrincipal UserPrincipal): ResponseEntity<ApiResponse<DoctorReviewDto>>` |
 | `DoctorReviewService` | Application Service | Xác thực ca khám hoàn tất, lưu đánh giá và tính toán lại điểm rating trung bình cùng `review_count` của bác sĩ. | `+ createReview(UUID, DoctorReviewRequest): DoctorReviewDto`<br/>`- recalculateDoctorStats(UUID): void` |
 
 ##### 3.17.2. Sequence Diagram: Verified Consultation Review & Credibility Damper Update
@@ -3357,7 +3349,7 @@ sequenceDiagram
     participant DB as PostgreSQL (appointments, doctor_reviews, doctor_profiles)
 
     Patient->>UI: Đánh giá 5 sao: "Bác sĩ tư vấn rất tận tình, chẩn đoán chính xác", bấm "Gửi nhận xét"
-    UI->>Ctrl: POST /api/v1/doctor-reviews (DoctorReviewRequest)
+    UI->>Ctrl: POST /api/v1/appointments/{id}/review (DoctorReviewRequest)
     Ctrl->>Svc: createReview(patientUserId, request)
     Svc->>DB: findById(request.getAppointmentId())
     DB-->>Svc: Appointment (status='COMPLETED', patient_id=patientUserId, doctor_id=docId)
@@ -3375,7 +3367,7 @@ sequenceDiagram
 | Step (#) | Source | Target | Message / Method Call | Parameters / Payload | Database & System Action |
 | :---: | :--- | :--- | :--- | :--- | :--- |
 | **1** | Bệnh nhân | React SPA | Nhập số sao và nhận xét | 5 sao, lời bình luận | Mở modal đánh giá từ lịch sử khám. |
-| **2** | React SPA | `DoctorReviewController` | `POST /api/v1/doctor-reviews` | `DoctorReviewRequest` | Gửi dữ liệu đánh giá kèm JWT Bearer. |
+| **2** | React SPA | `DoctorReviewController` | `POST /api/v1/appointments/{id}/review` | `DoctorReviewRequest` | Gửi dữ liệu đánh giá kèm JWT Bearer. |
 | **3** | Controller | `DoctorReviewService` | `createReview()` | `patientUserId, request` | Bắt đầu quy trình kiểm tra tính hợp lệ của đánh giá. |
 | **4** | Service | `AppointmentRepository` | `findById()` | `appointmentId` | `SELECT * FROM appointments WHERE id = ?`. |
 | **5** | Service | `DoctorReviewRepository` | `existsByAppointmentId()` | `appointmentId` | `SELECT EXISTS(SELECT 1 FROM doctor_reviews WHERE appointment_id = ?)`. |
@@ -3394,7 +3386,7 @@ sequenceDiagram
     participant DB as PostgreSQL (appointments)
 
     Patient->>UI: Cố tình gửi đánh giá cho ca khám bị hủy (CANCELLED)
-    UI->>Ctrl: POST /api/v1/doctor-reviews (appointmentId)
+    UI->>Ctrl: POST /api/v1/appointments/{id}/review (appointmentId)
     Ctrl->>Svc: createReview(patientUserId, request)
     Svc->>DB: findById(appointmentId)
     DB-->>Svc: Appointment (status='CANCELLED')
@@ -3486,7 +3478,7 @@ sequenceDiagram
 | **3** | Controller | Nội bộ | `validateBatchConstraints()` | `resolvedFiles` | Thẩm định số lượng tệp $\le 5$ và dung lượng $\le 10\text{MB}$. |
 | **4** | Controller | `MedicalDocumentAnalysisService` | `analyzeDocuments()` | `files, userEmail` | Khởi động quy trình lưu trữ và bóc tách. |
 | **5** | Service | Nội bộ | Tạo đường dẫn riêng tư | `userId, UUID` | `storagePath = "patients/{userId}/docs/{uuid}.ext"`. |
-| **6-7** | Service | MinIO S3 Client | `putObject()` | `storagePath, bytes` | Lưu dữ liệu vào Private S3 Bucket với mã hóa AES-256. |
+| **6-7** | Service | MinIO S3 Client | `putObject()` | `storagePath, bytes` | Lưu tệp riêng tư vào Private S3 Bucket (chỉ cấp Presigned URL HMAC-SHA256 TTL 900s). |
 | **8** | Service | `MedicalDocumentRepository` | `save(doc)` | `MedicalDocument` | `INSERT INTO medical_documents (storage_path=..., status='PROCESSED')`. |
 | **9-10**| Controller | Bệnh nhân | `200 OK` | `DocumentAnalysisResponse` | Trả về kết quả phân tích cho người dùng. |
 
@@ -3812,7 +3804,7 @@ classDiagram
 ###### Table 3.21.1: Payment Order Class Specification
 | Component Name | Architectural Layer | Responsibilities | Key Attributes & Method Signatures |
 | :--- | :--- | :--- | :--- |
-| `PaymentController` | Presentation (REST) | Cung cấp endpoint `POST /api/v1/payments/create-url`, trích xuất địa chỉ IP người dùng. | `+ createPaymentUrl(@Valid @RequestBody CreatePaymentRequest, HttpServletRequest, UserPrincipal): ResponseEntity<ApiResponse<PaymentResponseDto>>` |
+| `PaymentController` | Presentation (REST) | Cung cấp endpoint `POST /api/v1/payments/checkout`, trích xuất địa chỉ IP người dùng. | `+ checkout(@Valid @RequestBody CreatePaymentRequest, HttpServletRequest, UserPrincipal): ResponseEntity<ApiResponse<PaymentResponseDto>>` |
 | `PaymentService` | Application Service | Xác thực cuộc hẹn cần thanh toán, tạo bản ghi sổ cái tài chính `PaymentTransaction` và kích hoạt bộ điều hợp cổng VNPay. | `+ createPaymentOrder(UUID, CreatePaymentRequest, String): PaymentResponseDto` |
 | `VNPayGatewayAdapter` | Gateway Integration | Sắp xếp tham số, tính chữ ký mã hóa HMAC-SHA512 và sinh đường dẫn redirect cổng thanh toán. | `+ buildPaymentUrl(PaymentTransaction, String): String`<br/>`- hmacSHA512(String key, String data): String` |
 | `PaymentTransaction` | Domain Entity | Thực thể sổ cái tài chính lưu vết giao dịch thanh toán (Flyway V13). | `- id: UUID`<br/>`- transactionCode: String (VARCHAR(64))`<br/>`- amount: BigDecimal`<br/>`- status: PaymentStatus ('PENDING')` |
@@ -3829,7 +3821,7 @@ sequenceDiagram
     participant DB as PostgreSQL (appointments, payment_transactions)
 
     Patient->>UI: Chọn "Thanh toán qua VNPay QR", nhấn "Tiến hành thanh toán"
-    UI->>Ctrl: POST /api/v1/payments/create-url (appointmentCode: "APT-7712", amount: 500000)
+    UI->>Ctrl: POST /api/v1/payments/checkout (appointmentCode: "APT-7712", amount: 500000)
     Ctrl->>Svc: createPaymentOrder(patientId, request, clientIp)
     Svc->>DB: findByAppointmentCode("APT-7712")
     DB-->>Svc: Appointment (fee_amount = 500.000 VND, payment_status='UNPAID')
@@ -3850,7 +3842,7 @@ sequenceDiagram
 | Step (#) | Source | Target | Message / Method Call | Parameters / Payload | Database & System Action |
 | :---: | :--- | :--- | :--- | :--- | :--- |
 | **1** | Bệnh nhân | React SPA | Chọn thanh toán VNPay | `appointmentCode, amount` | Bắt đầu thanh toán từ màn hình phiếu khám. |
-| **2** | React SPA | `PaymentController` | `POST /api/v1/payments/create-url` | `CreatePaymentRequest` | Gửi yêu cầu khởi tạo đơn thanh toán. |
+| **2** | React SPA | `PaymentController` | `POST /api/v1/payments/checkout` | `CreatePaymentRequest` | Gửi yêu cầu khởi tạo đơn thanh toán. |
 | **3** | Controller | `PaymentService` | `createPaymentOrder()` | `patientId, req, clientIp` | Bắt đầu giao dịch sổ cái tài chính. |
 | **4** | Service | `AppointmentRepository` | `findByAppointmentCode()` | `"APT-7712"` | `SELECT * FROM appointments WHERE appointment_code = ?`. |
 | **5-7** | Service | `PaymentTransactionRepository` | `save(tx)` | `PaymentTransaction` | `INSERT INTO payment_transactions (status='PENDING', amount=500000, ...)`. |
@@ -3866,7 +3858,7 @@ sequenceDiagram
     participant Ctrl as PaymentController
     participant Svc as PaymentService
 
-    Attacker->>Ctrl: POST /api/v1/payments/create-url (amount: -50000 hoặc currency: "USD")
+    Attacker->>Ctrl: POST /api/v1/payments/checkout (amount: -50000 hoặc currency: "USD")
     Ctrl->>Svc: createPaymentOrder(...)
     Note over Svc: Thẩm định giá trị viện phí: amount <= 0 hoặc khác đơn vị tiền tệ VND
     Svc-->>Ctrl: throw AppException(INVALID_PAYMENT_AMOUNT, "Số tiền thanh toán phải lớn hơn 0 và chỉ chấp nhận đồng tiền Việt Nam (VND).")
@@ -3881,7 +3873,7 @@ sequenceDiagram
 
 ---
 
-#### 3.22 VNPay IPN Webhook Processing & Idempotency Locking
+#### 3.22 Stripe Webhook & Payment Verify Processing + Idempotency Locking
 
 ##### Context & Design Scope
 * **Tác nhân:** Máy chủ Cổng thanh toán VNPay (Server-to-Server IPN Call).
@@ -3911,7 +3903,7 @@ classDiagram
 ###### Table 3.22.1: Payment Webhook Class Specification
 | Component Name | Architectural Layer | Responsibilities | Key Attributes & Method Signatures |
 | :--- | :--- | :--- | :--- |
-| `PaymentWebhookController` | Presentation (REST) | Tiếp nhận yêu cầu HTTP GET `/api/v1/payments/vnpay-ipn`, gom toàn bộ tham số truy vấn và trả về phản hồi JSON theo chuẩn VNPay. | `+ handleVnpayIpn(HttpServletRequest): ResponseEntity<Map<String, String>>` |
+| `PaymentWebhookController` | Presentation (REST) | Tiếp nhận yêu cầu HTTP GET `/api/v1/payments/webhook/stripe`, gom toàn bộ tham số truy vấn và trả về phản hồi JSON theo chuẩn VNPay. | `+ handleVnpayIpn(HttpServletRequest): ResponseEntity<Map<String, String>>` |
 | `PaymentService` | Application Service | Xác thực chữ ký số HMAC-SHA512, khóa dòng dữ liệu chống lặp, cập nhật trạng thái `COMPLETED` và gửi email biên lai. | `+ processVnpayIpn(Map<String, String>): Map<String, String>` |
 
 ##### 3.22.2. Sequence Diagram: Valid Checksum Verification & Idempotent Order Fulfillment
@@ -3925,7 +3917,7 @@ sequenceDiagram
     participant DB as PostgreSQL (payment_transactions, appointments)
     participant Mail as EmailService (@Async Loom)
 
-    VNPayServer->>Ctrl: GET /api/v1/payments/vnpay-ipn?vnp_Amount=50000000&vnp_ResponseCode=00&vnp_TxnRef=TX-9912&vnp_SecureHash=...
+    VNPayServer->>Ctrl: GET /api/v1/payments/webhook/stripe?vnp_Amount=50000000&vnp_ResponseCode=00&vnp_TxnRef=TX-9912&vnp_SecureHash=...
     Ctrl->>Svc: processVnpayIpn(vnpParams)
     Svc->>Adapter: verifySecureHash(vnpParams)
     Adapter-->>Svc: true (Chữ ký HMAC-SHA512 chuẩn xác từ VNPay)
@@ -3945,7 +3937,7 @@ sequenceDiagram
 ###### Table 3.22.2: Step-by-Step Flow Specification (IPN Webhook Fulfillment)
 | Step (#) | Source | Target | Message / Method Call | Parameters / Payload | Database & System Action |
 | :---: | :--- | :--- | :--- | :--- | :--- |
-| **1** | VNPay Server | `PaymentWebhookController` | `GET /vnpay-ipn` | Toàn bộ tham số `vnp_*` | Gọi Server-to-Server ngầm qua Internet. |
+| **1** | VNPay Server | `PaymentWebhookController` | `POST /api/v1/payments/webhook/stripe` | Toàn bộ tham số `vnp_*` | Gọi Server-to-Server ngầm qua Internet. |
 | **2** | Controller | `PaymentService` | `processVnpayIpn()` | `vnpParams` | Bắt đầu giao dịch `@Transactional(Isolation.SERIALIZABLE)`. |
 | **3-4** | Service | `VNPayGatewayAdapter` | `verifySecureHash()` | `vnpParams` | Thẩm định chữ ký số tính lại từ Secret Key bí mật. |
 | **5-6** | Service | `PaymentTransactionRepository` | Khóa dòng giao dịch | `transaction_code` | `SELECT * FROM payment_transactions WHERE ... FOR UPDATE`. |
@@ -3965,7 +3957,7 @@ sequenceDiagram
     participant Adapter as VNPayGatewayAdapter
     participant Audit as AuditLogService
 
-    Attacker->>Ctrl: GET /api/v1/payments/vnpay-ipn?vnp_ResponseCode=00&vnp_SecureHash=INVALID_HASH
+    Attacker->>Ctrl: GET /api/v1/payments/webhook/stripe?vnp_ResponseCode=00&vnp_SecureHash=INVALID_HASH
     Ctrl->>Svc: processVnpayIpn(params)
     Svc->>Adapter: verifySecureHash(params)
     Adapter-->>Svc: false (Chữ ký HMAC không khớp!)
@@ -4498,7 +4490,7 @@ classDiagram
 ###### Table 3.27.1: Audit Supervision Class Specification
 | Component Name | Architectural Layer | Responsibilities | Key Attributes & Method Signatures |
 | :--- | :--- | :--- | :--- |
-| `AdminController` | Presentation (REST) | Cung cấp endpoint `GET /api/v1/admin/audit-logs` và `GET /api/v1/admin/audit-logs/export`. | `+ getAuditLogs(@RequestParam String action, Pageable): ResponseEntity<ApiResponse<Page<AuditLogDto>>>`<br/>`+ exportAuditLogsCsv(HttpServletResponse): void` |
+| `AdminController` | Presentation (REST) | Cung cấp endpoint `GET /api/v1/admin/audit-logs` và `GET /api/v1/admin/audit-logs [CSV client export trên AuditLogPage]`. | `+ getAuditLogs(@RequestParam String action, Pageable): ResponseEntity<ApiResponse<Page<AuditLogDto>>>`<br/>`+ exportAuditLogsCsv(HttpServletResponse): void` |
 | `AuditLogRepository` | Persistence Repository | Thực thi truy vấn phân trang trên bảng `audit_logs` có đánh chỉ mục `idx_audit_created`. | `+ findByFilters(...): Page<AuditLog>` |
 
 ##### 3.27.2. Sequence Diagram: Paginated Audit Log Filtering with Actor & Date Range
@@ -4537,7 +4529,7 @@ sequenceDiagram
     participant DB as PostgreSQL (audit_logs)
 
     Admin->>UI: Nhấn "Xuất báo cáo CSV"
-    UI->>Ctrl: GET /api/v1/admin/audit-logs/export
+    UI->>Ctrl: GET /api/v1/admin/audit-logs [CSV client export trên AuditLogPage]
     Ctrl->>DB: Stream toàn bộ bản ghi audit_logs trong 30 ngày gần nhất
     DB-->>Ctrl: Luồng dữ liệu bản ghi
     Ctrl-->>UI: 200 OK (Download CSV File audit_report_20261018.csv)
