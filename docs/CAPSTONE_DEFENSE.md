@@ -44,7 +44,7 @@
 * **5.2. Đánh giá chất lượng phân luồng AI:** Độ chính xác gợi ý chuyên khoa dựa trên tập dữ liệu thử nghiệm 100 ca lâm sàng mẫu.
 * **5.3. Hạn chế của đề tài:** Phụ thuộc vào API bên thứ ba, chi phí token, bài toán kết nối thiết bị IoT y tế gia đình.
 * **5.4. Hướng phát triển:** Triển khai mô hình cục bộ (Local SLM như BioMistral 7B) phục vụ Edge Computing, tích hợp thanh toán cổng quốc gia VNPay/MoMo.
-* **5.5. Hồ sơ kiểm thử thực tế & Bảng tính trực tuyến (Live Testing Artifacts):** Tích hợp liên kết Drive trực tiếp cho Hội đồng truy cập trọn bộ `Report5_Test_Report.xlsx` (**30 Scenario Sheets / 146 Test Cases, bao gồm 18/18 OWASP live; Playwright 12 Active Specs [73 Functional + 32 UX Capture, MockAPI]**) và `Report5_Unit_Test.xlsx` (**51 Test Classes / 513 Unit Tests, N=271 · A=146 · B=96**).
+* **5.5. Hồ sơ kiểm thử thực tế & Bảng tính trực tuyến (Live Testing Artifacts):** Tích hợp liên kết Drive trực tiếp cho Hội đồng truy cập trọn bộ `Report5_Test_Report.xlsx` (**30 Scenario Sheets / 143 Test Cases, bao gồm 18/18 OWASP live; Playwright 12 Active Specs [73 Functional + 32 UX Capture, MockAPI]**) và `Report5_Unit_Test.xlsx` (**51 Test Classes / 513 Unit Tests, N=271 · A=146 · B=96**).
 
 ---
 
@@ -55,7 +55,7 @@
 >
 > | STT | Tên Tệp Bảng Tính | Định Dạng | Phạm Vi Kiểm Thử (Scope) | Kết Quả Thực Thi |
 > | :---: | :--- | :---: | :--- | :---: |
-> | 01 | **`Report5_Test_Report.xlsx`** | Excel / Google Sheets | Báo cáo kiểm thử tổng thể: **30 Scenario Sheets (146 Test Cases)** — Functional Testing, Integration Testing, Performance Testing, Security OWASP (`SC30` **18/18**), E2E Browser Testing (**Playwright 12 Active Specs / MockAPI**). | **100% PASS** |
+> | 01 | **`Report5_Test_Report.xlsx`** | Excel / Google Sheets | Báo cáo kiểm thử tổng thể: **30 Scenario Sheets (143 Test Cases)** — Functional Testing, Integration Testing, Performance Testing, Security OWASP (`SC30` **18/18**), E2E Browser Testing (**Playwright 12 Active Specs / MockAPI**). | **100% PASS** |
 > | 02 | **`Report5_Unit_Test.xlsx`** | Excel / Google Sheets | Danh mục kịch bản kiểm thử đơn vị (`mvn -f backend/pom.xml clean test`): **51 Test Classes, 513 Unit Tests** (`N=271, A=146, B=96`, JUnit 5 + Mockito + AssertJ), 0 lỗi. | **513/513 PASS** |
 
 ---
@@ -680,7 +680,7 @@ Nhằm triệt tiêu hoàn toàn độ lệch giữa tài liệu thiết kế ba
    - Trong `PaymentGatewayRouter`, hệ thống triển khai chiến lược đa cổng qua interface `PaymentGateway`: `StripePaymentGateway` (`STRIPE` / `CARD` / `STRIPE_SANDBOX` với webhook signature verification) và `MockPaymentGateway` (`VIETQR`, `VNPAY`, `MOMO`, `CASH` cho sandbox nội bộ), đảm bảo tính nguyên tử nhờ `@Version` và kiểm tra trạng thái kép chống xử lý trùng IPN/Webhook.
    - Tầng gửi thư (`EmailService` + `MailNotificationListener` chạy `@Async("mailExecutor")` với `@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)`) chuyển đổi linh hoạt bằng biến môi trường giữa **Mailpit** (`localhost:1025`, UI `8025` khi dev cục bộ) và **Gmail SMTP STARTTLS** (`smtp.gmail.com:587` khi demo thực tế), tuyệt đối không chứa dữ liệu lâm sàng trong nội dung email.
 6. **Gắn tham chiếu định lượng SLA/FinOps trực tiếp vào ADR & Component Description:**
-   - Mọi quyết định kiến trúc trong SDD được gắn neo chỉ số đo đạc thực nghiệm: image DB gọn nhẹ **`pgvector/pgvector:pg16` (~621MB)**, độ trễ tìm kiếm vector HNSW **`0.72 ms`** (mẫu 500 ca; **`2.87 ms`** trên benchmark neural **2,355 ca phân tầng**), tập kiểm thử tự động hiện hành **`513/513` unit tests qua `51` Test Classes (`mvn clean test`, `22.491s`)** + Playwright E2E (**12 Specs / MockAPI**) + Bộ Test Cases (**146/146 TCs / 30 Scenarios, gồm 18/18 OWASP live**), chịu tải **`k6` 500 VUs (`6.447 req/s`, `0.00%` lỗi, `330 MB` RAM)**, cơ chế **XFetch** chống Cache Stampede (`95.03%` cache hit) và **SHA-256 Deduplication** tiết kiệm chi phí token ghi nhận trên `ai_token_usage`.
+   - Mọi quyết định kiến trúc trong SDD được gắn neo chỉ số đo đạc thực nghiệm: image DB gọn nhẹ **`pgvector/pgvector:pg16` (~621MB)**, độ trễ tìm kiếm vector HNSW **`0.72 ms`** (mẫu 500 ca; **`2.87 ms`** trên benchmark neural **2,355 ca phân tầng**), tập kiểm thử tự động hiện hành **`513/513` unit tests qua `51` Test Classes (`mvn clean test`, `22.491s`)** + Playwright E2E (**12 Specs / MockAPI**) + Bộ Test Cases (**143/143 TCs / 30 Scenarios, gồm 18/18 OWASP live**), chịu tải **`k6` 500 VUs (`6.447 req/s`, `0.00%` lỗi, `330 MB` RAM)**, cơ chế **XFetch** chống Cache Stampede (`95.03%` cache hit) và **SHA-256 Deduplication** tiết kiệm chi phí token ghi nhận trên `ai_token_usage`.
 
 ---
 
@@ -698,7 +698,7 @@ Nhằm triệt tiêu hoàn toàn độ lệch giữa tài liệu thiết kế ba
 | **6** | `07:00 – 08:30` | **Khả năng Chịu tải & Bộ định tuyến AI 3 Tầng:** Two-Layer Cache (Caffeine L1 + Redis L2 + XFetch) & `Gemini 2.5 Flash -> OpenRouter -> FNV-1a`. | Slide FinOps & sơ đồ 3-Tier AI Routing |
 | **7** | `08:30 – 10:00` | **Đặc tả 28 Luồng SDD & Onboarding Bác sĩ 2 bước:** Cấu trúc 4 phần IEEE 1016 (Class, Sequence, Step Table, AppException Matrix). | `report_4/index.html` (Lazy Mermaid Viewer) |
 | **8** | `10:00 – 11:30` | **An toàn Y tế & Bảo mật Đa lớp:** `PatientAccessGuard` (BOLA/IDOR), `MedicalPiiService` (NĐ 13), Private S3 15m HMAC, 3-Layer Secret Vault. | Sequence Diagram BOLA 403 & `V20`/`V21`/`V22` |
-| **9** | `11:30 – 12:45` | **Tổng hợp 6 Điều chỉnh Review 2 & Bằng chứng Kiểm thử:** **513/513** Maven Tests (`51` classes) & **146/146** TCs (`30` SC, gồm `18/18` OWASP) PASS, Playwright **12 Specs (MockAPI)**, `0` lỗi TS, `k6` 500 VUs `0.00%` lỗi. | `report_4/index.html#report_4_exec` & `report_5/index.html` |
+| **9** | `11:30 – 12:45` | **Tổng hợp 6 Điều chỉnh Review 2 & Bằng chứng Kiểm thử:** **513/513** Maven Tests (`51` classes) & **143/143** TCs (`30` SC, gồm `18/18` OWASP) PASS, Playwright **12 Specs (MockAPI)**, `0` lỗi TS, `k6` 500 VUs `0.00%` lỗi. | `report_4/index.html#report_4_exec` & `report_5/index.html` |
 | **10** | `12:45 – 14:00` | **Kết luận & Sẵn sàng Phản biện Hội đồng:** Tóm tắt giá trị kỹ nghệ phần mềm và mời Hội đồng đặt câu hỏi. | Portal tổng hợp & cửa sổ terminal / Vector Studio sẵn sàng |
 
 #### Script Lời Dẫn Mẫu Chi Tiết & Thao Tác Trực Quan
@@ -714,7 +714,7 @@ Nhằm triệt tiêu hoàn toàn độ lệch giữa tài liệu thiết kế ba
   *"Ở tầng dữ liệu, nhóm chuẩn hóa 17 bảng đạt chuẩn 3NF trên PostgreSQL 16 tích hợp `pgvector` (container image gọn nhẹ ~621MB) cùng lộ trình 24 bản di trú Flyway. Cụ thể trong đợt rà soát Review 2, nhóm đã đồng bộ Flyway V23 đổi `icd10_code` thành `icd_code` + `icd_version` để sẵn sàng mở rộng ICD-11, và Flyway V24 chuẩn hóa `@Version` chống ghi đè đồng thời. Trên bảng `doctor_profiles`, chỉ mục đồ thị HNSW (`m=24, ef_construction=128`) kết hợp kỹ thuật ép Index Scan ở cấp phiên (`enable_seqscan=off`) giúp truy vấn tương đồng vector 1536 chiều đạt trung bình **0.72 mili-giây**."*
 * **Lời dẫn 28 Luồng SDD, AI 3 Tầng & Bảo mật (Slide 6–9):**
   *(Chuyển sang `http://localhost:8088/report_4/index.html`)*  
-  *"Tại Report 4, toàn bộ **28 quy trình nghiệp vụ cốt lõi** đều được đặc tả theo chuẩn 4 phần khép kín: Phạm vi DTO, Biểu đồ Lớp, Biểu đồ Tuần tự Luồng chính và Biểu đồ Xử lý Lỗi kèm Ma trận `AppException`. Để bảo đảm tính sẵn sàng y tế, `AiModelRouter` vận hành theo cơ chế 3 tầng (`Gemini 3 Flash Preview` $\rightarrow$ `OpenRouter Pool` $\rightarrow$ `Offline Deterministic FNV-1a`). Về bảo mật, `PatientAccessGuard` chặn đứng truy cập chéo BOLA/IDOR ở tầng Service, `MedicalPiiService` khử 6 nhóm PII theo Nghị định 13, tệp xét nghiệm nằm trong MinIO S3 Private Bucket chỉ mở qua URL ký số 15 phút, và bí mật triển khai được bảo vệ bởi kiến trúc 3 lớp (`spring.profiles.group.dev=local` + Secret Vault ngoài Git + `.githooks`). Tất cả thay đổi đều đã vượt qua **513/513 Backend Unit Tests (`51` Test Classes)**, **146/146 Test Cases (`30` Scenarios)**, **18/18 OWASP Live Proofs**, **Playwright 12 Specs (MockAPI)** và **0 lỗi TypeScript**."*
+  *"Tại Report 4, toàn bộ **28 quy trình nghiệp vụ cốt lõi** đều được đặc tả theo chuẩn 4 phần khép kín: Phạm vi DTO, Biểu đồ Lớp, Biểu đồ Tuần tự Luồng chính và Biểu đồ Xử lý Lỗi kèm Ma trận `AppException`. Để bảo đảm tính sẵn sàng y tế, `AiModelRouter` vận hành theo cơ chế 3 tầng (`Gemini 3 Flash Preview` $\rightarrow$ `OpenRouter Pool` $\rightarrow$ `Offline Deterministic FNV-1a`). Về bảo mật, `PatientAccessGuard` chặn đứng truy cập chéo BOLA/IDOR ở tầng Service, `MedicalPiiService` khử 6 nhóm PII theo Nghị định 13, tệp xét nghiệm nằm trong MinIO S3 Private Bucket chỉ mở qua URL ký số 15 phút, và bí mật triển khai được bảo vệ bởi kiến trúc 3 lớp (`spring.profiles.group.dev=local` + Secret Vault ngoài Git + `.githooks`). Tất cả thay đổi đều đã vượt qua **513/513 Backend Unit Tests (`51` Test Classes)**, **143/143 Test Cases (`30` Scenarios)**, **18/18 OWASP Live Proofs**, **Playwright 12 Specs (MockAPI)** và **0 lỗi TypeScript**."*
 
 ---
 

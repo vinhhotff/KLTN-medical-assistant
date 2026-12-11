@@ -7,6 +7,30 @@
 
 ---
 
+## [2026-12-11 09:24:00] - ĐỒNG BỘ BÁO CÁO EXCEL REPORT 5, TÀI LIỆU HỘI ĐỒNG 1.2 & PHÁT HÀNH GITFLOW `v3.0.2-defense-ready` (`develop` -> `master`)
+- **Thời gian & Tiêu đề:** `2026-12-11 09:24:00` — Khôi phục nhánh làm việc về `develop`, chạy kiểm thử thực tế, dọn sạch và tái tạo 2 tệp Excel Report 5 (`0` lỗi công thức / `0` Fail), đồng bộ 100% số liệu `143/143 QA Test Cases` trên toàn bộ `docs/` & `report_1..5/`, cập nhật `develop` và đóng gói phát hành lên `master` (`v3.0.2-defense-ready`).
+- **Quyết định kỹ thuật & Thay đổi chính:**
+  1. **Làm sạch & tái tạo 2 bảng tính Excel Report 5 (`scripts/update_report5_excel.py`):**
+     - `report_5/Report5_Unit_Test.xlsx`: **55 sheets** (`UT01`–`UT51`), **51/51 Classes — 513/513 PASS 100%** (`N=271`, `A=146`, `B=96`), vá lỗi cache công thức `Functions!E4/E5`, `887` công thức (`0` lỗi công thức, `0` ô thiếu cached value).
+     - `report_5/Report5_Test_Report.xlsx`: **33 sheets** (`SC01`–`SC30`), **143/143 Test Cases PASS 100%** qua cả Rounds 1–3 (`0` Failed, gồm `SC30_SecurityOWASP` **18/18 PASS**), loại bỏ `3` dead test cases của các tính năng đã gỡ tại `V36`/`V37` (`146 -> 143`: `TC-SC07-02` QR Ticket, `TC-SC12-05` NEWS-2, `TC-SC12-06` DDI/E-Rx), sửa `DoctorVettingPage`/`AiStatsPage` và ánh xạ đủ 100% ảnh `report_5/images/`, `585` công thức (`0` lỗi công thức, `0` ô thiếu cached value).
+  2. **Đồng bộ tài liệu & Bundle (`143/143 QA Test Cases`):**
+     - Cập nhật đồng nhất số liệu `143/143` trong 9 tệp `docs/*.md` và biên dịch lại `report_1..5/*.md` + 6 tệp `docs-bundle.js` (`21` docs, `1320.9 KB`).
+  3. **Đồng bộ GitFlow (`develop` & `master`):**
+     - Đẩy đầy đủ `develop` (gồm cả bản vá `feature/docs-reconcile-v3` và bản cập nhật Report 5 mới) lên `origin/develop`, merge `--no-ff` vào `master`, gắn tag `v3.0.2-defense-ready` và đẩy `origin/master --tags`.
+- **Danh sách tệp tin:**
+  - `[MOD]` `scripts/update_report5_excel.py`, `report_5/Report5_Unit_Test.xlsx`, `report_5/Report5_Test_Report.xlsx`, `docs/WORK_LOG.md`
+  - `[MOD]` `docs/BIEN_BAN_GIAI_TRINH_HOI_DONG.md`, `docs/CAPSTONE_DEFENSE.md`, `docs/CAPSTONE_PRESENTATION_SLIDES.md`, `docs/HUONG_DAN_PHAN_BIEN_VA_HOC_CODE_HOI_DONG.md`, `docs/MASTER_TRACEABILITY_INDEX.md`, `docs/PROJECT_CHARTER_AND_PLAN.md`, `docs/README.md`, `docs/SRS_MediAssist_AI.md`, `docs/TEST_REPORT_MediAssist_AI.md`
+  - `[MOD]` `report_1/REPORT_1_PROJECT_CHARTER_AND_PLAN.md`, `report_3/REPORT_3_SRS_SOFTWARE_REQUIREMENTS_SPECIFICATION.md`, `report_5/REPORT_5_TEST_REPORT_AND_VERIFICATION.md`, `docs-bundle.js`, `report_{1..5}/docs-bundle.js`
+- **Tài liệu đã đồng bộ:** Toàn bộ `docs/`, `report_1..5/` và Google Doc Biên bản Hội đồng 1.2 (`1EUwHx3ngBKo0_ARI5bxyFeAHR5Ap8Iweb2yv_3ATdJ0`).
+- **Bằng chứng kiểm thử (sau chỉnh sửa trên `develop`):**
+  - `mvn -f backend/pom.xml clean test`: `Tests run: 513, Failures: 0, Errors: 0, Skipped: 0` (`BUILD SUCCESS` trong `26.362s`).
+  - `VITE_USE_MOCK=false npm run build`: `2355 modules transformed`, `built in 7.75s` (`0` lỗi TypeScript).
+  - `/usr/bin/python3` + `openpyxl`: `Report5_Unit_Test.xlsx` (`55` sheets, `887` formulas, `missing_cached=0`, `formula_errors=0`); `Report5_Test_Report.xlsx` (`33` sheets, `585` formulas, `missing_cached=0`, `formula_errors=0`).
+- **Điểm nóng Tech Lead cần Review:**
+  - Kiểm tra đồng bộ cuối cùng trên Slide Canva (`T29`) ngoài repo để khớp `143/143` & `51/513` trước ngày bảo vệ Hội đồng 1.2.
+
+---
+
 ## [2026-12-08 10:30:00] - RÀ SOÁT 2 CHIỀU CODE–DOC & ĐỒNG BỘ HOÀN CHỈNH HỆ THỐNG TÀI LIỆU (`feature/docs-reconcile-v3`)
 - **Thời gian & Tiêu đề:** `2026-12-08 10:30:00` — Thực hiện rà soát 2 chiều nghiêm ngặt (Doc có mà Project không có vs Project có mà Doc chưa có, đặc biệt kiểm chứng chéo phần Security & Tests) và đồng bộ 100% `docs/*.md`, `report_1..5/`, `docs-bundle.js` cùng Google Doc Report 7 theo đúng thực tế mã nguồn `master` (`v3.0.1-defense-docs`).
 - **Quyết định kỹ thuật & Thay đổi chính:**

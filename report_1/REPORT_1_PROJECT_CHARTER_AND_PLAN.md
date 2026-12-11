@@ -54,7 +54,7 @@
 | **15/08/2026** | 1.3 | M | VinhTDQ | Bổ sung kế hoạch tuân thủ pháp lý y tế theo Nghị định 13/2023/NĐ-CP và Thông tư 46/2018/TT-BYT vào tiêu chuẩn Definition of Done (DoD). |
 | **18/10/2026** | 1.4 | M | VinhTDQ | Đồng bộ hóa Báo cáo Report 1 với mốc 306 bài test lịch sử và kết quả thực nghiệm Meddies 150.000 ca bệnh. |
 | **24/10/2026** | 2.0 | M | VinhTDQ | Hoàn thiện phiên bản Master Defense Report 1: Bổ sung ma trận trade-off API vs Open-source, kiến trúc chống hallucination 4 tầng, chiến lược phân tách 4 môi trường và xuất bản gói tài liệu độc lập `report_1/`. |
-| **08/12/2026** | 3.3 | M | VinhTDQ | Đồng bộ Final Defense Baseline (`v3.0.1-defense-docs`): **51 Test Classes / 513 Unit Tests (`N=271, A=146, B=96`, `mvn clean test`)**, **146/146 Test Cases (30 SC incl. 18/18 OWASP live)**, Playwright **12 Active Specs (MockAPI)**, CSDL 20 bảng (`V1–V37`), MinIO S3 Private Bucket, `Gemini 3 Flash Preview` & Neural HNSW benchmark 2,355 ca phân tầng. |
+| **08/12/2026** | 3.3 | M | VinhTDQ | Đồng bộ Final Defense Baseline (`v3.0.1-defense-docs`): **51 Test Classes / 513 Unit Tests (`N=271, A=146, B=96`, `mvn clean test`)**, **143/143 Test Cases (30 SC incl. 18/18 OWASP live)**, Playwright **12 Active Specs (MockAPI)**, CSDL 20 bảng (`V1–V37`), MinIO S3 Private Bucket, `Gemini 3 Flash Preview` & Neural HNSW benchmark 2,355 ca phân tầng. |
 
 *(*) Ghi chú: **A** - Added (Thêm mới), **M** - Modified (Chỉnh sửa/Cập nhật), **D** - Deleted (Xóa).*
 
@@ -69,7 +69,7 @@ Dự án không định vị xây dựng một "Bác sĩ AI ảo" thay thế con
 2. **Ghép nối bác sĩ ngữ nghĩa:** Khai thác đồ thị vector **`pgvector HNSW`** trên PostgreSQL 16 và thuật toán tái xếp hạng **WHRF-SOTA**, giải quyết khoảng cách lệch ngữ nghĩa (*Semantic Mismatch*) giữa mô tả bình dân của bệnh nhân và hồ sơ hàn lâm của bác sĩ.
 3. **Giải nghĩa phiếu xét nghiệm cận lâm sàng:** Ứng dụng **Gemini 3 Flash Preview Vision OCR** bóc tách chỉ số sinh hóa kết hợp Strict Vector-RAG V31, khử định danh PII theo **Nghị định 13/2023/NĐ-CP** và đối soát chuẩn quốc tế **WHO LOINC** (Quyết định 3280/QĐ-BYT).
 
-Được bảo chứng bởi **513/513 bài kiểm thử tự động (51 Test Classes) & 146/146 Test Cases (30 Scenarios, gồm 18/18 OWASP live) vượt qua 100%**, **12 bộ Playwright E2E specs (MockAPI)**, kiểm thử tải cao **500 Virtual Users k6 với tỷ lệ lỗi 0.00%**, k6 Double-Booking Postgres thật (`1x 201 + 1x 409`) và thực nghiệm trên **150.000 ca bệnh Meddies Persona (2.355 ca phân tầng)**, MediAssist-AI khẳng định năng lực kỹ thuật vững chắc của một đồ án Kỹ sư Phần mềm chuẩn mực.
+Được bảo chứng bởi **513/513 bài kiểm thử tự động (51 Test Classes) & 143/143 Test Cases (30 Scenarios, gồm 18/18 OWASP live) vượt qua 100%**, **12 bộ Playwright E2E specs (MockAPI)**, kiểm thử tải cao **500 Virtual Users k6 với tỷ lệ lỗi 0.00%**, k6 Double-Booking Postgres thật (`1x 201 + 1x 409`) và thực nghiệm trên **150.000 ca bệnh Meddies Persona (2.355 ca phân tầng)**, MediAssist-AI khẳng định năng lực kỹ thuật vững chắc của một đồ án Kỹ sư Phần mềm chuẩn mực.
 
 ---
 
@@ -142,14 +142,14 @@ Nhằm khắc phục triệt để "tử huyệt" của các đồ án AI y tế
 | **3. Đặt lịch & Bàn làm việc Bác sĩ (O2O Booking & Workstation)** | - Đặt lịch khám giữ chỗ theo Schedule V2.<br>- Khóa đồng thời `REPEATABLE_READ` + Partial Unique Index (`SLOT_CONFLICT`).<br>- Vòng đời 4 trạng thái V37 (`SCHEDULED -> IN_PROGRESS -> COMPLETED / CANCELLED`), xuất `.ics`.<br>- Bàn làm việc Bác sĩ đa màn hình (Split-screen) tích hợp danh mục WHO ICD-10 (120 mã) và LOINC (45 mã). | - Không quản lý kho dược phẩm, kê đơn thuốc điện tử ngoại trú (`V36`), hay danh sách giường nội trú. |
 | **4. Giải nghĩa xét nghiệm (Multimodal Lab OCR)** | - Tiếp nhận ảnh chụp/PDF phiếu xét nghiệm (PNG, JPG, PDF tối đa 10MB).<br>- Khử định danh PII tự động 6 trường theo Nghị định 13/2023/NĐ-CP.<br>- Bóc tách chỉ số sinh hóa, đối soát khoảng tham chiếu Bộ Y Tế chuẩn LOINC.<br>- Cấp URL ký số HMAC-SHA256 thời hạn 15 phút. | - Không tích hợp phần cứng máy xét nghiệm tự động qua giao thức HL7/LIS chuyên dụng tại phòng lab bệnh viện. |
 | **5. Thanh toán & Tài chính viện phí** | - Tích hợp Stripe Checkout Sandbox (`StripePaymentGateway`) & Mock VietQR (`MockPaymentGateway`, khóa ở production).<br>- Xử lý Webhook `webhook/stripe` & verify với khóa chống lặp Idempotency.<br>- Tự động hoàn tiền phân tầng chính sách (100%, 80%, 0%). | - Không phát hành ví điện tử độc lập không có giấy phép của Ngân hàng Nhà nước. |
-| **6. Nền tảng kỹ thuật & Kiến trúc** | - Frontend: React 18.3 SPA (TypeScript strict mode, Tailwind CSS).<br>- Backend: Java 21 LTS Spring Boot 3.4 trên Project Loom Virtual Threads.<br>- Cơ sở dữ liệu: PostgreSQL 16 + pgvector (0.7+) với **37 bản di trú Flyway (`V1 – V37`, 20 bảng 3NF)** + MinIO S3 Private Storage.<br>- Edge Gateway: Nginx Reverse Proxy + Cloudflare Edge HTTPS, Rate Limiting Redis.<br>- Kiểm thử tự động: **513 bài test Backend (`51` classes) & 146 TCs (30 SC, gồm 18/18 OWASP live)**, Playwright E2E **12 Active Specs (MockAPI)**, k6 Load Test & Double-Booking Postgres. | - Không phát triển ứng dụng di động Native (iOS Swift / Android Kotlin) – tập trung tối ưu hóa 100% trên nền Web Responsive. |
+| **6. Nền tảng kỹ thuật & Kiến trúc** | - Frontend: React 18.3 SPA (TypeScript strict mode, Tailwind CSS).<br>- Backend: Java 21 LTS Spring Boot 3.4 trên Project Loom Virtual Threads.<br>- Cơ sở dữ liệu: PostgreSQL 16 + pgvector (0.7+) với **37 bản di trú Flyway (`V1 – V37`, 20 bảng 3NF)** + MinIO S3 Private Storage.<br>- Edge Gateway: Nginx Reverse Proxy + Cloudflare Edge HTTPS, Rate Limiting Redis.<br>- Kiểm thử tự động: **513 bài test Backend (`51` classes) & 143 TCs (30 SC, gồm 18/18 OWASP live)**, Playwright E2E **12 Active Specs (MockAPI)**, k6 Load Test & Double-Booking Postgres. | - Không phát triển ứng dụng di động Native (iOS Swift / Android Kotlin) – tập trung tối ưu hóa 100% trên nền Web Responsive. |
 
 ---
 
 ### 1.4 Success Criteria & Definition of Done (DoD)
 Dự án được đánh giá nghiệm thu thành công khi và chỉ khi thỏa mãn đồng thời 6 tiêu chí kỹ thuật chuẩn mực (Definition of Done):
 1. **Tiêu chuẩn Kiến trúc & Mã nguồn:** 100% mã nguồn Backend viết bằng Java 21 LTS (Spring Boot 3.4), tuân thủ Clean Layered Architecture; 100% mã nguồn Frontend viết bằng TypeScript ở chế độ strict mode, đạt 0 lỗi biên dịch và chia nhỏ bundle tự động (Code-splitting).
-2. **Tiêu chuẩn Kiểm thử tự động:** Bộ kiểm thử tự động đạt tỷ lệ thành công tuyệt đối **`513 / 513` Tests (`51` Test Classes) & `146 / 146` Test Cases (`30` Scenarios incl. `18/18` OWASP Live) PASS 100%** (0 Failure, 0 Error); kiểm thử giao diện E2E Playwright Chromium (`12` specs với `mockApi`) vượt qua hoàn toàn.
+2. **Tiêu chuẩn Kiểm thử tự động:** Bộ kiểm thử tự động đạt tỷ lệ thành công tuyệt đối **`513 / 513` Tests (`51` Test Classes) & `143 / 143` Test Cases (`30` Scenarios incl. `18/18` OWASP Live) PASS 100%** (0 Failure, 0 Error); kiểm thử giao diện E2E Playwright Chromium (`12` specs với `mockApi`) vượt qua hoàn toàn.
 3. **Tiêu chuẩn Khả năng Chịu tải cao (Load Testing):** Kịch bản kiểm thử tải k6 với **500 Virtual Users đồng thời** đạt tỷ lệ lỗi **0.00%**, thông lượng $> 500\text{ req/s}$, và độ trễ P95 $< 20\text{ms}$ nhờ bộ nhớ đệm 2 tầng L1 Caffeine và L2 Redis.
 4. **Tiêu chuẩn Độ chính xác AI & Khoa học dữ liệu:** Thực nghiệm trên tập dữ liệu Meddies 150.000 ca bệnh đạt **Top-1 Accuracy $\ge 20\%$** ($23.2\%$ thực tế), **Recall@3 $\ge 30\%$** ($33.0\%$ thực tế), độ trễ quét đồ thị HNSW $< 1\text{ms}$ ($0.72\text{ms}$ thực tế).
 5. **Tiêu chuẩn An toàn Y tế & Bảo mật dữ liệu:** 100% dấu hiệu cấp cứu 115 được phát hiện tức thời; 0 lỗ hổng BOLA/IDOR tồn tại nhờ `PatientAccessGuard`; 100% thông tin PII được che mờ trước khi gửi ra Cloud AI; tài liệu y tế lưu trữ riêng tư trên S3 với URL ký số 15 phút.
@@ -249,7 +249,7 @@ graph TD
     end
 
     subgraph Stream3["KHỐI 3: KIỂM THỬ CHỊU TẢI & NGHIỆM THU KHÓA LUẬN"]
-        WBS6["6.0 Đảm Bảo Chất Lượng & Kiểm Thử Tải<br><i>(513 Tests / 51 Classes Pass 100%, 146 TCs, 18/18 OWASP, k6 500 VUs, Meddies 150k)</i>"]
+        WBS6["6.0 Đảm Bảo Chất Lượng & Kiểm Thử Tải<br><i>(513 Tests / 51 Classes Pass 100%, 143 TCs, 18/18 OWASP, k6 500 VUs, Meddies 150k)</i>"]
         WBS7["7.0 Nghiệm Thu & Hồ Sơ Bảo Vệ Capstone<br><i>(Bộ 5 Báo Cáo ISO/IEEE, Slide 24 Trực Quan, Q&A)</i>"]
     end
 
@@ -420,7 +420,7 @@ MediAssist-AI thực thi chu trình Kỹ nghệ phần mềm chuẩn mực từ 
           │
 [3. Lập Trình Hiện Thực]──► Java 21 Loom / React 18 ────► Clean Architecture, Flyway V1–V37
           │
-[4. Kiểm Thử Tự Động]   ──► IEEE 829 Software Test ────► Report 5 (513/513 Tests / 51 Classes, 146 TCs, 18/18 OWASP, 12 Specs E2E, k6)
+[4. Kiểm Thử Tự Động]   ──► IEEE 829 Software Test ────► Report 5 (513/513 Tests / 51 Classes, 143 TCs, 18/18 OWASP, 12 Specs E2E, k6)
           │
 [5. Triển Khai & Release]──► GitHub Actions CI/CD ──────► Nginx / Cloudflare HTTPS, Docker Containerization
 ```

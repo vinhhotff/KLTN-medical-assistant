@@ -3,7 +3,7 @@
 
 * **Mã Dự Án:** `SE-AI-2026-MediAssist`
 * **Tên Hệ Thống:** **MediAssist-AI** — Nền tảng Y tế Thông minh Tích hợp Chẩn đoán AI, Tìm kiếm Bác sĩ Ngữ nghĩa & Đặt lịch Khám Chữa bệnh O2O
-* **Phiên Bản Tài Liệu:** `v3.3-Final-Clean` (Cập nhật ngày 08/12/2026 — Đồng bộ 100% **51 Unit Test Classes / 513 Unit Tests**, **146/146 Test Cases (30 SC) 0 Failed**, **18/18 OWASP Security Report**, **12 Playwright E2E Specs (73 Functional + 32 UX Capture, MockAPI)**, k6 Real Double-Booking Concurrency & Real Full-Stack E2E)
+* **Phiên Bản Tài Liệu:** `v3.3-Final-Clean` (Cập nhật ngày 08/12/2026 — Đồng bộ 100% **51 Unit Test Classes / 513 Unit Tests**, **143/143 Test Cases (30 SC) 0 Failed**, **18/18 OWASP Security Report**, **12 Playwright E2E Specs (73 Functional + 32 UX Capture, MockAPI)**, k6 Real Double-Booking Concurrency & Real Full-Stack E2E)
 * **Tiêu Chuẩn Tuân Thủ:** IEEE Std 829-2008 (Test Documentation), ISO/IEC/IEEE 29119 (Software Testing), OWASP API Security Top 10 (2023)
 * **Đơn Vị Thực Hiện:** Nhóm Sinh viên Khóa luận Tốt nghiệp SE-AI Capstone Team
 * **Môi Trường Kiểm Thử Chính:**
@@ -12,7 +12,7 @@
   * Persistence Layer: PostgreSQL 16 (`pgvector` HNSW `m=24, ef_construction=128`) + L1 Caffeine + L2 Redis 7 (`redis:7-alpine`) + MinIO S3 Private Bucket (`io.minio:minio:8.5.14`) + Mailpit SMTP (`1025/8025`)
 * **Trạng Thái Kiểm Thử Tổng Hợp (0 Failed Toàn Hệ Thống — Baseline `master` `v3.0.1-defense-docs`):**
   * **Backend Maven Clean Test (`mvn -f backend/pom.xml clean test`):** **513 / 513 Tests PASS 100%** trên **51 Test Classes** (`N=271, A=146, B=96`, 0 Failure, 0 Error, 0 Skipped; suite sau V36/V37 gỡ `PrescriptionNormalizationTest`) — đồng bộ 1:1 với [`report_5/Report5_Unit_Test.xlsx`](../report_5/Report5_Unit_Test.xlsx). *(Ghi chú: nhánh `feature/perf-scale-test` đang phát triển thêm `AdminControllerTest` lên `52` classes / `525` tests, chưa merge vào `master`.)*
-  * **System & Functional Test Report (`report_5/Report5_Test_Report.xlsx`):** **146 / 146 Test Cases PASS 100%** qua **30 Sheets** (`SC01`–`SC30`, **0 Failed trên cả Round 1, Round 2 và Round 3**).
+  * **System & Functional Test Report (`report_5/Report5_Test_Report.xlsx`):** **143 / 143 Test Cases PASS 100%** qua **30 Sheets** (`SC01`–`SC30`, **0 Failed trên cả Round 1, Round 2 và Round 3**).
   * **Security Test Report (OWASP API Top 10 — `scripts/verify_security_owasp.py` & `SC30_SecurityOWASP`):** **18 / 18 Security Test Cases PASS 100% (0 Failed)** kèm **5 bằng chứng thực nghiệm OWASP live** (HTTP/PostgreSQL/MinIO/Mailpit/Logs).
   * **Real Concurrency & Full-Stack E2E (T24 & T25):** k6 Double-Booking thực trên PostgreSQL (`1x 201 Created`, `1x 409 SLOT_CONFLICT`, `COUNT(*) = 1` trong DB) & luồng E2E thực tế không Mock (`OCR -> Triage -> Book -> Complete Clinical` chuẩn V36–V37).
   * **Frontend Production Build (`VITE_USE_MOCK=false npm --prefix frontend run build`):** **0 lỗi TypeScript**, `2,355` modules biên dịch sạch trong **`3.77s`**.
@@ -81,7 +81,7 @@ Hệ thống được kiểm thử trong môi trường Docker container hóa đ
 
 #### 1.3 Entry Criteria & Exit Quality Gates
 Mọi bản build phát hành trước khi trình Hội đồng đều phải vượt qua 5 cổng chất lượng bắt buộc (Mandatory Exit Criteria):
-1. **100% Pass Rate & Zero Failed Across All Reports:** Toàn bộ **51/51 Test Classes (513/513 Backend Tests)**, **146/146 Excel Test Cases (0 Failed trên cả Round 1, Round 2 và Round 3)**, **0 lỗi TypeScript strict (`VITE_USE_MOCK=false`)** và bộ **12 Playwright E2E specs (`73` functional cases)** vượt qua hoàn toàn.
+1. **100% Pass Rate & Zero Failed Across All Reports:** Toàn bộ **51/51 Test Classes (513/513 Backend Tests)**, **143/143 Excel Test Cases (0 Failed trên cả Round 1, Round 2 và Round 3)**, **0 lỗi TypeScript strict (`VITE_USE_MOCK=false`)** và bộ **12 Playwright E2E specs (`73` functional cases)** vượt qua hoàn toàn.
 2. **Error Rate dưới ngưỡng 0.1% trong tải cao:** Tỷ lệ lỗi HTTP `http_req_failed` đạt `0.00%` tại mức áp lực 500 Virtual Users liên tục trong kiểm thử `k6` (probe `/health/*`, `/doctors` cache và `/triage`).
 3. **Cache Hit Rate $\ge 85\%$:** Cơ chế L1 Caffeine + L2 Redis phải cắt giảm tối thiểu 85% truy vấn xuống tầng lưu trữ đĩa cứng PostgreSQL.
 4. **Zero Double-Booking & Real Full-Stack E2E:** Kiểm thử `k6` gửi 2 yêu cầu đồng thời vào cùng 1 slot bác sĩ bắt buộc trả về chính xác `1x 201` + `1x 409 SLOT_CONFLICT` và `COUNT(*) = 1` trong PostgreSQL; luồng demo thực tế không Mock (`OCR -> Triage -> Book -> Complete Clinical` chuẩn V36–V37) PASS 100%.
@@ -476,7 +476,7 @@ Bảng theo dõi và xử lý triệt để 16 lỗi kiến trúc/an ninh (BE-01
 | Tiêu Chí Đánh Giá Chuẩn Đồ Án | Tiêu Chuẩn Đầu Ra Yêu Cầu | Kết Quả Thực Nghiệm MediAssist-AI (`v3.3`) | Đánh Giá Tự Thẩm Định |
 | :--- | :--- | :--- | :---: |
 | **Tỷ lệ Pass của Unit/Integration Test** | $\ge 90\%$ | **100% (513/513 Tests trên 51 Classes PASS — đồng bộ `Report5_Unit_Test.xlsx`)** | **XUẤT SẮC (GRADE A)** |
-| **Báo cáo Test Cases Hệ Thống (Excel)** | 0 Failed | **146/146 Test Cases PASS 100% (0 Failed trên cả Round 1, Round 2 & Round 3)** | **XUẤT SẮC (GRADE A)** |
+| **Báo cáo Test Cases Hệ Thống (Excel)** | 0 Failed | **143/143 Test Cases PASS 100% (0 Failed trên cả Round 1, Round 2 & Round 3)** | **XUẤT SẮC (GRADE A)** |
 | **Độ tin cậy biên dịch & E2E Frontend** | 0 lỗi nghiêm trọng | **0 Lỗi TS Strict (`VITE_USE_MOCK=false`, 2,355 Modules) & Playwright 12 Specs (`73` functional + `32` ux-capture, MockAPI)** | **XUẤT SẮC (GRADE A)** |
 | **Chống Trùng Lịch & E2E Thực (T24/T25)** | 1x 201, 1x 409, 1 DB row | **k6 Double-Booking: 1x 201, 1x 409 `SLOT_CONFLICT`, PG16 `COUNT(*)=1`; Real E2E PASS** | **XUẤT SẮC (GRADE A)** |
 | **Năng lực chịu tải hệ thống (Load Test)** | $\ge 100\text{ req/s}$, Error $< 2\%$ | **6,447.45 req/s, Error = 0.00% (500 VUs, 196,532 reqs trên probe `/health/*`, `/doctors`, `/triage`)** | **XUẤT SẮC (GRADE A)** |
@@ -486,4 +486,4 @@ Bảng theo dõi và xử lý triệt để 16 lỗi kiến trúc/an ninh (BE-01
 | **Quản lý phiên bản CSDL (Migrations)** | $100\%$ tự động hóa di trú | **37 bản di trú Flyway V1 – V37, 20 Bảng 3NF + pgvector** | **XUẤT SẮC (GRADE A)** |
 
 #### Kết luận & Khuyến nghị của Ban Đảm bảo Chất lượng:
-Dự án **MediAssist-AI** đáp ứng toàn diện mọi chỉ tiêu kỹ thuật của Hội đồng Đánh giá Khóa luận Tốt nghiệp Đại học FPT. Toàn bộ các bằng chứng thực nghiệm từ Unit Test sạch (**`513/513` tests trên `51` test classes**, `mvn clean test`), Bộ Test Cases hệ thống (**`146/146` TCs qua `30` Scenarios — `0` Failed trên mọi vòng kiểm thử**), Báo cáo Kiểm thử Bảo mật OWASP (**`18/18` PASS 100%** kèm **5 bằng chứng thực nghiệm live**), Kiểm thử Trùng Lịch Đồng Thời k6 (`1x 201`, `1x 409 SLOT_CONFLICT`, `1` dòng DB), Luồng E2E Thực Tế không Mock (`VITE_USE_MOCK=false`), Frontend build (`2,355` modules, `0` lỗi TypeScript), Playwright Chromium E2E (**`12` specs với `mockApi`**), Stress Test (`500` VUs, `6,447` req/s), Two-Layer Cache (`95.03%` hit rate) và Neural HNSW Benchmark (`2,355` ca phân tầng từ `150,000` ca Meddies) đã được kiểm chứng, lưu vết và đồng bộ hoàn chỉnh. Toàn bộ hệ sinh thái mã nguồn, cơ sở dữ liệu (`V1–V37`) và tài liệu đã đồng nhất 100%.
+Dự án **MediAssist-AI** đáp ứng toàn diện mọi chỉ tiêu kỹ thuật của Hội đồng Đánh giá Khóa luận Tốt nghiệp Đại học FPT. Toàn bộ các bằng chứng thực nghiệm từ Unit Test sạch (**`513/513` tests trên `51` test classes**, `mvn clean test`), Bộ Test Cases hệ thống (**`143/143` TCs qua `30` Scenarios — `0` Failed trên mọi vòng kiểm thử**), Báo cáo Kiểm thử Bảo mật OWASP (**`18/18` PASS 100%** kèm **5 bằng chứng thực nghiệm live**), Kiểm thử Trùng Lịch Đồng Thời k6 (`1x 201`, `1x 409 SLOT_CONFLICT`, `1` dòng DB), Luồng E2E Thực Tế không Mock (`VITE_USE_MOCK=false`), Frontend build (`2,355` modules, `0` lỗi TypeScript), Playwright Chromium E2E (**`12` specs với `mockApi`**), Stress Test (`500` VUs, `6,447` req/s), Two-Layer Cache (`95.03%` hit rate) và Neural HNSW Benchmark (`2,355` ca phân tầng từ `150,000` ca Meddies) đã được kiểm chứng, lưu vết và đồng bộ hoàn chỉnh. Toàn bộ hệ sinh thái mã nguồn, cơ sở dữ liệu (`V1–V37`) và tài liệu đã đồng nhất 100%.

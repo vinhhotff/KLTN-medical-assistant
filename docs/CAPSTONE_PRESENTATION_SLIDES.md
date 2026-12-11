@@ -34,7 +34,7 @@
   - Slide 19: Quản Trị Tài Chính AI FinOps & Bảng Kiểm Toán Chi Phí Token
 - **PHẦN 5: LIVE DEMO, KIỂM THỬ & KẾT LUẬN (Slide 20 - 24)**
   - Slide 20: Kịch Bản Live Demo 5 Phút Vàng Trước Hội Đồng
-  - Slide 21: Đảm Bảo Chất Lượng Toàn Diện (513 Tests Backend / 51 Classes, 146 TCs, 18/18 OWASP, 12 Playwright E2E Specs, k6 Load & Concurrency)
+  - Slide 21: Đảm Bảo Chất Lượng Toàn Diện (513 Tests Backend / 51 Classes, 143 TCs, 18/18 OWASP, 12 Playwright E2E Specs, k6 Load & Concurrency)
   - Slide 22: Kế Hoạch Mở Rộng Hệ Thống Trên Máy Chủ 16GB RAM / 512GB SSD
   - Slide 23: Đóng Góp Khoa Học, Hạn Chế & Hướng Phát Triển
   - Slide 24: Kết Luận, Lời Cảm Ơn & Sẵn Sàng Trả Lời Phản Biện (Q&A)
@@ -475,7 +475,7 @@
 * **Gợi ý thiết kế Visual:**
   - Huy hiệu chất lượng (Quality Badges):
     - `513 / 513 Backend Tests PASS trên 51 Test Classes (100%: 271N / 146A / 96B)` (Màu xanh lá rực rỡ).
-    - `TypeScript Strict Mode: 0 Error | 146/146 Test Cases (30 SC) | 18/18 OWASP Live | Playwright: 12 Specs (73 Functional + 32 UX Capture, MockAPI)` (Build sạch 100%).
+    - `TypeScript Strict Mode: 0 Error | 143/143 Test Cases (30 SC) | 18/18 OWASP Live | Playwright: 12 Specs (73 Functional + 32 UX Capture, MockAPI)` (Build sạch 100%).
     - Biểu đồ kết quả k6 Load Testing (`500` VUs đọc cache `6,447 req/s`, `0%` Error) & Double-Booking Postgres (`1x 201` + `1x 409 SLOT_CONFLICT`).
 * **Nội dung hiển thị trên Slide:**
   - **Kiểm thử tự động hóa toàn diện:**
@@ -484,7 +484,7 @@
   - **Kiểm thử khả năng chịu tải & bảo mật (k6 + OWASP):**
     - `k6` 500 VUs cho `0.00%` lỗi; Double-Booking Postgres trả chuẩn `1x 201` + `1x 409 SLOT_CONFLICT`; **18/18 OWASP API Security PASS**.
 * **Kịch bản lời thoại (Speaker Notes):**
-  > *"Để đảm bảo chất lượng phần mềm chuẩn doanh nghiệp, nhóm duy trì bộ kiểm thử tự động với **513/513 bài test Backend qua 51 Test Classes**, **146/146 ca kiểm thử hệ thống trên 30 Scenarios (bao gồm 18/18 kiểm thử bảo mật OWASP live)**, bộ **12 tệp Playwright E2E (73 ca chức năng + 32 ca chụp UX với mockApi)** và Frontend không có bất kỳ lỗi TypeScript nào. Thử nghiệm k6 Double-Booking trên PostgreSQL thật xác nhận chỉ duy nhất 1 giao dịch thành công (`201`), giao dịch trùng trả `409 SLOT_CONFLICT`."*
+  > *"Để đảm bảo chất lượng phần mềm chuẩn doanh nghiệp, nhóm duy trì bộ kiểm thử tự động với **513/513 bài test Backend qua 51 Test Classes**, **143/143 ca kiểm thử hệ thống trên 30 Scenarios (bao gồm 18/18 kiểm thử bảo mật OWASP live)**, bộ **12 tệp Playwright E2E (73 ca chức năng + 32 ca chụp UX với mockApi)** và Frontend không có bất kỳ lỗi TypeScript nào. Thử nghiệm k6 Double-Booking trên PostgreSQL thật xác nhận chỉ duy nhất 1 giao dịch thành công (`201`), giao dịch trùng trả `409 SLOT_CONFLICT`."*
 
 ---
 
