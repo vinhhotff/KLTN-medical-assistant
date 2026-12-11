@@ -1592,7 +1592,7 @@ export const PatientDashboard: React.FC = () => {
                   <strong className="text-sm tabular-nums">{formatVnd(cancellingRefundPreview.refundAmount) ?? '0 đ'}</strong>
                 </div>
                 <p className="text-[11px] opacity-80">
-                  Khoản hoàn sẽ tự động cập nhật trạng thái về tài khoản / cổng thanh toán gốc (Stripe / VietQR).
+                  Khoản hoàn sẽ tự động cập nhật trạng thái về tài khoản / cổng thanh toán gốc (Stripe).
                 </p>
               </div>
             ) : cancellingAppointment ? (

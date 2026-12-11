@@ -104,9 +104,10 @@ test.describe('Document scanner', () => {
     await page.goto('/patient/documents');
     await page.getByRole('button', { name: '+ Mua thêm' }).click();
     await page.getByTestId('package-BASIC_5').getByRole('button').click();
-    await page.getByRole('button', { name: /VietQR/ }).click();
-    await expect(page.getByTestId('sandbox-warning')).toBeVisible();
-    await page.getByRole('button', { name: /Mô phỏng thanh toán thành công/ }).click();
+    await expect(page.getByRole('button', { name: /VietQR/ })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /VNPAY QR/ })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /Ví MoMo/ })).toHaveCount(0);
+    await page.getByRole('button', { name: /Thanh toán qua Stripe/ }).click();
     await expect(page.getByText('Giao dịch chưa được xác nhận.')).toBeVisible();
   });
 
@@ -258,8 +259,7 @@ test.describe('Package prices come from the backend (review P0-4)', () => {
     await page.getByRole('button', { name: '+ Mua thêm' }).click();
     await page.getByTestId('package-VIP_MONTHLY').getByRole('button').click();
     await expect(page.getByTestId('checkout-total')).toHaveText('149.000₫');
-    await page.getByRole('button', { name: /VietQR/ }).click();
-    await page.getByRole('button', { name: /Mô phỏng thanh toán thành công/ }).click();
+    await page.getByRole('button', { name: /Thanh toán qua Stripe/ }).click();
 
     await expect(page.getByTestId('amount-changed')).toContainText('99.000₫');
     await expect(page.getByTestId('checkout-total')).toHaveText('99.000₫');
@@ -271,7 +271,7 @@ test.describe('Package prices come from the backend (review P0-4)', () => {
     expect(calls.filter((c) => c.path === '/payments/verify')).toHaveLength(1);
   });
 
-  test('held transaction locks the payment method until "Hủy bỏ"', async ({ page }) => {
+  test('held transaction resets cleanly on "Hủy bỏ" without calling verify', async ({ page }) => {
     const calls: Array<{ method: string; path: string; body: unknown }> = [];
     await installMockApi(page, {
       role: 'PATIENT',
@@ -286,23 +286,14 @@ test.describe('Package prices come from the backend (review P0-4)', () => {
     await page.goto('/patient/documents');
     await page.getByRole('button', { name: '+ Mua thêm' }).click();
     await page.getByTestId('package-VIP_MONTHLY').getByRole('button').click();
-    await page.getByRole('button', { name: /VietQR/ }).click();
-    await page.getByRole('button', { name: /Mô phỏng thanh toán thành công/ }).click();
+    await page.getByRole('button', { name: /Thanh toán qua Stripe/ }).click();
     await expect(page.getByTestId('amount-changed')).toBeVisible();
-
-    // The held TX-3 was created for VietQR: switching method must not silently reuse or drop it
-    for (const name of [/Stripe Sandbox/, /VietQR/, /VNPAY QR/, /Ví MoMo/]) {
-      await expect(page.getByRole('button', { name })).toBeDisabled();
-    }
-    await expect(page.getByTestId('method-locked-hint')).toHaveText('Bấm Hủy bỏ để đổi phương thức.');
+    await expect(page.getByRole('button', { name: 'Xác nhận thanh toán 99.000₫' })).toBeVisible();
 
     await page.getByRole('button', { name: 'Hủy bỏ' }).click();
     await expect(page.getByTestId('amount-changed')).toHaveCount(0);
     await page.getByTestId('package-VIP_MONTHLY').getByRole('button').click();
-    await expect(page.getByTestId('method-locked-hint')).toHaveCount(0);
-    await expect(page.getByRole('button', { name: /VNPAY QR/ })).toBeEnabled();
-    await page.getByRole('button', { name: /VNPAY QR/ }).click();
-    await expect(page.getByRole('button', { name: /Mô phỏng thanh toán thành công/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: /Thanh toán qua Stripe/ })).toBeVisible();
     expect(calls.filter((c) => c.path === '/payments/verify')).toHaveLength(0);
   });
 });

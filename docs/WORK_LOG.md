@@ -7,6 +7,31 @@
 
 ---
 
+## [2026-12-11 23:08:00] - GỠ BỎ 3 NÚT THANH TOÁN MÔ PHỎNG (VIETQR / VNPAY / MOMO) KHỎI UI & ĐỒNG BỘ `docs/USE_CASES.md` (`feature/cleanup-simulated-payments-docs` -> `develop`)
+- **Thời gian & Tiêu đề:** `2026-12-11 23:08:00` — Dọn sạch 3 nút thanh toán mô phỏng (`VietQR Pro`, `VNPAY QR`, `Ví MoMo`) trên giao diện nạp gói quét AI để Frontend chỉ sử dụng duy nhất **Stripe Sandbox** (cổng thanh toán thật), đồng thời đồng bộ lại `docs/USE_CASES.md` loại bỏ/chuẩn hóa các mục dễ gây hiểu nhầm đối chiếu với code thực tế.
+- **Quyết định kỹ thuật & Thay đổi chính:**
+  1. **Frontend UI (`DocumentSummarizerPage.tsx`, `PatientDashboard.tsx`):**
+     - Gỡ bỏ `paymentMethod` selector 4 nút (`VietQR Pro`, `VNPAY QR`, `Ví MoMo`) và SVG QR minh họa trong modal nạp gói tại `DocumentSummarizerPage.tsx`, cố định `paymentMethod: 'STRIPE'` với thẻ hướng dẫn Stripe Checkout Sandbox (`4242 4242 4242 4242`).
+     - Gỡ import thừa `QrCode`, `Wallet` (tuân thủ `noUnusedLocals`) và sửa text modal hoàn tiền trên `PatientDashboard.tsx` chỉ nhắc `Stripe`.
+  2. **Playwright E2E (`frontend/e2e/document-scan.spec.ts`):**
+     - Cập nhật 3 test case thanh toán trong `document-scan.spec.ts` kiểm chứng không còn hiển thị `VietQR` / `VNPAY QR` / `Ví MoMo` và giữ nguyên toàn bộ kiểm chứng sai lệch số tiền + reset giao dịch giữ khi bấm `Hủy bỏ`.
+  3. **Tài liệu Use Cases (`docs/USE_CASES.md`):**
+     - Gỡ `UC-COMM-03` khỏi sơ đồ & nội dung đặc tả (cập nhật tổng `48 Use Cases` / `05 Common Use Cases`), chuẩn hóa đổi mật khẩu qua luồng Quên & Đặt lại mật khẩu `UC-COMM-05`.
+     - Cập nhật `UC-PAT-08` & `UC-PAT-10` theo luồng duy nhất **Stripe Sandbox**; chuyển `UC-PAT-18` sang mô tả **Cơ chế bảo vệ PII tự động nội bộ + API `/api/v1/pii/deidentify`** (chạy tự động trước LLM, kiểm chứng qua OWASP `TC-SEC-05`); sửa `UC-DOC-13` thành **In phiếu khám qua trình duyệt (`window.print()`)** thay vì ghi sai là xuất PDF từ `MeddiesPdfGeneratorService`.
+     - Giữ nguyên các API nền Backend (`/api/v1/pii/deidentify`, `/api/v1/clinical/ontology/lab-indicators`, `MockPaymentGateway`) để không ảnh hưởng bộ Unit & Security Test hiện hữu.
+- **Danh sách tệp tin:**
+  - `[MOD]` `frontend/src/pages/patient/DocumentSummarizerPage.tsx`, `frontend/src/pages/patient/PatientDashboard.tsx`, `frontend/e2e/document-scan.spec.ts`
+  - `[MOD]` `docs/USE_CASES.md`, `docs/WORK_LOG.md`
+- **Tài liệu đã đồng bộ:** `docs/USE_CASES.md`, `docs/WORK_LOG.md`.
+- **Bằng chứng kiểm thử:**
+  - `cd frontend && VITE_USE_MOCK=false npm run build`: **`✓ 2355 modules transformed`**, **`✓ built in 13.04s`** (`0` lỗi TypeScript/Vite).
+  - `cd frontend && npx playwright test e2e/document-scan.spec.ts`: **`24 passed (1.7m)`** (`0` failed).
+  - `mvn -f backend/pom.xml test`: **`Tests run: 513, Failures: 0, Errors: 0, Skipped: 0`** (`BUILD SUCCESS` trong `02:04 min`).
+- **Điểm nóng Tech Lead cần Review:**
+  - Modal thanh toán gói trên UI hiện chỉ hiển thị Stripe Sandbox thật, loại bỏ hoàn toàn khả năng bấm nhầm sang cổng QR mô phỏng khi demo trước Hội đồng 1.2.
+
+---
+
 ## [2026-12-11 09:58:00] - NỐI LIỀN LUỒNG END-TO-END: UPLOAD OCR -> AI TRIAGE KÈM NGỮ CẢNH OCR -> ĐẶT LỊCH KẾT HỢP (`develop` -> `master`)
 - **Thời gian & Tiêu đề:** `2026-12-11 09:58:00` — Hiện thực hóa cầu nối End-to-End trọn vẹn từ màn hình Upload OCR (`/patient/documents`, `DocumentSummarizerPage.tsx`) sang AI Phân tích triệu chứng (`/patient/triage`, `SymptomTriagePage.tsx` + `TriageService.java`) để bệnh nhân mô tả thêm triệu chứng thực tế kèm ngữ cảnh chỉ số OCR trước khi xếp hạng bác sĩ `WHRF-SOTA` và đặt lịch đính kèm cả `medicalDocumentId` lẫn `triageSessionId`.
 - **Quyết định kỹ thuật & Thay đổi chính:**

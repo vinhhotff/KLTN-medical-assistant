@@ -15,9 +15,7 @@ import {
   ExternalLink,
   Zap,
   Crown,
-  QrCode,
   CreditCard,
-  Wallet,
   BadgeCheck,
   TriangleAlert,
   FileQuestion,
@@ -351,10 +349,8 @@ export const DocumentSummarizerPage: React.FC = () => {
   const [chargedAmount, setChargedAmount] = useState<{ amount: number; currency: string } | null>(null);
   /** Checkout created but held because its amount differs from the displayed price */
   const [pendingTx, setPendingTx] = useState<{ transactionCode: string; gatewayReference?: string } | null>(null);
-  const [paymentMethod, setPaymentMethod] = useState<'STRIPE' | 'VIETQR' | 'VNPAY' | 'MOMO'>('STRIPE');
   const [processingPayment, setProcessingPayment] = useState(false);
   const [paymentError, setPaymentError] = useState<string | null>(null);
-  const methodLocked = pendingTx !== null;
 
   // Analysis Success Notification Banner
   const [analysisSuccessNotification, setAnalysisSuccessNotification] = useState<{
@@ -407,14 +403,14 @@ export const DocumentSummarizerPage: React.FC = () => {
       const res = await api.post('/payments/checkout', {
         orderType: 'QUOTA_PURCHASE',
         packageId: pkg.code,
-        paymentMethod,
+        paymentMethod: 'STRIPE',
       });
       const data = res.data?.data;
       const official = parseAmount(data?.amount);
       const currency = typeof data?.currency === 'string' && data.currency ? data.currency : 'VND';
       const differs = official !== null && (official !== pkg.priceVnd || currency !== 'VND');
 
-      if (paymentMethod === 'STRIPE' && data?.checkoutUrl) {
+      if (data?.checkoutUrl) {
         // Stripe's hosted page shows the backend amount itself
         if (differs) devLog.warn('Checkout amount differs from displayed price', { displayed: pkg.priceVnd, official, currency });
         window.location.href = data.checkoutUrl;
@@ -2021,7 +2017,7 @@ Kết luận: Thiểu năng tuần hoàn não, rối loạn tiền đình trung 
         </div>
       )}
 
-      {/* Sandbox Payment & VietQR Checkout Modal */}
+      {/* Stripe Sandbox Payment Checkout Modal */}
       {selectedPaymentPackage && (
         <div className="fixed inset-0 z-[60] flex overflow-y-auto bg-slate-900/60 backdrop-blur-xs p-4 animate-fadeIn">
           {/* m-auto (not items-center) so a modal taller than the phone screen scrolls instead of clipping its buttons */}
@@ -2074,143 +2070,39 @@ Kết luận: Thiểu năng tuần hoàn não, rối loạn tiền đình trung 
               </div>
             )}
 
-            {/* Payment Method Selector — locked while a held transaction exists, since it was created for this method */}
-            <div className="space-y-2">
-              <label className="text-xs font-semibold text-slate-700 block">Chọn phương thức thanh toán:</label>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                <button
-                  type="button"
-                  onClick={() => setPaymentMethod('STRIPE')}
-                  disabled={methodLocked}
-                  className={`p-3 rounded-xl border text-xs font-bold flex flex-col items-center gap-1.5 transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
-                    paymentMethod === 'STRIPE'
-                      ? 'border-teal-600 bg-teal-50/70 text-teal-950 shadow-xs ring-2 ring-teal-500/20'
-                      : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
-                  }`}
-                >
-                  <CreditCard className="w-4 h-4 text-teal-600" />
-                  <span>Stripe Sandbox</span>
-                  <span className="text-[9px] text-teal-700 font-normal">Thẻ Visa/Master</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setPaymentMethod('VIETQR')}
-                  disabled={methodLocked}
-                  className={`p-3 rounded-xl border text-xs font-bold flex flex-col items-center gap-1.5 transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
-                    paymentMethod === 'VIETQR'
-                      ? 'border-teal-600 bg-teal-50/60 text-teal-900 shadow-xs ring-2 ring-teal-500/20'
-                      : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
-                  }`}
-                >
-                  <QrCode className="w-4 h-4 text-teal-600" />
-                  <span>VietQR Pro</span>
-                  <span className="text-[9px] text-teal-700 font-normal">Napas 247</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setPaymentMethod('VNPAY')}
-                  disabled={methodLocked}
-                  className={`p-3 rounded-xl border text-xs font-bold flex flex-col items-center gap-1.5 transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
-                    paymentMethod === 'VNPAY'
-                      ? 'border-teal-600 bg-teal-50/60 text-teal-900 shadow-xs ring-2 ring-teal-500/20'
-                      : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
-                  }`}
-                >
-                  <Wallet className="w-4 h-4 text-blue-600" />
-                  <span>VNPAY QR</span>
-                  <span className="text-[9px] text-slate-400 font-normal">Cổng VNPAY</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setPaymentMethod('MOMO')}
-                  disabled={methodLocked}
-                  className={`p-3 rounded-xl border text-xs font-bold flex flex-col items-center gap-1.5 transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
-                    paymentMethod === 'MOMO'
-                      ? 'border-teal-600 bg-teal-50/60 text-teal-900 shadow-xs ring-2 ring-teal-500/20'
-                      : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
-                  }`}
-                >
-                  <CreditCard className="w-4 h-4 text-pink-600" />
-                  <span>Ví MoMo</span>
-                  <span className="text-[9px] text-slate-400 font-normal">Ví điện tử</span>
-                </button>
+            {/* Stripe Sandbox Details */}
+            <div className="p-4 bg-gradient-to-br from-teal-50/70 to-slate-50 rounded-2xl border border-teal-200/80 space-y-3">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <div className="p-1.5 bg-teal-600 text-white rounded-lg">
+                    <CreditCard className="w-4 h-4" />
+                  </div>
+                  <span className="text-xs font-bold text-teal-950">Cổng Thanh Toán Quốc Tế Stripe Sandbox</span>
+                </div>
+                <span className="px-2 py-0.5 bg-teal-100 text-teal-800 rounded-full text-[10px] font-bold">
+                  Test Mode
+                </span>
               </div>
-              {methodLocked && (
-                <p className="text-[11px] text-slate-500" data-testid="method-locked-hint">
-                  Bấm Hủy bỏ để đổi phương thức.
+              <div className="p-3 bg-white/90 rounded-xl border border-teal-100 space-y-2 text-xs text-slate-700">
+                <p className="font-semibold text-slate-900 flex items-center gap-1.5">
+                  <Sparkles className="w-3.5 h-3.5 text-teal-600" />
+                  Hỗ trợ thẻ thử nghiệm (Stripe Sandbox Cards):
                 </p>
-              )}
+                <div className="grid grid-cols-2 gap-2 text-[11px] font-mono">
+                  <div className="bg-slate-50 p-2 rounded-lg border border-slate-200">
+                    <span className="text-slate-400 block text-[10px]">Số thẻ test</span>
+                    <strong className="text-teal-950">4242 4242 4242 4242</strong>
+                  </div>
+                  <div className="bg-slate-50 p-2 rounded-lg border border-slate-200">
+                    <span className="text-slate-400 block text-[10px]">Hạn dùng / CVC</span>
+                    <strong className="text-slate-800">Tương lai / 123</strong>
+                  </div>
+                </div>
+                <p className="text-[11px] text-slate-500 pt-0.5">
+                  Hệ thống sẽ điều hướng an toàn qua trang Stripe Hosted Checkout Sandbox để xác thực thẻ và tự động ghi sổ giao dịch.
+                </p>
+              </div>
             </div>
-
-            {/* Simulated Payment Details */}
-            {paymentMethod === 'STRIPE' ? (
-              <div className="p-4 bg-gradient-to-br from-teal-50/70 to-slate-50 rounded-2xl border border-teal-200/80 space-y-3">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <div className="p-1.5 bg-teal-600 text-white rounded-lg">
-                      <CreditCard className="w-4 h-4" />
-                    </div>
-                    <span className="text-xs font-bold text-teal-950">Cổng Thanh Toán Quốc Tế Stripe Sandbox</span>
-                  </div>
-                  <span className="px-2 py-0.5 bg-teal-100 text-teal-800 rounded-full text-[10px] font-bold">
-                    Test Mode
-                  </span>
-                </div>
-                <div className="p-3 bg-white/90 rounded-xl border border-teal-100 space-y-2 text-xs text-slate-700">
-                  <p className="font-semibold text-slate-900 flex items-center gap-1.5">
-                    <Sparkles className="w-3.5 h-3.5 text-teal-600" />
-                    Hỗ trợ thẻ thử nghiệm (Stripe Sandbox Cards):
-                  </p>
-                  <div className="grid grid-cols-2 gap-2 text-[11px] font-mono">
-                    <div className="bg-slate-50 p-2 rounded-lg border border-slate-200">
-                      <span className="text-slate-400 block text-[10px]">Số thẻ test</span>
-                      <strong className="text-teal-950">4242 4242 4242 4242</strong>
-                    </div>
-                    <div className="bg-slate-50 p-2 rounded-lg border border-slate-200">
-                      <span className="text-slate-400 block text-[10px]">Hạn dùng / CVC</span>
-                      <strong className="text-slate-800">Tương lai / 123</strong>
-                    </div>
-                  </div>
-                  <p className="text-[11px] text-slate-500 pt-0.5">
-                    Hệ thống sẽ điều hướng an toàn qua trang Stripe Hosted Checkout Sandbox để xác thực thẻ và tự động ghi sổ giao dịch.
-                  </p>
-                </div>
-              </div>
-            ) : (
-              <div className="p-4 bg-teal-50/40 rounded-2xl border border-teal-200/80 flex flex-col items-center text-center space-y-3">
-                <div className="w-36 h-36 bg-white p-2 rounded-2xl border border-slate-200 shadow-xs flex flex-col items-center justify-center relative">
-                  {/* SVG Mock QR Code */}
-                  <svg viewBox="0 0 100 100" className="w-28 h-28 text-slate-900">
-                    <rect x="5" y="5" width="25" height="25" fill="currentColor" />
-                    <rect x="10" y="10" width="15" height="15" fill="white" />
-                    <rect x="12" y="12" width="11" height="11" fill="currentColor" />
-                    <rect x="70" y="5" width="25" height="25" fill="currentColor" />
-                    <rect x="75" y="10" width="15" height="15" fill="white" />
-                    <rect x="77" y="12" width="11" height="11" fill="currentColor" />
-                    <rect x="5" y="70" width="25" height="25" fill="currentColor" />
-                    <rect x="10" y="75" width="15" height="15" fill="white" />
-                    <rect x="12" y="77" width="11" height="11" fill="currentColor" />
-                    <rect x="40" y="15" width="20" height="5" fill="currentColor" />
-                    <rect x="45" y="25" width="10" height="5" fill="currentColor" />
-                    <rect x="40" y="40" width="20" height="20" fill="currentColor" />
-                    <rect x="70" y="40" width="10" height="10" fill="currentColor" />
-                    <rect x="85" y="40" width="10" height="10" fill="currentColor" />
-                    <rect x="40" y="70" width="15" height="15" fill="currentColor" />
-                    <rect x="65" y="70" width="20" height="5" fill="currentColor" />
-                    <rect x="70" y="80" width="25" height="15" fill="currentColor" />
-                  </svg>
-                  <span className="text-[9px] font-mono font-bold text-teal-800 uppercase tracking-wider">VietQR NAPAS 247</span>
-                </div>
-                <div className="space-y-1.5 text-xs">
-                  <p className="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900 font-bold" data-testid="sandbox-warning">
-                    Môi trường thử nghiệm — mã QR minh hoạ, KHÔNG chuyển tiền thật.
-                  </p>
-                  <p className="text-slate-600">
-                    Bấm xác nhận để hệ thống mô phỏng giao dịch thành công và cộng lượt quét.
-                  </p>
-                </div>
-              </div>
-            )}
 
             {/* Actions */}
             <EmailNotVerifiedHint className="justify-end" />
@@ -2229,19 +2121,10 @@ Kết luận: Thiểu năng tuần hoàn não, rối loạn tiền đình trung 
                 disabled={processingPayment || isUnverified}
                 title={isUnverified ? EMAIL_NOT_VERIFIED_TOOLTIP : undefined}
                 aria-busy={processingPayment || undefined}
-                className={`px-5 py-2.5 text-sm font-bold text-white rounded-xl transition shadow-xs flex items-center gap-2 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed ${
-                  paymentMethod === 'STRIPE'
-                    ? 'bg-teal-600 hover:bg-teal-700'
-                    : 'bg-teal-600 hover:bg-teal-700'
-                }`}
+                className="px-5 py-2.5 text-sm font-bold text-white rounded-xl transition shadow-xs flex items-center gap-2 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed bg-teal-600 hover:bg-teal-700"
               >
                 {processingPayment ? (
                   'Đang xử lý giao dịch...'
-                ) : paymentMethod === 'STRIPE' ? (
-                  <>
-                    <CreditCard className="w-4 h-4" />
-                    <span>Thanh toán qua Stripe ({formatPackagePrice(selectedPaymentPackage.priceVnd)})</span>
-                  </>
                 ) : pendingTx && chargedAmount ? (
                   <>
                     <BadgeCheck className="w-4 h-4" />
@@ -2249,8 +2132,8 @@ Kết luận: Thiểu năng tuần hoàn não, rối loạn tiền đình trung 
                   </>
                 ) : (
                   <>
-                    <BadgeCheck className="w-4 h-4" />
-                    <span>Mô phỏng thanh toán thành công</span>
+                    <CreditCard className="w-4 h-4" />
+                    <span>Thanh toán qua Stripe ({formatPackagePrice(selectedPaymentPackage.priceVnd)})</span>
                   </>
                 )}
               </button>
