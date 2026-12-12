@@ -366,7 +366,7 @@ Các trang giao diện React SPA (tổng cộng `29` files trong `frontend/src/p
 
 ## 8. Bản Đồ Bộ Kiểm Thử Chất Lượng (51 Lớp Test, 513 Unit Tests 100% PASS)
 
-Hệ thống duy trì bộ kiểm thử tự động toàn diện gồm **51 lớp test thực tế** trên nhánh `master` đạt tỷ lệ vượt qua **100% (513/513 tests pass, N=271 · A=146 · B=96, `mvn -f backend/pom.xml clean test`, đồng bộ 1:1 với `report_5/Report5_Unit_Test.xlsx` v3.3)**:
+Hệ thống duy trì bộ kiểm thử tự động toàn diện gồm **51 lớp test thực tế** trên nhánh `master` đạt tỷ lệ vượt qua **100% (513/513 tests pass, N=271 · A=146 · B=96, `mvn -f backend/pom.xml clean test`, đồng bộ 1:1 với `docs/reports/report_5/Report5_Unit_Test.xlsx` v3.3)**:
 
 | STT | Lớp Kiểm Thử (Test Class) | Gói Java (Package) | Số Lượng Tests | Phân Vùng Chức Năng & Thuật Toán Được Kiểm Thử |
 | :---: | :--- | :--- | :---: | :--- |

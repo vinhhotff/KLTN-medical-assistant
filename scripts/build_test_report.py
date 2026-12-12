@@ -15,8 +15,8 @@ def generate_test_report():
   * Frontend Bundle: React 18.3.1 + Vite 6.2.0 + TypeScript 5.8.2 (`strict: true`, `noUnusedLocals`, `VITE_USE_MOCK=false`) + Playwright Chromium E2E
   * Persistence Layer: PostgreSQL 16 (`pgvector` HNSW `m=24, ef_construction=128`) + L1 Caffeine + L2 Redis 7 (`redis:7-alpine`) + MinIO S3 Private Bucket (`io.minio:minio:8.5.14`) + Mailpit SMTP (`1025/8025`)
 * **Trạng Thái Kiểm Thử Tổng Hợp (0 Failed Toàn Hệ Thống):**
-  * **Backend Maven Clean Test (`mvn -f backend/pom.xml clean test`):** **532 / 532 Tests PASS 100%** trên **52 Test Classes** (`N=283, A=153, B=96`, 0 Failure, 0 Error, 0 Skipped; tổng thời gian thực thi suite `15.101s`, build sạch Maven wall-clock `20.981s`) — đồng bộ 1:1 với `report_5/Report5_Unit_Test.xlsx`.
-  * **System & Functional Test Report (`report_5/Report5_Test_Report.xlsx`):** **146 / 146 Test Cases PASS 100%** qua **30 Sheets** (`SC01`–`SC30`, **0 Failed trên cả Round 1, Round 2 và Round 3**).
+  * **Backend Maven Clean Test (`mvn -f backend/pom.xml clean test`):** **532 / 532 Tests PASS 100%** trên **52 Test Classes** (`N=283, A=153, B=96`, 0 Failure, 0 Error, 0 Skipped; tổng thời gian thực thi suite `15.101s`, build sạch Maven wall-clock `20.981s`) — đồng bộ 1:1 với `docs/reports/report_5/Report5_Unit_Test.xlsx`.
+  * **System & Functional Test Report (`docs/reports/report_5/Report5_Test_Report.xlsx`):** **146 / 146 Test Cases PASS 100%** qua **30 Sheets** (`SC01`–`SC30`, **0 Failed trên cả Round 1, Round 2 và Round 3**).
   * **Security Test Report (OWASP API Top 10 — `scripts/verify_security_owasp.py` & `SC30_SecurityOWASP`):** **18 / 18 Security Test Cases PASS 100% (0 Failed)** kèm **5 bằng chứng thực nghiệm OWASP live** (HTTP/PostgreSQL/MinIO/Mailpit/Logs).
   * **Real Concurrency & Full-Stack E2E (T24 & T25):** k6 Double-Booking thực trên PostgreSQL (`1x 201 Created`, `1x 409 SLOT_CONFLICT`, `COUNT(*) = 1` trong DB) & luồng E2E thực tế không Mock (`OCR -> Triage -> Book -> Check-In -> Complete Clinical + Normalized Rx` PASS 5/5).
   * **Frontend Production Build (`VITE_USE_MOCK=false npm --prefix frontend run build`):** **0 lỗi TypeScript**, `2,357` modules biên dịch sạch trong **`3.77s`**.
@@ -47,7 +47,7 @@ def generate_test_report():
 - [5. Security Test Report & OWASP API Top 10 Live Verification (18 / 18 PASS 100%)](#5-security-test-report--owasp-api-top-10-live-verification-18--18-pass-100)
   - [5.1 Five Mandatory Live OWASP Security Proofs (HTTP, PostgreSQL, MinIO, Mailpit, Logs)](#51-five-mandatory-live-owasp-security-proofs-http-postgresql-minio-mailpit-logs)
   - [5.2 Complete 18-Case OWASP Security Test Execution Matrix (`SC30_SecurityOWASP`)](#52-complete-18-case-owasp-security-test-execution-matrix-sc30_securityowasp)
-  - [5.3 Security Evidence Artifacts & Visual Snapshots (`report_5/images/security/`)](#53-security-evidence-artifacts--visual-snapshots-report_5imagessecurity)
+  - [5.3 Security Evidence Artifacts & Visual Snapshots (`docs/reports/report_5/images/security/`)](#53-security-evidence-artifacts--visual-snapshots-report_5imagessecurity)
 - [6. Defect Incident Tracking & Resolution History (Defect Log BE-1 – BE-16 & T21 Zero-Fail)](#6-defect-incident-tracking--resolution-history-defect-log-be-1--be-16--t21-zero-fail)
 - [7. Quality Gate Approval & Defense Recommendation](#7-quality-gate-approval--defense-recommendation)
 
@@ -98,7 +98,7 @@ Mọi bản build phát hành trên nhánh `feature/functionall` trước khi tr
 #### 2.1 Overall Execution Evidence (Maven Clean Test & Surefire Summary)
 Quá trình thực thi lệnh `mvn -f backend/pom.xml clean test` (dọn sạch hoàn toàn thư mục `target/` và xác minh từng báo cáo `TEST-*.xml`) cho kết quả chuẩn xác **52 lớp kiểm thử tồn tại thực tế tương ứng 532 ca kiểm thử (`N=283, A=153, B=96`) — PASS 100%**:
 
-* **Tổng số lớp kiểm thử (Test Classes):** **52 / 52 Classes** (khớp 1:1 giữa `backend/src/test/java`, 52 tệp `TEST-*.xml` trong `backend/target/surefire-reports/` và 52 sheet `UT01`–`UT52` trong `report_5/Report5_Unit_Test.xlsx`).
+* **Tổng số lớp kiểm thử (Test Classes):** **52 / 52 Classes** (khớp 1:1 giữa `backend/src/test/java`, 52 tệp `TEST-*.xml` trong `backend/target/surefire-reports/` và 52 sheet `UT01`–`UT52` trong `docs/reports/report_5/Report5_Unit_Test.xlsx`).
 * **Tổng số kịch bản kiểm thử tự động:** **532 / 532 Tests** (`283 Normal [53.20%]`, `153 Abnormal [28.76%]`, `96 Boundary [18.05%]`).
 * **Failures / Errors / Skipped:** **0 / 0 / 0**.
 * **Tổng thời gian thực thi suite JUnit/Mockito:** **`15.101s`** (thời gian build sạch Maven wall-clock toàn phần: **`20.981s`**).
@@ -353,7 +353,7 @@ Thực nghiệm kiểm định năng lực bóc tách và che giấu thông tin 
 
 ### 5. Security Test Report & OWASP API Top 10 Live Verification (18 / 18 PASS 100%)
 
-Báo cáo Kiểm thử An ninh Độc lập (**Tasks T08 & T23**, đồng bộ 1:1 với sheet **`SC30_SecurityOWASP`** trong `report_5/Report5_Test_Report.xlsx`) được thực thi tự động thông qua `scripts/verify_security_owasp.py` trực tiếp lên hệ thống thực tế (**Spring Boot `:8080` + PostgreSQL 16 `:5433` + Redis 7 `:6379` + MinIO S3 `:9000` + Mailpit `:8025`**), đạt **18 / 18 Security Test Cases PASS 100% (0 Failed)**.
+Báo cáo Kiểm thử An ninh Độc lập (**Tasks T08 & T23**, đồng bộ 1:1 với sheet **`SC30_SecurityOWASP`** trong `docs/reports/report_5/Report5_Test_Report.xlsx`) được thực thi tự động thông qua `scripts/verify_security_owasp.py` trực tiếp lên hệ thống thực tế (**Spring Boot `:8080` + PostgreSQL 16 `:5433` + Redis 7 `:6379` + MinIO S3 `:9000` + Mailpit `:8025`**), đạt **18 / 18 Security Test Cases PASS 100% (0 Failed)**.
 
 #### 5.1 Five Mandatory Live OWASP Security Proofs (HTTP, PostgreSQL, MinIO, Mailpit, Logs)
 
@@ -361,7 +361,7 @@ Báo cáo Kiểm thử An ninh Độc lập (**Tasks T08 & T23**, đồng bộ 1
    * Thực thi **9/9 mũi thăm dò truy cập trái phép**:
      - Bệnh nhân A (`patient2@mediassist.local`) cố truy cập tài nguyên Bệnh nhân B qua `/documents/{id}/analysis`, `/documents/{id}/signed-url`, `/documents/{id}/file`, `/appointments/{id}/ticket`, `/consultations/{id}/room` $\rightarrow$ **5/5 trả về `HTTP 403 FORBIDDEN` (`FORBIDDEN_PATIENT_ACCESS`)**.
      - Bác sĩ không có quan hệ điều trị (`dr.huong@mediassist.local`, `0` lịch hẹn với Bệnh nhân B) cố truy cập `/documents/{id}/signed-url`, `/patient/profile/by-user/{id}`, `/triage/patient/{id}`, `/appointments/patient/{id}` $\rightarrow$ **4/4 trả về `HTTP 403 FORBIDDEN` (`FORBIDDEN_PATIENT_ACCESS`)**.
-   * Bằng chứng trực quan: `report_5/images/security/owasp_proof_1_2_bola_bruteforce.png`.
+   * Bằng chứng trực quan: `docs/reports/report_5/images/security/owasp_proof_1_2_bola_bruteforce.png`.
 
 2. **Proof #2 — Brute-Force 5x Wrong Password $\rightarrow$ Account Locked 15 Minutes (`SEC-02`, `754.8 ms`):**
    * Gửi 5 lần mật khẩu sai tới `POST /api/v1/auth/login`:
@@ -369,7 +369,7 @@ Báo cáo Kiểm thử An ninh Độc lập (**Tasks T08 & T23**, đồng bộ 1
      - Lần 5: Kích hoạt khóa tài khoản **`HTTP 423 Locked` (`ACCOUNT_LOCKED`)**.
    * Đối soát trực tiếp bảng `users` trên PostgreSQL 16: `failed_login_attempts = 5`, `locked_until = '2026-12-06 14:43:12'` (thời hạn khóa chính xác **`900s` = 15 phút**).
    * Lần 6 gửi **MẬT KHẨU ĐÚNG** (từ IP khác để loại trừ IP rate limit) $\rightarrow$ vẫn bị chặn với **`HTTP 423 ACCOUNT_LOCKED`**; đồng thời JWT đang hoạt động gọi `/api/v1/auth/me` trong thời gian bị khóa cũng bị chặn **`HTTP 423 ACCOUNT_LOCKED`**.
-   * Bằng chứng trực quan: `report_5/images/security/owasp_proof_1_2_bola_bruteforce.png`.
+   * Bằng chứng trực quan: `docs/reports/report_5/images/security/owasp_proof_1_2_bola_bruteforce.png`.
 
 3. **Proof #3 — MinIO Signed URL Tampered / Expired / Direct Unauthorized $\rightarrow$ `HTTP 403 Forbidden` (`SEC-03`, `73.2 ms`):**
    * Chủ sở hữu yêu cầu Presigned URL từ MinIO S3 Private Bucket (`TTL = 900s`) $\rightarrow$ tải trực tiếp từ MinIO `:9000` thành công **`HTTP 200 OK` (`3,649 bytes` PDF)**.
@@ -377,20 +377,20 @@ Báo cáo Kiểm thử An ninh Độc lập (**Tasks T08 & T23**, đồng bộ 1
    * Dùng URL hết hạn `X-Amz-Date` $\rightarrow$ MinIO trả về **`HTTP 403 Forbidden` (`AccessDenied: Request has expired`)**.
    * Truy cập trực tiếp URL không ký tên trên bucket `medical-documents` $\rightarrow$ MinIO trả về **`HTTP 403 Forbidden` (`AccessDenied`)**.
    * Bệnh nhân khác gọi endpoint tải tệp `/api/v1/documents/{id}/file` trên Backend $\rightarrow$ **`HTTP 403 FORBIDDEN` (`FORBIDDEN_PATIENT_ACCESS`)**.
-   * Bằng chứng trực quan: `report_5/images/security/owasp_proof_3_4_minio_sha256.png`.
+   * Bằng chứng trực quan: `docs/reports/report_5/images/security/owasp_proof_3_4_minio_sha256.png`.
 
 4. **Proof #4 — Password Reset Token Hashed with SHA-256 in PostgreSQL (`SEC-04`, `1,014.4 ms`):**
    * Gọi `POST /api/v1/auth/forgot-password`, đọc email thật từ Mailpit (`http://localhost:8025/api/v1/messages`) thu được `raw_token = 'ISnUmfRpXB4k...8rjdRg'`.
    * Truy vấn PostgreSQL bảng `password_reset_tokens`: `token_hash = '5406fc87e8fae039f446b3abf092de8abbb59384b7c9e642a94f1d4261192456'` (64 ký tự hex), **khớp 100%** với `sha256_hex(raw_token)` và tuyệt đối không lưu token nguyên văn trong CSDL.
    * Xác nhận đặt lại mật khẩu thành công (`HTTP 200`), cột `used = 't'`, thử dùng lại token cũ (Replay Attack) bị chặn **`HTTP 400`**, đăng nhập bằng mật khẩu mới thành công **`HTTP 200`**.
-   * Bằng chứng trực quan: `report_5/images/security/owasp_proof_3_4_minio_sha256.png`.
+   * Bằng chứng trực quan: `docs/reports/report_5/images/security/owasp_proof_3_4_minio_sha256.png`.
 
 5. **Proof #5 — Backend Logs Mask Raw PII (`SEC-05`, `1,176.3 ms`):**
    * Kích hoạt chuỗi thao tác chứa dữ liệu định danh nhạy cảm thực tế (CCCD 12 số, mã BHYT, số điện thoại, địa chỉ, email, mật khẩu) qua `/auth/register`, `PUT /patient/profile`, `POST /pii/deidentify`, `POST /auth/forgot-password`.
-   * Rà soát toàn bộ tệp log thực tế `report_5/images/security/backend_security_test.log` (`119 KB`, kiểm tra đoạn log sinh ra `1,222` ký tự trong cửa sổ thử nghiệm):
+   * Rà soát toàn bộ tệp log thực tế `docs/reports/report_5/images/security/backend_security_test.log` (`119 KB`, kiểm tra đoạn log sinh ra `1,222` ký tự trong cửa sổ thử nghiệm):
      - **`raw_cccd = 0`**, **`raw_bhyt = 0`**, **`raw_phone = 0`**, **`raw_address = 0`**, **`raw_email = 0`**, **`raw_password = 0`**.
      - Log chỉ ghi các chuỗi đã che giấu an toàn (`s***@mediassist.local`, mã hồ sơ ẩn danh `BN-2026-...` và cờ `[DE-IDENTIFICATION ACTIVE]`).
-   * Bằng chứng trực quan: `report_5/images/security/owasp_proof_5_pii_log_masking.png`.
+   * Bằng chứng trực quan: `docs/reports/report_5/images/security/owasp_proof_5_pii_log_masking.png`.
 
 #### 5.2 Complete 18-Case OWASP Security Test Execution Matrix (`SC30_SecurityOWASP`)
 
@@ -417,19 +417,19 @@ Báo cáo Kiểm thử An ninh Độc lập (**Tasks T08 & T23**, đồng bộ 1
 | **SEC-17** | **A05:2021 (Headers/CORS)** | Chặn Origin lạ (`403`) & xác minh Security Headers chuẩn OWASP | CORS lạ `403`; xác nhận `nosniff`, `SAMEORIGIN`, `no-store` | 27.4 ms | **PASS** |
 | **SEC-18** | **A09:2021 (Audit)** | Ghi nhật ký `audit_logs` cho `DOCUMENT_SIGNED_URL_ISSUED` trên PostgreSQL | Ghi đúng `owner = 2`, kẻ tấn công bị chặn `attacker = 0` | 88.8 ms | **PASS** |
 
-#### 5.3 Security Evidence Artifacts & Visual Snapshots (`report_5/images/security/`)
+#### 5.3 Security Evidence Artifacts & Visual Snapshots (`docs/reports/report_5/images/security/`)
 Toàn bộ log nguyên bản, JSON kết quả và ảnh chụp tổng hợp 5 bằng chứng OWASP đều được lưu trữ công khai phục vụ Hội đồng đối chứng trực tiếp:
 * **Tập lệnh kiểm định tự động:** `scripts/verify_security_owasp.py`
 * **Dữ liệu & nhật ký thô (Raw Logs & JSON):**
-  - `report_5/images/security/owasp_security_results.json` (JSON chi tiết 18/18 ca kiểm thử, HTTP trace & độ trễ)
-  - `report_5/images/security/owasp_security_report.txt` (Báo cáo text tổng hợp 18/18 PASS)
-  - `report_5/images/security/backend_security_test.log` (Nhật ký máy chủ Spring Boot live dùng đối soát Proof #5 PII Masking)
-  - `report_5/images/security/backend_console.log` (Console stdout/stderr máy chủ trong phiên chạy OWASP)
+  - `docs/reports/report_5/images/security/owasp_security_results.json` (JSON chi tiết 18/18 ca kiểm thử, HTTP trace & độ trễ)
+  - `docs/reports/report_5/images/security/owasp_security_report.txt` (Báo cáo text tổng hợp 18/18 PASS)
+  - `docs/reports/report_5/images/security/backend_security_test.log` (Nhật ký máy chủ Spring Boot live dùng đối soát Proof #5 PII Masking)
+  - `docs/reports/report_5/images/security/backend_console.log` (Console stdout/stderr máy chủ trong phiên chạy OWASP)
 * **Ảnh chụp bằng chứng (Evidence PNGs):**
-  - `report_5/images/security/owasp_security_summary_18cases.png` — Bảng tổng hợp 18/18 ca bảo mật OWASP PASS 100%.
-  - `report_5/images/security/owasp_proof_1_2_bola_bruteforce.png` — Bằng chứng Proof #1 (BOLA/IDOR `403`) & Proof #2 (Brute-Force 5x khóa 15 phút + DB `locked_until`).
-  - `report_5/images/security/owasp_proof_3_4_minio_sha256.png` — Bằng chứng Proof #3 (MinIO Signed URL `403`) & Proof #4 (SHA-256 Reset Token trong PG16 vs Mailpit).
-  - `report_5/images/security/owasp_proof_5_pii_log_masking.png` — Bằng chứng Proof #5 (Kiểm toán log backend che giấu PII).
+  - `docs/reports/report_5/images/security/owasp_security_summary_18cases.png` — Bảng tổng hợp 18/18 ca bảo mật OWASP PASS 100%.
+  - `docs/reports/report_5/images/security/owasp_proof_1_2_bola_bruteforce.png` — Bằng chứng Proof #1 (BOLA/IDOR `403`) & Proof #2 (Brute-Force 5x khóa 15 phút + DB `locked_until`).
+  - `docs/reports/report_5/images/security/owasp_proof_3_4_minio_sha256.png` — Bằng chứng Proof #3 (MinIO Signed URL `403`) & Proof #4 (SHA-256 Reset Token trong PG16 vs Mailpit).
+  - `docs/reports/report_5/images/security/owasp_proof_5_pii_log_masking.png` — Bằng chứng Proof #5 (Kiểm toán log backend che giấu PII).
 
 ![OWASP Security Summary 18 Cases PASS](images/security/owasp_security_summary_18cases.png)
 *Hình 5.1: Tổng hợp kết quả kiểm thử bảo mật OWASP API Top 10 thực thi live: 18 / 18 ca kiểm thử PASS 100% (0 Failed).*

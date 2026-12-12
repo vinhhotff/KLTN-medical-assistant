@@ -118,7 +118,6 @@ Dành cho các chuyên gia CNTT và Kỹ sư phần mềm thẩm định kiến 
 
 Nhằm bảo đảm tính tinh gọn và sự trang nghiêm của bộ tài liệu bảo vệ trước Hội đồng, các bản nháp ghi chép nội bộ của nhóm trong suốt 6 tháng thực hiện đã được di dời vào thư mục riêng biệt:
 
-* `docs/internal/WORK_LOG.md`: Nhật ký lập trình chi tiết (680 KB, ghi vết toàn bộ commit và quá trình phát triển).
 * `docs/internal/TEAM_WORKFLOW.md`: Quy trình nội bộ về Gitflow, PR Review và Daily Standup.
 * `docs/internal/REVIEW_CHECKLIST.md`: Bảng kiểm soát chất lượng qua từng cột mốc Sprint.
 * `docs/internal/CAPSTONE_SPECIFICATION.md`: Bản đề cương và barem đánh giá ban đầu của nhà trường.
@@ -136,15 +135,15 @@ Toàn bộ 17 tài liệu chính thức đã được đóng gói thành dữ li
 Bạn có thể mở tệp trực tiếp trong trình duyệt bằng phím tắt hoặc thanh địa chỉ:
 * **Mở Portal Tổng Thể:**
   ```
-  file:///Users/thanvinh/Desktop/KLTN/index.html
+  docs/portal/index.html
   ```
 * **Mở WordCraft Studio Đọc 17 Tài Liệu Khóa Luận:**
   ```
-  file:///Users/thanvinh/Desktop/KLTN/report_1/index.html
+  docs/reports/report_1/index.html
   ```
 * **Mở Trình Xem Biểu Đồ Vector Phóng To 1500%:**
   ```
-  file:///Users/thanvinh/Desktop/KLTN/docs/diagrams/interactive_viewer.html
+  docs/diagrams/interactive_viewer.html
   ```
 
 ### ⚡ Các phím tắt tiện ích khi thuyết trình bảo vệ:

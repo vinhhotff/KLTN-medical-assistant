@@ -58,7 +58,7 @@
 | **20/06/2026** | 1.1 | A | VinhTDQ | Thiết kế mô hình miền lâm sàng Conceptual Domain Model và phân chia 7 Bounded Contexts theo Domain-Driven Design (DDD). |
 | **15/07/2026** | 1.2 | M | VinhTDQ | Bổ sung phân tích bài toán Lệch Ngữ Nghĩa (Semantic Mismatch) trong tìm kiếm bác sĩ và sơ đồ ca sử dụng toàn hệ thống. |
 | **18/10/2026** | 1.3 | M | VinhTDQ | Đồng bộ hóa toàn diện Báo cáo Phân tích Nghiệp vụ Report 2 với 41 Active Use Cases (`5 Common, 14 Patient, 11 Doctor, 11 Admin`) và CSDL **20 bảng PostgreSQL 16 + `pgvector`** (`V1–V37`). |
-| **24/10/2026** | 2.0 | M | VinhTDQ | Hoàn thiện phiên bản Master Defense Report 2 phục vụ bảo vệ Hội đồng: Bổ sung ma trận ranh giới vai trò người dùng, ánh xạ 1-1 với kiến trúc Table-per-Type và đóng gói xuất bản độc lập `report_2/`. |
+| **24/10/2026** | 2.0 | M | VinhTDQ | Hoàn thiện phiên bản Master Defense Report 2 phục vụ bảo vệ Hội đồng: Bổ sung ma trận ranh giới vai trò người dùng, ánh xạ 1-1 với kiến trúc Table-per-Type và đóng gói xuất bản độc lập `docs/reports/report_2/`. |
 | **03/11/2026** | 3.0 | A | VinhTDQ | Bổ sung 2 phần trọng tâm mới: (1) **Mục 5 – Đặc tả Luồng Nghiệp Vụ Chính** gồm 5 Sequence Diagram chi tiết cho các luồng cốt lõi (AI Triage, Đặt lịch & Thanh toán, Bàn làm việc Bác sĩ, OCR Xét nghiệm, Thẩm định Bác sĩ); (2) **Mục 6 – Thiết kế Khái niệm CSDL & Ánh xạ Thực thể** gồm ma trận ánh xạ Bounded Context → Bảng, ERD tổng thể 20 bảng 3NF, đặc tả bảng trọng tâm, kiến trúc pgvector HNSW và lộ trình **37 bản di trú Flyway (`V1 → V37`)**. |
 
 *(*) Ghi chú: **A** - Added (Thêm mới), **M** - Modified (Chỉnh sửa/Cập nhật), **D** - Deleted (Xóa).*

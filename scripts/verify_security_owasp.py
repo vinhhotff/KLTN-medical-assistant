@@ -8,15 +8,15 @@ Executes 18 real OWASP security test cases (NO MOCKING) against:
   - Redis 7 (container: mediassist_redis, port 6379)
   - MinIO S3 Private Storage (container: mediassist_minio, port 9000)
   - Mailpit SMTP/API (container: mediassist_mailpit, port 1025/8025)
-  - Live Backend Log File (report_5/images/security/backend_security_test.log)
+  - Live Backend Log File (docs/reports/report_5/images/security/backend_security_test.log)
 
 Outputs:
-  - report_5/images/security/owasp_security_results.json
-  - report_5/images/security/owasp_security_report.txt
-  - report_5/images/security/owasp_security_summary_18cases.png
-  - report_5/images/security/owasp_proof_1_2_bola_bruteforce.png
-  - report_5/images/security/owasp_proof_3_4_minio_sha256.png
-  - report_5/images/security/owasp_proof_5_pii_log_masking.png
+  - docs/reports/report_5/images/security/owasp_security_results.json
+  - docs/reports/report_5/images/security/owasp_security_report.txt
+  - docs/reports/report_5/images/security/owasp_security_summary_18cases.png
+  - docs/reports/report_5/images/security/owasp_proof_1_2_bola_bruteforce.png
+  - docs/reports/report_5/images/security/owasp_proof_3_4_minio_sha256.png
+  - docs/reports/report_5/images/security/owasp_proof_5_pii_log_masking.png
 """
 
 from __future__ import annotations
@@ -41,7 +41,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 
 ROOT = Path(__file__).resolve().parent.parent
-EVIDENCE_DIR = ROOT / "report_5" / "images" / "security"
+EVIDENCE_DIR = ROOT / "docs" / "reports" / "report_5" / "images" / "security"
 BACKEND_URL = os.environ.get("MEDIASSIST_BACKEND_URL", "http://localhost:8080").rstrip("/")
 MINIO_URL = os.environ.get("MEDIASSIST_MINIO_URL", "http://localhost:9000").rstrip("/")
 MAILPIT_URL = os.environ.get("MEDIASSIST_MAILPIT_URL", "http://localhost:8025").rstrip("/")

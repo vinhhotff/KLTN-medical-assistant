@@ -70,7 +70,7 @@ DOCS_DEF = [
         "badge": "Summary",
         "badgeColor": "slate",
         "filename": "REPORT_1_EXECUTIVE_SUMMARY.md",
-        "path": "report_1/REPORT_1_EXECUTIVE_SUMMARY.md"
+        "path": "docs/reports/report_1/REPORT_1_EXECUTIVE_SUMMARY.md"
     },
     {
         "id": "report_1_risk",
@@ -79,7 +79,7 @@ DOCS_DEF = [
         "badge": "FinOps",
         "badgeColor": "emerald",
         "filename": "REPORT_1_RISK_AND_FINOPS_AUDIT.md",
-        "path": "report_1/REPORT_1_RISK_AND_FINOPS_AUDIT.md"
+        "path": "docs/reports/report_1/REPORT_1_RISK_AND_FINOPS_AUDIT.md"
     },
     {
         "id": "report_2_main",
@@ -97,7 +97,7 @@ DOCS_DEF = [
         "badge": "DDD",
         "badgeColor": "slate",
         "filename": "REPORT_2_EXECUTIVE_SUMMARY.md",
-        "path": "report_2/REPORT_2_EXECUTIVE_SUMMARY.md"
+        "path": "docs/reports/report_2/REPORT_2_EXECUTIVE_SUMMARY.md"
     },
     {
         "id": "report_3_main",
@@ -115,7 +115,7 @@ DOCS_DEF = [
         "badge": "41 Active UCs (V37)",
         "badgeColor": "slate",
         "filename": "REPORT_3_EXECUTIVE_SUMMARY.md",
-        "path": "report_3/REPORT_3_EXECUTIVE_SUMMARY.md"
+        "path": "docs/reports/report_3/REPORT_3_EXECUTIVE_SUMMARY.md"
     },
     {
         "id": "report_4_main",
@@ -133,7 +133,7 @@ DOCS_DEF = [
         "badge": "5-Tier Architecture",
         "badgeColor": "slate",
         "filename": "REPORT_4_EXECUTIVE_SUMMARY.md",
-        "path": "report_4/REPORT_4_EXECUTIVE_SUMMARY.md"
+        "path": "docs/reports/report_4/REPORT_4_EXECUTIVE_SUMMARY.md"
     },
     {
         "id": "report_5_main",
@@ -151,7 +151,7 @@ DOCS_DEF = [
         "badge": "513 Tests PASS",
         "badgeColor": "slate",
         "filename": "REPORT_5_EXECUTIVE_SUMMARY.md",
-        "path": "report_5/REPORT_5_EXECUTIVE_SUMMARY.md"
+        "path": "docs/reports/report_5/REPORT_5_EXECUTIVE_SUMMARY.md"
     },
     {
         "id": "data_provenance",
@@ -203,13 +203,13 @@ DOCS_DEF = [
 def sync_individual_report_files():
     print("Syncing master documents from docs/ to report directories...")
     pairs = [
-        ("docs/PROJECT_CHARTER_AND_PLAN.md", "report_1/REPORT_1_PROJECT_CHARTER_AND_PLAN.md"),
-        ("docs/CLINICAL_GROUNDING_AND_EVIDENCE_DEFENSE.md", "report_1/REPORT_1_CLINICAL_GROUNDING_AND_EVIDENCE_DEFENSE.md"),
-        ("docs/REQUIREMENTS_ANALYSIS_AND_DOMAIN_MODEL.md", "report_2/REPORT_2_REQUIREMENTS_ANALYSIS_AND_DOMAIN_MODEL.md"),
-        ("docs/SRS_MediAssist_AI.md", "report_3/REPORT_3_SRS_SOFTWARE_REQUIREMENTS_SPECIFICATION.md"),
-        ("docs/SDD_MediAssist_AI.md", "report_4/REPORT_4_SDD_SOFTWARE_DESIGN_DOCUMENT.md"),
-        ("docs/DATABASE_DESIGN.md", "report_4/DATABASE_DESIGN.md"),
-        ("docs/TEST_REPORT_MediAssist_AI.md", "report_5/REPORT_5_TEST_REPORT_AND_VERIFICATION.md"),
+        ("docs/PROJECT_CHARTER_AND_PLAN.md", "docs/reports/report_1/REPORT_1_PROJECT_CHARTER_AND_PLAN.md"),
+        ("docs/CLINICAL_GROUNDING_AND_EVIDENCE_DEFENSE.md", "docs/reports/report_1/REPORT_1_CLINICAL_GROUNDING_AND_EVIDENCE_DEFENSE.md"),
+        ("docs/REQUIREMENTS_ANALYSIS_AND_DOMAIN_MODEL.md", "docs/reports/report_2/REPORT_2_REQUIREMENTS_ANALYSIS_AND_DOMAIN_MODEL.md"),
+        ("docs/SRS_MediAssist_AI.md", "docs/reports/report_3/REPORT_3_SRS_SOFTWARE_REQUIREMENTS_SPECIFICATION.md"),
+        ("docs/SDD_MediAssist_AI.md", "docs/reports/report_4/REPORT_4_SDD_SOFTWARE_DESIGN_DOCUMENT.md"),
+        ("docs/DATABASE_DESIGN.md", "docs/reports/report_4/DATABASE_DESIGN.md"),
+        ("docs/TEST_REPORT_MediAssist_AI.md", "docs/reports/report_5/REPORT_5_TEST_REPORT_AND_VERIFICATION.md"),
     ]
     for src, dst in pairs:
         if os.path.exists(src):
@@ -245,12 +245,7 @@ def build_bundle():
     bundle_js = f"window.MEDIASSIST_DOCS = {bundle_json};\n"
 
     targets = [
-        "docs-bundle.js",
-        "report_1/docs-bundle.js",
-        "report_2/docs-bundle.js",
-        "report_3/docs-bundle.js",
-        "report_4/docs-bundle.js",
-        "report_5/docs-bundle.js",
+        "docs/portal/docs-bundle.js",
     ]
 
     total_size_kb = len(bundle_js.encode("utf-8")) / 1024

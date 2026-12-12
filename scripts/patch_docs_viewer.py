@@ -10,11 +10,11 @@ import os
 import re
 
 REPORTS = [
-    ("report_1/index.html", "report_1_main"),
-    ("report_2/index.html", "report_2_main"),
-    ("report_3/index.html", "report_3_main"),
-    ("report_4/index.html", "report_4_main"),
-    ("report_5/index.html", "report_5_main"),
+    ("docs/reports/report_1/index.html", "report_1_main"),
+    ("docs/reports/report_2/index.html", "report_2_main"),
+    ("docs/reports/report_3/index.html", "report_3_main"),
+    ("docs/reports/report_4/index.html", "report_4_main"),
+    ("docs/reports/report_5/index.html", "report_5_main"),
 ]
 
 LAZY_MERMAID_REPLACEMENT = """      // High-performance Lazy Mermaid Rendering via IntersectionObserver

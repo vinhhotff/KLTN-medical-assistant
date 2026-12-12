@@ -117,7 +117,7 @@
 | **2.1.0** | 2026-10-05 | SE-AI Capstone Team | Enterprise Hardening: Fixed BOLA/IDOR vulnerability with `PatientAccessGuard`, private MinIO S3 bucket with 15-minute signed URLs, Bcrypt cost 12, PII de-identification limit (20k chars). | Approved (Internal Audit) |
 | **2.2.0** | 2026-10-18 | SE-AI Capstone Team | Initial Capstone baseline: IEEE 830 alignment with FPT Capstone structure (superseded by live V1–V32 / 450-test verification below). | Historical Baseline |
 | **3.1.0** | 2026-11-30 | SE-AI Capstone Team | Pre-cleanup Production Baseline (48 Classes / 457 Tests, 102 Chunks, V1–V32). | Superseded |
-| **3.2.0** | 2026-12-08 | SE-AI Capstone Team | **Post-V37 Reconciled Baseline (`master` `v3.0.5-defense-sync`, 41 Active E2E Use Cases):** **51 Test Classes / 513 Unit Tests PASS**, **143/143 TCs (30 SC incl. 18/18 OWASP Live)**, **12 Playwright Specs (73 Functional + 32 UX Capture, MockAPI)**, **189 V31 Vector Chunks (120 ICD-10 + 45 LOINC + 24 BYT)**, **Flyway V1–V37** (retired V36 NEWS-2/e-Rx & V37 STT/check-in). | Approved (Defense Ready) |
+| **3.2.0** | 2026-12-08 | SE-AI Capstone Team | **Post-V37 Reconciled Baseline (`master` `v3.0.6-defense-clean-repo`, 41 Active E2E Use Cases):** **51 Test Classes / 513 Unit Tests PASS**, **143/143 TCs (30 SC incl. 18/18 OWASP Live)**, **12 Playwright Specs (73 Functional + 32 UX Capture, MockAPI)**, **189 V31 Vector Chunks (120 ICD-10 + 45 LOINC + 24 BYT)**, **Flyway V1–V37** (retired V36 NEWS-2/e-Rx & V37 STT/check-in). | Approved (Defense Ready) |
 
 ---
 

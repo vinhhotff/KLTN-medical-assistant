@@ -53,8 +53,8 @@
 | **15/07/2026** | 1.2 | M | VinhTDQ | Cập nhật kế hoạch quản trị rủi ro kỹ thuật: Tích hợp phương án dự phòng ngoại tuyến Unsupervised Feature Hashing khi mạng ngoài gặp sự cố. |
 | **15/08/2026** | 1.3 | M | VinhTDQ | Bổ sung kế hoạch tuân thủ pháp lý y tế theo Nghị định 13/2023/NĐ-CP và Thông tư 46/2018/TT-BYT vào tiêu chuẩn Definition of Done (DoD). |
 | **18/10/2026** | 1.4 | M | VinhTDQ | Đồng bộ hóa Báo cáo Report 1 với mốc 306 bài test lịch sử và kết quả thực nghiệm Meddies 150.000 ca bệnh. |
-| **24/10/2026** | 2.0 | M | VinhTDQ | Hoàn thiện phiên bản Master Defense Report 1: Bổ sung ma trận trade-off API vs Open-source, kiến trúc chống hallucination 4 tầng, chiến lược phân tách 4 môi trường và xuất bản gói tài liệu độc lập `report_1/`. |
-| **08/12/2026** | 3.3 | M | VinhTDQ | Đồng bộ Final Defense Baseline (`v3.0.5-defense-sync`): **51 Test Classes / 513 Unit Tests (`N=271, A=146, B=96`, `mvn clean test`)**, **143/143 Test Cases (30 SC incl. 18/18 OWASP live)**, Playwright **12 Active Specs (MockAPI)**, CSDL 20 bảng (`V1–V37`), MinIO S3 Private Bucket, `Gemini 3 Flash Preview` & Neural HNSW benchmark 2,355 ca phân tầng. |
+| **24/10/2026** | 2.0 | M | VinhTDQ | Hoàn thiện phiên bản Master Defense Report 1: Bổ sung ma trận trade-off API vs Open-source, kiến trúc chống hallucination 4 tầng, chiến lược phân tách 4 môi trường và xuất bản gói tài liệu độc lập `docs/reports/report_1/`. |
+| **08/12/2026** | 3.3 | M | VinhTDQ | Đồng bộ Final Defense Baseline (`v3.0.6-defense-clean-repo`): **51 Test Classes / 513 Unit Tests (`N=271, A=146, B=96`, `mvn clean test`)**, **143/143 Test Cases (30 SC incl. 18/18 OWASP live)**, Playwright **12 Active Specs (MockAPI)**, CSDL 20 bảng (`V1–V37`), MinIO S3 Private Bucket, `Gemini 3 Flash Preview` & Neural HNSW benchmark 2,355 ca phân tầng. |
 
 *(*) Ghi chú: **A** - Added (Thêm mới), **M** - Modified (Chỉnh sửa/Cập nhật), **D** - Deleted (Xóa).*
 
