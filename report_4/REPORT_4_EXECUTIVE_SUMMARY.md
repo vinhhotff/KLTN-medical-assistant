@@ -11,7 +11,7 @@ Báo cáo **Report 4 (SDD – Software Design Document)** là tài liệu thiế
 * **Tổng số 88 Biểu Đồ Mermaid hoàn chỉnh (100% Valid Syntax):**
   - **01** Biểu đồ Kiến trúc tổng thể hệ thống 5 tầng (5-Tier Compact Architecture Diagram).
   - **02** Biểu đồ Cấu trúc gói phần mềm (Package Diagrams cho Front-end và Back-end).
-  - **01** Biểu đồ Cơ sở dữ liệu vật lý toàn diện 17 bảng (Physical ERD Diagram 3NF).
+  - **01** Biểu đồ Cơ sở dữ liệu vật lý toàn diện **20 bảng (`V1–V37`)** (Physical ERD Diagram 3NF + `pgvector`).
   - **04** Biểu đồ Sub-ERD phân hệ chi tiết (Identity, Provider, Appointment/EMR, Diagnostics/Financial).
   - **80** Biểu đồ thiết kế chi tiết cho **28 luồng nghiệp vụ cốt lõi** (gồm **28 Class Diagrams** và **52 Sequence Diagrams** bao phủ luồng thành công và luồng xử lý ngoại lệ AppException).
 
@@ -19,7 +19,7 @@ Báo cáo **Report 4 (SDD – Software Design Document)** là tài liệu thiế
 
 ### 📐 2. TIÊU CHUẨN ĐẶC TẢ 4 PHẦN CHO 28 WORKFLOWS CỐT LÕI
 
-Mỗi một trong **28 luồng nghiệp vụ** (từ Đăng ký, Đăng nhập, Triage 5 tầng, Tìm kiếm bác sĩ pgvector, Đặt lịch hẹn, Khám bệnh EMR, Bóc tách OCR, đến Thanh toán VNPay) đều được đặc tả theo cấu trúc 4 phần nghiêm ngặt:
+Mỗi một trong **28 luồng nghiệp vụ** (từ Đăng ký, Đăng nhập, Triage 5 tầng, Tìm kiếm bác sĩ pgvector, Đặt lịch hẹn, Khám bệnh EMR, Bóc tách OCR, đến Thanh toán Stripe Checkout Sandbox) đều được đặc tả theo cấu trúc 4 phần nghiêm ngặt:
 1. **Phần 1 – Phạm vi & Ranh giới trách nhiệm (Scope & Boundaries):** Xác định rõ Actor khởi tạo, điều kiện tiên quyết (Preconditions), DTO đầu vào, DTO đầu ra và điều kiện kết thúc (Postconditions).
 2. **Phần 2 – Biểu đồ Lớp & Bảng đặc tả thuộc tính (Class Diagram & Specification Table):** Biểu đồ Class Diagram thể hiện rõ các Controller, Service, Repository, Entity, DTO, Enums và Bảng mô tả chi tiết từng phương thức cùng kiểu dữ liệu trả về.
 3. **Phần 3 – Biểu đồ Tuần tự Luồng Chính & Bảng từng bước (Main Flow Sequence & Step-by-Step Table):** Biểu đồ Sequence Diagram mô tả tương tác giữa Client $\rightarrow$ Controller $\rightarrow$ Service $\rightarrow$ DB $\rightarrow$ External API kèm bảng phân tích logic kỹ thuật của từng bước thực thi.
@@ -27,7 +27,7 @@ Mỗi một trong **28 luồng nghiệp vụ** (từ Đăng ký, Đăng nhập, 
 
 ---
 
-### 🗄️ 3. KIẾN TRÚC CƠ SỞ DỮ LIỆU & BẢN CHẤT ERD (17 TABLES)
+### 🗄️ 3. KIẾN TRÚC CƠ SỞ DỮ LIỆU & BẢN CHẤT ERD (20 TABLES — V1–V37)
 
 ```
 [USERS (Định danh trung tâm)]
@@ -38,10 +38,10 @@ Mỗi một trong **28 luồng nghiệp vụ** (từ Đăng ký, Đăng nhập, 
   │                 ├── N:M ──► [SPECIALTIES (Danh mục chuyên khoa)]
   │                 └── 1:N ──► [DOCTOR_SCHEDULE_SLOTS (Khung giờ trực tuần)]
   │
-  ├── 1:N ──► [APPOINTMENTS (Lịch hẹn, STT xx, WHO ICD-10, Vitals, Đơn thuốc)]
+  ├── 1:N ──► [APPOINTMENTS (Lịch hẹn V37, WHO ICD-10, Ghi chú, Kế hoạch điều trị V36)]
   │                 │
   │                 ├── 1:1 ──► [DOCTOR_REVIEWS (Đánh giá sao & Credibility Damper)]
-  │                 └── 1:1 ──► [PAYMENT_TRANSACTIONS (Giao dịch VNPay HMAC-SHA512)]
+  │                 └── 1:1 ──► [PAYMENT_TRANSACTIONS (Giao dịch Stripe Sandbox & Webhook)]
   │
   ├── 1:N ──► [MEDICAL_DOCUMENTS (Tệp xét nghiệm, Private S3 storage_path)]
   │                 │

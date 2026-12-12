@@ -1,7 +1,7 @@
 # CẨM NANG PHẢN BIỆN & LÀM CHỦ MÃ NGUỒN TRƯỚC HỘI ĐỒNG — MEDIASSIST-AI
 
 > **Mục đích:** Tài liệu đọc riêng dành cho nhóm trước buổi bảo vệ chính thức, tổng hợp toàn bộ 14 điểm Hội đồng đã chất vấn, 5 nguyên tắc sống còn, bảng tra cứu mở code `< 5 giây`, giải thích thuật ngữ UI sau đợt tinh gọn `V36`–`V37` và kịch bản demo 1 luồng xuyên suốt.  
-> **Cập nhật Baseline:** Nhánh `master` tag `v3.0.0-defense` (`2f1a70e`) · 51 Test Classes / 513 Unit Tests PASS 100% · 143/143 Test Cases (0 Failed) · 18/18 OWASP Security · 104-Case AI Benchmark · k6 Live Concurrency.
+> **Cập nhật Baseline:** Nhánh `master` tag `v3.0.5-defense-sync` · 51 Test Classes / 513 Unit Tests PASS 100% · 143/143 Test Cases (0 Failed) · 18/18 OWASP Security · 104-Case AI Benchmark · k6 Live Concurrency.
 
 ---
 
@@ -10,7 +10,7 @@
 1. **Trung thực tuyệt đối về số liệu:** Làm gì báo cáo đúng cái đó; cái gì chưa làm trả lời thẳng *"chưa làm, hướng khắc phục là..."*. Tuyệt đối **không** nói *"lọc 2.000 mẫu Meddies làm RAG"* hay *"AI đoán đúng 50–60%"* (đã có bộ benchmark thật **104 ca**).
 2. **Hiểu & mở đúng dòng code trong `< 5 giây`:** Khi giám khảo hỏi tới luồng nào, mở đúng file & hàm trên IDE, giải thích rõ từ `Controller -> Service -> Repository -> DB`. Tuyệt đối **không** trả lời *"chưa tìm hiểu"*, *"do AI viết"*, *"thấy đa số làm vậy"*, hay *"vì chỉ có 36 bác sĩ"*.
 3. **100% Test Case Pass & Có Security Test độc lập:** Không để sót bất kỳ case Fail nào trong báo cáo Excel (**143/143 PASS**); có báo cáo **Security Test OWASP 18/18 PASS** độc lập (BOLA/IDOR, Brute-force lock, SHA-256 token, MinIO Signed URL 15 phút, PII Shield), không dùng test Login thường thay thế.
-4. **GitHub Go-Live chuẩn:** Nhánh `master` đã đồng bộ code mới nhất (`feature/functionall` $\rightarrow$ `develop` $\rightarrow$ `master`, commit `2f1a70e`, tag `v3.0.0-defense`), repo public truy cập thẳng không cần đăng nhập tại `https://github.com/vinhhotff/KLTN-medical-assistant`.
+4. **GitHub Go-Live chuẩn:** Nhánh `master` đã đồng bộ code mới nhất (`feature/functionall` $\rightarrow$ `develop` $\rightarrow$ `master`, nhánh `master` tag `v3.0.5-defense-sync`), repo public truy cập thẳng không cần đăng nhập tại `https://github.com/vinhhotff/KLTN-medical-assistant`.
 5. **Demo sâu 1 luồng xuyên suốt (dưới 5 phút) theo đúng phiên bản tinh gọn sau `V36`–`V37`:**
    - `/patient/documents` (Upload/PDF $\rightarrow$ Gemini Vision OCR + đối soát chuẩn LOINC + cảnh báo `CRITICAL_PANIC` + Zero-Rx).
    - $\rightarrow$ `/patient/triage` (AI Phân luồng Strict Vector-RAG V31 **189 chunks** $\rightarrow$ SBAR $\rightarrow$ Gợi ý bác sĩ theo ngữ nghĩa + lọc **slot trống trực tiếp**).
@@ -35,19 +35,19 @@
 - Chuyển sang **MinIO S3 Self-hosted** sau ngày nộp bản nháp để làm chủ **Private Bucket**, cấp **Pre-signed URL hết hạn sau 15 phút (900s)**, định hướng đáp ứng chuẩn lưu trữ y tế (SSE-KMS / Object Lock) và **0đ chi phí cloud**.
 - Toàn bộ runtime code hiện tại chỉ sử dụng `MinioStorageService.java` (`V32`/`V33`); lệnh `grep 'supabase'` trong code runtime chỉ còn danh sách chặn URL ảnh avatar legacy ở `DoctorDisplayUtils.java` & `doctorDisplay.ts` (0 kết nối Supabase thật).
 
-### 2.3. Đối chiếu 14 Use Cases Bác sĩ (`UC-DOC-01..14`) $\leftrightarrow$ 8 Nhóm Module trên Slide 9
-8 mục trên Slide 9 là **8 nhóm module tổng hợp** gom từ **14 Use Cases chi tiết** trong `docs/USE_CASES.md` (Section 2.3.3) và **Report 7 (Table 5.6.4)**:
+### 2.3. Đối chiếu 11 Active Use Cases Bác sĩ $\leftrightarrow$ 8 Nhóm Module trên Slide 9
+8 mục trên Slide 9 là **8 nhóm module tổng hợp** ánh xạ 1–N với **11 Active Use Cases Bác sĩ** (`41` Active UCs toàn hệ thống trong `docs/USE_CASES.md` §2.3 & `docs/SRS_MediAssist_AI.md`):
 
-| Nhóm Module trên Slide 9 | Các SRS Use Case Bác sĩ (`UC-DOC-*`) tương ứng | Hiện trạng sau tinh gọn `V36`–`V37` |
+| Nhóm Module trên Slide 9 | Active Use Case (`UC-DOC-*`) tương ứng | Hiện trạng sau tinh gọn `V36`–`V37` |
 | :--- | :--- | :--- |
 | **1. Workstation Dashboard & KPIs** | `UC-DOC-01` (Dashboard Stats), `UC-DOC-11` (Xem đánh giá) | KPI trực tiếp trong ngày, doanh thu `PAID+COMPLETED` & rating xác thực |
-| **2. Daily Schedule & Encounter Launch** | `UC-DOC-03` (Danh sách bệnh nhân trong ngày & mở ca) | Vòng đời 4 trạng thái `V37` (`SCHEDULED -> IN_PROGRESS -> COMPLETED`); đã bỏ STT/Check-in |
-| **3. Pre-Encounter Split-Screen Review** | `UC-DOC-04` (Split View), `UC-DOC-05` (`PatientAccessGuard`) | Xem song song PDF xét nghiệm + SBAR; kiểm soát BOLA + ghi `AuditLog` |
-| **4. Hybrid Telehealth Video & Chat** | `UC-TELE-01` (WebRTC P2P + STOMP Chat) | Cổng thanh toán `402` cho ca Online, WebRTC P2P & lưu `consultation_messages` |
-| **5. Clinical Ontology Autocomplete** | `UC-DOC-06` (120 WHO ICD-10), `UC-DOC-07` (45 LOINC) | Tra cứu Caffeine L1 `< 30ms` với RBAC `hasAnyRole('DOCTOR','ADMIN')` |
-| **6. Structured Consultation Closure** | `UC-DOC-08` (Hoàn tất ca khám & lưu EMR) | Lưu `icd_code`, `icd_version`, ghi chú lâm sàng & `treatment_plan` (`V36` đã bỏ sinh hiệu/E-Rx) |
+| **2. Daily Schedule & Encounter Launch** | `UC-DOC-03` (Danh sách bệnh nhân & mở ca) | Vòng đời 4 trạng thái `V37` (`SCHEDULED -> IN_PROGRESS -> COMPLETED`); đã bỏ STT/Check-in |
+| **3. Pre-Encounter Split-Screen & Guard** | `UC-DOC-03` (Split View), `UC-DOC-05` (`PatientAccessGuard`) | Xem song song PDF xét nghiệm + SBAR; kiểm soát BOLA + ghi `AuditLog` |
+| **4. Hybrid Telehealth Video & Chat** | `UC-DOC-03` (WebRTC P2P + STOMP Chat tích hợp) | Cổng thanh toán `402` cho ca Online, WebRTC P2P & lưu `consultation_messages` |
+| **5. Clinical Ontology Autocomplete** | `UC-DOC-06` (120 WHO ICD-10 UI; 45 LOINC qua API nội bộ) | Tra cứu Caffeine L1 `< 30ms` với RBAC `hasAnyRole('DOCTOR','ADMIN')` |
+| **6. Structured Consultation Closure** | `UC-DOC-08` (Hoàn tất ca khám & in trình duyệt `window.print()`) | Lưu `icd_code`, `icd_version`, ghi chú lâm sàng & `treatment_plan` (`V36` đã bỏ sinh hiệu/E-Rx) |
 | **7. Schedule V2, Follow-ups & Cancel** | `UC-DOC-02` (Lịch chuẩn), `UC-DOC-09` (Hẹn tái khám), `UC-DOC-10` (Hủy hoàn 100%) | Ca tuần, buffer, ngày nghỉ ngoại lệ (`doctor_schedule_exceptions`), tái khám & hoàn 100% |
-| **8. Credentials, Bio Vectors & Exports** | `UC-DOC-12` (Hồ sơ & bio vector), `UC-DOC-13` (Xuất PDF), `UC-DOC-14` (Chuyên khoa) | Tự động re-embed vector 1536-d, tải CCHN V25 & xuất PDF tóm tắt tiếng Việt |
+| **8. Credentials & Bio Vectors** | `UC-DOC-12` (Hồ sơ CCHN & bio vector), `UC-DOC-14` (Chuyên khoa) | Tự động re-embed vector 1536-d, tải CCHN MinIO Private Storage `V25` |
 
 ### 2.4. Phân biệt thuật ngữ UI màn hình Bác sĩ (đã tinh gọn sau `V37`)
 - **Consultation Desk (Bàn khám):** Màn hình làm việc chính nơi bác sĩ xem chi tiết ca bệnh, đọc tóm tắt SBAR, đối soát phiếu xét nghiệm OCR, chẩn đoán **WHO ICD-10** và ghi kế hoạch điều trị.

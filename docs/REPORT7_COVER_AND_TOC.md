@@ -96,11 +96,11 @@ III. Software Requirement Specification ........................................
              B. Patient Use Case Diagram (Triage, Lab OCR, Discovery, Appointments) ...................... 40
              C. Doctor Clinical Workstation Use Case Diagram ............................................................. 41
              D. Admin Enterprise Governance & FinOps Use Case Diagram ......................................... 42
-       2.2.2 Descriptions (Summary of 49 Use Cases) ......................................................................... 43
+       2.2.2 Descriptions (Summary of 41 Active Use Cases) ......................................................................... 43
    2.3 Use Case Specification(s) ........................................................................................................ 47
-       2.3.1 Common Use Case Specifications (UC-COMM-01 to UC-COMM-06) ............................. 47
-       2.3.2 Patient Use Case Specifications (UC-PAT-01 to UC-PAT-18) ........................................... 53
-       2.3.3 Doctor Use Case Specifications (UC-DOC-01 to UC-DOC-14) .......................................... 72
+       2.3.1 Common Use Case Specifications (5 Active UCs) ............................. 47
+       2.3.2 Patient Use Case Specifications (14 Active UCs) ........................................... 53
+       2.3.3 Doctor Use Case Specifications (11 Active UCs) .......................................... 72
        2.3.4 Admin Use Case Specifications (UC-ADM-01 to UC-ADM-11) ......................................... 86
 3. Functional Requirements .............................................................................................................. 97
    3.1 System Functional Overview ................................................................................................... 97
@@ -108,7 +108,7 @@ III. Software Requirement Specification ........................................
        3.1.2 Screen Descriptions (22 Screens: SCR-01 to SCR-22) ...................................................... 99
        3.1.3 Screen Authorization Matrix (RBAC & Guard Enforcement) ........................................... 108
        3.1.4 Non-Screen Functions (Batch & Background Tasks) ........................................................ 113
-       3.1.5 Entity Relationship Diagram (ERD - 17 Tables 3NF & pgvector) ................................... 115
+       3.1.5 Entity Relationship Diagram (ERD - 20 Tables 3NF & pgvector V1–V37) ................................... 115
    3.2 Applications for Patients, Doctors, and Admins ...................................................................... 120
        3.2.1 Public & Authentication Flow (SCR-01 to SCR-06) ......................................................... 120
        3.2.2 Patient Portal Screens (SCR-07 to SCR-11) ...................................................................... 122
@@ -126,9 +126,9 @@ III. Software Requirement Specification ........................................
 IV. Software Design Description ..................................................................................................... 158
 1. System Design ............................................................................................................................. 158
    1.1 System Architecture (Modular Monolith, PostgreSQL 16 pgvector, Two-Layer Cache) .......... 158
-   1.2 Package Diagram (Front-end & Back-end 15 Controllers, 31 Services, 16 Repositories) ........ 160
-2. Database Design (17 Tables Normalized 3NF & pgvector HNSW Index) ..................................... 167
-   2.1 Users Table to 2.17 Notifications Table ......................................................................... 170 - 186
+   1.2 Package Diagram (Front-end & Back-end 17 Controllers, 34 Services, 18 Repositories) ........ 160
+2. Database Design (20 Tables Normalized 3NF & pgvector HNSW Index V1–V37) ..................................... 167
+   2.1 Users Table to 2.20 clinical_knowledge_chunks Table ......................................................................... 170 - 186
 3. Detailed Design (Class & Sequence Diagrams for 28 Clinical Workflows) ................................. 187
    3.1 Dual-Transport JWT Authentication to 3.28 HIPAA & Decree 13 Audit Logging ........... 187 - 242
 
@@ -139,7 +139,7 @@ V. Software Testing Documentation ..............................................
 4. Test Cases & Verification Results ................................................................................................ 251
    4.1 Complete Backend Unit & Integration Execution Results (38 Test Classes / 338 Tests PASS) 251
    4.2 Frontend Strict TypeScript Build, Playwright E2E & k6 Performance Benchmarks .............. 258
-   4.3 Complete 49-Use-Case Requirements Traceability Matrix (RTM 1-to-1) ................................ 262
+   4.3 Complete 41-Use-Case Requirements Traceability Matrix (RTM 1-to-1) ................................ 262
    4.4 Empirical Test Execution Playbook & Captured Evidence (EV-01 to EV-12b) ........................ 275
    4.5 Live Testing & Tracking Repository (Google Drive Embedded Reference) ............................ 289
 
@@ -183,7 +183,7 @@ Finally, we extend our heartfelt appreciation to our core team members—**Phạ
 | **OCR** | Optical Character Recognition — Vision-based extraction of text and laboratory metrics from scanned medical reports. |
 | **PII** | Personally Identifiable Information — Sensitive patient data automatically masked under Decree 13/2023/NĐ-CP. |
 | **RBAC** | Role-Based Access Control — Multi-role authorization gate (`PATIENT`, `DOCTOR`, `ADMIN`). |
-| **RTM** | Requirements Traceability Matrix — 1-to-1 mapping verifying 49 Use Cases across code, tests, and database. |
+| **RTM** | Requirements Traceability Matrix — 1-to-1 mapping verifying 41 active Use Cases across code, tests, and database. |
 | **SSO** | Single Sign-On — Google OAuth2 / OIDC authentication flow. |
 
 *(Ngắt trang sang Trang 4)*
@@ -195,7 +195,7 @@ Finally, we extend our heartfelt appreciation to our core team members—**Phạ
 | Version | Date | Author | Description of Baseline Synchronization |
 | :---: | :---: | :---: | :--- |
 | **v1.0** | 2026-06-15 | Capstone Team | Initial Charter, Problem Statement, and Domain Modeling baseline (Reports 1 & 2). |
-| **v2.0** | 2026-09-20 | Tech Lead (VinhTDQ) | Full SRS (49 Use Cases) and SDD (17 Tables 3NF, 28 Detailed Design Sequences) synchronization. |
+| **v2.0** | 2026-09-20 | Tech Lead (VinhTDQ) | Initial SRS (49 UC draft) and SDD synchronization; superseded at final defense by reconciled 41 Active Use Cases & 20 PostgreSQL Tables (`V1–V37`). |
 | **v3.0** | 2026-10-24 | QA & Dev Team | Verified M1–M7 completion: 308/308 Unit Tests PASS, Playwright E2E, k6 500-VU stress test, Flyway V23 (ICD-10). |
-| **v3.1** | 2026-11-19 | Coordinator & Tech Lead | Exhaustive 1-to-1 Final Project Report (Report 7) mirror mapped directly to verified source code (15 Controllers / 87 Endpoints, 31 Services, V1-V23). |
+| **v3.1** | 2026-11-19 | Coordinator & Tech Lead | Exhaustive 1-to-1 Final Project Report (Report 7) mirror mapped directly to verified source code (`17` Controllers, `34` Services, `18` Repositories, `V1–V37`). |
 | **v3.2** | 2026-11-24 | Solution Architect | Standardize FPT Cover Page with University Logo, Full 1-to-1 Hierarchical Table of Contents, List of Figures/Tables, and 338 Unit Tests baseline. |

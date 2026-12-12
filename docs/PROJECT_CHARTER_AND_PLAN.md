@@ -54,7 +54,7 @@
 | **15/08/2026** | 1.3 | M | VinhTDQ | Bổ sung kế hoạch tuân thủ pháp lý y tế theo Nghị định 13/2023/NĐ-CP và Thông tư 46/2018/TT-BYT vào tiêu chuẩn Definition of Done (DoD). |
 | **18/10/2026** | 1.4 | M | VinhTDQ | Đồng bộ hóa Báo cáo Report 1 với mốc 306 bài test lịch sử và kết quả thực nghiệm Meddies 150.000 ca bệnh. |
 | **24/10/2026** | 2.0 | M | VinhTDQ | Hoàn thiện phiên bản Master Defense Report 1: Bổ sung ma trận trade-off API vs Open-source, kiến trúc chống hallucination 4 tầng, chiến lược phân tách 4 môi trường và xuất bản gói tài liệu độc lập `report_1/`. |
-| **08/12/2026** | 3.3 | M | VinhTDQ | Đồng bộ Final Defense Baseline (`v3.0.1-defense-docs`): **51 Test Classes / 513 Unit Tests (`N=271, A=146, B=96`, `mvn clean test`)**, **143/143 Test Cases (30 SC incl. 18/18 OWASP live)**, Playwright **12 Active Specs (MockAPI)**, CSDL 20 bảng (`V1–V37`), MinIO S3 Private Bucket, `Gemini 3 Flash Preview` & Neural HNSW benchmark 2,355 ca phân tầng. |
+| **08/12/2026** | 3.3 | M | VinhTDQ | Đồng bộ Final Defense Baseline (`v3.0.5-defense-sync`): **51 Test Classes / 513 Unit Tests (`N=271, A=146, B=96`, `mvn clean test`)**, **143/143 Test Cases (30 SC incl. 18/18 OWASP live)**, Playwright **12 Active Specs (MockAPI)**, CSDL 20 bảng (`V1–V37`), MinIO S3 Private Bucket, `Gemini 3 Flash Preview` & Neural HNSW benchmark 2,355 ca phân tầng. |
 
 *(*) Ghi chú: **A** - Added (Thêm mới), **M** - Modified (Chỉnh sửa/Cập nhật), **D** - Deleted (Xóa).*
 
@@ -141,7 +141,7 @@ Nhằm khắc phục triệt để "tử huyệt" của các đồ án AI y tế
 | **2. Khớp nối Bác sĩ (Doctor Matching)** | - Tìm kiếm ngữ nghĩa đa tiêu chí qua đồ thị pgvector HNSW.<br>- Bộ lọc kết hợp: Chuyên khoa, biểu phí, thâm niên, học vị, khu vực.<br>- Tái xếp hạng phi tuyến WHRF-SOTA (Sigmoid Sharpening).<br>- Cơ chế dự phòng Offline Feature Hashing FNV-1a khi mất Internet. | - Không cung cấp dịch vụ điều xe cấp cứu bệnh viện thực địa.<br>- Không bán tour du lịch y tế hoặc đặt vé máy bay cho bệnh nhân. |
 | **3. Đặt lịch & Bàn làm việc Bác sĩ (O2O Booking & Workstation)** | - Đặt lịch khám giữ chỗ theo Schedule V2.<br>- Khóa đồng thời `REPEATABLE_READ` + Partial Unique Index (`SLOT_CONFLICT`).<br>- Vòng đời 4 trạng thái V37 (`SCHEDULED -> IN_PROGRESS -> COMPLETED / CANCELLED`), xuất `.ics`.<br>- Bàn làm việc Bác sĩ đa màn hình (Split-screen) tích hợp danh mục WHO ICD-10 (120 mã) và LOINC (45 mã). | - Không quản lý kho dược phẩm, kê đơn thuốc điện tử ngoại trú (`V36`), hay danh sách giường nội trú. |
 | **4. Giải nghĩa xét nghiệm (Multimodal Lab OCR)** | - Tiếp nhận ảnh chụp/PDF phiếu xét nghiệm (PNG, JPG, PDF tối đa 10MB).<br>- Khử định danh PII tự động 6 trường theo Nghị định 13/2023/NĐ-CP.<br>- Bóc tách chỉ số sinh hóa, đối soát khoảng tham chiếu Bộ Y Tế chuẩn LOINC.<br>- Cấp URL ký số HMAC-SHA256 thời hạn 15 phút. | - Không tích hợp phần cứng máy xét nghiệm tự động qua giao thức HL7/LIS chuyên dụng tại phòng lab bệnh viện. |
-| **5. Thanh toán & Tài chính viện phí** | - Tích hợp Stripe Checkout Sandbox (`StripePaymentGateway`) & Mock VietQR (`MockPaymentGateway`, khóa ở production).<br>- Xử lý Webhook `webhook/stripe` & verify với khóa chống lặp Idempotency.<br>- Tự động hoàn tiền phân tầng chính sách (100%, 80%, 0%). | - Không phát hành ví điện tử độc lập không có giấy phép của Ngân hàng Nhà nước. |
+| **5. Thanh toán & Tài chính viện phí** | - Tích hợp Stripe Checkout Sandbox (`StripePaymentGateway`) & Stripe Webhook (`MockPaymentGateway` bị khóa ở UI/production).<br>- Xử lý Webhook `webhook/stripe` & verify với khóa chống lặp Idempotency.<br>- Tự động hoàn tiền phân tầng chính sách (100%, 80%, 0%). | - Không phát hành ví điện tử độc lập không có giấy phép của Ngân hàng Nhà nước. |
 | **6. Nền tảng kỹ thuật & Kiến trúc** | - Frontend: React 18.3 SPA (TypeScript strict mode, Tailwind CSS).<br>- Backend: Java 21 LTS Spring Boot 3.4 trên Project Loom Virtual Threads.<br>- Cơ sở dữ liệu: PostgreSQL 16 + pgvector (0.7+) với **37 bản di trú Flyway (`V1 – V37`, 20 bảng 3NF)** + MinIO S3 Private Storage.<br>- Edge Gateway: Nginx Reverse Proxy + Cloudflare Edge HTTPS, Rate Limiting Redis.<br>- Kiểm thử tự động: **513 bài test Backend (`51` classes) & 143 TCs (30 SC, gồm 18/18 OWASP live)**, Playwright E2E **12 Active Specs (MockAPI)**, k6 Load Test & Double-Booking Postgres. | - Không phát triển ứng dụng di động Native (iOS Swift / Android Kotlin) – tập trung tối ưu hóa 100% trên nền Web Responsive. |
 
 ---
@@ -185,7 +185,7 @@ graph TD
 | Thành Viên / Vị Trí | Trách Nhiệm Thiết Kế & Lĩnh Vực Chuyên Môn | Công Nghệ & Công Cụ Phụ Trách Chính |
 | :--- | :--- | :--- |
 | **VinhTDQ (Project Lead & Fullstack Architect)** | - Quản trị tiến độ tổng thể, phân rã WBS và kiểm soát rủi ro đồ án.<br>- Thiết kế kiến trúc tổng thể Tiered Micro-Modular Monolith.<br>- Hiện thực hóa rào chắn phân quyền đối tượng `PatientAccessGuard` chống BOLA/IDOR.<br>- Thiết lập đường ống CI/CD và cấu hình Nginx Edge Gateway TLS 1.3.<br>- Biên tập toàn diện hệ thống báo cáo Capstone Report 1 đến Report 5. | Spring Boot 3.4, Java 21, React 18, Nginx, Docker, GitHub Actions, PMBOK. |
-| **Backend & Security Engineer** | - Hiện thực hóa tầng dịch vụ REST Controllers và Spring Data JPA Repositories.<br>- Xây dựng kiến trúc bảo mật kép Dual-Transport JWT (HttpOnly Cookie + Bearer).<br>- Tích hợp cổng thanh toán quốc gia VNPay (HMAC-SHA512) và xử lý IPN Webhook.<br>- Xây dựng động cơ phát tán thư điện tử giao dịch không chặn `@Async` và Email Outbox.<br>- Quản lý và thực thi 22 bản di trú CSDL Flyway V1 – V22. | Spring Security 6, JJWT, PostgreSQL 16, Redis 7, Flyway, VNPay API. |
+| **Backend & Security Engineer** | - Hiện thực hóa tầng dịch vụ REST Controllers và Spring Data JPA Repositories.<br>- Xây dựng kiến trúc bảo mật kép Dual-Transport JWT (HttpOnly Cookie + Bearer).<br>- Tích hợp cổng thanh toán Stripe Checkout Sandbox (`Stripe-Signature`) và Webhook Idempotency.<br>- Xây dựng động cơ phát tán thư điện tử giao dịch không chặn `@Async` và Email Outbox.<br>- Quản lý và thực thi **37 bản di trú CSDL Flyway `V1 – V37`**. | Spring Security 6, JJWT, PostgreSQL 16, Redis 7, Flyway, Stripe Java SDK. |
 | **AI & Data Science Engineer** | - Tối ưu hóa chỉ mục vector HNSW (`m=24`, `ef_construction=128`) trên `pgvector`.<br>- Hiện thực hóa thuật toán tái xếp hạng đa tiêu chí WHRF-SOTA và Sigmoid Sharpening.<br>- Xây dựng đường ống phân luồng 5 tầng kết hợp Vietnamese NegEx bóc tách phủ định.<br>- Triển khai trích xuất cận lâm sàng OCR qua Gemini 1.5 Flash Vision chuẩn LOINC.<br>- Huấn luyện và đánh giá thực nghiệm trên kho dữ liệu 150.000 ca bệnh Meddies Persona. | Python 3, PyTorch, pgvector, Gemini 1.5 Flash, Hugging Face Datasets, scikit-learn. |
 | **Frontend & UI/UX Engineer** | - Xây dựng giao diện Single Page Application đĩa đơn React 18 SPA với Tailwind CSS.<br>- Hiện thực hóa 18 màn hình chức năng (SCR-01 đến SCR-18).<br>- Phát triển Bàn làm việc Bác sĩ (Doctor Workstation) hỗ trợ ICD-10 và LOINC Auto-complete.<br>- Xây dựng mô hình 3D tương tác giải phẫu cơ thể người bằng Three.js trên Trang chủ.<br>- Thiết lập kiểm thử giao diện khép kín E2E bằng Playwright. | React 18, TypeScript, Vite, Tailwind CSS, Three.js, Lucide Icons, Playwright. |
 
@@ -205,7 +205,7 @@ graph TD
 | **6. Động Cơ Phân Luồng Lâm Sàng 5 Tầng & NegEx** | A | C | **R** | C | C |
 | **7. Động Cơ Khớp Nối Vector HNSW & WHRF-SOTA** | A | C | **R** | C | I |
 | **8. Bàn Làm Việc Bác Sĩ (Workstation EMR, ICD-10)** | A | R | C | **R** | C |
-| **9. Cổng Thanh Toán VNPay & Khóa Idempotency** | A | **R** | I | C | I |
+| **9. Cổng Thanh Toán Stripe Sandbox & Khóa Idempotency** | A | **R** | I | C | I |
 | **10. Rào Chắn An Toàn BOLA & URL Ký Số MinIO S3** | **A / R** | R | I | C | I |
 | **11. Kiểm Thử Tải Cao k6 (500 VUs) & Benchmark** | **A** | R | R | I | I |
 | **12. Báo Cáo Kiểm Thử STR IEEE 829 (Report 5)** | **A / R** | R | R | R | C |
@@ -245,7 +245,7 @@ graph TD
     subgraph Stream2["KHỐI 2: ĐỘNG CƠ AI & NGHIỆP VỤ TELEHEALTH O2O"]
         WBS3["3.0 Động Cơ Trí Tuệ Nhân Tạo Lâm Sàng<br><i>(NegEx 5 Tầng, pgvector HNSW, Gemini LOINC)</i>"]
         WBS4["4.0 Phân Hệ Khám Chữa Bệnh Telehealth<br><i>(Redis Slot Lock, Bàn Khám Bác Sĩ EMR, ICD-10)</i>"]
-        WBS5["5.0 Phân Hệ Tài Chính & Thanh Toán<br><i>(Stripe Sandbox, VietQR Mock, Idempotency, Hoàn Tiền)</i>"]
+        WBS5["5.0 Phân Hệ Tài Chính & Thanh Toán<br><i>(Stripe Checkout Sandbox, Webhook Idempotency, Hoàn Tiền)</i>"]
     end
 
     subgraph Stream3["KHỐI 3: KIỂM THỬ CHỊU TẢI & NGHIỆM THU KHÓA LUẬN"]
@@ -265,7 +265,7 @@ graph TD
 | **1.1 (L3)** | Nghiên cứu thực trạng & Bài toán nghiệp vụ | Báo cáo nỗi đau y tế O2O, 3 chân dung người dùng | Khảo sát quy trình As-Is vs To-Be tại phòng khám | VinhTDQ |
 | **1.2 (L3)** | Lập kế hoạch tài chính AI FinOps | Bảng dự toán ngân sách hạ tầng $120/tháng | Cơ chế băm SHA-256 tránh gọi trùng API trả phí | VinhTDQ |
 | **1.3 (L3)** | Thiết lập quy chuẩn Gitflow & CI Gate | GitHub Repository, Branching Rules, Commit Hook | Bắt buộc 100% PR qua Code Review & CI Runner pass | VinhTDQ |
-| **2.0 (L2)** | **Hạ Tầng CSDL & Bảo Mật Lõi** | Schema CSDL 17 bảng 3NF, Pipeline Flyway | CSDL sẵn sàng, 0 lỗi migration, chuẩn HIPAA | VinhTDQ |
+| **2.0 (L2)** | **Hạ Tầng CSDL & Bảo Mật Lõi** | Schema CSDL 20 bảng 3NF + `pgvector` (`V1–V37`), Pipeline Flyway | CSDL sẵn sàng, 0 lỗi migration, chuẩn HIPAA | VinhTDQ |
 | **2.1 (L3)** | Thiết kế CSDL PostgreSQL 16 & pgvector | **32 file Migration Script `V1` – `V32` Flyway** (20 bảng 3NF) | Tối ưu hóa chỉ mục HNSW vector 1536 chiều (`doctor_profiles`, `clinical_knowledge_chunks`), composite index | VinhTDQ |
 | **2.2 (L3)** | Xác thực đa kênh Dual-Transport JWT | AuthController, Token Service, Google OAuth2 | HttpOnly Cookie + Bearer Header, chống XSS/CSRF | VinhTDQ |
 | **2.3 (L3)** | Rào chắn an toàn BOLA/IDOR & Khử PII | `PatientAccessGuard`, `MedicalPiiService` | 0 lỗ hổng IDOR, che mờ 6 thực thể nhạy cảm (NĐ 13) | VinhTDQ |
@@ -277,8 +277,8 @@ graph TD
 | **4.1 (L3)** | Đặt lịch giữ chỗ & Khóa xung đột Slot | `AppointmentService`, `REPEATABLE_READ` + Partial Unique Index | Triệt tiêu xung đột giờ khám (`SLOT_CONFLICT`) | VinhTDQ |
 | **4.2 (L3)** | Bàn làm việc Bác sĩ (Doctor Workstation) | Giao diện Split-screen, tra cứu 120 ICD-10 / 45 LOINC | Hoàn tất ca khám chuẩn ICD-10, ghi chú lâm sàng & phác đồ (`treatment_plan`, V36) | VinhTDQ |
 | **4.3 (L3)** | Bệnh án điện tử EMR & Hồ sơ sức khỏe | `PatientProfileService`, lịch sử cận lâm sàng | Lưu trữ hồ sơ dị ứng, bệnh nền, lịch sử xét nghiệm LOINC (`V36` gọn ngoài sinh hiệu/e-Rx) | VinhTDQ |
-| **5.0 (L2)** | **Phân Hệ Tài Chính & Thanh Toán Đa Cổng** | Stripe Checkout Sandbox, Mock VietQR, Hoàn tiền tự động | Khóa giao dịch Idempotency, Stripe Webhook Signature | VinhTDQ |
-| **5.1 (L3)** | Tích hợp Stripe Sandbox & Mock VietQR | `PaymentService`, `StripePaymentGateway`, Webhook Controller | Xác nhận giao dịch an toàn, khóa mock ở production | VinhTDQ |
+| **5.0 (L2)** | **Phân Hệ Tài Chính & Thanh Toán** | Stripe Checkout Sandbox, Webhook Idempotency, Hoàn tiền tự động | Khóa giao dịch Idempotency, Stripe Webhook Signature | VinhTDQ |
+| **5.1 (L3)** | Tích hợp Stripe Checkout Sandbox | `PaymentService`, `StripePaymentGateway`, `/webhook/stripe` | Xác nhận giao dịch an toàn, khóa mock ở production | VinhTDQ |
 | **5.2 (L3)** | Xử lý hoàn tiền phân tầng tự động | `AppointmentRefundService` | Hoàn tiền 100%, 80%, 0% minh bạch theo mốc hủy hẹn | VinhTDQ |
 | **5.3 (L3)** | Hệ thống đánh giá bác sĩ sau buổi khám | `DoctorReviewService`, tích hợp điểm tín nhiệm | Bệnh nhân đánh giá 1-5 sao sau trạng thái COMPLETED | VinhTDQ |
 | **6.0 (L2)** | **Kiểm Thử Chịu Tải & Đảm Bảo Chất Lượng** | Bộ kiểm thử tự động, Báo cáo k6, Benchmark | Tỷ lệ lỗi 0.00% dưới tải cao 500 VUs | VinhTDQ |
@@ -302,7 +302,7 @@ graph TD
 | **M2** | **Telehealth Booking & Slot Concurrency** | 16/06 – 05/07/2026 | - Xây dựng module đặt lịch khám bệnh với khóa phân tán Redis Semaphore.<br>- Phát hiện xung đột slot giờ (`SLOT_CONFLICT`) và cấp số thứ tự `queue_number` ("STT xx").<br>- Bổ sung quản lý lịch làm việc bác sĩ `doctor_schedule_slots`.<br>- Tăng trưởng bộ test lên 120 tests. | **DONE 100%** |
 | **M3** | **Clinical AI Triage & Vector Search** | 06/07 – 31/07/2026 | - Tích hợp extension `pgvector` và xây dựng chỉ mục HNSW vector 1536 chiều.<br>- Hiện thực hóa thuật toán WHRF-SOTA (Sigmoid Sharpening & Credibility Damper).<br>- Phát triển động cơ phân luồng 5 tầng với Vietnamese NegEx bóc tách phủ định.<br>- Rào chắn cấp cứu khẩn cấp Hotline 115.<br>- Đạt mốc 185 tests tự động. | **DONE 100%** |
 | **M4** | **Multimodal OCR & Clinical Ontology** | 01/08 – 25/08/2026 | - Tích hợp Google Gemini 1.5 Flash Vision bóc tách chỉ số xét nghiệm y tế.<br>- Nạp bản thể luận y khoa WHO ICD-10 (QĐ 7603/BYT) và chỉ số LOINC (QĐ 3280/BYT).<br>- Xây dựng Bàn làm việc Bác sĩ (Doctor Workstation) hỗ trợ autocomplete ICD-10/LOINC.<br>- Phát triển bộ sinh tệp PDF ngẫu nhiên từ kho 150.000 hồ sơ Meddies. | **DONE 100%** |
-| **M5** | **Financial Ledger & Security Hardening** | 26/08 – 15/09/2026 | - Tích hợp cổng thanh toán trực tuyến quốc gia VNPay (HMAC-SHA512).<br>- Xử lý Webhook IPN với khóa giao dịch Idempotency Lock chống cộng tiền trùng.<br>- Xây dựng thuật toán hoàn tiền tự động phân tầng `AppointmentRefundService`.<br>- Khởi tạo hệ thống đánh giá bác sĩ `doctor_reviews` và tích hợp `review_count`. | **DONE 100%** |
+| **M5** | **Financial Ledger & Security Hardening** | 26/08 – 15/09/2026 | - Tích hợp cổng thanh toán trực tuyến Stripe Checkout Sandbox (`Stripe-Signature`).<br>- Xử lý Webhook với khóa giao dịch Idempotency Lock chống cộng tiền trùng.<br>- Xây dựng thuật toán hoàn tiền tự động phân tầng `AppointmentRefundService`.<br>- Khởi tạo hệ thống đánh giá bác sĩ `doctor_reviews` và tích hợp `review_count`. | **DONE 100%** |
 | **M6** | **Healthcare Compliance & PII Guardrail** | 16/09 – 05/10/2026 | - Triển khai lá chắn bảo mật khử định danh dữ liệu y tế nhạy cảm theo Nghị định 13/2023/NĐ-CP.<br>- Khắc phục triệt để lỗ hổng BOLA/IDOR qua rào chắn `PatientAccessGuard`.<br>- Di trú MinIO S3 sang Private Bucket với URL ký số HMAC-SHA256 15 phút (Flyway V20).<br>- Nâng cấp mã băm SHA-256 cho token đặt lại mật khẩu (Flyway V21) và Email Verification Gate (Flyway V22).<br>- Đạt mốc **306/306 tests PASS 100%**. | **DONE 100%** |
 | **M7** | **Load Defense & Defense Readiness** | 06/10 – 24/10/2026 | - Cấu hình Nginx Edge Gateway hỗ trợ SSL/TLS 1.3, HTTP/2, Rate Limiting.<br>- Thực thi kiểm thử tải cao k6 với 500 Virtual Users đồng thời đạt 0.00% lỗi.<br>- Benchmark đồ thị HNSW trên 150.000 ca bệnh Meddies đạt Recall@3 33.0% và 0.72ms.<br>- Hoàn thiện trọn vẹn bộ 5 báo cáo khóa luận (Report 1 đến Report 5) và slide bảo vệ. | **DONE 100%** |
 
@@ -319,7 +319,7 @@ graph TD
 | **Lưu trữ Đối tượng Riêng tư S3** | Self-Hosted MinIO S3 (S3-compatible, Private Bucket) | Lưu trữ tệp đơn thuốc, ảnh xét nghiệm, truy xuất qua Signed URL | $12.00 |
 | **OpenAI Embeddings API** | OpenAI `text-embedding-3-small` (1536-d) | Sinh vector đặc trưng triệu chứng và hồ sơ bác sĩ | $10.00 |
 | **Google Gemini Vision API** | Google Gemini 1.5 Flash Multimodal | Bóc tách ký tự quang học (OCR) phiếu xét nghiệm cận lâm sàng | $15.00 |
-| **Cổng Thanh toán VNPay** | VNPay Merchant Sandbox | Thử nghiệm giao dịch thanh toán viện phí, IPN webhook & hoàn tiền | $0.00 (Miễn phí Sandbox) |
+| **Cổng Thanh toán Stripe** | Stripe Checkout Sandbox | Thử nghiệm giao dịch thanh toán viện phí, IPN webhook & hoàn tiền | $0.00 (Miễn phí Sandbox) |
 | **Hệ thống Gửi Thư Điện Tử** | Brevo Transactional Email Gateway | Gửi mã xác thực tài khoản, liên kết reset mật khẩu bảo mật | $5.00 |
 | **TỔNG KINH PHÍ DỰ TOÁN**| **Hạ Tầng Điện Toán Đám Mây Đầy Đủ** | **Phục vụ toàn diện giai đoạn R&D và Vận hành Đồ án** | **$120.00 / tháng** |
 
@@ -414,7 +414,7 @@ graph LR
 MediAssist-AI thực thi chu trình Kỹ nghệ phần mềm chuẩn mực từ khâu yêu cầu đến phát hành:
 
 ```
-[1. Yêu Cầu Nghiệp Vụ] ──► ISO 29148 / IEEE 830 ──────► Report 2 & Report 3 (SRS 49 Use Cases)
+[1. Yêu Cầu Nghiệp Vụ] ──► ISO 29148 / IEEE 830 ──────► Report 2 & Report 3 (SRS 41 Active Use Cases)
           │
 [2. Thiết Kế Hệ Thống]  ──► C4 Architecture / IEEE 1016 ──► Report 4 (SDD 88 Biểu Đồ Mermaid)
           │

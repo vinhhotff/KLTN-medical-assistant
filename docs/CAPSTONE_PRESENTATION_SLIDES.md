@@ -152,7 +152,7 @@
   - Timeline 22 phiên bản Flyway Migration liên tục từ `V1` đến `V22`.
 * **Nội dung hiển thị trên Slide:**
   - **Chuẩn hóa quan hệ 3NF:** Đảm bảo toàn vẹn dữ liệu giao dịch y tế, triệt tiêu dư thừa dữ liệu bất thường.
-  - **100% Quản lý phiên bản CSDL qua Flyway (22 bản di trú V1 – V22):**
+  - **100% Quản lý phiên bản CSDL qua Flyway (37 bản di trú `V1 – V37` (20 bảng `pgvector`)):**
     - `V10`: Thêm cột `bio_embedding vector(1536)` và chỉ mục HNSW Cosine Similarity.
     - `V17`: Tích hợp hệ thống đánh giá bác sĩ `doctor_reviews` và `review_count` vào WHRF Credibility Damper.
     - `V18`: Bổ sung kiểm toán FinOps `ai_token_usage` cho OpenAI và Gemini.

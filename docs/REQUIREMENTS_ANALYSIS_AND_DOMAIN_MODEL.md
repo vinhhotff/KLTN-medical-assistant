@@ -42,7 +42,7 @@
   * [5.5 Admin Doctor Vetting & Vector Sync Flow (Luồng Thẩm Định Bác Sĩ)](#55-admin-doctor-vetting--vector-sync-flow)
 * [6. Conceptual Database Design & Entity Mapping (Thiết Kế Khái Niệm CSDL & Ánh Xạ Thực Thể)](#6-conceptual-database-design--entity-mapping)
   * [6.1 Bounded Context-to-Table Mapping Matrix (Ánh Xạ Ngữ Cảnh DDD – Bảng CSDL)](#61-bounded-context-to-table-mapping-matrix)
-  * [6.2 Core Entity-Relationship Diagram (Sơ Đồ ERD Tổng Thể 17 Bảng)](#62-core-entity-relationship-diagram)
+  * [6.2 Core Entity-Relationship Diagram (Sơ Đồ ERD Tổng Thể 20 Bảng)](#62-core-entity-relationship-diagram)
   * [6.3 Key Table Specifications & Data Integrity Constraints (Đặc Tả Bảng Trọng Tâm)](#63-key-table-specifications--data-integrity-constraints)
   * [6.4 Vector Similarity Search Architecture (Kiến Trúc Tìm Kiếm Ngữ Nghĩa pgvector)](#64-vector-similarity-search-architecture)
   * [6.5 Database Migration Lifecycle with Flyway (Quản Lý Phiên Bản CSDL)](#65-database-migration-lifecycle-with-flyway)
@@ -57,9 +57,9 @@
 | **01/06/2026** | 1.0 | A | VinhTDQ | Khởi tạo tài liệu phân tích nghiệp vụ theo ISO 29148, xây dựng quy trình As-Is vs To-Be và 3 chân dung người dùng (Personas). |
 | **20/06/2026** | 1.1 | A | VinhTDQ | Thiết kế mô hình miền lâm sàng Conceptual Domain Model và phân chia 7 Bounded Contexts theo Domain-Driven Design (DDD). |
 | **15/07/2026** | 1.2 | M | VinhTDQ | Bổ sung phân tích bài toán Lệch Ngữ Nghĩa (Semantic Mismatch) trong tìm kiếm bác sĩ và sơ đồ ca sử dụng toàn hệ thống. |
-| **18/10/2026** | 1.3 | M | VinhTDQ | Đồng bộ hóa toàn diện Báo cáo Phân tích Nghiệp vụ Report 2 với 49 Use Cases và CSDL 17 bảng thực tế. |
+| **18/10/2026** | 1.3 | M | VinhTDQ | Đồng bộ hóa toàn diện Báo cáo Phân tích Nghiệp vụ Report 2 với 41 Active Use Cases (`5 Common, 14 Patient, 11 Doctor, 11 Admin`) và CSDL **20 bảng PostgreSQL 16 + `pgvector`** (`V1–V37`). |
 | **24/10/2026** | 2.0 | M | VinhTDQ | Hoàn thiện phiên bản Master Defense Report 2 phục vụ bảo vệ Hội đồng: Bổ sung ma trận ranh giới vai trò người dùng, ánh xạ 1-1 với kiến trúc Table-per-Type và đóng gói xuất bản độc lập `report_2/`. |
-| **03/11/2026** | 3.0 | A | VinhTDQ | Bổ sung 2 phần trọng tâm mới: (1) **Mục 5 – Đặc tả Luồng Nghiệp Vụ Chính** gồm 5 Sequence Diagram chi tiết cho các luồng cốt lõi (AI Triage, Đặt lịch & Thanh toán, Bàn làm việc Bác sĩ, OCR Xét nghiệm, Thẩm định Bác sĩ); (2) **Mục 6 – Thiết kế Khái niệm CSDL & Ánh xạ Thực thể** gồm ma trận ánh xạ Bounded Context → Bảng, ERD tổng thể 17 bảng 3NF, đặc tả bảng trọng tâm, kiến trúc pgvector HNSW và lộ trình 22 bản di trú Flyway. |
+| **03/11/2026** | 3.0 | A | VinhTDQ | Bổ sung 2 phần trọng tâm mới: (1) **Mục 5 – Đặc tả Luồng Nghiệp Vụ Chính** gồm 5 Sequence Diagram chi tiết cho các luồng cốt lõi (AI Triage, Đặt lịch & Thanh toán, Bàn làm việc Bác sĩ, OCR Xét nghiệm, Thẩm định Bác sĩ); (2) **Mục 6 – Thiết kế Khái niệm CSDL & Ánh xạ Thực thể** gồm ma trận ánh xạ Bounded Context → Bảng, ERD tổng thể 20 bảng 3NF, đặc tả bảng trọng tâm, kiến trúc pgvector HNSW và lộ trình **37 bản di trú Flyway (`V1 → V37`)**. |
 
 *(*) Ghi chú: **A** - Added (Thêm mới), **M** - Modified (Chỉnh sửa/Cập nhật), **D** - Deleted (Xóa).*
 
@@ -69,10 +69,10 @@
 
 Báo cáo **Report 2 – Requirements Analysis & Domain Modeling** xác lập nền tảng kỹ thuật công nghệ và phân tích nghiệp vụ chuyên sâu cho dự án **MediAssist-AI** theo tiêu chuẩn quốc tế **ISO/IEC/IEEE 29148:2018**. Báo cáo này đóng vai trò cầu nối chuyển hóa các nhu cầu thực tế của bệnh nhân, y bác sĩ và nhà quản trị bệnh viện thành mô hình miền (Domain Model) hướng đối tượng chặt chẽ.
 
-Dự án áp dụng phương pháp luận **Domain-Driven Design (DDD)**, phân rã bài toán y tế phức tạp thành **7 Ngữ cảnh độc lập (7 Bounded Contexts)**: Định danh & Bảo mật, Phân luồng lâm sàng, Ghép nối bác sĩ ngữ nghĩa, Lịch khám Telehealth, Bệnh án EMR & Bản thể luận y khoa, Bóc tách OCR tài liệu xét nghiệm, và Sổ cái tài chính VNPay.
+Dự án áp dụng phương pháp luận **Domain-Driven Design (DDD)**, phân rã bài toán y tế phức tạp thành **7 Ngữ cảnh độc lập (7 Bounded Contexts)**: Định danh & Bảo mật, Phân luồng lâm sàng, Ghép nối bác sĩ ngữ nghĩa, Lịch khám Telehealth, Bệnh án EMR & Bản thể luận y khoa, Bóc tách OCR tài liệu xét nghiệm, và Sổ cái tài chính **Stripe Checkout Sandbox**.
 
 Phân tích đối sánh giữa mô hình thực tế hiện tại (**As-Is Traditional Workflow**) và mô hình giải pháp số hóa (**To-Be O2O Modern Ecosystem**) chỉ ra rằng MediAssist-AI giúp:
-* **Cắt giảm tới 75% tổng thời gian chờ đợi** của người bệnh tại phòng khám nhờ cơ chế đặt lịch giữ chỗ có cấp số thứ tự điện tử (`queue_number`) và điểm danh tiếp đón mã QR.
+* **Cắt giảm tới 75% tổng thời gian chờ đợi** của người bệnh tại phòng khám nhờ cơ chế đặt lịch giữ chỗ theo khung giờ thực (`Schedule V2` + `doctor_schedule_exceptions`) và sàng lọc trước thông tin lâm sàng (`V37` đã bỏ xếp số thứ tự offline).
 * **Định tuyến chính xác 100% chuyên khoa cơ quan đích** thông qua động cơ phòng thủ 5 tầng kết hợp thuật toán **Vietnamese NegEx** bóc tách phủ định và đồ thị vector **`pgvector HNSW`**.
 * **Giải nghĩa cận lâm sàng minh bạch** bằng trí tuệ nhân tạo thị giác Gemini Vision, khử định danh PII theo **Nghị định 13/2023/NĐ-CP** và quy chiếu trực tiếp danh mục chỉ số **WHO LOINC** (QĐ 3280/BYT) cùng chẩn đoán **WHO ICD-10** (QĐ 7603/BYT).
 
@@ -124,8 +124,8 @@ graph TD
     subgraph Online_Phase["Giai Đoạn Trực Tuyến Tại Nhà (Online Phase)"]
         A["1. Bệnh nhân mô tả triệu chứng tự nhiên"] --> B["2. AI phân luồng 5 tầng + Sàng lọc Red-Flag 115"]
         B --> C["3. Gợi ý chuyên khoa & Tìm kiếm Bác sĩ (WHRF)"]
-        C --> D["4. Đặt lịch khám 30 phút & Thanh toán VNPay"]
-        D --> E["5. Nhận Phiếu Khám Điện Tử (STT xx & Mã QR)"]
+        C --> D["4. Đặt lịch khám & Thanh toán Stripe Sandbox"]
+        D --> E["5. Nhận Chi Tiết Lịch Hẹn & Xuất Lịch .ics (V37)"]
     end
 
     subgraph Offline_Phase["Giai Đoạn Khám Trực Tiếp Tại Viện (Offline Phase)"]
@@ -143,7 +143,7 @@ graph TD
 ```
 
 ##### Lợi Ích Vượt Trội Của Mô Hình To-Be:
-* **Cắt giảm 75% thời gian tại bệnh viện:** Người bệnh chỉ cần có mặt trước giờ hẹn 10 phút, quét mã QR điểm danh tiếp đón và vào thẳng phòng khám theo đúng số thứ tự `queue_number` ("STT 04") đã được hệ thống giữ chỗ.
+* **Cắt giảm 75% thời gian tại bệnh viện:** Người bệnh đặt lịch trước theo khung giờ xác nhận (kèm nhắc lịch email & xuất `.ics`) hoặc kết nối phòng khám Telehealth WebRTC trực tuyến đúng giờ hẹn mà không phải xếp hàng chờ số STT.
 * **Định tuyến chuẩn xác ngay từ đầu:** Động cơ AI phân luồng 5 tầng hướng dẫn người bệnh đăng ký đúng chuyên khoa lâm sàng, giảm thiểu tối đa tình trạng đăng ký nhầm khoa.
 * **Bệnh án điện tử EMR tập trung:** Toàn bộ lịch sử các lần khám, đơn thuốc, chỉ số sinh hiệu và kết quả cận lâm sàng được lưu trữ trọn đời trong tài khoản cá nhân, được bảo vệ qua rào chắn `PatientAccessGuard` và URL ký số S3 15 phút.
 
@@ -155,10 +155,10 @@ graph TD
 
 | Tác Nhân (Actor) | Bản Chất & Vai Trò Trong Hệ Thống | Mục Tiêu & Nhu Cầu Cốt Lõi | Thách Thức Nghiệp Vụ Cần Giải Quyết |
 | :--- | :--- | :--- | :--- |
-| **Patient (Người Bệnh)** | • Người dùng cuối cá nhân tiếp cận dịch vụ khám bệnh ngoại trú từ xa.<br>• Chủ thể dữ liệu, sở hữu EMR Passport và tài khoản giao dịch khám. | • Sàng lọc triệu chứng 24/7, nhận diện tức thời cờ đỏ cấp cứu 115.<br>• Định tuyến chuẩn xác chuyên khoa, tìm bác sĩ theo thuật toán WHRF.<br>• Đặt lịch hẹn khám từ xa, nhận vé khám điện tử kèm mã QR và STT.<br>• Giải nghĩa chỉ số xét nghiệm dễ hiểu và quản lý hồ sơ EMR trọn đời. | • Hoang mang trước tin y tế sai lệch; rào cản thời gian chờ và xếp hàng.<br>• Lo ngại lộ lọt dữ liệu bệnh lý nhạy cảm và nguy cơ trục lợi viện phí. |
+| **Patient (Người Bệnh)** | • Người dùng cuối cá nhân tiếp cận dịch vụ khám bệnh ngoại trú từ xa.<br>• Chủ thể dữ liệu, sở hữu EMR Passport và tài khoản giao dịch khám. | • Sàng lọc triệu chứng 24/7, nhận diện tức thời cờ đỏ cấp cứu 115.<br>• Định tuyến chuẩn xác chuyên khoa, tìm bác sĩ theo thuật toán WHRF.<br>• Đặt lịch hẹn khám trực tiếp hoặc Telehealth WebRTC, nhận chi tiết lịch hẹn & file `.ics`.<br>• Giải nghĩa chỉ số xét nghiệm dễ hiểu và quản lý hồ sơ EMR trọn đời. | • Hoang mang trước tin y tế sai lệch; rào cản thời gian chờ và xếp hàng.<br>• Lo ngại lộ lọt dữ liệu bệnh lý nhạy cảm và nguy cơ trục lợi viện phí. |
 | **Doctor (Bác Sĩ Lâm Sàng)** | • Nhân viên y tế có Chứng chỉ hành nghề (CCHN) được thẩm duyệt.<br>• Trực tiếp khám bệnh, ký duyệt bệnh án, kê đơn và tư vấn điều trị. | • Tiếp nhận hồ sơ bệnh án tóm tắt chuẩn cấu trúc SBAR trước giờ khám.<br>• Hoàn tất ca khám nhanh chóng nhờ Autocomplete WHO ICD-10 & LOINC.<br>• Điều phối hàng đợi khám trật tự qua tính năng gọi lượt tự động (call-next).<br>• Tra cứu hồ sơ cận lâm sàng gốc (PDF/ảnh) và kết quả bóc tách AI OCR. | • Quá tải thủ tục hành chính, áp lực nhập liệu bệnh án thủ công.<br>• Thiếu thông tin tiền sử dị ứng/thuốc, rủi ro tương tác thuốc bất lợi. |
 | **Admin (Quản Trị Bệnh Viện)** | • Bộ phận quản lý vận hành cơ sở y tế và thanh tra chất lượng.<br>• Phụ trách an ninh dữ liệu, chuẩn hóa danh mục và đối soát tài chính. | • Thẩm định nghiêm ngặt CCHN và thông tin bác sĩ trước khi mở lịch khám.<br>• Giám sát toàn viện thời gian thực (tải phòng khám, ca cấp cứu, doanh thu).<br>• Truy vết kiểm toán bất biến (Audit Trail) chuẩn HIPAA và Nghị định 13.<br>• Quản lý hạn mức chi phí AI Token (FinOps) và chính sách hoàn tiền tự động. | • Trách nhiệm pháp lý nghiêm ngặt khi xảy ra vi phạm dữ liệu (Data Breach).<br>• Khó khăn điều phối nhân lực giờ cao điểm và kiểm soát chi phí API AI. |
-| **External AI & Banking Services** | • Nhà cung cấp hạ tầng đám mây chuyên biệt (OpenAI, Google, VNPay, Mail).<br>• Cung ứng dịch vụ nền tảng (LLM, Vision OCR, Cổng thanh toán, SMTP). | • Xử lý truy vấn vector ngữ nghĩa (HNSW) với độ trễ tối ưu P95 < 15ms.<br>• Trích xuất hình ảnh phiếu xét nghiệm đa phương thức, khử PII an toàn.<br>• Xử lý giao dịch viện phí nguyên tử, xác thực chữ ký số HMAC Webhook.<br>• Chuyển tiếp email xác thực và đặt lại mật khẩu với độ tin cậy cao 99.9%. | • Rủi ro sự cố gián đoạn mạng quốc tế, đứt cáp hoặc API bên ngoài Timeout.<br>• Nguy cơ tấn công giả mạo chữ ký giao dịch hoặc vượt hạn mức (Rate Limit). |
+| **External AI & Banking Services** | • Nhà cung cấp hạ tầng đám mây chuyên biệt (OpenAI, Google Gemini, Stripe Sandbox, Mail).<br>• Cung ứng dịch vụ nền tảng (LLM, Vision OCR, Cổng thanh toán, SMTP). | • Xử lý truy vấn vector ngữ nghĩa (HNSW) với độ trễ tối ưu P95 < 15ms.<br>• Trích xuất hình ảnh phiếu xét nghiệm đa phương thức, khử PII an toàn.<br>• Xử lý giao dịch viện phí nguyên tử, xác thực chữ ký số HMAC Webhook.<br>• Chuyển tiếp email xác thực và đặt lại mật khẩu với độ tin cậy cao 99.9%. | • Rủi ro sự cố gián đoạn mạng quốc tế, đứt cáp hoặc API bên ngoài Timeout.<br>• Nguy cơ tấn công giả mạo chữ ký giao dịch hoặc vượt hạn mức (Rate Limit). |
 
 ---
 
@@ -227,8 +227,8 @@ Nhằm đáp ứng yêu cầu khắt khe của một Hệ thống Y tế Thông 
 2. **Loại bỏ mô hình miền thiếu sức sống (Anemic Domain Model Elimination):**
    * *Hạn chế sơ khai:* Các thực thể chỉ chứa các thuộc tính dữ liệu thụ động (getters/setters thuần túy), biến miền nghiệp vụ thành "kho chứa dữ liệu" và đẩy toàn bộ logic phán đoán sang tầng dịch vụ (Service layer).
    * *Kiến trúc nâng cấp:* Bổ sung đầy đủ các **Phương thức miền (Domain Behaviors)** và **Rào chắn bất biến (Domain Invariants)** trực tiếp vào các Aggregate Root (ví dụ: `Appointment.completeEncounter()` kiểm soát chặt chẽ việc hoàn tất ca khám chỉ khi đã check-in, `TriageSession.evaluateEmergencyRedFlag()` kích hoạt rào chắn cấp cứu 115, `DoctorScheduleSlot.acquireLock()` ngăn chặn race condition đặt trùng lịch P99).
-3. **Phản ánh trọn vẹn quy mô 7 Bounded Contexts & 17 Bảng Dữ Liệu:**
-   * Hệ thống thực tế vận hành trên 7 Bounded Contexts và 17 bảng CSDL chuẩn 3NF. Mô hình mới bổ sung đầy đủ 8 thực thể trọng yếu từng bị bỏ sót: `DoctorScheduleSlot` (khóa lịch khám Redis), `TriageMessage` (hội thoại phân luồng đa lượt), `DoctorSpecialty` / `Specialty` (danh mục chuyên khoa đa cấp), `AiTokenUsage` (FinOps kiểm soát chi phí LLM), `AuditLog` (nhật ký an ninh bất biến HIPAA/Nghị định 13), `Notification` (thông báo in-app), `EmailVerificationToken` & `PasswordResetToken` (phân hệ bảo vệ định danh); đồng thời chuẩn hóa hệ thống **Value Objects (Đối tượng giá trị bất biến)** lâm sàng gồm `VitalSigns`, `ICDDiagnosis`, `PrescriptionItem`, `AdmissionTicket`, `SBARSummary`, và `LOINCIndicator`.
+3. **Phản ánh trọn vẹn quy mô 7 Bounded Contexts & 20 Bảng Dữ Liệu (`V1–V37`):**
+   * Hệ thống thực tế vận hành trên 7 Bounded Contexts và **20 bảng CSDL chuẩn 3NF + `pgvector`**: bao gồm `DoctorScheduleSlot`, `DoctorScheduleException` (V26), `ConsultationMessage` (V29), `ClinicalKnowledgeChunk` (V31), `DoctorSpecialty` / `Specialty`, `AiTokenUsage`, `AuditLog`, `Notification`, `EmailVerificationToken`, `PasswordResetToken`, và chuẩn hóa các **Value Objects** lâm sàng gồm `ICDDiagnosis`, `SBARSummary`, `LOINCIndicator`, `TreatmentPlan` *(các Value Objects cũ `VitalSigns`, `PrescriptionItem`, `AdmissionTicket` đã được tinh gọn loại bỏ theo `V36`–`V37`)*.
 
 ---
 
@@ -399,25 +399,10 @@ classDiagram
         +String anamnesis
         +String clinicalNotes
         +LocalDate followUpDate
-        +assignQueueNumber(int dailySeq) void
-        +checkIn() void
-        +callNextPatient() void
-        +recordVitals(VitalSigns vitals) void
+        +launchEncounter() void
         +diagnoseICD(ICDDiagnosis diagnosis) void
-        +prescribe(List~PrescriptionItem~ items) void
-        +completeEncounter() void
+        +completeEncounter(String treatmentPlan, String notes) void
         +cancelAppointment(String reason) void
-    }
-    class VitalSigns {
-        <<ValueObject>>
-        +int systolicBp
-        +int diastolicBp
-        +int heartRate
-        +double temperatureCelsius
-        +int spO2Percent
-        +int respiratoryRate
-        +isHypertensiveCrisis() boolean
-        +isHypoxemic() boolean
     }
     class ICDDiagnosis {
         <<ValueObject>>
@@ -426,21 +411,11 @@ classDiagram
         +String diseaseNameVi
         +boolean isPrimary
     }
-    class PrescriptionItem {
+    class TreatmentPlan {
         <<ValueObject>>
-        +String medicationName
-        +String activeIngredient
-        +String dosage
-        +String frequency
-        +int durationDays
-        +String instructions
-    }
-    class AdmissionTicket {
-        <<ValueObject>>
-        +String queueNumber
-        +String qrCodePayload
-        +String clinicRoom
-        +LocalTime estimatedCallTime
+        +String clinicalSummary
+        +String careInstructions
+        +LocalDate followUpDate
     }
 
     %% ========================================================
@@ -567,10 +542,8 @@ classDiagram
     User "1" --> "0..*" Appointment : patient booked
     DoctorProfile "1" --> "0..*" Appointment : attending physician
     DoctorScheduleSlot "1" <-- "1" Appointment : allocates slot
-    Appointment "1" *-- "1" VitalSigns : clinical intake
     Appointment "1" *-- "1..*" ICDDiagnosis : encoded diagnosis
-    Appointment "1" *-- "0..*" PrescriptionItem : medication orders
-    Appointment "1" *-- "0..1" AdmissionTicket : O2O QR ticket
+    Appointment "1" *-- "1" TreatmentPlan : structured plan (V36)
 
     User "1" --> "0..*" MedicalDocument : uploads lab result
     MedicalDocument "1" *-- "0..1" DocumentAnalysis : parsed by AI OCR
@@ -592,10 +565,10 @@ classDiagram
 | **User (Identity & Access - BC1)** | • `User` (Root)<br>• `Role` (Enum)<br>• `EmailVerificationToken`<br>• `PasswordResetToken` | • Tự động khóa tài khoản 15 phút nếu nhập sai mật khẩu $\ge 5$ lần liên tiếp (`failedLoginAttempts`).<br>• Cổng bảo vệ bắt buộc kích hoạt email (`emailVerified = true`) trước khi được đặt lịch khám hoặc thanh toán.<br>• Token xác thực và đặt lại mật khẩu có TTL 30 phút, mã hóa một chiều SHA-256, vô hiệu hóa sau 1 lần dùng. | • `UserRegistered`<br>• `EmailVerified`<br>• `AccountLocked`<br>• `PasswordReset` | `users`<br>`email_verification_tokens`<br>`password_reset_tokens` |
 | **TriageSession (Clinical Triage - BC2)** | • `TriageSession` (Root)<br>• `TriageMessage`<br>• `SBARSummary` (VO)<br>• `RedFlagAlert` (VO) | • Rào chắn Red-Flag cấp cứu cứng: Nếu phát hiện dấu hiệu đe dọa tính mạng (đột quỵ, nhồi máu cơ tim, sốc phản vệ), phiên hội thoại lập tức bị khóa (`isEmergency = true`), ngắt gọi LLM và phát cảnh báo gọi Cấp cứu 115.<br>• Bóc tách phủ định NegEx trước khi tính trọng số chuyên khoa.<br>• Tóm tắt bệnh án bắt buộc tuân thủ cấu trúc chuẩn quốc tế SBAR. | • `TriageStarted`<br>• `RedFlagDetected`<br>• `SBARSynthesized`<br>• `SpecialtySuggested` | `triage_sessions` |
 | **DoctorProfile (Provider & Scheduling - BC3 & BC4)** | • `DoctorProfile` (Root)<br>• `VerificationStatus` (Enum)<br>• `Specialty`<br>• `DoctorSpecialty`<br>• `DoctorScheduleSlot` | • Bác sĩ chỉ được mở lịch khám và xuất hiện trên tìm kiếm khi đã được Quản trị viên duyệt CCHN (`verification_status = 'APPROVED'`, `is_verified = true`) và tài khoản `ACTIVE`.<br>• Vòng đời thẩm định 4 trạng thái pháp lý (`UNSUBMITTED` $\rightarrow$ `PENDING_VERIFICATION` $\rightarrow$ `APPROVED` / `REJECTED`).<br>• Tệp scan CCHN lưu trữ trong MinIO S3 Object Storage (Private Bucket), bảo vệ bằng Signed URL 15 phút và kiểm toán truy cập `ADMIN_VIEW_DOCTOR_LICENSE`.<br>• Điểm đánh giá trung bình `averageRating` áp dụng hệ số suy giảm độ tin cậy (Credibility Damper) theo số lượt đánh giá $N$.<br>• Khóa giữ chỗ slot áp dụng Redis Distributed Lock TTL 10 phút, tự động giải phóng nếu không hoàn tất thanh toán. | • `DoctorVetted`<br>• `BioEmbeddingUpdated`<br>• `DoctorLicenseUploaded`<br>• `SlotLocked`<br>• `SlotReleased` | `doctor_profiles`<br>`specialties`<br>`doctor_specialties`<br>`doctor_schedule_slots` |
-| **PatientProfile (Health & EMR Passport - BC5)** | • `PatientProfile` (Root)<br>• `AllergyRecord` (VO)<br>• `ChronicCondition` (VO) | • Dữ liệu CCCD, số BHYT được bảo vệ an mật chuẩn HIPAA và Nghị định 13.<br>• Hồ sơ tiền sử dị ứng thuốc (`drugAllergies`) là chốt chặn an toàn: Bác sĩ không thể hoàn tất đơn thuốc nếu chứa hoạt chất trùng với tiền sử dị ứng của bệnh nhân mà không có xác nhận lâm sàng đặc biệt. | • `PatientProfileCreated`<br>• `MedicalHistoryUpdated`<br>• `AllergyConflictDetected` | `patient_profiles` |
-| **Appointment (Clinical Encounter - BC4 & BC5)** | • `Appointment` (Root)<br>• `VitalSigns` (VO)<br>• `ICDDiagnosis` (VO)<br>• `PrescriptionItem` (VO)<br>• `AdmissionTicket` (VO) | • Máy trạng thái hữu hạn (FSM) nghiêm ngặt: `SCHEDULED` $\rightarrow$ `CHECKED_IN` $\rightarrow$ `IN_PROGRESS` $\rightarrow$ `COMPLETED` (hoặc `CANCELLED` / `NO_SHOW`).<br>• Bác sĩ chỉ được ký duyệt bệnh án (`completeEncounter`) khi ca khám đang ở trạng thái `CHECKED_IN` hoặc `IN_PROGRESS`.<br>• Chẩn đoán lâm sàng bắt buộc gắn mã ICD chuẩn hóa (`icd_code` và `icd_version` mặc định `ICD-10` theo QĐ 7603/QĐ-BYT).<br>• Phiếu khám điện tử (Admission Ticket) chỉ cấp mã QR và STT khi lịch khám hợp lệ, cấm xuất vé cho ca đã hủy hoặc vắng mặt. | • `AppointmentBooked`<br>• `PatientCheckedIn`<br>• `EncounterCompleted`<br>• `AppointmentCancelled` | `appointments` |
+| **PatientProfile (Health & EMR Passport - BC5)** | • `PatientProfile` (Root)<br>• `AllergyRecord` (VO)<br>• `ChronicCondition` (VO) | • Dữ liệu CCCD, số BHYT được bảo vệ an mật chuẩn HIPAA và Nghị định 13.<br>• Hồ sơ tiền sử dị ứng thuốc (`allergies`) được trích xuất an toàn qua `PatientClinicalContextBuilder` (đã khử PII) làm ngữ cảnh cảnh báo cho AI Triage và Bác sĩ. | • `PatientProfileCreated`<br>• `MedicalHistoryUpdated`<br>• `AllergyConflictDetected` | `patient_profiles` |
+| **Appointment (Clinical Encounter - BC4 & BC5)** | • `Appointment` (Root)<br>• `ICDDiagnosis` (VO)<br>• `TreatmentPlan` (VO) *(V36–V37 retired VitalSigns, PrescriptionItem, AdmissionTicket)* | • Máy trạng thái hữu hạn (FSM) chuẩn `V37`: `SCHEDULED` $\rightarrow$ `IN_PROGRESS` $\rightarrow$ `COMPLETED` (hoặc `CANCELLED`).<br>• Bác sĩ chỉ được ký duyệt bệnh án (`completeClinicalEncounter`) khi ca khám đang ở trạng thái `IN_PROGRESS`.<br>• Chẩn đoán lâm sàng bắt buộc gắn mã ICD chuẩn hóa (`icd_code` và `icd_version` mặc định `ICD-10` theo QĐ 7603/QĐ-BYT) cùng `treatment_plan`. | • `AppointmentBooked`<br>• `EncounterStarted`<br>• `EncounterCompleted`<br>• `AppointmentCancelled` | `appointments` |
 | **MedicalDocument (Multimodal Lab OCR - BC6)** | • `MedicalDocument` (Root)<br>• `DocumentAnalysis`<br>• `LOINCIndicator` (VO) | • Lưu trữ tệp xét nghiệm gốc trong bucket S3 riêng tư (private bucket), tuyệt đối không công khai URL; chỉ cấp Pre-signed URL có thời hạn tối đa 15 phút qua rào chắn `PatientAccessGuard`.<br>• Tự động khử định danh PII (họ tên, CCCD, địa chỉ, số BHYT) theo Nghị định 13/2023/NĐ-CP trước khi gửi ảnh đến mô hình thị giác AI.<br>• Các chỉ số xét nghiệm cận lâm sàng bắt buộc đối soát với danh mục 23 chỉ số LOINC chuẩn Bộ Y Tế theo Quyết định 3280/QĐ-BYT để xác định ngưỡng bất thường (`ELEVATED`, `LOW`, `NORMAL`). | • `DocumentUploaded`<br>• `OCRAnalysisCompleted`<br>• `AbnormalLabDetected` | `medical_documents`<br>`document_analyses` |
-| **PaymentTransaction (Financial Settlement - BC7)** | • `PaymentTransaction` (Root)<br>• `RefundRecord` (VO) | • Kiểm soát tính bất biến và nguyên tử (Atomicity): Xác thực chữ ký số HMAC-SHA512 từ Webhook VNPay/Stripe, xử lý idempotency chống cộng tiền trùng lặp qua `@Version` Optimistic Locking.<br>• Chính sách hoàn tiền tự động khi bệnh nhân hủy lịch khám: Hoàn 100% nếu hủy trước giờ hẹn $\ge 24$ giờ, hoàn 50% nếu hủy trước 2–24 giờ, cấm hủy và không hoàn tiền nếu dưới 2 giờ. | • `PaymentInitiated`<br>• `PaymentSettled`<br>• `RefundIssued` | `payment_transactions` |
+| **PaymentTransaction (Financial Settlement - BC7)** | • `PaymentTransaction` (Root)<br>• `RefundRecord` (VO) | • Kiểm soát tính bất biến và nguyên tử (Atomicity): Xác thực chữ ký `Stripe-Signature` Webhook từ Stripe Checkout Sandbox, xử lý idempotency chống cộng tiền trùng lặp (`fulfillOrder`).<br>• Chính sách hoàn tiền tự động khi bệnh nhân hủy lịch khám (`AppointmentRefundService`): Hoàn 100% nếu hủy trước giờ hẹn $\ge 24$ giờ (hoặc Bác sĩ hủy), hoàn **80%** nếu hủy trước 2–24 giờ, không hoàn tiền (`0%`) nếu dưới 2 giờ. | • `PaymentInitiated`<br>• `PaymentSettled`<br>• `RefundIssued` | `payment_transactions` |
 | **Governance & Observability (Cross-Cutting)** | • `DoctorReview`<br>• `AiTokenUsage`<br>• `AuditLog`<br>• `Notification` | • Đánh giá bác sĩ (`DoctorReview`): Ràng buộc 1 ca khám hoàn tất (`COMPLETED`) chỉ được đánh giá duy nhất 1 lần; ẩn danh họ tên bệnh nhân theo chuẩn HIPAA.<br>• FinOps AI Token (`AiTokenUsage`): Mọi lệnh gọi API LLM/OCR đều phải ghi vết số lượng token đầu vào/đầu ra, chi phí USD/VND và độ trễ P95; giao dịch log token được cô lập (`REQUIRES_NEW`) tránh ảnh hưởng luồng chính.<br>• Audit Log: Bất biến (Append-only), lưu trữ IP, User-Agent, thao tác CRUD trên dữ liệu bệnh lý. | • `DoctorReviewed`<br>• `TokenQuotaExceeded`<br>• `AuditRecorded`<br>• `NotificationDispatched` | `doctor_reviews`<br>`ai_token_usage`<br>`audit_logs`<br>`notifications` |
 
 ---
@@ -608,10 +581,10 @@ graph TD
         BC1["1. Identity & Access Context (JWT, OAuth2, RBAC, Lockout, Email Gate)"]
         BC2["2. Clinical Triage Context (5-Stage Defense, Red-Flag 115, Vietnamese NegEx)"]
         BC3["3. Semantic Doctor Matching Context (pgvector HNSW 1536-d, WHRF-SOTA)"]
-        BC4["4. Telehealth Scheduling Context (Redis Lock, Slot Concurrency, STT Queue)"]
+        BC4["4. Telehealth Scheduling Context (Schedule V2, REPEATABLE_READ Slot Lock, WebRTC)"]
         BC5["5. Clinical EMR & Ontology Context (WHO ICD-10, LOINC, Doctor Workstation)"]
         BC6["6. Multimodal Document OCR Context (Gemini Flash, Decree 13 PII Masking, Private S3)"]
-        BC7["7. Financial Settlement Context (VNPay HMAC-SHA512, IPN Idempotency, Refunds)"]
+        BC7["7. Financial Settlement Context (Stripe Checkout Sandbox, Webhook Idempotency, Refunds)"]
     end
 
     BC1 --> BC2
@@ -626,10 +599,10 @@ graph TD
 1. **Identity & Access Management Context:** Quản lý vòng đời tài khoản người dùng, phân quyền vai trò (Admin, Doctor, Patient), xác thực kép Dual-Transport JWT, bảo vệ Brute-Force khóa 15 phút và cổng kích hoạt email.
 2. **Clinical Triage Context:** Tiếp nhận ngôn ngữ tự nhiên, bóc tách phủ định NegEx, phát hiện cấp cứu 115, chuẩn hóa teen-code và sinh cấu trúc SBAR.
 3. **Semantic Doctor Matching Context:** Quản lý không gian vector nhúng 1536 chiều, chỉ mục đồ thị HNSW, và bộ tái xếp hạng đa tiêu chí WHRF-SOTA kết hợp đánh giá uy tín.
-4. **Telehealth Scheduling Context:** Quản lý lịch khám bệnh, khung giờ slot 30 phút, phân bổ số thứ tự tiếp đón `queue_number`, khóa chống trùng slot và thuật toán hoàn tiền phân tầng.
+4. **Telehealth Scheduling Context:** Quản lý lịch khám bệnh (`Schedule V2` + `doctor_schedule_exceptions`), khóa chống trùng slot 2 lớp, phòng khám WebRTC/STOMP và thuật toán hoàn tiền phân tầng (`V37` đã bỏ `queue_number`).
 5. **Clinical EMR & Ontology Context:** Bệnh án điện tử EMR, lưu trữ sinh hiệu, tra cứu mã chẩn đoán quốc tế WHO ICD-10 và danh mục xét nghiệm LOINC của Bộ Y Tế.
 6. **Multimodal Document OCR Context:** Tiếp nhận ảnh chụp phiếu xét nghiệm, khử định danh PII theo Nghị định 13/2023/NĐ-CP, trích xuất chỉ số cận lâm sàng và cấp URL ký số S3 15 phút.
-7. **Financial Settlement Context:** Sổ cái giao dịch tài chính, kết nối cổng thanh toán quốc gia VNPay, kiểm soát Webhook IPN chống lặp và tự động hoàn trả viện phí.
+7. **Financial Settlement Context:** Sổ cái giao dịch tài chính, kết nối **Stripe Checkout Sandbox**, kiểm soát `Stripe-Signature` Webhook chống lặp idempotent và tự động hoàn trả viện phí.
 
 ---
 
@@ -644,7 +617,7 @@ graph TD
     Admin((Quản Trị Viên))
     ExternalGateway[External AI & Banking Gateway]
 
-    subgraph "Hệ Thống MediAssist-AI (49 Use Cases)"
+    subgraph "Hệ Thống MediAssist-AI (41 Active Use Cases)"
         subgraph Common_Group["Nhóm Chung (UC-COM)"]
             UC_Auth["UC-COM-01: Đăng nhập Dual-Transport JWT"]
             UC_OAuth["UC-COM-02: Đăng nhập Google OAuth2 SSO"]
@@ -654,19 +627,19 @@ graph TD
 
         subgraph Patient_Group["Nhóm Người Bệnh (UC-PAT)"]
             UC_Triage["UC-PAT-01: Phân luồng triệu chứng AI & 115"]
-            UC_Search["UC-PAT-02: Tìm kiếm Bác sĩ ngữ nghĩa (WHRF)"]
+            UC_Search["UC-PAT-03: Tìm kiếm Bác sĩ ngữ nghĩa (WHRF)"]
             UC_Book["UC-PAT-03: Đặt lịch khám & Chống trùng Slot"]
-            UC_Checkin["UC-PAT-04: Điểm danh tiếp đón STT"]
+            UC_Detail["UC-PAT-11: Xem chi tiết lịch & xuất .ics (V37)"]
             UC_DocUpload["UC-PAT-05: Tải lên xét nghiệm & Giải nghĩa OCR"]
-            UC_Pay["UC-PAT-06: Thanh toán viện phí VNPay"]
+            UC_Pay["UC-PAT-10: Thanh toán Stripe Sandbox"]
             UC_Review["UC-PAT-07: Đánh giá & Phản hồi Bác sĩ"]
         end
 
         subgraph Doctor_Group["Nhóm Bác Sĩ (UC-DOC)"]
             UC_Desk["UC-DOC-01: Bàn làm việc Bác sĩ (Doctor Workstation)"]
-            UC_CallNext["UC-DOC-02: Gọi bệnh nhân tiếp theo (Call Next)"]
-            UC_EMR["UC-DOC-03: Kê đơn & Chẩn đoán WHO ICD-10/LOINC"]
-            UC_Schedule["UC-DOC-04: Cấu hình lịch làm việc tuần"]
+            UC_Schedule["UC-DOC-02: Cấu hình lịch làm việc V2 & Ngoại lệ"]
+            UC_CallNext["UC-DOC-03: Lịch khám, Split View & Mở ca khám (V37)"]
+            UC_EMR["UC-DOC-08: Chẩn đoán ICD-10 & Kế hoạch điều trị (V36)"]
         end
 
         subgraph Admin_Group["Nhóm Quản Trị (UC-ADM)"]
@@ -684,7 +657,7 @@ graph TD
     Patient --> UC_Triage
     Patient --> UC_Search
     Patient --> UC_Book
-    Patient --> UC_Checkin
+    Patient --> UC_Detail
     Patient --> UC_DocUpload
     Patient --> UC_Pay
     Patient --> UC_Review
@@ -718,16 +691,16 @@ graph TD
 | **UC-COM-01**| Đăng nhập mật khẩu & Dual-Transport Token | **X** | **X** | **X** | - | Khóa 15 phút sau 5 lần sai mật khẩu |
 | **UC-COM-02**| Đăng nhập một chạm Google OAuth2 SSO | **X** | **X** | - | Google OIDC | Tự động kích hoạt cờ `email_verified=true` |
 | **UC-COM-03**| Quên mật khẩu & Token băm SHA-256 | **X** | **X** | **X** | SMTP Server | Mã băm SHA-256 một chiều, Anti-User Enumeration |
-| **UC-PAT-01**| Phân luồng triệu chứng 5 tầng | **X** | - | - | Gemini 1.5 Flash | Rào chắn cấp cứu 115 & Vietnamese NegEx |
-| **UC-PAT-02**| Tìm kiếm bác sĩ ngữ nghĩa đa tiêu chí | **X** | - | - | pgvector HNSW | Thuật toán WHRF-SOTA & Sigmoid Sharpening |
-| **UC-PAT-03**| Đặt lịch hẹn khám & Cấp số thứ tự STT | **X** | - | - | Redis Cache | Khóa phân tán chống trùng slot `SLOT_CONFLICT` |
-| **UC-PAT-04**| [Đã gỡ V37] Điểm danh / Hàng đợi STT | - | - | - | - | Đã tinh gọn trực tiếp `SCHEDULED → IN_PROGRESS` ở Flyway V37 |
+| **UC-PAT-01**| Phân luồng triệu chứng & Phòng thủ 5 tầng | **X** | - | - | Gemini 3 Flash Preview | Rào chắn cấp cứu 115, NegEx & Strict RAG V31 |
+| **UC-PAT-03**| Tìm kiếm bác sĩ ngữ nghĩa đa tiêu chí | **X** | - | - | pgvector HNSW | Thuật toán WHRF-SOTA & Sigmoid Sharpening |
+| **UC-PAT-09**| Đặt lịch hẹn khám & Khóa chống trùng Slot | **X** | - | - | PostgreSQL + Redis | Khóa 2 lớp `REPEATABLE_READ` + Partial Unique Index `SLOT_CONFLICT` |
+| **UC-PAT-11**| Chi tiết lịch hẹn & Xuất lịch `.ics` | **X** | - | - | React Web UI | Thay thế hoàn toàn vé STT / Check-in đã gỡ ở Flyway `V37` |
 | **UC-PAT-05**| Giải nghĩa xét nghiệm OCR & Khử PII | **X** | - | - | Gemini Vision | Khử định danh theo Nghị định 13/2023/NĐ-CP |
-| **UC-PAT-06**| Thanh toán viện phí VNPay trực tuyến | **X** | - | - | VNPay Gateway | Ký số HMAC-SHA512 & Webhook Idempotency |
+| **UC-PAT-10**| Thanh toán viện phí Stripe Sandbox | **X** | - | - | Stripe Sandbox | Chữ ký `Stripe-Signature` & Webhook Idempotency |
 | **UC-PAT-07**| Đánh giá bác sĩ sau ca khám hoàn tất | **X** | - | - | - | Chỉ cho phép đánh giá ca khám `COMPLETED` |
 | **UC-DOC-01**| Bàn làm việc Bác sĩ (Doctor Workstation) | - | **X** | - | - | Bác sĩ phải có cờ `is_verified=true` |
-| **UC-DOC-02**| Gọi lượt bệnh nhân tiếp theo (Call Next) | - | **X** | - | - | Tự động chuyển trạng thái sang `IN_PROGRESS` |
-| **UC-DOC-03**| Ban hành bệnh án EMR & Đơn thuốc điện tử | - | **X** | - | WHO ICD-10 | Rào chắn phân quyền đối tượng `PatientAccessGuard` |
+| **UC-DOC-03**| Danh sách bệnh nhân & Mở ca khám (`V37`) | - | **X** | - | WebRTC / STOMP | Chuyển thẳng `SCHEDULED → IN_PROGRESS` & Xem Split-Screen |
+| **UC-DOC-08**| Hoàn tất bệnh án ICD-10 & Kế hoạch điều trị (`V36`) | - | **X** | - | 120 WHO ICD-10 | Kiểm soát `PatientAccessGuard`, khóa bất biến EMR |
 | **UC-ADM-01**| Thẩm định CCHN Bác sĩ & Đồng bộ Vector | - | - | **X** | OpenAI API | Tự động tính toán vector `bio_embedding` khi duyệt |
 | **UC-ADM-02**| Giám sát toàn viện thời gian thực | - | - | **X** | - | Partial Indexing tăng tốc truy vấn $O(1)$ |
 | **UC-ADM-03**| Nhật ký kiểm toán an ninh y tế | - | - | **X** | - | Bất biến (Immutable Audit), chuẩn HIPAA |
@@ -814,7 +787,7 @@ sequenceDiagram
 
 ### 5.2 Appointment Booking & Payment Flow (Luồng Đặt Lịch Khám & Thanh Toán)
 
-Luồng đặt lịch khám trực tiếp tại bệnh viện (O2O) với cơ chế **khóa phân tán Redis Semaphore** chống đặt trùng slot và tích hợp **cổng thanh toán VNPay**. Ánh xạ tới **BC4 – Telehealth Scheduling Context**, **BC7 – Financial Settlement Context** và các bảng `appointments`, `payment_transactions`, `doctor_schedule_slots`.
+Luồng đặt lịch khám trực tiếp tại bệnh viện (O2O) với cơ chế **khóa 2 lớp chống đặt trùng slot (`REPEATABLE_READ` + Partial Unique Index)** và tích hợp **cổng thanh toán Stripe Checkout Sandbox**. Ánh xạ tới **BC4 – Telehealth Scheduling Context**, **BC7 – Financial Settlement Context** và các bảng `appointments`, `payment_transactions`, `doctor_schedule_slots`.
 
 ```mermaid
 sequenceDiagram
@@ -824,7 +797,7 @@ sequenceDiagram
     participant API as Spring Boot API
     participant Redis as Redis Semaphore<br/>(Distributed Lock)
     participant DB as PostgreSQL 16<br/>(appointments, payment_transactions)
-    participant VNPay as VNPay Gateway<br/>(HMAC-SHA512)
+    participant Stripe as Stripe Checkout Sandbox<br/>(Webhook Signature)
 
     Patient->>Frontend: Chọn Bác sĩ Tim Mạch → Ngày 15/11 → Slot 09:00-09:30
     Frontend->>API: POST /api/appointments<br/>{doctorId, scheduledStart, scheduledEnd,<br/>triageSessionId, medicalDocumentId}
@@ -842,28 +815,28 @@ sequenceDiagram
         Note over API,DB: 🗄️ Bước 2: Kiểm tra DB & Tạo lịch hẹn
         API->>DB: SELECT ... WHERE doctor_id=? AND scheduled_start=?<br/>AND status != 'CANCELLED'
         DB-->>API: Không có xung đột (0 rows)
-        API->>DB: INSERT appointments<br/>(appointment_code='AP-20261115-XXXX',<br/>status='SCHEDULED', payment_status='UNPAID',<br/>queue_number='STT 04', fee_amount=350000,<br/>version=0)
+        API->>DB: INSERT appointments<br/>(appointment_code='AP-20261115-XXXX',<br/>status='SCHEDULED', payment_status='UNPAID',<br/>fee_amount=350000, version=0)
         DB-->>API: Appointment created (UUID)
         
-        Note over API,VNPay: 💳 Bước 3: Tạo URL thanh toán VNPay
-        API->>VNPay: Ký số HMAC-SHA512<br/>{vnp_Amount=35000000, vnp_OrderInfo,<br/>vnp_TxnRef='AP-20261115-XXXX'}
-        VNPay-->>API: Payment URL (redirect)
+        Note over API,Stripe: 💳 Bước 3: Tạo phiên Stripe Checkout Sandbox
+        API->>Stripe: Session.create<br/>{currency='vnd', amount=350000,<br/>metadata.txCode='AP-20261115-XXXX'}
+        Stripe-->>API: Checkout Session URL (cs_test_...)
         API-->>Frontend: AppointmentDTO + PaymentURL
-        Frontend-->>Patient: Chuyển hướng → Trang thanh toán VNPay
+        Frontend-->>Patient: Chuyển hướng → Trang thanh toán Stripe Sandbox
 
-        Patient->>VNPay: Thanh toán qua QR / ATM nội địa
-        VNPay->>API: IPN Webhook Callback<br/>(vnp_ResponseCode='00', vnp_TransactionNo)
+        Patient->>Stripe: Thanh toán thẻ thử nghiệm Stripe Sandbox
+        Stripe->>API: Webhook checkout.session.completed<br/>(Header: Stripe-Signature)
         
         Note over API,DB: ✅ Bước 4: Xác nhận thanh toán (Idempotency)
-        API->>API: Xác minh chữ ký HMAC-SHA512
+        API->>API: Xác minh chữ ký Stripe-Signature
         API->>DB: Kiểm tra transaction_code chưa xử lý (Idempotency)
         API->>DB: INSERT payment_transactions<br/>(status='COMPLETED', gateway_reference)
         API->>DB: UPDATE appointments<br/>SET payment_status='PAID'
         API->>DB: INSERT notifications<br/>(type='APPOINTMENT_CONFIRMED')
         
         API->>Redis: DEL lock:slot:{doctorId}:{scheduledStart}
-        API-->>Frontend: Phiếu khám điện tử<br/>(STT, phòng khám, mã QR, hướng dẫn chuẩn bị)
-        Frontend-->>Patient: 🎫 Hiển thị Phiếu khám điện tử<br/>STT 04 | Phòng 204 | BS. Nguyễn Văn An<br/>+ Nút xuất Google Calendar / .ics
+        API-->>Frontend: Chi tiết lịch hẹn đã xác nhận thanh toán (PAID)
+        Frontend-->>Patient: 🗓️ Hiển thị Chi tiết lịch hẹn (AppointmentDetailPage)<br/>Phòng 204 | BS. Nguyễn Văn An + Nút xuất lịch .ics
     end
 ```
 
@@ -878,7 +851,7 @@ sequenceDiagram
 
 ### 5.3 Doctor Clinical Workstation Flow (Luồng Bàn Làm Việc Bác Sĩ)
 
-Luồng phục vụ bác sĩ tại phòng khám: xem danh sách hàng đợi bệnh nhân trong ngày, gọi lượt tiếp theo, khám lâm sàng, ghi sinh hiệu, chẩn đoán ICD-10 và kê đơn thuốc điện tử. Ánh xạ tới **BC5 – Clinical EMR & Ontology Context** và bảng `appointments`.
+Luồng phục vụ bác sĩ tại phòng khám: xem danh sách ca khám sắp xếp theo thời gian (`V37`), đối soát Split-Screen (PDF + SBAR), chuyển trực tiếp `SCHEDULED → IN_PROGRESS`, chẩn đoán 120 WHO ICD-10 và ghi chú kế hoạch điều trị (`V36` bỏ sinh hiệu/E-Rx). Ánh xạ tới **BC5 – Clinical EMR & Ontology Context** và bảng `appointments`.
 
 ```mermaid
 sequenceDiagram
@@ -1040,7 +1013,7 @@ Phần này trình bày thiết kế khái niệm cơ sở dữ liệu, ánh x�
 
 ### 6.1 Bounded Context-to-Table Mapping Matrix (Ánh Xạ Ngữ Cảnh DDD – Bảng CSDL)
 
-Ma trận ánh xạ 1-1 giữa 7 Bounded Contexts và 17 bảng CSDL thực tế, đảm bảo tính truy vết hoàn toàn từ mô hình miền lý thuyết sang hiện thực hóa kỹ thuật:
+Ma trận ánh xạ 1-1 giữa 7 Bounded Contexts và **20 bảng CSDL thực tế (`V1–V37`)**, đảm bảo tính truy vết hoàn toàn từ mô hình miền lý thuyết sang hiện thực hóa kỹ thuật:
 
 | # | Bounded Context (DDD) | Bảng CSDL Thuộc Phạm Vi | Aggregate Root | Domain Events |
 | :---: | :--- | :--- | :--- | :--- |
@@ -1055,9 +1028,9 @@ Ma trận ánh xạ 1-1 giữa 7 Bounded Contexts và 17 bảng CSDL thực tế
 
 ---
 
-### 6.2 Core Entity-Relationship Diagram (Sơ Đồ ERD Tổng Thể 17 Bảng)
+### 6.2 Core Entity-Relationship Diagram (Sơ Đồ ERD Tổng Thể 20 Bảng)
 
-Sơ đồ ERD tổng thể mô tả quan hệ thực thể giữa 17 bảng CSDL chuẩn 3NF, bao gồm 5 phân hệ chức năng:
+Sơ đồ ERD tổng thể mô tả quan hệ thực thể giữa **20 bảng CSDL chuẩn 3NF + `pgvector` (`V1–V37`)**, bao gồm 5 phân hệ chức năng:
 
 ```mermaid
 erDiagram
@@ -1196,9 +1169,9 @@ erDiagram
 | `transaction_code` | VARCHAR(64) | NOT NULL, UNIQUE | Mã giao dịch TX-YYYYMMDD-XXXXXX |
 | `order_type` | VARCHAR(40) | NOT NULL | APPOINTMENT_FEE hoặc QUOTA_PURCHASE |
 | `amount` | DECIMAL(12,2) | NOT NULL | Số tiền giao dịch (VND) |
-| `payment_gateway` | VARCHAR(30) | | VNPAY, MOCK, STRIPE |
+| `payment_gateway` | VARCHAR(30) | | STRIPE, MOCK |
 | `status` | VARCHAR(30) | CHECK IN ('PENDING','COMPLETED','REFUNDED','FAILED') | Máy trạng thái thanh toán |
-| `gateway_reference` | VARCHAR(100) | | Mã tham chiếu từ cổng thanh toán (vnp_TransactionNo) |
+| `gateway_reference` | VARCHAR(100) | | Mã Session / PaymentIntent từ Stripe (`cs_test_...`) |
 | `version` | BIGINT | NOT NULL, DEFAULT 0 | Optimistic Locking chống xử lý trùng |
 
 ---
@@ -1246,7 +1219,7 @@ LIMIT 5;
 
 ### 6.5 Database Migration Lifecycle with Flyway (Quản Lý Phiên Bản CSDL)
 
-Toàn bộ lược đồ CSDL được quản lý qua **Flyway Community 10.x/11.x** với 22 bản di trú (V1 → V22), đảm bảo nhất quán giữa các môi trường Dev/Staging/Production:
+Toàn bộ lược đồ CSDL được quản lý qua **Flyway** với **37 bản di trú (`V1 → V37`)**, đảm bảo nhất quán giữa các môi trường Dev/Staging/Production:
 
 | Giai Đoạn | Phiên Bản Flyway | Nội Dung Trọng Tâm | Bounded Context Liên Quan |
 | :---: | :--- | :--- | :--- |
@@ -1255,14 +1228,14 @@ Toàn bộ lược đồ CSDL được quản lý qua **Flyway Community 10.x/11
 | **Lưu trữ** | V4, V5, V20 | Self-Hosted MinIO S3 Storage + Metadata JSON + Private Bucket & Signed URL 15 phút | BC6 |
 | **Chống xung đột** | V7, V14, V15 | Partial Unique Index chống trùng slot + SHA-256 dedup tệp + Liên kết triage→appointment | BC4, BC6 |
 | **Hiệu năng** | V10, V11, V12, V19 | HNSW Partial Index Verified + Composite indexes (N+1 elimination) + GIN Full-Text + GIN Trigram + HNSW m=24, ef_construction=128 | BC3, BC4 |
-| **Tài chính** | V13 | Bảng sổ cái `payment_transactions` đa kênh (VNPAY, Stripe, MoMo) | BC7 |
+| **Tài chính** | V13, V28 | Bảng sổ cái `payment_transactions` (Stripe Sandbox) & Audit hoàn tiền V28 | BC7 |
 | **Đánh giá** | V17 | Bảng `doctor_reviews` + Cột `review_count` + Tích hợp WHRF ranking | BC3 |
 | **FinOps** | V18 | Bổ sung `service_type`, `request_status`, `cost_usd` vào `ai_token_usage` | Cross-cutting |
 | **Xác thực** | V16, V21, V22 | Token SHA-256 băm một chiều + Email Verification Gate + Notifications | BC1 |
 
 **Tổng kết CSDL:**
-- **17 bảng dữ liệu** đạt chuẩn 3NF, phục vụ 7 Bounded Contexts.
-- **22 bản di trú Flyway** (V1 → V22), tất cả trạng thái **SUCCESS**.
+- **20 bảng dữ liệu** đạt chuẩn 3NF + `pgvector`, phục vụ 7 Bounded Contexts.
+- **37 bản di trú Flyway** (`V1 → V37`), tất cả trạng thái **SUCCESS**.
 - **1 HNSW Vector Index** (1536 chiều, Cosine) + **2 GIN Index** (Full-Text, Trigram) + **15+ B-tree/Partial Index** tối ưu hiệu năng.
 - **Dữ liệu mẫu thực tế:** 12 chuyên khoa, 14 bác sĩ (12 verified + 2 pending), 840 slots lịch khám, 5 hồ sơ EMR, 8 ca khám ICD-10 có đơn thuốc và sinh hiệu.
 
@@ -1270,7 +1243,7 @@ Toàn bộ lược đồ CSDL được quản lý qua **Flyway Community 10.x/11
 
 ## III. Conclusion & Master Traceability Index
 
-Báo cáo **Report 2 – Requirements Analysis & Domain Modeling** hoàn thành việc thiết lập toàn diện bản đồ kiến trúc miền, quy trình nghiệp vụ, **5 luồng nghiệp vụ chính** và **thiết kế khái niệm CSDL 17 bảng chuẩn 3NF** cho nền tảng MediAssist-AI. Toàn bộ 49 Use Cases, 7 Bounded Contexts và lược đồ CSDL đều được thiết kế hướng tới việc giải quyết triệt để nỗi đau thực tế của ngành y tế, đồng thời tuân thủ nghiêm ngặt các tiêu chuẩn pháp lý Việt Nam và quốc tế.
+Báo cáo **Report 2 – Requirements Analysis & Domain Modeling** hoàn thành việc thiết lập toàn diện bản đồ kiến trúc miền, quy trình nghiệp vụ, **5 luồng nghiệp vụ chính** và **thiết kế khái niệm CSDL 20 bảng chuẩn 3NF + `pgvector`** cho nền tảng MediAssist-AI. Toàn bộ **41 Active Use Cases**, 7 Bounded Contexts và lược đồ CSDL đều được thiết kế hướng tới việc giải quyết triệt để nỗi đau thực tế của ngành y tế, đồng thời tuân thủ nghiêm ngặt các tiêu chuẩn pháp lý Việt Nam và quốc tế.
 
 * **Ma trận truy vết tài liệu (Master Traceability Index):** Liên kết 1-1 giữa Use Cases $\rightarrow$ Code $\rightarrow$ CSDL $\rightarrow$ Test Case $\rightarrow$ Báo cáo tại tệp `docs/MASTER_TRACEABILITY_INDEX.md`.
 * **Bộ tài liệu khóa luận liên kết:**

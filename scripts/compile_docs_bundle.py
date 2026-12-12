@@ -112,7 +112,7 @@ DOCS_DEF = [
         "id": "report_3_exec",
         "category": "📑 Bộ Báo Cáo 5 Cột Mốc (Reports 1 - 5)",
         "title": "Report 3: SRS Executive Summary",
-        "badge": "57 Active UCs (V37)",
+        "badge": "41 Active UCs (V37)",
         "badgeColor": "slate",
         "filename": "REPORT_3_EXECUTIVE_SUMMARY.md",
         "path": "report_3/REPORT_3_EXECUTIVE_SUMMARY.md"

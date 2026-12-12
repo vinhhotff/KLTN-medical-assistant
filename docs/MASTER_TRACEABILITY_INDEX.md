@@ -6,8 +6,8 @@
 > Bất kỳ **Yêu cầu (Use Case)** $\rightarrow$ được code ở **Tệp Frontend/Backend nào** $\rightarrow$ lưu ở **Bảng CSDL & Flyway nào** $\rightarrow$ ứng dụng **Thuật toán nào** $\rightarrow$ được kiểm thử bởi **Test Case / Script nào**.
 > 
 > **Phạm vi kiểm kê 1-to-1 thực tế (Codebase Reality Baseline):**
-> - **49 Use Cases** chuẩn RUP/IEEE 830 (6 Common, 18 Patient, 14 Doctor, 11 Admin; mở rộng **59 UCs** tại tài liệu đồng bộ `USE_CASES.md` / Google Doc)
-> - **17 REST Controllers** (bao gồm 15 Core REST Controllers / 87 Endpoints + `ConsultationController` Telehealth/STOMP + `StorageController` MinIO)
+> - **41 Active End-to-End Use Cases** (`5` Common, `14` Patient, `11` Doctor, `11` Admin — đồng bộ **1:1** giữa `USE_CASES.md`, `SRS_MediAssist_AI.md` và RTM này; cơ chế ngầm & hạng mục tinh gọn `V36–V37` xem tại `docs/USE_CASES.md` §3)
+> - **17 Backend Controllers** (REST & WebSocket/STOMP), **34 Service classes**, **18 Spring Data Repositories**, **28 Entities/Models**, **29 Frontend Pages**
 > - **33 Backend Services** triển khai Clean Modular Architecture
 > - **18 Spring Data Repositories**
 > - **20 Bảng CSDL Chuẩn 3NF** (bao gồm `doctor_schedule_exceptions`, `consultation_messages`, `clinical_knowledge_chunks` & 28 tệp Entity/Enum)
@@ -21,7 +21,7 @@
 ## 📑 Mục Lục Điều Hướng Nhanh
 
 - [1. Bản Đồ Tổng Hợp Hệ Thống Tài Liệu (`docs/`)](#1-bản-đồ-tổng-hợp-hệ-thống-tài-liệu-docs)
-- [2. Ma Trận Truy Vết Yêu Cầu Kỹ Thuật Toàn Diện (RTM 49 Use Cases)](#2-ma-trận-truy-vết-yêu-cầu-kỹ-thuật-toàn-diện-rtm-49-use-cases)
+- [2. Ma Trận Truy Vết Yêu Cầu Kỹ Thuật Toàn Diện (RTM 41 Active Use Cases)](#2-ma-trận-truy-vết-yêu-cầu-kỹ-thuật-toàn-diện-rtm-41-active-use-cases)
 - [3. Bản Đồ Bộ 5 Thuật Toán Độc Quyền Cấp Doanh Nghiệp](#3-bản-đồ-bộ-5-thuật-toán-độc-quyền-cấp-doanh-nghiệp)
 - [4. Bản Đồ Cơ Sở Dữ Liệu & Lộ Trình Di Trú Flyway (V1 – V37)](#4-bản-đồ-cơ-sở-dữ-liệu--37-bản-di-trú-flyway-v1---v37)
 - [5. Danh Mục Toàn Diện 17 Controllers & 114 REST Endpoints (+ 2 STOMP WebSocket)](#5-danh-mục-toàn-diện-17-controllers--114-rest-endpoints)
@@ -41,7 +41,7 @@ Khi cần tìm kiếm tài liệu phục vụ viết báo cáo luận văn, slid
 | **`MASTER_TRACEABILITY_INDEX.md`** *(Tệp này)* | Ma trận truy vết từ Use Case $\rightarrow$ Code $\rightarrow$ DB $\rightarrow$ Test (`513` tests / `51` classes, `17` controllers, `34` services, `V1–V37`) | Toàn bộ nhóm & Hội đồng | [`docs/MASTER_TRACEABILITY_INDEX.md`](./MASTER_TRACEABILITY_INDEX.md) |
 | **`PROJECT_CHARTER_AND_PLAN.md`** | Khởi động & Kế hoạch Quản lý Dự án (Capstone Report 1) chuẩn PMBOK/Agile, WBS, RACI, 7 Milestones, FinOps | Giảng viên hướng dẫn & Tech Lead | [`docs/PROJECT_CHARTER_AND_PLAN.md`](./PROJECT_CHARTER_AND_PLAN.md) |
 | **`REQUIREMENTS_ANALYSIS_AND_DOMAIN_MODEL.md`** | Phân tích Nghiệp vụ & Mô hình hóa Miền (Capstone Report 2) chuẩn ISO 29148, Mô hình O2O, 3 Personas, DDD | Business Analyst & Hội đồng | [`docs/REQUIREMENTS_ANALYSIS_AND_DOMAIN_MODEL.md`](./REQUIREMENTS_ANALYSIS_AND_DOMAIN_MODEL.md) |
-| **`SRS_MediAssist_AI.md`** | Hồ sơ Đặc tả Yêu cầu Phần mềm (Capstone Report 3) chuẩn IEEE 830 / ISO 29148, 57 Active UCs (V37), Màn hình, RTM | Hội đồng chấm đồ án & Nhóm | [`docs/SRS_MediAssist_AI.md`](./SRS_MediAssist_AI.md) |
+| **`SRS_MediAssist_AI.md`** | Hồ sơ Đặc tả Yêu cầu Phần mềm (Capstone Report 3) chuẩn IEEE 830 / ISO 29148, 41 Active UCs (V37), Màn hình, RTM | Hội đồng chấm đồ án & Nhóm | [`docs/SRS_MediAssist_AI.md`](./SRS_MediAssist_AI.md) |
 | **`SDD_MediAssist_AI.md`** | Hồ sơ Thiết kế Phần mềm (Capstone Report 4) chuẩn FPT Capstone, Biểu đồ Mermaid Class & Sequence, 20 Bảng CSDL | Giảng viên phản biện & Dev | [`docs/SDD_MediAssist_AI.md`](./SDD_MediAssist_AI.md) |
 | **`TEST_REPORT_MediAssist_AI.md`** | Báo cáo Kiểm thử Phần mềm & Đảm bảo Chất lượng (Capstone Report 5) chuẩn IEEE 829 / ISO 29119, 513 Tests (51 Classes), 143 TCs (30 SC), 18/18 OWASP, 12 Playwright Specs (MockAPI), k6 | Ban Đảm bảo Chất lượng & Hội đồng | [`docs/TEST_REPORT_MediAssist_AI.md`](./TEST_REPORT_MediAssist_AI.md) |
 | **`ENTERPRISE_ALGORITHMS_AND_RESILIENCE.md`** | Đặc tả chi tiết 5 thuật toán doanh nghiệp độc quyền (Hedged Requests, Progressive Sieve, XFetch, v.v.) | Tech Lead & Giám khảo chấm điểm | [`docs/ENTERPRISE_ALGORITHMS_AND_RESILIENCE.md`](./ENTERPRISE_ALGORITHMS_AND_RESILIENCE.md) |
@@ -53,49 +53,41 @@ Khi cần tìm kiếm tài liệu phục vụ viết báo cáo luận văn, slid
 
 ---
 
-## 2. Ma Trận Truy Vết Yêu Cầu Kỹ Thuật Toàn Diện (RTM 49 Use Cases)
+## 2. Ma Trận Truy Vết Yêu Cầu Kỹ Thuật Toàn Diện (RTM 41 Active Use Cases)
 
-Bảng ma trận dưới đây thiết lập **quan hệ ánh xạ 1-1 tuyệt đối** giữa 49 Use Cases nghiệp vụ với toàn bộ thành phần mã nguồn, cơ sở dữ liệu và kiểm thử tự động:
+Bảng ma trận dưới đây thiết lập **quan hệ ánh xạ 1-1 tuyệt đối** giữa **41 Active End-to-End Use Cases** (`5` Common + `14` Patient + `11` Doctor + `11` Admin) với toàn bộ thành phần mã nguồn, cơ sở dữ liệu và kiểm thử tự động:
 
 | Use Case ID | Tên Yêu Cầu (Use Case Name) | Tác Nhân | Backend Controller & Endpoint | Tệp Frontend & Tuyến Route | Bảng CSDL & Flyway | Lớp Kiểm Thử (Unit Test Class) | Trạng Thái |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :---: |
 | **UC-COMM-01** | **Xác Thực Kép & Single Sign-On** | Tất cả vai trò | `AuthController`<br>`/api/v1/auth/login` | `LoginPage.tsx`<br>`/login` | `users`<br>`V1, V8` | `SecurityHardeningTest.java, OAuth2SecurityTest.java` | **100% PASS** |
 | **UC-COMM-02** | **Đăng Xuất An Toàn & Hủy Cookie Phiên** | Tất cả vai trò đã đăng nhập | `AuthController`<br>`/api/v1/auth/logout` | `Navbar / Sidebar Logout Button`<br>`Tất cả layouts (AdminLayout` | `users`<br>`V1` | `SecurityHardeningTest.java` | **100% PASS** |
-| **UC-COMM-03** | **Đổi Mật Khẩu & Bảo Mật Bcrypt** | Tất cả vai trò đã đăng nhập | `AuthController`<br>`/api/v1/auth/reset-password` | `ResetPasswordPage.tsx`<br>`/reset-password` | `users`<br>`V1` | `AuthServicePasswordResetTest.java` | **100% PASS** |
 | **UC-COMM-04** | **Quản Lý & Cập Nhật Hồ Sơ Căn Cước Y Tế** | Patient, Doctor, Admin | `PatientProfileController`<br>`/api/v1/patient/profile` | `PatientDashboard.tsx (Tab Hồ sơ bệnh án)`<br>`/patient` | `patient_profiles`<br>`V1` | `PatientProfileServiceTest.java` | **100% PASS** |
 | **UC-COMM-05** | **Quên Mật Khẩu & Đặt Lại Qua Token Hash SHA-256** | Tất cả người dùng | `AuthController`<br>`/api/v1/auth/forgot-password` | `ForgotPasswordPage.tsx`<br>`/forgot-password` | `password_reset_tokens`<br>`V16` | `AuthServicePasswordResetTest.java` | **100% PASS** |
 | **UC-COMM-06** | **Rào Chắn Xác Thực Địa Chỉ Email** | Tất cả người dùng mới đăng ký | `AuthController`<br>`/api/v1/auth/verify-email` | `VerifyEmailPage.tsx`<br>`/verify-email` | `email_verification_tokens`<br>`V22` | `AuthServiceEmailVerificationTest.java` | **100% PASS** |
 | **UC-PAT-01** | **Phân Luồng Triệu Chứng Bằng AI Đa Lượt & Xuất SBAR** | Patient | `TriageController`<br>`/api/v1/triage/assess` | `SymptomTriagePage.tsx`<br>`/patient/triage` | `triage_sessions`<br>`V1` | `TriageServiceTest.java` | **100% PASS** |
-| **UC-PAT-02** | **Hệ Thống Phòng Thủ Lâm Sàng 5 Cấp Độ** | Patient | `TriageController, MedicalDocumentController`<br>`/api/v1/triage/assess` | `SymptomTriagePage.tsx`<br>`/patient/triage` | `specialties`<br>`V1` | `ClinicalQueryDefenseEngineTest.java` | **100% PASS** |
 | **UC-PAT-03** | **Tìm Kiếm Bác Sĩ Bằng Vector Tương Đồng & Xếp Hạng WHRF** | Patient | `TriageController, DoctorController`<br>`/api/v1/triage/search/semantic` | `DoctorSearchPage.tsx`<br>`/patient/doctors` | `doctor_profiles`<br>`V1` | `DoctorSemanticSearchServiceTest.java` | **100% PASS** |
 | **UC-PAT-04** | **Xem Chi Tiết Bác Sĩ, Chứng Chỉ CCHN & Khung Giờ Khám** | Patient | `DoctorController`<br>`/api/v1/doctors/{id}` | `DoctorSearchPage.tsx`<br>`/patient/doctors` | `doctor_profiles`<br>`V1` | `DoctorServiceTest.java` | **100% PASS** |
 | **UC-PAT-05** | **Tải Lên Hồ Sơ Cận Lâm Sàng & Phân Tích OCR Đa Phương Thức** | Patient | `MedicalDocumentController`<br>`/api/v1/documents/analyze` | `DocumentSummarizerPage.tsx`<br>`/patient/documents` | `medical_documents`<br>`V4` | `MedicalDocumentAnalysisServiceTest.java` | **100% PASS** |
-| **UC-PAT-06** | **Tra Cứu Chỉ Số Sinh Học, Mã Hóa LOINC & Tóm Tắt Dễ Hiểu** | Patient | `MedicalDocumentController`<br>`/api/v1/documents/{id}/analysis` | `DocumentSummarizerPage.tsx`<br>`/patient/documents` | `medical_documents`<br>`V4` | `MedicalDocumentAnalysisServiceTest.java` | **100% PASS** |
 | **UC-PAT-07** | **Tải & Xem Tệp Gốc Qua Signed URL Ngắn Hạn 15 Phút** | Patient, Doctor | `MedicalDocumentController`<br>`/api/v1/documents/{id}/signed-url` | `DocumentSummarizerPage.tsx`<br>`/patient/documents` | `medical_documents`<br>`V20` | `MedicalDocumentFileAccessServiceTest.java` | **100% PASS** |
 | **UC-PAT-08** | **Nạp Lượt Quét & Kích Hoạt Hội Viên MediPass VIP** | Patient | `MedicalDocumentController, PaymentController`<br>`/api/v1/documents/quota/purchase` | `DocumentSummarizerPage.tsx (Nạp lượt phân tích)`<br>`/patient/documents` | `users`<br>`V4` | `MedicalDocumentAnalysisServiceTest.java` | **100% PASS** |
 | **UC-PAT-09** | **Đặt Lịch Khám Trực Tiếp & Chống Race Condition Đặt Trùng Slot** | Patient | `AppointmentController`<br>`/api/v1/appointments` | `DoctorSearchPage.tsx`<br>`/patient/doctors` | `appointments`<br>`V1, V7` | `AppointmentServiceTest.java` | **100% PASS** |
-| **UC-PAT-10** | **Thanh Toán Đa Cổng VietQR / Stripe Sandbox & Đối Soát Sổ Cái** | Patient | `PaymentController`<br>`/api/v1/payments/checkout` | `PaymentSuccessPage.tsx`<br>`/payment/success` | `payment_transactions`<br>`V13` | `PaymentServiceTest.java` | **100% PASS** |
+| **UC-PAT-10** | **Thanh Toán Stripe Checkout Sandbox & Đối Soát Sổ Cái** | Patient | `PaymentController`<br>`/api/v1/payments/checkout, /verify, /webhook/stripe` | `StripeCheckoutPage.tsx, PaymentSuccessPage.tsx`<br>`/payment/success` | `payment_transactions`<br>`V13, V28` | `PaymentServiceTest.java, StripePaymentGatewayTest.java` | **100% PASS** |
 | **UC-PAT-11** | **[Retired V37] Xem Phiếu Khám STT (Chuyển sang Chi Tiết Lịch Hẹn)** | Patient | `AppointmentController`<br>`/api/v1/appointments/my` | `AppointmentDetailPage.tsx`<br>`/patient/appointments/:id` | `appointments`<br>`V37` | `AppointmentServiceTest.java` | **Retired V37** |
 | **UC-PAT-12** | **Tra Cứu Lịch Sử Khám Bệnh & Trạng Thái Lịch Hẹn** | Patient | `AppointmentController`<br>`/api/v1/appointments/my` | `PatientDashboard.tsx (Tab Lịch hẹn)`<br>`/patient` | `appointments`<br>`V1, V37` | `AppointmentServiceTest.java` | **100% PASS** |
-| **UC-PAT-13** | **[Retired V37] Check-in Phòng Khám (Chuyển thẳng `SCHEDULED → IN_PROGRESS`)** | — | — | `DoctorDashboard.tsx`<br>`/doctor` | `appointments`<br>`V37` | `AppointmentServiceTest.java` | **Retired V37** |
 | **UC-PAT-14** | **Dời Lịch Hẹn Sang Khung Giờ Mới** | Patient | `AppointmentController`<br>`/api/v1/appointments/{id}/reschedule` | `PatientDashboard.tsx (Action Đổi lịch)`<br>`/patient` | `appointments`<br>`V1` | `AppointmentServiceTest.java` | **100% PASS** |
 | **UC-PAT-15** | **Hủy Lịch Hẹn & Tự Động Hoàn Tiền Theo Chính Sách** | Patient | `AppointmentController`<br>`/api/v1/appointments/{id}/status` | `PatientDashboard.tsx (Action Hủy lịch)`<br>`/patient` | `appointments`<br>`V1` | `AppointmentServiceTest.java` | **100% PASS** |
 | **UC-PAT-16** | **Đánh Giá & Chấm Sao Bác Sĩ Sau Ca Khám** | Patient | `DoctorReviewController`<br>`/api/v1/appointments/{id}/review` | `PatientDashboard.tsx`<br>`/patient` | `doctor_reviews`<br>`V17` | `DoctorReviewServiceTest.java` | **100% PASS** |
 | **UC-PAT-17** | **Tra Cứu Lịch Sử Phân Luồng Triage AI & Tóm Tắt SBAR** | Patient | `TriageController`<br>`/api/v1/triage/history` | `SymptomTriagePage.tsx (Tab Lịch sử tư vấn)`<br>`/patient/triage` | `triage_sessions`<br>`V1` | `TriageServiceTest.java` | **100% PASS** |
-| **UC-PAT-18** | **Khử Định Danh Dữ Liệu PII Y Tế Chuẩn NĐ 13/2023 & HIPAA** | Patient, Doctor, Admin | `MedicalPiiController`<br>`/api/v1/pii/deidentify` | `DocumentSummarizerPage.tsx (Bảo vệ PII trước khi gửi AI)`<br>`/patient/documents` | `N/A (Stateless Memory)`<br>`N/A` | `MedicalPiiServiceTest.java` | **100% PASS** |
 | **UC-DOC-01** | **Trạm Lâm Sàng Thời Gian Thực, KPIs & Tiến Độ Ca Khám** | Doctor | `DoctorController`<br>`/api/v1/doctors/me/stats` | `DoctorDashboard.tsx`<br>`/doctor` | `doctor_profiles`<br>`V1` | `DoctorServiceTest.java` | **100% PASS** |
 | **UC-DOC-02** | **Cấu Hình & Khóa Khung Giờ Khám Tuần Hoàn** | Doctor | `DoctorController`<br>`/api/v1/doctors/me/schedules` | `DoctorProfilePage.tsx`<br>`/doctor/profile` | `doctor_schedule_slots`<br>`V1` | `DoctorServiceTest.java` | **100% PASS** |
 | **UC-DOC-03** | **Danh Sách Ca Hẹn Hôm Nay & Bắt Đầu Khám (`V37` 4-State)** | Doctor | `DoctorController, AppointmentController`<br>`/api/v1/doctors/me/patients` & `/appointments/{id}/status` | `DoctorDashboard.tsx`<br>`/doctor` | `appointments`<br>`V1, V37` | `DoctorServiceTest.java` | **100% PASS** |
-| **UC-DOC-04** | **Khảo Sát Lâm Sàng Chia Màn Hình Pre-Encounter Split-Screen** | Doctor | `MedicalDocumentController, TriageController`<br>`/api/v1/documents/{id}/file` | `DoctorDashboard.tsx (Split View)`<br>`/doctor` | `medical_documents`<br>`V20` | `MedicalDocumentFileAccessServiceTest.java` | **100% PASS** |
 | **UC-DOC-05** | **Kiểm Soát Quyền Truy Cập Hồ Sơ Bệnh Nhân Qua PatientAccessGuard** | Doctor | `AppointmentController, PatientProfileController, MedicalDocumentController`<br>`/api/v1/appointments/patient/{patientId}` | `DoctorPatientRecordsPage.tsx`<br>`/doctor/patients` | `appointments`<br>`V1` | `PatientAccessGuardTest.java` | **100% PASS** |
 | **UC-DOC-06** | **Gợi Ý & Tự Động Hoàn Thành Mã Chẩn Đoán WHO ICD-10 (120 mã)** | Doctor | `ClinicalOntologyController`<br>`/api/v1/clinical/ontology/icd10` | `DoctorDashboard.tsx (Modal Kết thúc ca khám)`<br>`/doctor` | `N/A (In-Memory Caffeine L1 + QĐ 7603/QĐ-BYT)`<br>`V23` | `ClinicalOntologyServiceTest.java` | **100% PASS** |
-| **UC-DOC-07** | **Gợi Ý & Chuẩn Hóa Chỉ Số Xét Nghiệm Theo LOINC (45 mã)** | Doctor | `ClinicalOntologyController`<br>`/api/v1/clinical/ontology/lab-indicators` | `DoctorDashboard.tsx`<br>`/doctor` | `N/A (In-Memory Caffeine L1 + QĐ 3280/BYT)`<br>`N/A` | `ClinicalOntologyServiceTest.java` | **100% PASS** |
 | **UC-DOC-08** | **Hoàn Tất Khám Lâm Sàng (ICD-10, Ghi Chú & Phác Đồ V36)** | Doctor | `AppointmentController`<br>`/api/v1/appointments/{id}/complete-clinical` | `DoctorDashboard.tsx (Modal Khám lâm sàng)`<br>`/doctor` | `appointments`<br>`V1, V36` | `AppointmentServiceTest.java` | **100% PASS** |
 | **UC-DOC-09** | **Lên Lịch Hẹn Tái Khám Trực Tiếp Cho Bệnh Nhân** | Doctor | `AppointmentController`<br>`/api/v1/appointments/follow-up` | `DoctorDashboard.tsx (Form Hẹn tái khám)`<br>`/doctor` | `appointments`<br>`V1` | `AppointmentServiceTest.java` | **100% PASS** |
 | **UC-DOC-10** | **Bác Sĩ Hủy Lịch Khẩn Cấp & Tự Động Hoàn Tiền 100% Cho Bệnh Nhân** | Doctor | `AppointmentController`<br>`/api/v1/appointments/{id}/status` | `DoctorDashboard.tsx (Action Hủy ca khám)`<br>`/doctor` | `appointments`<br>`V1` | `AppointmentServiceTest.java` | **100% PASS** |
 | **UC-DOC-11** | **Theo Dõi Đánh Giá, Phản Hồi & Thang Điểm Uy Tín Của Bác Sĩ** | Doctor | `DoctorReviewController`<br>`/api/v1/doctors/{doctorId}/reviews` | `DoctorProfilePage.tsx`<br>`/doctor/profile` | `doctor_reviews`<br>`V17` | `DoctorReviewServiceTest.java` | **100% PASS** |
 | **UC-DOC-12** | **Cập Nhật Hồ Sơ Chuyên Môn, Tải Scan CCHN Lên MinIO S3 & Tái Tạo Vector AI** | Doctor | `DoctorController`<br>`/api/v1/doctors/me/profile`<br>`/api/v1/doctors/me/license-document` | `DoctorProfilePage.tsx`<br>`/doctor/profile` | `doctor_profiles`<br>`V1, V25` | `DoctorServiceTest.java` | **100% PASS** |
-| **UC-DOC-13** | **Xuất Phiếu Khám & Đơn Thuốc Điện Tử Ra Tệp PDF Chuẩn Meddies** | Doctor, Patient | `MedicalDocumentController, AppointmentController`<br>`/api/v1/documents/sample-random-pdf` | `DoctorDashboard.tsx`<br>`/doctor` | `appointments`<br>`V1` | `MeddiesPdfGeneratorServiceTest.java` | **100% PASS** |
 | **UC-DOC-14** | **Quản Lý & Đăng Ký Danh Mục Chuyên Khoa Khám Bệnh** | Doctor | `SpecialtyController, DoctorController`<br>`/api/v1/specialties` | `DoctorProfilePage.tsx`<br>`/doctor/profile` | `specialties`<br>`V1` | `DoctorServiceTest.java` | **100% PASS** |
 | **UC-ADM-01** | **Giám Sát Vận Hành Toàn Viện, KPIs & Sức Khỏe Hạ Tầng** | Admin | `AdminController, HealthController`<br>`/api/v1/admin/stats` | `AdminDashboard.tsx`<br>`/admin` | `users`<br>`V1` | `AdminVettingServiceTest.java` | **100% PASS** |
 | **UC-ADM-02** | **Giám Sát FinOps Tiêu Thụ Token & Chi Phí Mô Hình AI** | Admin | `AdminController`<br>`/api/v1/admin/ai-usage` | `AdminDashboard.tsx (Card FinOps AI Analytics)`<br>`/admin` | `ai_token_usage`<br>`V18` | `AiUsageAnalyticsServiceTest.java` | **100% PASS** |
@@ -125,7 +117,7 @@ Hệ thống tích hợp 5 thuật toán chuyên sâu để giải quyết bài 
 
 ---
 
-## 4. Bản Đồ Cơ Sở Dữ Liệu & 23 Bản Di Trú Flyway (V1 - V23)
+## 4. Bản Đồ Cơ Sở Dữ Liệu & 37 Bản Di Trú Flyway (`V1 – V37`)
 
 Cơ sở dữ liệu PostgreSQL 16 tích hợp extension `pgvector` được di trú và quản lý nghiêm ngặt qua 23 bản Flyway:
 
@@ -155,7 +147,7 @@ Cơ sở dữ liệu PostgreSQL 16 tích hợp extension `pgvector` được di 
 | **V22** | `V22__email_verification.sql` | Bảng `email_verification_tokens`, xác thực email người dùng khi đăng ký | Kích hoạt tài khoản |
 | **V23** | `V23__refactor_icd_code_and_version.sql` | Tái cấu trúc mã chẩn đoán ICD-10 và chuẩn hóa danh mục bệnh QĐ 7603/QĐ-BYT | Chuẩn hóa chẩn đoán lâm sàng |
 
-### Danh Sách 17 Bảng CSDL Chuẩn 3NF & 6 Enums Hệ Thống (23 Files)
+### Danh Sách 20 Bảng CSDL Chuẩn 3NF + pgvector & Enums Hệ Thống (`V1–V37`)
 
 | STT | Tên Bảng (Physical Table) | Tệp Entity Java | Khóa Chính (PK) | Các Khóa Ngoại (FK) & Liên Kết Chính |
 | :---: | :--- | :--- | :--- | :--- |
@@ -176,14 +168,17 @@ Cơ sở dữ liệu PostgreSQL 16 tích hợp extension `pgvector` được di 
 | 15 | `doctor_reviews` | `DoctorReview.java` | `id (UUID)` | doctor_id -> doctor_profiles(id), appointment_id, patient_id |
 | 16 | `audit_logs` | `AuditLog.java` | `id (UUID)` | actor_user_id -> users(id), target_resource_id |
 | 17 | `ai_token_usage` | `AiTokenUsage.java` | `id (UUID)` | user_id -> users(id) |
+| 18 | `doctor_schedule_exceptions` | `DoctorScheduleException.java` | `id (UUID)` | doctor_id -> doctor_profiles(id) (`V26`) |
+| 19 | `consultation_messages` | `ConsultationMessage.java` | `id (UUID)` | appointment_id -> appointments(id), sender_id (`V29`) |
+| 20 | `clinical_knowledge_chunks` | JDBC Vector Store (`V31`) | `id (UUID)` | `189` normalized chunks + 1536-d HNSW index |
 
-**6 Java Enums:** `Role` (PATIENT, DOCTOR, ADMIN), `UserStatus` (ACTIVE, SUSPENDED, PENDING_VERIFICATION), `AppointmentStatus` (SCHEDULED, CONFIRMED, IN_PROGRESS, COMPLETED, CANCELLED), `PaymentStatus` (PENDING, PAID, FAILED, REFUNDED), `OrderType` (APPOINTMENT_FEE, QUOTA_PURCHASE, MEMBERSHIP_VIP), `TriageUrgencyLevel` (EMERGENT, URGENT, ROUTINE, SELF_CARE).
+**9 Java Enums:** `Role`, `UserStatus`, `AppointmentStatus` (`SCHEDULED`, `IN_PROGRESS`, `COMPLETED`, `CANCELLED` — `V37`), `PaymentStatus`, `TransactionStatus`, `OrderType`, `ConsultationType` (`IN_CLINIC`, `ONLINE`), `ConsultationMessageType`, `TriageUrgencyLevel`, `VerificationStatus`.
 
 ---
 
-## 5. Danh Mục Toàn Diện 15 Controllers & 87 REST Endpoints
+## 5. Danh Mục 17 Controllers & Endpoint Tiêu Biểu
 
-Dưới đây là **toàn bộ 87 endpoints vật lý** được biên dịch và vận hành trong mã nguồn:
+Hệ thống hiện có **17 Controllers** vật lý (`AdminController`, `AppointmentController`, `AuthController`, `ClinicalOntologyController`, `ConsultationController`, `DoctorController`, `DoctorReviewController`, `HealthController`, `MedicalDocumentController`, `MedicalPiiController`, `NotificationController`, `PatientProfileController`, `PaymentController`, `SpecialtyController`, `StorageController`, `SystemConfigController`, `TriageController`):
 
 | STT | Controller | HTTP Verb | Full Endpoint Path | Java Method Name | PreAuthorize / Bảo Mật | Use Case |
 | :---: | :--- | :---: | :--- | :--- | :--- | :---: |
@@ -218,13 +213,13 @@ Dưới đây là **toàn bộ 87 endpoints vật lý** được biên dịch v�
 | 31 | `AuthController` | `POST` | `/api/v1/auth/logout` | `logout` | `PUBLIC / AUTH_DEFAULT` | **UC-COMM-02** |
 | 32 | `AuthController` | `POST` | `/api/v1/auth/forgot-password` | `forgotPassword` | `PUBLIC / AUTH_DEFAULT` | **UC-COMM-05** |
 | 33 | `AuthController` | `GET` | `/api/v1/auth/reset-password/validate` | `validateResetToken` | `PUBLIC / AUTH_DEFAULT` | **UC-COMM-05** |
-| 34 | `AuthController` | `POST` | `/api/v1/auth/reset-password` | `resetPassword` | `PUBLIC / AUTH_DEFAULT` | **UC-COMM-03, UC-COMM-05** |
+| 34 | `AuthController` | `POST` | `/api/v1/auth/reset-password` | `resetPassword` | `PUBLIC / AUTH_DEFAULT` | **UC-COMM-05** |
 | 35 | `AuthController` | `POST` | `/api/v1/auth/verify-email` | `verifyEmail` | `PUBLIC / AUTH_DEFAULT` | **UC-COMM-06** |
 | 36 | `AuthController` | `POST` | `/api/v1/auth/resend-verification` | `resendVerification` | `PUBLIC / AUTH_DEFAULT` | **UC-COMM-06** |
 | 37 | `ClinicalOntologyController` | `GET` | `/api/v1/clinical/ontology/icd10` | `searchIcd10` | `hasAnyRole('DOCTOR', 'ADMIN')` | **UC-DOC-06** |
 | 38 | `ClinicalOntologyController` | `GET` | `/api/v1/clinical/ontology/icd10/{code}` | `getIcd10ByCode` | `hasAnyRole('DOCTOR', 'ADMIN')` | **UC-DOC-06** |
-| 39 | `ClinicalOntologyController` | `GET` | `/api/v1/clinical/ontology/lab-indicators` | `searchLabIndicators` | `hasAnyRole('DOCTOR', 'ADMIN')` | **UC-DOC-07** |
-| 40 | `ClinicalOntologyController` | `GET` | `/api/v1/clinical/ontology/lab-indicators/{loincCode}` | `getLabIndicatorByLoinc` | `hasAnyRole('DOCTOR', 'ADMIN')` | **UC-DOC-07** |
+| 39 | `ClinicalOntologyController` | `GET` | `/api/v1/clinical/ontology/lab-indicators` | `searchLabIndicators` | `hasAnyRole('DOCTOR', 'ADMIN')` | **Internal API (LOINC)** |
+| 40 | `ClinicalOntologyController` | `GET` | `/api/v1/clinical/ontology/lab-indicators/{loincCode}` | `getLabIndicatorByLoinc` | `hasAnyRole('DOCTOR', 'ADMIN')` | **Internal API (LOINC)** |
 | 41 | `DoctorController` | `GET` | `/api/v1/doctors` | `getDoctors` | `PUBLIC / AUTH_DEFAULT` | **UC-PAT-03** |
 | 42 | `DoctorController` | `GET` | `/api/v1/doctors/{id}` | `getDoctorById` | `PUBLIC / AUTH_DEFAULT` | **UC-PAT-04** |
 | 43 | `DoctorController` | `GET` | `/api/v1/doctors/{id}/slots` | `getDoctorSlots` | `PUBLIC / AUTH_DEFAULT` | **UC-PAT-04** |
@@ -241,15 +236,15 @@ Dưới đây là **toàn bộ 87 endpoints vật lý** được biên dịch v�
 | 55 | `HealthController` | `GET` | `/ready` | `checkReadiness` | `permitAll()` | **UC-ADM-01** |
 | 56 | `MedicalDocumentController` | `POST` | `/api/v1/documents/analyze` | `analyzeDocument` | `isAuthenticated()` | **UC-PAT-05** |
 | 57 | `MedicalDocumentController` | `POST` | `/api/v1/documents/analyze-preview` | `analyzeDocumentPreview` | `PUBLIC / AUTH_DEFAULT` | **UC-PAT-05** |
-| 58 | `MedicalDocumentController` | `GET` | `/api/v1/documents/my` | `getMyDocuments` | `PUBLIC / AUTH_DEFAULT` | **UC-PAT-06** |
+| 58 | `MedicalDocumentController` | `GET` | `/api/v1/documents/my` | `getMyDocuments` | `PUBLIC / AUTH_DEFAULT` | **UC-PAT-05** |
 | 59 | `MedicalDocumentController` | `GET` | `/api/v1/documents/patient/{patientId}` | `getPatientDocuments` | `PUBLIC / AUTH_DEFAULT` | **UC-DOC-05** |
 | 60 | `MedicalDocumentController` | `GET` | `/api/v1/documents/quota` | `getUserQuota` | `PUBLIC / AUTH_DEFAULT` | **UC-PAT-08** |
 | 61 | `MedicalDocumentController` | `POST` | `/api/v1/documents/quota/purchase` | `purchaseQuota` | `PUBLIC / AUTH_DEFAULT` | **UC-PAT-08** |
-| 62 | `MedicalDocumentController` | `GET` | `/api/v1/documents/sample-random-pdf` | `downloadSampleRandomPdf` | `PUBLIC / AUTH_DEFAULT` | **UC-DOC-13** |
-| 63 | `MedicalDocumentController` | `GET` | `/api/v1/documents/{id}/analysis` | `getDocumentAnalysis` | `PUBLIC / AUTH_DEFAULT` | **UC-PAT-06** |
+| 62 | `MedicalDocumentController` | `GET` | `/api/v1/documents/sample-random-pdf` | `downloadSampleRandomPdf` | `PUBLIC / AUTH_DEFAULT` | **Demo Sample PDF API** |
+| 63 | `MedicalDocumentController` | `GET` | `/api/v1/documents/{id}/analysis` | `getDocumentAnalysis` | `PUBLIC / AUTH_DEFAULT` | **UC-PAT-05** |
 | 64 | `MedicalDocumentController` | `GET` | `/api/v1/documents/{id}/signed-url` | `getSignedFileUrl` | `PUBLIC / AUTH_DEFAULT` | **UC-PAT-07** |
-| 65 | `MedicalDocumentController` | `GET` | `/api/v1/documents/{id}/file` | `viewOrDownloadFile` | `PUBLIC / AUTH_DEFAULT` | **UC-PAT-07, UC-DOC-04** |
-| 66 | `MedicalPiiController` | `POST` | `/api/v1/pii/deidentify` | `deidentifyText` | `PUBLIC / AUTH_DEFAULT` | **UC-PAT-18** |
+| 65 | `MedicalDocumentController` | `GET` | `/api/v1/documents/{id}/file` | `viewOrDownloadFile` | `PUBLIC / AUTH_DEFAULT` | **UC-PAT-07, UC-DOC-03** |
+| 66 | `MedicalPiiController` | `POST` | `/api/v1/pii/deidentify` | `deidentifyText` | `PUBLIC / AUTH_DEFAULT` | **Internal PII Shield API** |
 | 67 | `NotificationController` | `GET` | `/api/v1/notifications/my` | `getMyNotifications` | `isAuthenticated()` | **UC-COMM-04, UC-PAT-09** |
 | 68 | `NotificationController` | `GET` | `/api/v1/notifications/unread-count` | `getUnreadCount` | `isAuthenticated()` | **UC-COMM-04, UC-PAT-09** |
 | 69 | `NotificationController` | `PATCH` | `/api/v1/notifications/{id}/read` | `markAsRead` | `isAuthenticated()` | **UC-COMM-04, UC-PAT-09** |
@@ -267,50 +262,50 @@ Dưới đây là **toàn bộ 87 endpoints vật lý** được biên dịch v�
 | 81 | `SystemConfigController` | `GET` | `/api/v1/system/ai-mode` | `getAiModeStatus` | `PUBLIC / AUTH_DEFAULT` | **UC-ADM-03** |
 | 82 | `SystemConfigController` | `POST` | `/api/v1/system/ai-mode/toggle` | `toggleAiMode` | `PUBLIC / AUTH_DEFAULT` | **UC-ADM-03** |
 | 83 | `SystemConfigController` | `POST` | `/api/v1/system/ai-mode/sync-vectors` | `syncDoctorVectors` | `PUBLIC / AUTH_DEFAULT` | **UC-ADM-03, UC-ADM-04** |
-| 84 | `TriageController` | `POST` | `/api/v1/triage/assess` | `assessSymptoms` | `PUBLIC / AUTH_DEFAULT` | **UC-PAT-01, UC-PAT-02** |
+| 84 | `TriageController` | `POST` | `/api/v1/triage/assess` | `assessSymptoms` | `PUBLIC / AUTH_DEFAULT` | **UC-PAT-01** |
 | 85 | `TriageController` | `GET` | `/api/v1/triage/history` | `getHistory` | `PUBLIC / AUTH_DEFAULT` | **UC-PAT-17** |
 | 86 | `TriageController` | `GET` | `/api/v1/triage/search/semantic` | `searchDoctorsSemantic` | `PUBLIC / AUTH_DEFAULT` | **UC-PAT-03** |
-| 87 | `TriageController` | `GET` | `/api/v1/triage/patient/{patientId}` | `getPatientTriageHistory` | `hasAnyRole('DOCTOR', 'ADMIN` | **UC-DOC-04, UC-DOC-05** |
+| 87 | `TriageController` | `GET` | `/api/v1/triage/patient/{patientId}` | `getPatientTriageHistory` | `hasAnyRole('DOCTOR', 'ADMIN')` | **UC-DOC-03, UC-DOC-05** |
 
 ---
 
-## 6. Danh Mục Toàn Diện 31 Backend Services & 16 Repositories
+## 6. Danh Mục Backend Services (`34` files) & `18` Repositories
 
-### Danh Sách 31 Backend Services
+### Danh Sách Backend Services Chủ Chốt
 
 | STT | Tên Dịch Vụ (Service Class) | Trách Nhiệm Cốt Lõi | Các Use Cases Phục Vụ |
 | :---: | :--- | :--- | :--- |
 | 1 | `AdminVettingService` | Thẩm định giấy phép hành nghề y (CCHN), phê duyệt và quản lý trạng thái xác thực bác sĩ | **UC-ADM-01, UC-ADM-05** |
 | 2 | `AiUsageAnalyticsService` | Theo dõi thống kê tiêu thụ token AI và tính toán chi phí FinOps theo USD / VNĐ | **UC-ADM-02** |
 | 3 | `AppointmentRefundService` | Tính toán và thực thi chính sách hoàn tiền tự động nhiều cấp độ khi hủy lịch khám | **UC-PAT-15, UC-DOC-10, UC-ADM-09** |
-| 4 | `AppointmentService` | Quản lý vòng đời lịch khám, chống Race Condition, cấp số STT và kết thúc ca khám lâm sàng | **UC-PAT-09..15, UC-DOC-03, UC-DOC-08..10, UC-ADM-09** |
-| 5 | `AuthService` | Xác thực kép JWT + Cookie, đăng ký, đăng nhập SSO Google, đổi và đặt lại mật khẩu | **UC-COMM-01..03, UC-COMM-05..06, UC-ADM-07** |
-| 6 | `ClinicalOntologyService` | Tra cứu bản thể luận y tế WHO ICD-10 (QĐ 7603) và chỉ số xét nghiệm LOINC (QĐ 3280) | **UC-PAT-01, UC-PAT-06, UC-DOC-06, UC-DOC-07** |
-| 7 | `ClinicalQueryDefenseEngine` | Phòng thủ 5 cấp: Chặn 115 cờ đỏ cấp cứu, teen-code slang, NegEx phủ định và OOD chatter | **UC-PAT-01, UC-PAT-02** |
+| 4 | `AppointmentService` | Quản lý vòng đời lịch khám, chống Race Condition, đặt lịch, tái khám & kết thúc ca khám lâm sàng (`V37` bỏ STT) | **UC-PAT-09..15, UC-DOC-03, UC-DOC-08..10, UC-ADM-09** |
+| 5 | `AuthService` | Xác thực kép JWT + Cookie, đăng ký, đăng nhập SSO Google và đặt lại mật khẩu | **UC-COMM-01..02, UC-COMM-05..06, UC-ADM-07** |
+| 6 | `ClinicalOntologyService` | Tra cứu bản thể luận WHO ICD-10 (120 mã QĐ 7603) & chỉ số LOINC (45 mã QĐ 3280) | **UC-PAT-01, UC-PAT-05, UC-DOC-06 (UI) & Internal API** |
+| 7 | `ClinicalQueryDefenseEngine` | Phòng thủ 5 cấp (Internal Pipeline trong `UC-PAT-01`): 115 red-flag, slang, NegEx, OOD | **UC-PAT-01** |
 | 8 | `ClinicalRagService` | Điều phối RAG lâm sàng, Hedged Requests đa mô hình AI (Gemini, OpenRouter, Local Fallback) | **UC-PAT-01** |
 | 9 | `DoctorReviewService` | Quản lý đánh giá sao và nhận xét của bệnh nhân, tính điểm tín nhiệm bác sĩ | **UC-PAT-16, UC-DOC-11** |
 | 10 | `DoctorSemanticSearchService` | Tìm kiếm bác sĩ bằng vector ngữ nghĩa 1536 chiều pgvector HNSW và xếp hạng WHRF | **UC-PAT-03, UC-ADM-03** |
-| 11 | `DoctorService` | Quản lý hồ sơ bác sĩ, cấu hình khung giờ khám, điều phối hàng đợi và đồng bộ vector | **UC-PAT-03..04, UC-DOC-01..03, UC-DOC-12..14, UC-ADM-04..08** |
+| 11 | `DoctorService` | Quản lý hồ sơ bác sĩ, cấu hình khung giờ V2, danh sách ca khám và đồng bộ vector | **UC-PAT-03..04, UC-DOC-01..03, UC-DOC-12, UC-DOC-14, UC-ADM-04..08** |
 | 12 | `EmailVerificationGuard` | Rào chắn kiểm tra trạng thái kích hoạt tài khoản email trước khi đặt lịch hoặc thanh toán | **UC-COMM-06, UC-PAT-09** |
 | 13 | `EmbeddingService` | Tạo vector nhúng 1536 chiều từ mô hình OpenAI text-embedding-3-small hoặc Fallback | **UC-PAT-03, UC-DOC-12, UC-ADM-03, UC-ADM-04** |
-| 14 | `MeddiesPdfGeneratorService` | Xuất phiếu khám bệnh và đơn thuốc điện tử ra định dạng PDF chuẩn Meddies | **UC-DOC-13** |
-| 15 | `MedicalDocumentAnalysisService` | Bóc tách OCR đa phương thức phiếu xét nghiệm, trích xuất biomarkers và tóm tắt AI | **UC-PAT-05, UC-PAT-06, UC-PAT-08** |
-| 16 | `MedicalDocumentFileAccessService` | Kiểm soát truy cập tệp y tế và cấp Signed URL ngắn hạn 15 phút từ MinIO S3 | **UC-PAT-07, UC-DOC-04** |
+| 14 | `MeddiesPdfGeneratorService` | Tạo tệp PDF phiếu xét nghiệm mẫu phục vụ demo & benchmark (`/sample-random-pdf`) | **Demo Sample PDF API** |
+| 15 | `MedicalDocumentAnalysisService` | Bóc tách OCR đa phương thức phiếu xét nghiệm, trích xuất biomarkers, đối soát LOINC và tóm tắt AI | **UC-PAT-05, UC-PAT-08** |
+| 16 | `MedicalDocumentFileAccessService` | Kiểm soát truy cập tệp y tế và cấp Signed URL ngắn hạn 15 phút từ MinIO S3 | **UC-PAT-07, UC-DOC-03** |
 | 17 | `MedicalDocumentValidator` | Kiểm tra tính hợp lệ của tệp y tế (PDF/ảnh, dung lượng <= 10MB, định dạng cho phép) | **UC-PAT-05** |
-| 18 | `MedicalPiiService` | Khử định danh PII y tế (CCCD, SĐT, tên) theo Nghị định 13/2023/NĐ-CP và HIPAA | **UC-PAT-18** |
+| 18 | `MedicalPiiService` | Khử định danh PII y tế nội bộ trước khi gọi LLM & API `/api/v1/pii/deidentify` | **UC-PAT-01, UC-PAT-05, Internal PII API** |
 | 19 | `NotificationService` | Gửi và quản lý thông báo nội bộ thời gian thực cho người dùng trong toàn viện | **UC-COMM-04, UC-PAT-09..15, UC-DOC-03, UC-DOC-08..10, UC-ADM-05** |
-| 20 | `PatientAccessGuard` | Rào chắn kiểm soát quyền truy cập hồ sơ bệnh án theo quan hệ điều trị và ghi nhật ký IDOR | **UC-PAT-07, UC-DOC-04..05, UC-ADM-11** |
+| 20 | `PatientAccessGuard` | Rào chắn kiểm soát quyền truy cập hồ sơ bệnh án theo quan hệ điều trị và ghi nhật ký IDOR | **UC-PAT-07, UC-DOC-03, UC-DOC-05, UC-ADM-11** |
 | 21 | `PatientProfileService` | Quản lý hồ sơ y tế căn cước bệnh nhân, nhóm máu, tiền sử bệnh và cảnh báo dị ứng | **UC-COMM-04, UC-DOC-05** |
-| 22 | `PaymentService` | Khởi tạo thanh toán VietQR / Stripe Sandbox, xác thực webhook và quản trị giao dịch | **UC-PAT-08, UC-PAT-10** |
+| 22 | `PaymentService` | Khởi tạo thanh toán Stripe Checkout Sandbox, xác thực webhook & hoàn tiền SDK | **UC-PAT-08, UC-PAT-10** |
 | 23 | `PdfExtractionService` | Trích xuất văn bản thô từ tệp PDF bằng Apache PDFBox phục vụ pipeline OCR | **UC-PAT-05** |
-| 24 | `RedFlagService` | Bộ quy tắc nhận diện nhanh 115 cờ đỏ cấp cứu y tế để chuyển hướng khẩn cấp | **UC-PAT-01, UC-PAT-02** |
+| 24 | `RedFlagService` | Bộ quy tắc nhận diện nhanh 115 cờ đỏ cấp cứu y tế (cùng Regex NegEx) | **UC-PAT-01** |
 | 25 | `SecurityRateLimiterService` | Chống tấn công Brute-force và khóa tài khoản người dùng sau 5 lần thất bại | **UC-COMM-01, UC-COMM-05..06, UC-ADM-07** |
 | 26 | `StorageService` | Giao diện trừu tượng hóa dịch vụ lưu trữ tệp tin y tế | **UC-PAT-05** |
 | 27 | `MinioStorageService` | Hiện thực hóa lưu trữ tệp y tế trên MinIO S3 Private Storage Bucket S3-compatible | **UC-PAT-05, UC-PAT-07** |
-| 28 | `ClinicalKnowledgeRagService` | Đồng bộ **189 vector chunks** (`V31`: 120 WHO ICD-10 / 45 LOINC / 24 BYT) và truy xuất Strict Vector-RAG | **UC-PAT-01, UC-PAT-05, UC-ONT-01** |
+| 28 | `ClinicalKnowledgeRagService` | Đồng bộ **189 vector chunks** (`V31`: 120 WHO ICD-10 / 45 LOINC / 24 BYT) và truy xuất Strict Vector-RAG | **UC-PAT-01, UC-PAT-05, UC-DOC-06** |
 | 29 | `TriageRateLimiterService` | Giới hạn tần suất gọi AI phân luồng triệu chứng tránh cạn kiệt tài nguyên | **UC-PAT-01** |
-| 30 | `TriageService` | Quản lý phiên hội thoại phân luồng triệu chứng và xuất báo cáo lâm sàng SBAR | **UC-PAT-01, UC-PAT-17, UC-DOC-04, UC-ADM-10** |
-| 31 | `TwoLayerCacheService` | Bộ đệm 2 lớp: L1 In-Memory Caffeine (<1ms) + L2 Redis Distributed (1-3ms) kèm XFetch | **UC-PAT-03..04, UC-PAT-16, UC-DOC-06..07, UC-DOC-12, UC-ADM-01..08** |
+| 30 | `TriageService` | Quản lý phiên hội thoại phân luồng triệu chứng và xuất báo cáo lâm sàng SBAR | **UC-PAT-01, UC-PAT-17, UC-DOC-03, UC-ADM-10** |
+| 31 | `TwoLayerCacheService` | Bộ đệm 2 lớp: L1 In-Memory Caffeine (<1ms) + L2 Redis Distributed (1-3ms) kèm XFetch | **UC-PAT-03..04, UC-PAT-16, UC-DOC-06, UC-DOC-12, UC-ADM-01..08** |
 | 32 | `ConsultationService` | Phòng khám Telehealth WebRTC/STOMP chat, khóa thanh toán và chuyển trạng thái trực tuyến | **UC-PAT-11, UC-DOC-08** |
 | 33 | `ClinicalSafetyGuardrailService` | Hậu kiểm an toàn lâm sàng Zero-Prescription chặn kê đơn/kháng sinh trong phản hồi AI | **UC-PAT-01, UC-PAT-05** |
 
@@ -337,9 +332,9 @@ Dưới đây là **toàn bộ 87 endpoints vật lý** được biên dịch v�
 
 ---
 
-## 7. Danh Mục Toàn Diện 22 Trang Giao Diện Frontend React & Điều Hướng Tuyến
+## 7. Danh Mục Trang Giao Diện Frontend React (`29` page components)
 
-Toàn bộ 22 trang giao diện được tổ chức theo kiến trúc phân vùng vai trò bảo vệ (`ProtectedRoute`) và tối ưu hóa tải trang qua `lazy()` / `Suspense`:
+Các trang giao diện React SPA (tổng cộng `29` files trong `frontend/src/pages/**/*.tsx`) được phân vùng theo `ProtectedRoute` và `lazy()` / `Suspense`:
 
 | STT | Đường Dẫn Tuyến (Route Path) | Tệp Giao Diện (Page Component) | Bố Cục (Layout) | Phân Quyền (Allowed Roles) | Chức Năng Chính | Use Case Phục Vụ |
 | :---: | :--- | :--- | :--- | :--- | :--- | :---: |
@@ -347,24 +342,24 @@ Toàn bộ 22 trang giao diện được tổ chức theo kiến trúc phân vù
 | 2 | `/landing` | `LandingPage.tsx` | Public | `Khách vãng lai` | Bí danh trang chủ (Alias) | **UC-PAT-01, UC-COMM-01** |
 | 3 | `/login` | `LoginPage.tsx` | AuthCard | `Khách vãng lai` | Đăng nhập với Email/Password hoặc Google OAuth2 SSO | **UC-COMM-01** |
 | 4 | `/forgot-password` | `ForgotPasswordPage.tsx` | AuthCard | `Khách vãng lai` | Yêu cầu gửi liên kết đặt lại mật khẩu bảo mật | **UC-COMM-05** |
-| 5 | `/reset-password` | `ResetPasswordPage.tsx` | AuthCard | `Khách vãng lai` | Xác thực token hash SHA-256 và nhập mật khẩu mới | **UC-COMM-03, UC-COMM-05** |
+| 5 | `/reset-password` | `ResetPasswordPage.tsx` | AuthCard | `Khách vãng lai` | Xác thực token hash SHA-256 và đặt lại mật khẩu mới | **UC-COMM-05** |
 | 6 | `/verify-email` | `VerifyEmailPage.tsx` | AuthCard | `Khách vãng lai` | Xác minh tài khoản email qua liên kết kích hoạt | **UC-COMM-06** |
 | 7 | `/oauth2/callback` | `OAuth2CallbackPage.tsx` | Public | `Khách vãng lai` | Tiếp nhận redirect Google OAuth2 và trích xuất token | **UC-COMM-01** |
 | 8 | `/payment/success` | `PaymentSuccessPage.tsx` | PatientLayout | `Bệnh nhân` | Biên nhận thanh toán thành công và đối soát mã giao dịch | **UC-PAT-10** |
 | 9 | `/admin` | `AdminDashboard.tsx` | AdminLayout | `ADMIN` | Tổng quan vận hành toàn viện, FinOps AI Token, KPIs & AI Switcher | **UC-ADM-01..03** |
-| 10 | `/admin/appointments` | `AppointmentSupervisionPage.tsx` | AdminLayout | `ADMIN` | Giám sát lịch khám bệnh viện, can thiệp hủy cưỡng chế & hoàn tiền | **UC-ADM-09, UC-PAT-13** |
+| 10 | `/admin/appointments` | `AppointmentSupervisionPage.tsx` | AdminLayout | `ADMIN` | Giám sát lịch khám bệnh viện, can thiệp hủy cưỡng chế & hoàn tiền | **UC-ADM-09** |
 | 11 | `/admin/triage` | `TriageSupervisionPage.tsx` | AdminLayout | `ADMIN` | Giám sát an toàn lâm sàng các phiên phân luồng AI & SBAR | **UC-ADM-10** |
 | 12 | `/admin/doctors` | `DoctorManagementPage.tsx` | AdminLayout | `ADMIN` | Quản lý danh sách bác sĩ, phân trang offset, đồng bộ vector | **UC-ADM-04, UC-ADM-06** |
-| 13 | `/admin/doctors (Vetting)` | `DoctorVettingPage.tsx` | AdminLayout | `ADMIN` | Thẩm định chứng chỉ CCHN, xem bằng chứng và phê duyệt | **UC-ADM-05** |
+| 13 | `/admin/doctors` *(Modal 5)* | `DoctorManagementPage.tsx` | AdminLayout | `ADMIN` | Thẩm định chứng chỉ CCHN, xem bản scan MinIO & checklist 3 mục *(đã gộp gọn trang cũ)* | **UC-ADM-05** |
 | 14 | `/admin/users` | `UserManagementPage.tsx` | AdminLayout | `ADMIN` | Quản lý tài khoản người dùng, đổi quyền RBAC, khóa tài khoản | **UC-ADM-07** |
 | 15 | `/admin/specialties` | `SpecialtyManagementPage.tsx` | AdminLayout | `ADMIN` | Danh mục chuyên khoa y tế và phân loại bệnh viện | **UC-ADM-08** |
 | 16 | `/admin/audit-logs` | `AuditLogPage.tsx` | AdminLayout | `ADMIN` | Nhật ký kiểm toán an ninh, phát hiện truy cập trái phép IDOR | **UC-ADM-11** |
-| 17 | `/doctor` | `DoctorDashboard.tsx` | DoctorLayout | `DOCTOR` | Bàn làm việc lâm sàng, hàng đợi bệnh nhân, gọi khám theo STT | **UC-DOC-01, 03, 04, 06..10, 13** |
-| 18 | `/doctor/patients` | `DoctorPatientRecordsPage.tsx` | DoctorLayout | `DOCTOR` | Tra cứu hồ sơ bệnh án dài hạn theo quan hệ điều trị | **UC-DOC-04, UC-DOC-05, UC-COMM-04** |
-| 19 | `/doctor/profile` | `DoctorProfilePage.tsx` | DoctorLayout | `DOCTOR` | Hồ sơ chuyên môn bác sĩ, cấu hình khung giờ khám & đánh giá | **UC-DOC-02, 11, 12, 14, UC-COMM-03** |
-| 20 | `/patient` | `PatientDashboard.tsx` | PatientLayout | `PATIENT` | Hộ chiếu y tế, lịch hẹn khám, phiếu khám STT và quản lý hồ sơ | **UC-COMM-04, UC-PAT-09, 11..16** |
-| 21 | `/patient/triage` | `SymptomTriagePage.tsx` | PatientLayout | `PATIENT` | Trợ lý phân luồng triệu chứng AI, phòng thủ cờ đỏ & xuất SBAR | **UC-PAT-01, UC-PAT-02, UC-PAT-17** |
-| 22 | `/patient/documents` | `DocumentSummarizerPage.tsx` | PatientLayout | `PATIENT` | Tải lên & giải nghĩa hồ sơ cận lâm sàng, nạp lượt phân tích | **UC-PAT-05..08, UC-PAT-10, UC-PAT-18** |
+| 17 | `/doctor` | `DoctorDashboard.tsx` | DoctorLayout | `DOCTOR` | Bàn làm việc lâm sàng, danh sách ca khám `V37`, Split-Screen SBAR/PDF & EMR ICD-10 | **UC-DOC-01, 03, 06, 08..10** |
+| 18 | `/doctor/patients` | `DoctorPatientRecordsPage.tsx` | DoctorLayout | `DOCTOR` | Tra cứu hồ sơ bệnh án dài hạn theo quan hệ điều trị | **UC-DOC-03, UC-DOC-05** |
+| 19 | `/doctor/profile` | `DoctorProfilePage.tsx` | DoctorLayout | `DOCTOR` | Hồ sơ chuyên môn bác sĩ, tải CCHN, đánh giá & chuyên khoa *(lịch tuần ở `DoctorSchedulePage.tsx`)* | **UC-DOC-02, 11, 12, 14** |
+| 20 | `/patient` | `PatientDashboard.tsx` | PatientLayout | `PATIENT` | Bảng điều khiển bệnh nhân, lịch hẹn khám `V37`, hủy/dời lịch & đánh giá bác sĩ | **UC-COMM-04, UC-PAT-09, 11, 12, 14..16** |
+| 21 | `/patient/triage` | `SymptomTriagePage.tsx` | PatientLayout | `PATIENT` | Trợ lý phân luồng triệu chứng AI (5 tầng phòng thủ) & xuất SBAR | **UC-PAT-01, UC-PAT-17** |
+| 22 | `/patient/documents` | `DocumentSummarizerPage.tsx` | PatientLayout | `PATIENT` | Tải lên, OCR LOINC & giải nghĩa hồ sơ cận lâm sàng, nạp lượt phân tích | **UC-PAT-05, 07, 08, 10** |
 | 23 | `/patient/doctors` | `DoctorSearchPage.tsx` | PatientLayout | `PATIENT` | Tìm kiếm bác sĩ bằng AI pgvector HNSW và đặt lịch trực tiếp | **UC-PAT-03, UC-PAT-04, UC-PAT-09** |
 
 ---
@@ -417,7 +412,7 @@ Hệ thống duy trì bộ kiểm thử tự động toàn diện gồm **51 l�
 | 40 | `PatientClinicalContextBuilderTest.java` | `com.mediassist.service` | **5 tests** | Tổng hợp bối cảnh lâm sàng dọc (bệnh nền, dị ứng thuốc, xét nghiệm bất thường) cho AI Triage |
 | 41 | `PatientProfileServiceTest.java` | `com.mediassist` | **4 tests** | Cập nhật căn cước y tế bệnh nhân, nhóm máu, tiền sử dị ứng & đồng bộ thông tin |
 | 42 | `PatientRecordAccessControllerTest.java` | `com.mediassist.controller` | **8 tests** | Kiểm thử tích hợp HTTP `200`/`403` các endpoint truy cập hồ sơ bệnh án & Triage của bác sĩ và admin |
-| 43 | `PaymentServiceTest.java` | `com.mediassist.service` | **17 tests** | Tạo thanh toán VietQR / Stripe, webhook idempotency, kiểm tra quyền giao dịch & hủy đơn |
+| 43 | `PaymentServiceTest.java` | `com.mediassist.service` | **17 tests** | Tạo thanh toán Stripe Sandbox / Checkout, webhook idempotency, kiểm tra quyền giao dịch & hủy đơn |
 | 44 | `RedFlagServiceTest.java` | `com.mediassist` | **10 tests** | Nhận diện nhanh từ khóa cấp cứu, NegEx phủ định & kích hoạt chỉ thị cấp cứu 115 lập tức |
 | 45 | `SecurityHardeningTest.java` | `com.mediassist` | **10 tests** | Bảo mật tài khoản, khóa brute-force sau 5 lần sai, rate-limit và bộ lọc JWT Filter |
 | 46 | `SecurityRateLimiterEmailFlowTest.java` | `com.mediassist.service` | **3 tests** | Giới hạn tần suất yêu cầu đặt lại mật khẩu theo IP và khóa hash email |

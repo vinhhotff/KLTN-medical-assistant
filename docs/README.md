@@ -31,7 +31,7 @@ Toàn bộ tài liệu của dự án MediAssist-AI được tổ chức theo c�
 │ TẦNG 1: BỘ 5 BÁO CÁO KHÓA LUẬN MASTER CHUẨN QUỐC TẾ (OFFICIAL CAPSTONE REPORTS)          │
 │ • Report 1: Project Charter & Management Plan (PMBOK 7th / IEEE 1058)                   │
 │ • Report 2: Requirements Analysis & Domain Modeling (ISO 29148 / DDD 7 Bounded Contexts)│
-│ • Report 3: Software Requirements Specification (IEEE 830 / 49 Use Cases)              │
+│ • Report 3: Software Requirements Specification (IEEE 830 / 41 Active Use Cases)              │
 │ • Report 4: Software Design Document (IEEE 1016 / 5-Tier Architecture / C4 Model)       │
 │ • Report 5: Software Test Report & Verification (IEEE 829 / 513 Tests / 51 Classes)     │
 ├─────────────────────────────────────────────────────────────────────────────────────────┤
