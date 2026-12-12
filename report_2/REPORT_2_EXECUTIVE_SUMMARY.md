@@ -36,10 +36,10 @@ Nhu cầu:                          Nhu cầu:                              Nhu 
 1. **Identity & Access Context:** Đăng nhập kép Dual-JWT (HttpOnly Cookie + Bearer), Google OAuth2 SSO, khóa Brute-Force 15 phút, kích hoạt email.
 2. **Clinical Triage Context:** Tiếp nhận ngôn ngữ tự nhiên tiếng Việt, bóc tách phủ định Vietnamese NegEx, cảnh báo cấp cứu 115, chuẩn hóa SBAR.
 3. **Semantic Doctor Matching Context:** Không gian vector nhúng 1536 chiều, đồ thị `pgvector HNSW`, thuật toán tái xếp hạng WHRF-SOTA.
-4. **Telehealth Scheduling Context:** Đặt lịch slot 30 phút, khóa phân tán Redis Semaphore chống trùng lịch (`SLOT_CONFLICT`), cấp số thứ tự `queue_number` ("STT xx").
+4. **Telehealth Scheduling Context:** Đặt lịch khung giờ V2 + ngoại lệ V26, khóa chống trùng lịch 2 lớp (`REPEATABLE_READ` + Partial Unique Index `SLOT_CONFLICT`), vòng đời 4 trạng thái `V37` (`SCHEDULED -> IN_PROGRESS`).
 5. **Clinical EMR & Ontology Context:** Bệnh án điện tử EMR, lưu trữ sinh hiệu, nạp bản thể luận WHO ICD-10 (QĐ 7603) và LOINC (QĐ 3280).
 6. **Multimodal Document OCR Context:** Gemini 1.5 Flash Vision trích xuất chỉ số sinh hóa, khử PII tự động theo Nghị định 13, cấp URL ký số S3 15 phút.
-7. **Financial Settlement Context:** Sổ cái giao dịch VNPay (HMAC-SHA512), xử lý IPN Webhook chống lặp Idempotency, hoàn tiền tự động phân tầng.
+7. **Financial Settlement Context:** Sổ cái giao dịch Stripe Checkout Sandbox (`Stripe-Signature` Webhook Idempotency), hoàn tiền tự động phân tầng (`100% / 80% / 0%`).
 
 ---
 
@@ -58,7 +58,7 @@ Nhu cầu:                          Nhu cầu:                              Nhu 
 > **Trả lời:** *"Tại phòng khám, Bác sĩ được trang bị **Bàn làm việc Split-Screen**: Nửa màn hình hiển thị tóm tắt SBAR và phiếu xét nghiệm AI đã trích xuất sẵn; nửa còn lại là công cụ nhập liệu EMR hỗ trợ **Autocomplete danh mục WHO ICD-10 và LOINC**. Bác sĩ chỉ cần gõ 1-2 ký tự đầu là hệ thống tự điền mã bệnh và chỉ số chuẩn, giúp hoàn tất một bệnh án điện tử chỉ trong vòng 30 đến 45 giây."*
 
 #### ❓ Câu 4: Ranh giới trách nhiệm pháp lý giữa AI và Bác sĩ được phân định ra sao trong mô hình miền?
-> **Trả lời:** *"Trong mô hình miền của MediAssist-AI, thực thể `TriageSession` của AI chỉ có thuộc tính `sbarSummary` và `urgencyLevel` đóng vai trò **Trợ lý tiền lâm sàng**. Bác sĩ tại phòng khám là Actor duy nhất sở hữu quyền tạo lập `Appointment.prescriptionJson` và `Appointment.icd10Code`. Bác sĩ có chứng chỉ hành nghề độc lập ký số và chịu trách nhiệm pháp lý cao nhất đối với kết quả khám bệnh."*
+> **Trả lời:** *"Trong mô hình miền của MediAssist-AI, thực thể `TriageSession` của AI chỉ có thuộc tính `sbarSummary` và `urgencyLevel` đóng vai trò **Trợ lý tiền lâm sàng**. Bác sĩ tại phòng khám là Actor duy nhất sở hữu quyền chốt bệnh án với `Appointment.icdCode` và `Appointment.treatmentPlan` (`V36` đã gỡ `prescription_json`). Bác sĩ có chứng chỉ hành nghề độc lập ký số và chịu trách nhiệm pháp lý cao nhất đối với kết quả khám bệnh."*
 
 #### ❓ Câu 5: Hệ thống kiểm soát tính toàn vẹn và chống trùng lặp lịch khám như thế nào?
 > **Trả lời:** *"Hệ thống thiết lập cơ chế kiểm soát tương tranh hai tầng:  

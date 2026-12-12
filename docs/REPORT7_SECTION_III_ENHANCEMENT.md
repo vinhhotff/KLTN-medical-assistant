@@ -56,8 +56,8 @@ graph LR
         
         %% Core Patient UCs
         UC_Triage(["UC-PAT-01: Tư vấn triệu chứng AI"])
-        UC_RedFlag(["UC-PAT-02: Cảnh báo đỏ 115"]):::emergency
-        UC_PII(["UC-PAT-18: Khử định danh PII"]):::security
+        UC_RedFlag(["Pipeline Ngầm: Cảnh báo đỏ 115 (UC-PAT-01)"]):::emergency
+        UC_PII(["Pipeline & API: Khử định danh PII"]):::security
         
         UC_SearchDoc(["UC-PAT-03: Tìm bác sĩ ngữ nghĩa pgvector"])
         UC_BookApp(["UC-PAT-09: Đặt lịch khám"])

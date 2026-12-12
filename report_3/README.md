@@ -7,8 +7,8 @@
 
 | Tên Tệp Tin | Định Dạng | Mô Tả Vai Trò & Hướng Dẫn Sử Dụng |
 | :--- | :---: | :--- |
-| **`REPORT_3_SRS_SOFTWARE_REQUIREMENTS_SPECIFICATION.md`** | Markdown | **Văn bản Báo cáo Khóa luận Chính thức (Report 3):** Chuẩn kép IEEE 830-1998 & ISO/IEC/IEEE 29148:2018 (2.394 dòng), bao gồm đặc tả kiến trúc vĩ mô 5 tầng, 5 biểu đồ ca sử dụng modular (100% tiếng Anh học thuật), 49 Use Cases chi tiết dạng bảng 2 cột với đầy đủ 17 trường thông tin chuẩn mực, đặc tả giao diện ngoại vi VNPay HMAC-SHA512 IPN idempotency, và 4 tầng rào chắn an ninh bảo mật y tế. |
-| **`REPORT_3_EXECUTIVE_SUMMARY.md`** | Markdown | **Bản Tóm Tắt Quản Trị Dành Cho Hội Đồng (2 trang):** Trọng tâm quy mô 49 Use Cases, 5 biểu đồ ca sử dụng modular, đặc tả an toàn tài chính VNPay, phòng thủ BOLA/IDOR và kịch bản trả lời 5 câu hỏi phản biện then chốt của Thầy Cô về SRS. |
+| **`REPORT_3_SRS_SOFTWARE_REQUIREMENTS_SPECIFICATION.md`** | Markdown | **Văn bản Báo cáo Khóa luận Chính thức (Report 3):** Chuẩn kép IEEE 830-1998 & ISO/IEC/IEEE 29148:2018 (2.394 dòng), bao gồm đặc tả kiến trúc vĩ mô 5 tầng, 5 biểu đồ ca sử dụng modular (100% tiếng Anh học thuật), 41 Active Use Cases chi tiết dạng bảng 2 cột với đầy đủ thông số kỹ thuật chuẩn mực, đặc tả giao diện Stripe Checkout Sandbox Webhook Idempotency, và 4 tầng rào chắn an ninh bảo mật y tế. |
+| **`REPORT_3_EXECUTIVE_SUMMARY.md`** | Markdown | **Bản Tóm Tắt Quản Trị Dành Cho Hội Đồng (2 trang):** Trọng tâm quy mô 41 Active Use Cases, 5 biểu đồ ca sử dụng modular, đặc tả an toàn tài chính Stripe Sandbox, phòng thủ BOLA/IDOR và kịch bản trả lời 5 câu hỏi phản biện then chốt của Thầy Cô về SRS. |
 | **`index.html`** | HTML5 / JS | **Trình Xem Tương Tác & Xuất PDF Trực Quan (Interactive Viewer):** Tự động render biểu đồ Mermaid sắc nét, hỗ trợ responsive, thanh điều hướng sidebar mục lục và nút **Print / Save PDF** chuẩn in ấn A4. |
 | **`README.md`** | Markdown | Tệp hướng dẫn tổng quan danh mục tài liệu (tệp này). |
 
@@ -37,7 +37,7 @@
 ### 🔗 DANH MỤC TRUY VẾT LIÊN KẾT BỘ 5 BÁO CÁO CAPSTONE
 * **Report 1:** `report_1/REPORT_1_PROJECT_CHARTER_AND_PLAN.md` (Project Charter & PMBOK Plan)
 * **Report 2:** `report_2/REPORT_2_REQUIREMENTS_ANALYSIS_AND_DOMAIN_MODEL.md` (ISO 29148 & DDD)
-* **Report 3:** `report_3/REPORT_3_SRS_SOFTWARE_REQUIREMENTS_SPECIFICATION.md` (Tệp này - IEEE 830 - 49 Use Cases)
+* **Report 3:** `report_3/REPORT_3_SRS_SOFTWARE_REQUIREMENTS_SPECIFICATION.md` (Tệp này - IEEE 830 - 41 Active Use Cases)
 * **Report 4:** `docs/SDD_MediAssist_AI.md` (IEEE 1016 - 88 Mermaid Diagrams)
 * **Report 5:** `docs/TEST_REPORT_MediAssist_AI.md` (IEEE 829 - 457/457 Passing Tests trên 48 Test Classes, 126 TCs, 74 Playwright E2E)
 * **Slide Bảo Vệ:** `docs/CAPSTONE_PRESENTATION_SLIDES.md` (24 Slides)

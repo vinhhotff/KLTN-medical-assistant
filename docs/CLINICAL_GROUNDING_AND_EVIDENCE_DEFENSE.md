@@ -117,7 +117,7 @@ và giải nghĩa chỉ số cận lâm sàng dựa trên các ngưỡng tham ch
 | **Khớp nối Bác sĩ chuyên khoa** | Không hỗ trợ | Giới thiệu phòng khám đối tác | Không hỗ trợ | **`pgvector HNSW` 1536 chiều + Thuật toán WHRF** |
 | **Giải nghĩa xét nghiệm (OCR)** | Không hỗ trợ | Nhập tay chỉ số | Không có Vision | **Gemini Vision OCR + Tra cứu LOINC QĐ 3280** |
 | **Bàn làm việc Bác sĩ (Doctor EMR)** | Không có | Không có | Không có | **EMR đầy đủ: Sinh hiệu, Kê đơn ICD-10, Hàng đợi STT** |
-| **Thanh toán & Đặt lịch giữ chỗ** | Không có | Không có | Không có | **Cổng thanh toán VNPay + Mã QR Check-in** |
+| **Thanh toán & Đặt lịch giữ chỗ** | Không có | Không có | Không có | **Cổng thanh toán Stripe Sandbox + Đặt lịch chống trùng Slot (`V37`)** |
 
 ---
 
@@ -204,7 +204,7 @@ Dưới đây là 6 câu hỏi "hóc búa" nhất mà Hội đồng KLTN thườ
 > 1. **Kiến trúc Pre-RAG và Đồ thị Vector cục bộ:** Nhóm cài đặt thuật toán tìm kiếm vector `pgvector HNSW` 1536 chiều trên PostgreSQL 16 và thuật toán tái xếp hạng `WHRF-SOTA` độc quyền để giải quyết bài toán Lệch ngữ nghĩa (Semantic Mismatch).  
 > 2. **Pipeline An toàn & Khử PII:** Bộ lọc `MedicalPiiService` tự động che giấu thông tin nhạy cảm của người bệnh theo Nghị định 13/2023/NĐ-CP trước khi gửi sang bất kỳ bên thứ ba nào.  
 > 3. **Cơ chế Hedged Requests & Failover đa tầng:** Module `AiModelRouter` tự động đua song song giữa Gemini và cụm mô hình mã nguồn mở trên OpenRouter khi độ trễ vượt mốc P95, giúp triệt tiêu 95% độ trễ đuôi và bảo vệ luồng xử lý không bị treo.  
-> 4. **Hệ thống phần mềm hoàn chỉnh O2O:** Bao gồm đầy đủ Ca sử dụng (Use Cases), CSDL **20 bảng** chuẩn hóa 3NF (`V1–V37`), tích hợp thanh toán **Stripe Sandbox / VietQR** và bàn làm việc Bác sĩ EMR được chứng thực bởi **513 bài test tự động qua 51 Test Classes vượt qua 100%** cùng **18/18 OWASP live proofs**."*
+> 4. **Hệ thống phần mềm hoàn chỉnh O2O:** Bao gồm đầy đủ Ca sử dụng (Use Cases), CSDL **20 bảng** chuẩn hóa 3NF (`V1–V37`), tích hợp thanh toán **Stripe Checkout Sandbox** và bàn làm việc Bác sĩ EMR được chứng thực bởi **513 bài test tự động qua 51 Test Classes vượt qua 100%** cùng **18/18 OWASP live proofs**."*
 
 ---
 

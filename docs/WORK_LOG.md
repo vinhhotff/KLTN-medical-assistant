@@ -7,6 +7,28 @@
 
 ---
 
+## [2026-12-12 08:48:00] - ĐỒNG BỘ 100% HỆ THỐNG TÀI LIỆU KLTN & BUNDLE VỀ ĐÚNG 41 ACTIVE USE CASES, 20 BẢNG (`V1–V37`), STRIPE SANDBOX (`feature/sync-docs-41uc-clean` -> `develop` -> `master` tag `v3.0.5-defense-sync`)
+- **Thời gian & Tiêu đề:** `2026-12-12 08:48:00` — Thanh lọc toàn diện dữ liệu auto-gen cũ/lệch chuẩn trên toàn bộ `docs/`, `report_1..5/`, `scripts/compile_docs_bundle.py` và 6 tệp `docs-bundle.js`, đưa toàn bộ hồ sơ về một nguồn sự thật duy nhất khớp 100% với mã nguồn thực tế (`41 Active Use Cases`, `20` bảng PostgreSQL 16 + `pgvector`, `37` Flyway migrations `V1–V37`, Stripe Checkout Sandbox).
+- **Quyết định kỹ thuật & Thay đổi chính:**
+  1. **Đồng bộ `41 Active End-to-End Use Cases` (`5` Common + `14` Patient + `11` Doctor + `11` Admin):**
+     - Rà soát & khớp set **41/41** tuyệt đối (`Sets equal? True`) giữa [`docs/USE_CASES.md`](./USE_CASES.md), [`docs/SRS_MediAssist_AI.md`](./SRS_MediAssist_AI.md) (`2.2.2` & `2.3.x`), và [`docs/MASTER_TRACEABILITY_INDEX.md`](./MASTER_TRACEABILITY_INDEX.md) (RTM Mục 2).
+     - Chuyển các thành phần ngầm/API-only (`ClinicalQueryDefenseEngine`, `MedicalPiiService`, 45 chỉ số LOINC API `/clinical/ontology/lab-indicators`, `MeddiesPdfGeneratorService` sample PDF, browser `window.print()`, responsive `390×844`) và hạng mục đã gỡ (`V36` Sinh hiệu/E-Rx, `V37` Queue STT/Check-in/`NO_SHOW`) vào Phụ lục Mục 3 của `USE_CASES.md`.
+  2. **Loại bỏ thông số ảo / cũ (`VNPay`, `VietQR`, `MoMo`, `17 bảng`, `V1–V24`, `48/49/57 UCs`, `vitalSignsJson`, `prescriptionJson`, `DoctorVettingPage`):**
+     - Viết lại các luồng thanh toán Mục `3.21–3.23` trong `SDD_MediAssist_AI.md` & Data Dictionary 20 bảng (`V1–V37`) trong `SRS_MediAssist_AI.md` theo đúng `PaymentController`, `PaymentService`, `StripePaymentGateway`, `PaymentGatewayRouter`, `AppointmentRefundService` và `ClinicalEncounterRequest` thực tế trong Java.
+     - Cập nhật đồng bộ toàn bộ `report_1..5/README.md`, `REPORT_1..4_EXECUTIVE_SUMMARY`, `PROJECT_CHARTER_AND_PLAN.md`, `REQUIREMENTS_ANALYSIS_AND_DOMAIN_MODEL.md`, `DATABASE_DESIGN.md`, `TEST_REPORT_MediAssist_AI.md`, `BIEN_BAN_GIAI_TRINH_HOI_DONG.md`, `HUONG_DAN_PHAN_BIEN_VA_HOC_CODE_HOI_DONG.md`, `CAPSTONE_DEFENSE.md` và `scripts/compile_docs_bundle.py`.
+- **Danh sách tệp tin:**
+  - `[MOD]` `docs/{USE_CASES,SRS_MediAssist_AI,SDD_MediAssist_AI,MASTER_TRACEABILITY_INDEX,REQUIREMENTS_ANALYSIS_AND_DOMAIN_MODEL,PROJECT_CHARTER_AND_PLAN,TEST_REPORT_MediAssist_AI,DATABASE_DESIGN,CLINICAL_GROUNDING_AND_EVIDENCE_DEFENSE,CAPSTONE_DEFENSE,CAPSTONE_PRESENTATION_SLIDES,README,REPORT7_COVER_AND_TOC,REPORT7_SECTION_III_ENHANCEMENT,BIEN_BAN_GIAI_TRINH_HOI_DONG,HUONG_DAN_PHAN_BIEN_VA_HOC_CODE_HOI_DONG,WORK_LOG}.md`
+  - `[MOD]` `scripts/compile_docs_bundle.py`, `docs-bundle.js`, `report_1..5/README.md`, `report_1..4` summaries/syncs, `report_1..5/docs-bundle.js`, `report_5/REPORT_5_TEST_REPORT_AND_VERIFICATION.md`
+- **Tài liệu đã đồng bộ:** Toàn bộ 21 tài liệu biên dịch trong `docs-bundle.js` + các bản `README`/biên bản giải trình/báo cáo. (Không thay đổi mã nguồn `.java`/`.ts`/`.tsx`).
+- **Bằng chứng kiểm thử:**
+  - `/usr/bin/python3 scripts/compile_docs_bundle.py`: **21/21 documents (`1298.7 KB`)** biên dịch thành công vào 6 tệp `docs-bundle.js`.
+  - Audit parity script: **`41/41` UC IDs khớp tuyệt đối (`Sets equal? True`)** across `USE_CASES.md`, `SRS_MediAssist_AI.md` & `MASTER_TRACEABILITY_INDEX.md`; `0` sai lệch chưa giải trình (`CAPSTONE_PRESENTATION_SLIDES.md` chỉ giữ tham chiếu *Hướng phát triển tương lai*).
+  - Bộ kiểm thử mã nguồn (không đổi code): giữ nguyên baseline `mvn -f backend/pom.xml test` (`513/513 PASS`) và `VITE_USE_MOCK=false npm run build` (`2355 modules, 0 lỗi`).
+- **Điểm nóng Tech Lead cần Review:**
+  - Tag phát hành đồng bộ mới trên `origin/master`: **`v3.0.5-defense-sync`** (đồng bộ 1:1 với Biên bản review Google Doc).
+
+---
+
 ## [2026-12-11 23:08:00] - GỠ BỎ 3 NÚT THANH TOÁN MÔ PHỎNG (VIETQR / VNPAY / MOMO) KHỎI UI & ĐỒNG BỘ `docs/USE_CASES.md` (`feature/cleanup-simulated-payments-docs` -> `develop`)
 - **Thời gian & Tiêu đề:** `2026-12-11 23:08:00` — Dọn sạch 3 nút thanh toán mô phỏng (`VietQR Pro`, `VNPAY QR`, `Ví MoMo`) trên giao diện nạp gói quét AI để Frontend chỉ sử dụng duy nhất **Stripe Sandbox** (cổng thanh toán thật), đồng thời đồng bộ lại `docs/USE_CASES.md` loại bỏ/chuẩn hóa các mục dễ gây hiểu nhầm đối chiếu với code thực tế.
 - **Quyết định kỹ thuật & Thay đổi chính:**

@@ -1,4 +1,4 @@
-# Đặc Tả Toàn Diện 49 Use Cases Chuẩn Doanh Nghiệp (Enterprise 49 Use Cases Specification)
+# Đặc Tả Toàn Diện 41 Use Cases Chuẩn Doanh Nghiệp (Enterprise 41 Use Cases Specification)
 ## MediAssist-AI Telehealth & Clinical AI Platform (1-to-1 Exhaustive Mapping)
 
 > **Tiêu chuẩn tài liệu:** RUP (Rational Unified Process), IEEE Std 830-1998 & ISO/IEC/IEEE 29148  
@@ -29,11 +29,10 @@ graph TD
         C06[UC-COMM-06: Đăng Ký Độc Lập & Xác Thực Email]
     end
 
-    subgraph "Patient Subsystem (18 Use Cases)"
-        P01[UC-PAT-01: Triage Triệu Chứng AI & SBAR]
-        P02[UC-PAT-02: Phòng Thủ Lâm Sàng 5 Cấp]
+    subgraph "Patient Subsystem (14 Use Cases)"
+        P01[UC-PAT-01: Triage Triệu Chứng AI & SBAR + Phòng Thủ 5 Cấp]
         P03[UC-PAT-03: Tìm Bác Sĩ Bằng Vector pgvector HNSW]
-        P05[UC-PAT-05: OCR Hồ Sơ Cận Lâm Sàng]
+        P05[UC-PAT-05: OCR Hồ Sơ & Đối Soát Chỉ Số LOINC]
         P08[UC-PAT-08: Nạp Quota & Kích Hoạt VIP]
         P09[UC-PAT-09: Đặt Lịch Khám & Chống Trùng Slot]
         P10[UC-PAT-10: Thanh Toán Stripe Sandbox]
@@ -41,15 +40,13 @@ graph TD
         P16[UC-PAT-16: Đánh Giá & Chấm Sao Bác Sĩ]
     end
 
-    subgraph "Doctor Subsystem (14 Use Cases)"
+    subgraph "Doctor Subsystem (11 Use Cases)"
         D01[UC-DOC-01: Bàn Làm Việc Lâm Sàng & KPIs]
         D02[UC-DOC-02: Cấu Hình Lịch Trực Khám]
-        D03[UC-DOC-03: Danh Sách Lịch Khám & Bắt Đầu Phiên Khám]
-        D04[UC-DOC-04: Khảo Sát Lâm Sàng Chia Đôi Màn Hình]
+        D03[UC-DOC-03: Lịch Khám, Khám Chia Đôi Màn Hình & Tư Vấn]
         D05[UC-DOC-05: Xem Bệnh Án Qua PatientAccessGuard]
         D06[UC-DOC-06: Gợi Ý Mã Bệnh WHO ICD-10]
         D08[UC-DOC-08: Khám Lâm Sàng, Chẩn Đoán ICD-10 & Kế Hoạch Điều Trị]
-        D13[UC-DOC-13: In Phiếu Khám & Bệnh Án Qua Trình Duyệt]
     end
 
     subgraph "Admin Subsystem (11 Use Cases)"
@@ -64,9 +61,9 @@ graph TD
     end
 
     Patient --> C01 & C02 & C04 & C05 & C06
-    Patient --> P01 & P02 & P03 & P05 & P08 & P09 & P10 & P15 & P16
+    Patient --> P01 & P03 & P05 & P08 & P09 & P10 & P15 & P16
     Doctor --> C01 & C02 & C06
-    Doctor --> D01 & D02 & D03 & D04 & D05 & D06 & D08 & D13
+    Doctor --> D01 & D02 & D03 & D05 & D06 & D08
     Admin --> C01 & C02
     Admin --> A01 & A02 & A03 & A04 & A05 & A07 & A09 & A11
     P01 -.->|Gọi API Đa Lượt| AIGateway
@@ -76,7 +73,7 @@ graph TD
 
 ---
 
-## 2. Chi Tiết 48 Use Cases Chuẩn Doanh Nghiệp (Phân Vùng 4 Phân Hệ)
+## 2. Chi Tiết 41 Use Cases Chuẩn Doanh Nghiệp (Phân Vùng 4 Phân Hệ)
 
 ### 2.1 Phân Hệ Dùng Chung (Common Subsystem - 05 Use Cases)
 
@@ -143,10 +140,6 @@ graph TD
 | **Business Rules** | - BR-04: Terminating the session must invalidate client access immediately. |
 | **Data Entities Involved** | - `audit_logs` (action = 'LOGOUT'). |
 | **User Interface Controls** | - Menu Item: `Đăng Xuất` with icon `LogOut`. |
-
----
-
-> *(Lưu ý: `UC-COMM-03` đã được loại bỏ khỏi đặc tả — hệ thống chuẩn hóa đổi mật khẩu thông qua luồng Quên & Đặt lại mật khẩu có xác thực email token SHA-256 tại `UC-COMM-05`.)*
 
 ---
 
@@ -253,9 +246,11 @@ graph TD
 
 ---
 
-### 2.2 Phân Hệ Bệnh Nhân (Patient Subsystem - 18 Use Cases)
+### 2.2 Phân Hệ Bệnh Nhân (Patient Subsystem - 14 Use Cases)
 
-#### UC-PAT-01: Phân Luồng Triệu Chứng Bằng AI Đa Lượt & Xuất SBAR (Conversational AI Symptom Triage)
+#### UC-PAT-01: Phân Luồng Triệu Chứng Bằng AI Đa Lượt, Phòng Thủ 5 Cấp & Xuất SBAR (Conversational AI Symptom Triage)
+
+> *Ghi chú tích hợp:* Mọi yêu cầu `UC-PAT-01` tự động chạy qua chuỗi phòng thủ 5 cấp (`ClinicalQueryDefenseEngine`: chặn Red-Flag 115, chuẩn hóa viết tắt, tách phủ định NegEx, cổng chặn OOD, che 6 nhóm PII via `MedicalPiiService`) trước khi truy xuất Strict Vector-RAG `V31` (189 chunks) và hậu kiểm Zero-Prescription.
 
 > [!IMPORTANT]
 > **ÁNH XẠ KỸ THUẬT 1-TO-1 (TECHNICAL TRACEABILITY MAPPING)**
@@ -277,47 +272,14 @@ graph TD
 | **Trigger** | Patient sends symptom description on `/patient/triage` (standalone or routed from OCR results on `/patient/documents`). |
 | **Pre-conditions** | - Patient is authenticated (or accessing guest preview).<br>- AI Inference Gateway (Gemini 3 Flash Preview / OpenRouter) is operational. |
 | **Post-conditions** | - Symptom input processed by 5-Stage Defense Engine.<br>- AI generates structured SBAR clinical report (Situation, Background, Assessment, Recommendation).<br>- Clinical urgency level (`ROUTINE`, `URGENT`, `EMERGENCY`) and recommended specialty determined.<br>- Triage record persisted in `triage_sessions` table (Flyway V1, V15).<br>- Matching specialist doctors retrieved via pgvector semantic search. |
-| **Normal Flow** | Step 1: Patient enters symptom query into chat box on `/patient/triage` (or navigates directly from `/patient/documents` via `"Phân tích triệu chứng kèm phiếu này"` with linked OCR summary banner & `medicalDocumentId`, then describes physical symptoms). When logged in, `SymptomTriagePage` fetches `GET /api/v1/patient/profile` once on mount, displays active clinical context tags (age, gender, blood group, allergies, medical history) and lets the patient toggle between `"Theo hồ sơ (<city>)"` and `"Dùng GPS hiện tại"`.<br>Step 2: Frontend sends HTTP POST to `/api/v1/triage/assess` with `TriageRequest(symptoms, conversationHistory, location | latitude/longitude, medicalDocumentId, ocrClinicalContext)`.<br>Step 3: Backend resolves `PatientClinicalContextBuilder.fromProfile(profile)` (strictly PII-free: strips name, phone, email, citizenId, BHYT, street address, and placeholder strings), verifies ownership of any `medicalDocumentId` (`MedicalDocumentRepository` + `DocumentAnalysisRepository`, anti-BOLA) and builds sanitized `ocrClinicalContext`, determines `effectiveLocation` (`request.getLocation()` if non-blank, else `ctx.profileLocation()` when GPS coordinates are omitted), passes raw `symptoms` through `ClinicalQueryDefenseEngine` (UC-PAT-02), and retrieves Top-5 verified clinical knowledge chunks via `ClinicalKnowledgeRagService` (`pgvector` HNSW).<br>Step 4: System verifies non-emergency clinical symptom description.<br>Step 5: Backend constructs Strict Vector-RAG clinical prompt via 6-arg `ClinicalRagService.performTriageRagAnalysis(...)` including `[HỒ SƠ SỨC KHỎE NỀN CỦA BỆNH NHÂN (ĐÃ KHỬ ĐỊNH DANH PII)]`, `[KẾT QUẢ OCR PHIẾU XÉT NGHIỆM / TOA THUỐC ĐÍNH KÈM]` (when provided), recent `conversationHistory` (last 6 entries), SBAR format directives, and Zero-Prescription safety boundaries:<br>- Prohibit definitive diagnosis and medication prescriptions.<br>- Instruct model to factor age, gender, chronic medical history, allergies, and OCR lab indicators into urgency assessment, SBAR Background, `aiAdvice`, and `clarifyingQuestions`.<br>Step 6: Backend dispatches prompt to Google Gemini Flash (`thinkingBudget=0`, 15s timeout) or OpenRouter free pool (Priority 2).<br>Step 7: AI inference returns structured `ClinicalAiResult` containing `sbarSummary`, `urgencyLevel`, `recommendedSpecialtyId`, and `clarifyingQuestions`.<br>Step 8: Backend calls `DoctorSemanticSearchService` with `effectiveLocation`/GPS to match top specialist doctors (geo-ranking local doctors e.g. Quy Nhơn/Bình Định above distant cities), enforces the Specialty-Tier Rank Guard, and enforces the V31 clinical guideline urgency floor.<br>Step 9: Backend saves session record into `triage_sessions` table (`sbar_summary`, `urgency_level`, `recommended_specialty_id`).<br>Step 10: Backend returns HTTP 200 OK with `TriageResponse` DTO including `profileContextUsed`, `profileContextItems`, `linkedDocumentId`, `linkedDocumentName`, `appliedLocation`, and doctor `city`/`distanceKm` (internal DB evidence stripped from HTTP response).<br>Step 11: Frontend renders conversational response bubble, confirmation badge (`Đã đối soát: ... · Khu vực: ...`), SBAR assessment card, and matched specialist doctor cards with city/distance badges; clicking "Đặt lịch" forwards both `triageSessionId` and `medicalDocumentId` into `BookingModal`. |
-| **Alternative Flow** | - Alt Flow 11a: Acute Red-Flag Emergency Detected:<br>1. Defense Engine flags acute emergency condition (FAST stroke, acute myocardial infarction, severe anaphylaxis).<br>2. Normal flow interrupted immediately (Divert to UC-PAT-02 Alt Flow 10a).<br>- Alt Flow 11b: AI Gateway Overloaded / Rate Limited:<br>1. Gemini API throws `AiProviderOverloadedException` (HTTP 429).<br>2. Router falls back to OpenRouter pool or `DeterministicFallbackAiProvider` (local keyword heuristics). |
+| **Normal Flow** | Step 1: Patient enters symptom query into chat box on `/patient/triage` (or navigates directly from `/patient/documents` via `"Phân tích triệu chứng kèm phiếu này"` with linked OCR summary banner & `medicalDocumentId`, then describes physical symptoms). When logged in, `SymptomTriagePage` fetches `GET /api/v1/patient/profile` once on mount, displays active clinical context tags (age, gender, blood group, allergies, medical history) and lets the patient toggle between `"Theo hồ sơ (<city>)"` and `"Dùng GPS hiện tại"`.<br>Step 2: Frontend sends HTTP POST to `/api/v1/triage/assess` with `TriageRequest(symptoms, conversationHistory, location | latitude/longitude, medicalDocumentId, ocrClinicalContext)`.<br>Step 3: Backend resolves `PatientClinicalContextBuilder.fromProfile(profile)` (strictly PII-free: strips name, phone, email, citizenId, BHYT, street address, and placeholder strings), verifies ownership of any `medicalDocumentId` (`MedicalDocumentRepository` + `DocumentAnalysisRepository`, anti-BOLA) and builds sanitized `ocrClinicalContext`, determines `effectiveLocation` (`request.getLocation()` if non-blank, else `ctx.profileLocation()` when GPS coordinates are omitted), passes raw `symptoms` through `ClinicalQueryDefenseEngine` (Internal 5-Stage Defense Pipeline), and retrieves Top-5 verified clinical knowledge chunks via `ClinicalKnowledgeRagService` (`pgvector` HNSW).<br>Step 4: System verifies non-emergency clinical symptom description.<br>Step 5: Backend constructs Strict Vector-RAG clinical prompt via 6-arg `ClinicalRagService.performTriageRagAnalysis(...)` including `[HỒ SƠ SỨC KHỎE NỀN CỦA BỆNH NHÂN (ĐÃ KHỬ ĐỊNH DANH PII)]`, `[KẾT QUẢ OCR PHIẾU XÉT NGHIỆM / TOA THUỐC ĐÍNH KÈM]` (when provided), recent `conversationHistory` (last 6 entries), SBAR format directives, and Zero-Prescription safety boundaries:<br>- Prohibit definitive diagnosis and medication prescriptions.<br>- Instruct model to factor age, gender, chronic medical history, allergies, and OCR lab indicators into urgency assessment, SBAR Background, `aiAdvice`, and `clarifyingQuestions`.<br>Step 6: Backend dispatches prompt to Google Gemini Flash (`thinkingBudget=0`, 15s timeout) or OpenRouter free pool (Priority 2).<br>Step 7: AI inference returns structured `ClinicalAiResult` containing `sbarSummary`, `urgencyLevel`, `recommendedSpecialtyId`, and `clarifyingQuestions`.<br>Step 8: Backend calls `DoctorSemanticSearchService` with `effectiveLocation`/GPS to match top specialist doctors (geo-ranking local doctors e.g. Quy Nhơn/Bình Định above distant cities), enforces the Specialty-Tier Rank Guard, and enforces the V31 clinical guideline urgency floor.<br>Step 9: Backend saves session record into `triage_sessions` table (`sbar_summary`, `urgency_level`, `recommended_specialty_id`).<br>Step 10: Backend returns HTTP 200 OK with `TriageResponse` DTO including `profileContextUsed`, `profileContextItems`, `linkedDocumentId`, `linkedDocumentName`, `appliedLocation`, and doctor `city`/`distanceKm` (internal DB evidence stripped from HTTP response).<br>Step 11: Frontend renders conversational response bubble, confirmation badge (`Đã đối soát: ... · Khu vực: ...`), SBAR assessment card, and matched specialist doctor cards with city/distance badges; clicking "Đặt lịch" forwards both `triageSessionId` and `medicalDocumentId` into `BookingModal`. |
+| **Alternative Flow** | - Alt Flow 11a: Acute Red-Flag Emergency Detected:<br>1. Defense Engine flags acute emergency condition (FAST stroke, acute myocardial infarction, severe anaphylaxis).<br>2. Normal flow interrupted immediately (Divert immediately to Red-Flag 115 emergency branch).<br>- Alt Flow 11b: AI Gateway Overloaded / Rate Limited:<br>1. Gemini API throws `AiProviderOverloadedException` (HTTP 429).<br>2. Router falls back to OpenRouter pool or `DeterministicFallbackAiProvider` (local keyword heuristics). |
 | **Exceptions** | - Exc Flow 12a: Empty or Too Short Input:<br>1. Symptoms text is under 3 characters.<br>2. Backend throws `AppException(HttpStatus.BAD_REQUEST, "INPUT_TOO_SHORT", "Vui lòng mô tả triệu chứng cụ thể hơn (tối thiểu 3 ký tự).")`.<br>- Exc Flow 12b: Input Exceeds Maximum Length:<br>1. Symptoms text exceeds 2,000 characters.<br>2. Backend throws `AppException(HttpStatus.BAD_REQUEST, "INPUT_TOO_LONG", "Mô tả triệu chứng không được vượt quá 2000 ký tự.")`. |
 | **Priority** | High (P0 - Core Differentiator) |
 | **Frequency of Use** | High (Frequent operational use) |
 | **Business Rules** | - BR-10: Medical disclaimer mandatory: "Kết quả sàng lọc mang tính chất tham khảo, không thay thế chẩn đoán y khoa chính thức từ bác sĩ."<br>- BR-11: Triage rate limited to prevent API abuse (`TriageRateLimiterService`). |
 | **Data Entities Involved** | - `triage_sessions` (id, user_id, chief_complaint, raw_symptoms, sbar_summary, urgency_level, recommended_specialty_id, created_at). |
 | **User Interface Controls** | - Chat message stream, symptom text input, quick symptom chips, SBAR summary card, matched doctor cards. |
-
----
-
-#### UC-PAT-02: Hệ Thống Phòng Thủ Lâm Sàng 5 Cấp Độ (5-Stage Clinical Query Defense Screening)
-
-> [!IMPORTANT]
-> **ÁNH XẠ KỸ THUẬT 1-TO-1 (TECHNICAL TRACEABILITY MAPPING)**
-> - **Backend Controller & Endpoint:** `TriageController, MedicalDocumentController` $\rightarrow$ `POST /api/v1/triage/assess (Interception Layer)` (Quyền: `PUBLIC / AUTH_DEFAULT`)
-> - **Frontend Tuyến & Giao Diện:** Tuyến `/patient/triage` $\rightarrow$ Màn hình `SymptomTriagePage.tsx, ClinicalDefenseBar.tsx`
-> - **Cơ Sở Dữ Liệu & Di Trú Flyway:** Bảng `specialties` $\rightarrow$ Bản di trú `V1__initial_schema.sql`
-> - **Tầng Dịch Vụ & Kho Dữ Liệu:** `ClinicalQueryDefenseEngine, RedFlagService` $\rightarrow$ `SpecialtyRepository`
-> - **Kiểm Thử Tự Động (Unit / Integration Test):** `ClinicalQueryDefenseEngineTest.java, RedFlagServiceTest.java` (**100% PASS**)
-
-| Attribute | Specification Details |
-| :--- | :--- |
-| **Use Case ID** | `UC-PAT-02` |
-| **Use Case Name** | 5-Stage Clinical Query Defense Screening |
-| **Created By** | SE-AI Capstone Team |
-| **Created Date** | 15/02/2026 |
-| **Primary Actor** | Patient (System Interceptor) |
-| **Secondary Actor** | Google Gemini 1.5 Flash Vision, OpenAI text-embedding-3-small |
-| **Description** | MediAssist-AI Clinical Query Defense Engine — - Query sanitized, normalized, and categorized, OR intercepted with emergency lockout / administrative redirect. |
-| **Trigger** | Invoked automatically on every natural language symptom query. |
-| **Pre-conditions** | Raw text received by `TriageController` or `DoctorSemanticSearchService`. |
-| **Post-conditions** | - Query sanitized, normalized, and categorized, OR intercepted with emergency lockout / administrative redirect. |
-| **Normal Flow** | Step 1: Input text passes to `ClinicalQueryDefenseEngine.process(rawInput)`.<br>Step 2: Stage 1 — Acute Red-Flag Emergency Interception:<br>Engine checks input against regex patterns for acute emergencies:<br>- Đột quỵ não (FAST): "méo miệng", "liệt nửa người", "nói ngọng", "mờ mắt đột ngột".<br>- Nhồi máu cơ tim: "đau thắt ngực lan ra cánh tay trái", "vã mồ hôi lạnh", "khó thở dữ dội".<br>- Sốc phản vệ / Cấp cứu: "khó thở sau dùng thuốc", "sưng phù môi họng", "nôn ra máu tươi".<br>If match found -> Divert to Alternative Flow 10a.<br>Step 3: Stage 2 — Vietnamese Slang & Teen-Code Normalization:<br>Engine converts informal phrasing into medical terminology:<br>- `ko`, `k`, `khg` -> `không`<br>- `bs`, `bsi` -> `bác sĩ`<br>- `dau da day` -> `đau dạ dày`<br>- `met` -> `mệt mỏi`<br>- `sot cao` -> `sốt cao`<br>Step 4: Stage 3 — Vietnamese NegEx Clause-Level Negation Splitting:<br>Engine identifies negation trigger terms: `không bị`, `chưa từng`, `không có`, `không sốt`.<br>Input is split into Affirmative Clause and Negated Clause.<br>Negated symptoms (e.g., "không sốt") are quarantined to prevent false routing to infectious disease doctors.<br>Step 5: Stage 4 — Out-of-Domain (OOD) Intent Gating:<br>Engine checks if query is administrative or greeting chatter (viện phí, giờ khám, bảo hiểm).<br>If OOD found -> Divert to Alternative Flow 10b.<br>Step 6: Stage 5 — Compound Multi-Symptom Decomposition:<br>Engine splits multi-symptom conjunctions (`đồng thời`, `kèm theo`, `và`) into sub-queries.<br>Step 7: Engine outputs sanitized string and affirmative clause for downstream embedding generation. |
-| **Alternative Flow** | - Alt Flow 10a: Emergency Red-Flag Interception:<br>1. Engine sets `isEmergency = true`, `urgency = EMERGENCY`.<br>2. Engine attaches emergency response banner:<br>"CẢNH BÁO NGUY HIỂM: Triệu chứng của bạn có dấu hiệu cấp cứu y khoa đe dọa tính mạng! Vui lòng gọi ngay Cấp cứu 115 hoặc đến khoa Cấp cứu bệnh viện gần nhất!"<br>3. Booking controls locked; 115 call hotline button highlighted in red.<br>- Alt Flow 10b: Out-of-Domain Administrative Gating:<br>1. Engine identifies administrative query.<br>2. Returns guidance text directing user to hospital customer service hotline (1900-xxxx). |
-| **Exceptions** | None. |
-| **Priority** | High (P0 - Patient Safety Critical) |
-| **Frequency of Use** | High (Frequent operational use) |
-| **Business Rules** | - BR-12: Red-flag check must run in-memory synchronously with zero external network dependencies. |
-| **Data Entities Involved** | None (pure computational in-memory defense engine). |
-| **User Interface Controls** | Red Emergency Alert Banner, 115 Call Button. |
 
 ---
 
@@ -387,7 +349,9 @@ graph TD
 
 ---
 
-#### UC-PAT-05: Tải Lên Hồ Sơ Cận Lâm Sàng & Phân Tích OCR Đa Phương Thức (Upload Medical Document & Vision OCR)
+#### UC-PAT-05: Tải Lên Hồ Sơ Cận Lâm Sàng, Bóc Tách OCR & Đối Soát Chỉ Số LOINC (Upload Medical Document & Vision OCR)
+
+> *Ghi chú tích hợp:* Kết quả trả về của `UC-PAT-05` hiển thị trực tiếp bảng chỉ số sinh học chuẩn **45 mã LOINC BYT**, tự động bật cảnh báo nguy kịch (`CRITICAL_PANIC` trên 23 chỉ số), che PII và gắn nút chuyển ngữ cảnh OCR sang `UC-PAT-01` (`SymptomTriagePage.tsx`).
 
 > [!IMPORTANT]
 > **ÁNH XẠ KỸ THUẬT 1-TO-1 (TECHNICAL TRACEABILITY MAPPING)**
@@ -417,39 +381,6 @@ graph TD
 | **Business Rules** | - BR-15: Medical documents must reside strictly in private S3 buckets. Public URLs forbidden (V20). |
 | **Data Entities Involved** | - `medical_documents`, `document_analyses`, `patient_profiles`. |
 | **User Interface Controls** | - Drag-and-drop zone, file preview thumbnail, "Phân Tích AI" button, quota counter badge. |
-
----
-
-#### UC-PAT-06: Tra Cứu Chỉ Số Sinh Học, Mã Hóa LOINC & Tóm Tắt Dễ Hiểu (Inspect Biomarkers & LOINC Codes)
-
-> [!IMPORTANT]
-> **ÁNH XẠ KỸ THUẬT 1-TO-1 (TECHNICAL TRACEABILITY MAPPING)**
-> - **Backend Controller & Endpoint:** `MedicalDocumentController` $\rightarrow$ `GET /api/v1/documents/{id}/analysis, GET /api/v1/documents/my` (Quyền: `PUBLIC / AUTH_DEFAULT`)
-> - **Frontend Tuyến & Giao Diện:** Tuyến `/patient/documents` $\rightarrow$ Màn hình `DocumentSummarizerPage.tsx, DocumentAnalysisModal.tsx`
-> - **Cơ Sở Dữ Liệu & Di Trú Flyway:** Bảng `medical_documents, document_analyses` $\rightarrow$ Bản di trú `V4__cloud_storage_and_quota_management.sql, V5__add_document_analysis_metadata.sql`
-> - **Tầng Dịch Vụ & Kho Dữ Liệu:** `MedicalDocumentAnalysisService, DoctorSemanticSearchService, ClinicalOntologyService` $\rightarrow$ `MedicalDocumentRepository, DocumentAnalysisRepository`
-> - **Kiểm Thử Tự Động (Unit / Integration Test):** `MedicalDocumentAnalysisServiceTest.java, ClinicalOntologyServiceTest.java, document-scan.spec.ts` (**100% PASS**)
-
-| Attribute | Specification Details |
-| :--- | :--- |
-| **Use Case ID** | `UC-PAT-06` |
-| **Use Case Name** | Inspect Extracted Biomarkers & LOINC Codes |
-| **Created By** | SE-AI Capstone Team |
-| **Created Date** | 15/02/2026 |
-| **Primary Actor** | Patient, Attending Doctor |
-| **Secondary Actor** | Google Gemini 1.5 Flash Vision, OpenAI text-embedding-3-small |
-| **Description** | MediAssist-AI Clinical Analysis Subsystem — Structured biomarker table, layperson summary, and matched specialist doctors displayed when reopening saved scans. |
-| **Trigger** | User clicks "Xem Phân Tích" or selects an item from "Tài liệu gần đây" (`/patient/documents?focusId={id}`). |
-| **Pre-conditions** | Document has been analyzed (`document_analyses` record exists). |
-| **Post-conditions** | Structured biomarker table, layperson summary, and live pgvector-matched doctors (unless blank/non-medical) are displayed. |
-| **Normal Flow** | Step 1: User selects document from document list on `/patient/documents` (`Tài liệu gần đây`), `HealthHistoryPage`, or `PatientDashboard`.<br>Step 2: Frontend calls HTTP GET `/api/v1/documents/{id}/analysis`.<br>Step 3: Backend enforces `PatientAccessGuard` verifying patient ownership or doctor care relationship.<br>Step 4: Backend retrieves `document_analyses` record joined with `medical_documents` and invokes `hydrateSavedAnalysisResponse(...)`.<br>Step 5: Backend returns payload containing:<br>- Table of biomarkers: Test name, measured value, unit, reference range, status (`NORMAL`, `ELEVATED`, `HIGH`, `LOW`, `CRITICAL_PANIC`).<br>- Standardized LOINC codes.<br>- 3-tier clinical urgency classification (`clinicalUrgencyLevel`: `CRITICAL_PANIC` / `URGENT` / `ROUTINE`), `isCriticalPanic` flag (unit-normalized e.g. Troponin `> 0.05 ng/mL` or `> 50 ng/L`, K+ `> 6.2` or `< 2.8`, Glucose `> 25.0` or `< 2.2`, Na+ `> 160` or `< 120`, PLT `< 30`), and `urgentClinicalAlertTitle` / `urgentClinicalAlertMessage` (NegEx-aware detection of high-risk cardiac/neurological symptoms or `>= 3` abnormal markers needing early specialist follow-up).<br>- Layperson clinical summary in plain Vietnamese (with prepended ⚠️ CẢNH BÁO NGUY KỊCH banner when panic indicators are detected).<br>- Recommended medical specialty, `matchedDoctors` hydrated dynamically from `DoctorSemanticSearchService` (`pgvector` HNSW, preserving saved `recommendedDoctorId` only when aligned with target specialty, suppressing blank/non-medical uploads), `doctorRecommendationReason`, and `multiPatientDetected` / `patientAnalyses` when applicable.<br>Step 6: Frontend renders interactive table with abnormal rows highlighted in red or amber, renders pulsating red alarm badges for `CRITICAL_PANIC` items, renders matched specialist cards with links to `/patient/doctors/:doctorId` and booking actions, displays the Red Emergency Panic Alert banner (115) when `isCriticalPanic` is true, or displays an Amber `URGENT` Clinical Warning Banner prompting early specialist consultation (with 115 escalation guidance) when `clinicalUrgencyLevel === 'URGENT'`. |
-| **Alternative Flow** | None. |
-| **Exceptions** | - Exc Flow 12a: Unauthorized Access (IDOR Attempt):<br>1. Backend throws `AppException(HttpStatus.FORBIDDEN, "FORBIDDEN_PATIENT_ACCESS", ...)`. |
-| **Priority** | High (P0) |
-| **Frequency of Use** | High (Frequent operational use) |
-| **Business Rules** | - BR-10: Medical safety disclaimer mandatory on all biomarker views.<br>- BR-16: Numerical lab values must retain exact precision extracted from the scan. |
-| **Data Entities Involved** | `medical_documents`, `document_analyses`. |
-| **User Interface Controls** | Biomarker table, status pills, layperson accordion. |
 
 ---
 
@@ -654,13 +585,6 @@ graph TD
 
 ---
 
-#### UC-PAT-13: [Đã Gỡ Bỏ tại V37] Check-in Bệnh Nhân (Removed in V37 — Direct `SCHEDULED → IN_PROGRESS` Lifecycle)
-
-> [!NOTE]
-> **Đã gỡ bỏ tại Flyway `V37__remove_queue_checkin_and_noshow.sql`:** Endpoint `PATCH /api/v1/appointments/{id}/check-in`, trạng thái `CHECKED_IN` / `NO_SHOW` và cột `checked_in_at` đã được loại bỏ để tinh gọn vòng đời lịch hẹn về đúng 4 trạng thái chuẩn: `SCHEDULED` $\rightarrow$ `IN_PROGRESS` $\rightarrow$ `COMPLETED` / `CANCELLED`. Bác sĩ có thể chuyển trạng thái sang `IN_PROGRESS` qua `PATCH /api/v1/appointments/{id}/status` hoặc hoàn tất hồ sơ lâm sàng trực tiếp từ `SCHEDULED` / `IN_PROGRESS`.
-
----
-
 #### UC-PAT-14: Dời Lịch Hẹn Sang Khung Giờ Mới (Reschedule Active Appointment)
 
 > [!IMPORTANT]
@@ -793,44 +717,7 @@ graph TD
 
 ---
 
-#### UC-PAT-18: Cơ Chế Bảo Vệ PII Tự Động Nội Bộ Trước Khi Gọi LLM (Automated Internal PII Guardrail & Backend API)
-
-> [!IMPORTANT]
-> **ÁNH XẠ KỸ THUẬT 1-TO-1 (TECHNICAL TRACEABILITY MAPPING)**
-> - **Backend Controller & Endpoint:** `MedicalPiiController` $\rightarrow$ `POST /api/v1/pii/deidentify` (API nội bộ/tiện ích xác minh; thực thi tự động trong `TriageService`, `MedicalDocumentAnalysisService`, `ClinicalQueryDefenseEngine`)
-> - **Frontend Tuyến & Giao Diện:** Không có màn hình UI riêng lẻ — chạy tự động trong luồng `/patient/triage` và `/patient/documents` trước khi gửi ngữ cảnh tới LLM
-> - **Cơ Sở Dữ Liệu & Di Trú Flyway:** `N/A (Stateless Memory)`
-> - **Tầng Dịch Vụ & Kho Dữ Liệu:** `MedicalPiiService` $\rightarrow$ Stateless Regex & NER Pipeline (6 nhóm PII: Họ tên, CCCD, BHYT, SĐT, địa chỉ, ngày sinh)
-> - **Kiểm Thử Tự Động (Unit / Integration Test):** `MedicalPiiServiceTest.java`, `verify_security_owasp.py` (`TC-SEC-05`) (**100% PASS**)
-
-| Attribute | Specification Details |
-| :--- | :--- |
-| **Use Case ID** | `UC-PAT-18` |
-| **Use Case Name** | Automated Internal Medical PII De-identification (Backend Guardrail) |
-| **Created By** | SE-AI Capstone Team |
-| **Created Date** | 15/02/2026 |
-| **Primary Actor** | System Pre-processor (Triggered automatically by Triage & OCR flows) |
-| **Secondary Actor** | External LLM Gateway (receives sanitized text only) |
-| **Description** | Automated Privacy Engine — Redacts sensitive personal identifiers (names, phone numbers, CCCD, BHYT, address, DOB) internally before external LLM invocation or security logging, and exposes verification API `/api/v1/pii/deidentify`. |
-| **Trigger** | Patient submits symptoms (`/api/v1/triage/assess`) or uploads a medical document (`/api/v1/documents/analyze`). |
-| **Pre-conditions** | Input text length <= 20,000 characters (`@Size(max = 20000)`). |
-| **Post-conditions** | PII tokens redacted with placeholders (`[PHONE_REDACTED]`, `[CITIZEN_ID_REDACTED]`, `[EMAIL_REDACTED]`, `[PATIENT_NAME]`); 0 raw PII leaked in logs (`TC-SEC-05`). |
-| **Normal Flow** | Step 1: Backend `TriageService` / `MedicalDocumentAnalysisService` invokes `MedicalPiiService.maskPii(...)` internally (or via `/api/v1/pii/deidentify` endpoint).<br>Step 2: `MedicalPiiService` replaces phone numbers, CCCD, BHYT, email addresses, street addresses, and personal names with placeholders.<br>Step 3: Sanitized text (`sanitizedText`) is forwarded to LLM while `piiProtected=true` and `entitiesFound` count are returned in metadata. |
-| **Alternative Flow** | None. |
-| **Exceptions** | - Exc Flow 12a: Text Exceeds 20,000 Characters:<br>1. Validation fails; backend returns HTTP 400 Bad Request (Security Fix BE-12). |
-| **Priority** | High (P1) |
-| **Frequency of Use** | High (Automated on every AI call) |
-| **Business Rules** | - BR-24: De-identification complies with Decree 13/2023/NĐ-CP and HIPAA Safe Harbor. |
-| **Data Entities Involved** | None (pure in-memory text filter). |
-| **User Interface Controls** | Không có màn hình bật/tắt riêng — hiển thị trạng thái bảo vệ PII (`piiProtected`) trên kết quả phân tích tài liệu OCR. |
-
-
-
-#### 2.3.3 Doctor (Clinical Workstation)
-
----
-
-### 2.3 Phân Hệ Bác Sĩ (Doctor Subsystem - 14 Use Cases)
+### 2.3 Phân Hệ Bác Sĩ (Doctor Subsystem - 11 Use Cases)
 
 #### UC-DOC-01: Trạm Lâm Sàng Thời Gian Thực, KPIs & Tiến Độ Ca Khám (View Doctor Workstation Dashboard & Stats)
 
@@ -898,7 +785,9 @@ graph TD
 
 ---
 
-#### UC-DOC-03: Quản Lý Danh Sách Lịch Khám & Bắt Đầu Phiên Khám (View Doctor Appointments & Start Clinical Session)
+#### UC-DOC-03: Quản Lý Lịch Khám, Đối Soát Chia Đôi Màn Hình & Bắt Đầu Phiên Tư Vấn (View Doctor Appointments & Consultation Desk)
+
+> *Ghi chú tích hợp:* Màn hình chia đôi (`DoctorDashboard.tsx` Consultation Desk) hiển thị song song hồ sơ xét nghiệm PDF gốc (qua Signed URL MinIO 15 phút) và tóm tắt SBAR từ Triage ngay khi bác sĩ mở ca khám `IN_PROGRESS` hoặc phòng WebRTC/STOMP.
 
 > [!IMPORTANT]
 > **ÁNH XẠ KỸ THUẬT 1-TO-1 (TECHNICAL TRACEABILITY MAPPING)**
@@ -928,39 +817,6 @@ graph TD
 | **Business Rules** | - BR-20 (V37): Strict 4-state transition map (`SCHEDULED -> {IN_PROGRESS, CANCELLED}`, `IN_PROGRESS -> {COMPLETED, CANCELLED}`, `COMPLETED -> {}`, `CANCELLED -> {}`). |
 | **Data Entities Involved** | `appointments`, `users`. |
 | **User Interface Controls** | 4-state filter pills (`SCHEDULED`, `IN_PROGRESS`, `COMPLETED`, `CANCELLED`), "Bắt đầu khám" / "Khám lâm sàng" action buttons. |
-
----
-
-#### UC-DOC-04: Khảo Sát Lâm Sàng Chia Màn Hình Pre-Encounter Split-Screen (Pre-Encounter Split-Screen Clinical Inspection)
-
-> [!IMPORTANT]
-> **ÁNH XẠ KỸ THUẬT 1-TO-1 (TECHNICAL TRACEABILITY MAPPING)**
-> - **Backend Controller & Endpoint:** `MedicalDocumentController, TriageController` $\rightarrow$ `GET /api/v1/documents/{id}/file, GET /api/v1/triage/patient/{patientId}` (Quyền: `PUBLIC / AUTH_DEFAULT, hasAnyRole('DOCTOR', 'ADMIN')`)
-> - **Frontend Tuyến & Giao Diện:** Tuyến `/doctor, /doctor/appointments/:id, /doctor/patients` $\rightarrow$ Màn hình `DoctorDashboard.tsx (Split View), DoctorAppointmentDetailPage.tsx (Chi tiết ca khám: SBAR theo dòng S/B/A/R, xét nghiệm đính kèm, hồ sơ & lịch sử bệnh nhân; nút Bắt đầu khám mở bàn khám qua `/doctor?encounter=<id>`), DoctorPatientRecordsPage.tsx`
-> - **Cơ Sở Dữ Liệu & Di Trú Flyway:** Bảng `medical_documents, triage_sessions` $\rightarrow$ Bản di trú `V20__private_document_storage_path.sql, V15__add_triage_session_and_refund_to_appointments.sql`
-> - **Tầng Dịch Vụ & Kho Dữ Liệu:** `MedicalDocumentFileAccessService, TriageService, PatientAccessGuard` $\rightarrow$ `MedicalDocumentRepository, TriageSessionRepository`
-> - **Kiểm Thử Tự Động (Unit / Integration Test):** `MedicalDocumentFileAccessServiceTest.java, PatientAccessGuardTest.java` (**100% PASS**)
-
-| Attribute | Specification Details |
-| :--- | :--- |
-| **Use Case ID** | `UC-DOC-04` |
-| **Use Case Name** | Pre-Encounter Split-Screen Clinical Inspection |
-| **Created By** | SE-AI Capstone Team |
-| **Created Date** | 15/02/2026 |
-| **Primary Actor** | Doctor |
-| **Secondary Actor** | Clinical Ontology Registry (WHO ICD-10 & LOINC), PDF Scribe |
-| **Description** | MediAssist-AI Doctor Workstation Subsystem — Split-screen view renders raw lab scan alongside AI SBAR synthesis. |
-| **Trigger** | Doctor opens patient case in Clinical Encounter Modal. |
-| **Pre-conditions** | - Active appointment in `IN_PROGRESS` or `SCHEDULED` status.<br>- Patient attached a lab document (`medical_document_id != null`). |
-| **Post-conditions** | Split-screen view renders raw lab scan alongside AI SBAR synthesis. |
-| **Normal Flow** | Step 1: Doctor opens active patient encounter modal on `/doctor`.<br>Step 2: Frontend checks if `appointment.medicalDocumentId` exists.<br>Step 3: Frontend calls HTTP GET `/api/v1/documents/{id}/signed-url` to fetch secure S3 view link.<br>Step 4: Frontend calls HTTP GET `/api/v1/documents/{id}/analysis` to fetch structured extraction.<br>Step 5: Frontend renders Split-Screen Workspace:<br>- Left Pane: Embedded PDF / Image viewer rendering original scan (zoom, pan, rotate).<br>- Right Pane: AI Clinical Synthesis Panel:<br>* Chief complaint and triage urgency.<br>* Extracted Biomarkers table with abnormal flags highlighted (`NORMAL`, `ELEVATED`, `LOW`).<br>* Matched LOINC standard terminology.<br>* AI clinical impressions.<br>Step 6: Doctor cross-examines AI findings against original report prior to physical examination. |
-| **Alternative Flow** | - Alt Flow 11a: No Document Attached:<br>1. Left pane displays patient's conversational triage history and chief complaint. |
-| **Exceptions** | None. |
-| **Priority** | High (P0) |
-| **Frequency of Use** | Medium (Periodic / Administrative) |
-| **Business Rules** | - BR-25: Doctor must review clinical evidence before completing encounter. |
-| **Data Entities Involved** | `appointments`, `medical_documents`, `document_analyses`. |
-| **User Interface Controls** | Split-pane divider, PDF controls, biomarker status pills. |
 
 ---
 
@@ -1027,39 +883,6 @@ graph TD
 | **Business Rules** | - BR-27: Finalized clinical encounter must include at least 1 standardized ICD-10 diagnosis. |
 | **Data Entities Involved** | `appointments` (icd10_code, icd10_name). |
 | **User Interface Controls** | ICD-10 autocomplete input, code pill badges, chapter tag. |
-
----
-
-#### UC-DOC-07: Gợi Ý & Chuẩn Hóa Chỉ Số Xét Nghiệm Theo LOINC (Autocomplete Lab Indicators with LOINC)
-
-> [!IMPORTANT]
-> **ÁNH XẠ KỸ THUẬT 1-TO-1 (TECHNICAL TRACEABILITY MAPPING)**
-> - **Backend Controller & Endpoint:** `ClinicalOntologyController` $\rightarrow$ `GET /api/v1/clinical/ontology/lab-indicators, GET /api/v1/clinical/ontology/lab-indicators/{loincCode}` (Quyền: `PUBLIC / AUTH_DEFAULT`)
-> - **Frontend Tuyến & Giao Diện:** Tuyến `/doctor` $\rightarrow$ Màn hình `DoctorDashboard.tsx, DocumentSummarizerPage.tsx`
-> - **Cơ Sở Dữ Liệu & Di Trú Flyway:** Bảng `N/A (In-Memory Caffeine L1)` $\rightarrow$ Bản di trú `N/A`
-> - **Tầng Dịch Vụ & Kho Dữ Liệu:** `ClinicalOntologyService, TwoLayerCacheService` $\rightarrow$ `N/A (Bản thể luận LOINC QĐ 3280/QĐ-BYT)`
-> - **Kiểm Thử Tự Động (Unit / Integration Test):** `ClinicalOntologyServiceTest.java` (**100% PASS**)
-
-| Attribute | Specification Details |
-| :--- | :--- |
-| **Use Case ID** | `UC-DOC-07` |
-| **Use Case Name** | Autocomplete Lab Indicators with LOINC |
-| **Created By** | SE-AI Capstone Team |
-| **Created Date** | 15/02/2026 |
-| **Primary Actor** | Doctor |
-| **Secondary Actor** | Clinical Ontology Registry (WHO ICD-10 & LOINC), PDF Scribe |
-| **Description** | MediAssist-AI Clinical Ontology Subsystem — Standardized LOINC lab test code and description selected. |
-| **Trigger** | Doctor searches lab test indicator in encounter form. |
-| **Pre-conditions** | LOINC and MOH Decision 3280/QĐ-BYT loaded in `ClinicalOntologyService`. |
-| **Post-conditions** | Standardized LOINC lab test code and description selected. |
-| **Normal Flow** | Step 1: Doctor types test name in "Chỉ định cận lâm sàng" (e.g., "glucose", "2345-7").<br>Step 2: Frontend calls HTTP GET `/api/v1/clinical/ontology/lab-indicators?query=glucose&limit=10`.<br>Step 3: Backend returns `List<LabIndicatorDto>` (loincCode, testName, category, referenceRange).<br>Step 4: Doctor selects test item; test code is appended to clinical notes. |
-| **Alternative Flow** | None. |
-| **Exceptions** | None. |
-| **Priority** | High (P1) |
-| **Frequency of Use** | Medium (Periodic / Administrative) |
-| **Business Rules** | None. |
-| **Data Entities Involved** | None (in-memory ontology lookup). |
-| **User Interface Controls** | LOINC search input, test chip list. |
 
 ---
 
@@ -1225,38 +1048,6 @@ graph TD
 | **Business Rules** | - BR-31: Bác sĩ chưa được xác thực (`is_verified = false`) bị loại trừ hoàn toàn khỏi danh sách tìm kiếm công khai và lịch đặt hẹn của bệnh nhân.<br>- BR-32: Bản scan CCHN được bảo vệ theo chuẩn HIPAA / Nghị định 96/2023/NĐ-CP: chỉ lưu trên bucket private, xem qua signed URL 900 giây có kiểm tra định danh JWT. |
 | **Data Entities Involved** | `users`, `doctor_profiles`, `doctor_specialties`, `specialties`, `audit_logs`. |
 | **User Interface Controls** | Verification Status Banner (4 trạng thái), Upload Zone kéo thả MinIO S3 Storage, Document Badge xem tệp, Date Picker ngày cấp, Textarea phạm vi chuyên môn, Modal Document Inspector, Button `Gửi hồ sơ thẩm định CCHN`. |
-
----
-
-#### UC-DOC-13: In Phiếu Khám & Bệnh Án Qua Trình Duyệt (`window.print()`) (Browser Print Consultation Record)
-
-> [!IMPORTANT]
-> **ÁNH XẠ KỸ THUẬT 1-TO-1 (TECHNICAL TRACEABILITY MAPPING)**
-> - **Backend Controller & Endpoint:** Dữ liệu hồ sơ tải từ `AppointmentController` (`GET /api/v1/appointments/{id}`); riêng `MedicalDocumentController` (`GET /api/v1/documents/sample-random-pdf`) + `MeddiesPdfGeneratorService` chỉ phục vụ sinh phiếu xét nghiệm mẫu thử nghiệm OCR trên Landing Page.
-> - **Frontend Tuyến & Giao Diện:** Tuyến `/doctor, /doctor/patients, /patient` $\rightarrow$ Màn hình `DoctorDashboard.tsx`, `DoctorPatientRecordsPage.tsx`, `PatientDashboard.tsx` (gọi trực tiếp `window.print()`).
-> - **Cơ Sở Dữ Liệu & Di Trú Flyway:** Bảng `appointments` $\rightarrow$ Bản di trú `V1__initial_schema.sql, V36__remove_vitals_and_prescriptions.sql`
-> - **Kiểm Thử Tự Động (Unit / Integration Test):** `MeddiesPdfGeneratorServiceTest.java` (**100% PASS**)
-
-| Attribute | Specification Details |
-| :--- | :--- |
-| **Use Case ID** | `UC-DOC-13` |
-| **Use Case Name** | Print Consultation & Medical Record via Browser (`window.print()`) |
-| **Created By** | SE-AI Capstone Team |
-| **Created Date** | 15/02/2026 |
-| **Primary Actor** | Doctor, Patient |
-| **Secondary Actor** | Browser Print / Save-as-PDF Dialog |
-| **Description** | Printable clinical encounter summary rendered cleanly via browser `window.print()` (Save as PDF with full Unicode Vietnamese typography). |
-| **Trigger** | User clicks Print button on encounter record card/modal. |
-| **Pre-conditions** | Appointment details are loaded. |
-| **Post-conditions** | Browser print dialog opens ready for physical printing or Save-as-PDF export. |
-| **Normal Flow** | Step 1: User opens an encounter summary on `DoctorDashboard`, `DoctorPatientRecordsPage`, or `PatientDashboard`.<br>Step 2: User clicks the Print button (`onClick={() => window.print()}`).<br>Step 3: Browser opens native print/Save-as-PDF preview showing patient info, ICD-10 diagnosis, clinical notes, and treatment plan. |
-| **Alternative Flow** | - Demo Sample PDF: `LandingPage.tsx` calls `GET /api/v1/documents/sample-random-pdf` (`MeddiesPdfGeneratorService`) to generate a sample laboratory PDF for trying OCR. |
-| **Exceptions** | None. |
-| **Priority** | Medium (P2) |
-| **Frequency of Use** | Medium (Periodic / Administrative) |
-| **Business Rules** | None. |
-| **Data Entities Involved** | `appointments`, `doctor_profiles`, `users`. |
-| **User Interface Controls** | Print button (`window.print()`) on Doctor/Patient encounter views. |
 
 ---
 
@@ -1663,28 +1454,17 @@ graph TD
 
 ---
 
-#### UC-ONT-01: Tra Cứu Bản Thể Luận Y Khoa Nội Bộ Bác Sĩ & Lõi Strict Vector-RAG (Doctor Ontology Lookup & Internal Vector-RAG Engine)
-
-> [!IMPORTANT]
-> **ÁNH XẠ KỸ THUẬT 1-TO-1 (TECHNICAL TRACEABILITY MAPPING)**
-> - **Backend Controller & Endpoint:** `ClinicalOntologyController` $\rightarrow$ `GET /api/v1/clinical/ontology/icd10`, `GET /api/v1/clinical/ontology/icd10/{code}`, `GET /api/v1/clinical/ontology/lab-indicators`, `GET /api/v1/clinical/ontology/lab-indicators/{loincCode}` (**Yêu cầu xác thực `ROLE_DOCTOR` / `ROLE_ADMIN`**; toàn bộ endpoint truy xuất Vector KB thô được giữ nội bộ Backend không công khai ra HTTP).
-> - **Frontend Tuyến & Giao Diện:** Tích hợp tra cứu mã bệnh ICD-10 trực tiếp trong màn hình chẩn đoán lâm sàng Bác sĩ `DoctorDashboard.tsx` (không có trang kho dữ liệu công khai).
-> - **Cơ Sở Dữ Liệu & Di Trú Flyway:** Bảng `clinical_knowledge_chunks` (`vector(1536)` + HNSW Index `idx_clinical_knowledge_hnsw_cosine`, **189 chunks = 120 ICD-10 + 45 LOINC + 24 Phác đồ BYT**), `doctor_profiles` $\rightarrow$ Bản di trú `V31__clinical_knowledge_vector_kb.sql`
-> - **Tầng Dịch Vụ & Kho Dữ Liệu:** `ClinicalKnowledgeRagService`, `ClinicalOntologyService`, `EmbeddingService`, `TriageService`, `MedicalDocumentAnalysisService`, `ClinicalRagService`
-> - **Kiểm Thử Tự Động (Unit / Integration Test):** `ClinicalKnowledgeRagServiceTest.java`, `ClinicalOntologyServiceTest.java`, `TriageServiceTest.java`, `ClinicalRagServiceTest.java`, `MedicalDocumentAnalysisServiceTest.java` (**100% PASS**)
-
-| Attribute | Specification Details |
-| :--- | :--- |
-| **Use Case ID** | `UC-ONT-01` |
-| **Use Case Name** | Internal Clinical Ontology & Strict Vector-RAG Grounding |
-| **Primary Actor** | Doctor (Tra cứu mã ICD-10 lúc khám) / Backend Triage & Document RAG Pipelines (Internal Strict Vector-RAG) |
-| **Description** | Toàn bộ kho tri thức y khoa chuẩn (**120** bệnh WHO ICD-10 phủ đều 12 chuyên khoa gồm cả Nhi khoa, **45** chỉ số LOINC/QĐ 3280/QĐ-BYT, **24** phác đồ phân luồng & cờ đỏ BYT — tổng **189** chunks) được vector hóa 1536 chiều trong `clinical_knowledge_chunks` (`pgvector`) và vận hành ngầm bên trong cả **`TriageService`** (Top-5 chunks) lẫn **`MedicalDocumentAnalysisService`** (Top-4 chunks + bảng đối soát LOINC) để đối soát chứng cứ trước khi gọi LLM (`gemini-3-flash-preview`). Không phơi bày bảng Vector DB công khai ra Web hay JSON phản hồi của bệnh nhân. |
-| **Normal Flow** | Step 1: Bác sĩ đăng nhập tại `DoctorDashboard.tsx` gọi `GET /api/v1/clinical/ontology/icd10` để tìm và gán mã ICD-10 chính xác.<br>Step 2: Trong luồng Triage (`/api/v1/triage/assess`) và Phân tích tài liệu/OCR (`/api/v1/documents/analyze`), Backend tự động truy xuất ngầm các khối tri thức từ `clinical_knowledge_chunks` và bác sĩ phù hợp từ `doctor_profiles` qua `pgvector`, tiêm vào ngữ cảnh LLM (`ClinicalRagService`) biên tập tiếng Việt an toàn và chỉ trả kết quả lâm sàng + gợi ý bác sĩ cho người bệnh. |
-
-
-
 ---
 
-## 3. FUNCTIONAL REQUIREMENTS
+## 3. Phụ Lục: Cơ Chế Nội Bộ, API Dịch Vụ Nền & Hạng Mục Đã Tinh Gọn (Không Tính Là Use Case Độc Lập)
 
----
+Nhằm đảm bảo danh mục **41 Use Cases** ở Phần 2 phản ánh **ánh xạ 1–1 tuyệt đối** với các luồng người dùng End-to-End có thật trên giao diện & API, các thành phần dưới đây được tách riêng để tránh đếm trùng hoặc liệt kê tính năng chưa hoàn thiện E2E:
+
+| Phân loại | Hạng mục | Thực trạng kỹ thuật trong mã nguồn hiện tại |
+| :--- | :--- | :--- |
+| **Đã gỡ ở `V36` (Schema/Backend/UI)** | Sinh hiệu (`NEWS-2` / `vital_signs_json`) & Kê đơn ngoại trú (`prescriptions`, `prescription_items`, `prescription_json`) | Đã xóa hoàn toàn theo góp ý Hội đồng 1.1; EMR tập trung vào mã WHO ICD-10, ghi chú lâm sàng và `treatment_plan`. |
+| **Đã gỡ ở `V37` (Schema/Backend/UI)** | Hàng đợi STT (`queue_number`), Check-in (`CHECKED_IN`, `UC-PAT-13`), `NO_SHOW`, Phiếu QR vào phòng (`UC-PAT-11`) | Lịch hẹn chuẩn hóa theo vòng đời 4 trạng thái: `SCHEDULED → IN_PROGRESS → COMPLETED / CANCELLED`. |
+| **Tích hợp sẵn trong UC khác** | Phòng thủ 5 cấp (tích hợp trong `UC-PAT-01`), Đọc chỉ số LOINC (tích hợp trong `UC-PAT-05`), Chia đôi màn hình (tích hợp trong `UC-DOC-03`), Strict Vector-RAG V31 (`189 chunks`) | Không phải màn hình người dùng độc lập; chạy tự động xuyên suốt luồng Triage, OCR và Consultation Desk. |
+| **API nội bộ (Không có màn hình UI riêng)** | `POST /api/v1/pii/deidentify` (`MedicalPiiService`), `GET /api/v1/clinical/ontology/lab-indicators` (`45` chỉ số LOINC), `GET /api/v1/payments/history`, `PATCH /api/v1/appointments/{id}/reschedule` (cho Doctor/Admin) | PII & LOINC chạy ngầm ở Backend phục vụ an toàn dữ liệu và đối soát OCR; không làm giao diện người dùng độc lập. |
+| **In trình duyệt / Tệp mẫu** | In bệnh án (`window.print()` trên `DoctorDashboard.tsx`, `DoctorPatientRecordsPage.tsx`, `PatientDashboard.tsx`) & `MeddiesPdfGeneratorService` (`GET /api/v1/documents/sample-random-pdf`) | Hệ thống dùng hộp thoại in/lưu PDF của trình duyệt thay vì bộ xuất PDF riêng; `MeddiesPdfGeneratorService` chỉ tạo phiếu mẫu demo OCR. |
+| **Ngoài phạm vi khóa luận** | Đổi mật khẩu khi đã đăng nhập (`UC-COMM-03` cũ), Sửa/Xóa chuyên khoa, Ứng dụng Native Mobile (iOS/Android), Thanh toán nội địa thật (chỉ dùng **Stripe Sandbox** trên UI) | Đổi mật khẩu thực hiện qua Quên & Đặt lại mật khẩu (`UC-COMM-05`); mobile dùng Responsive Web (`390×844`, kiểm chứng bằng `e2e/mobile-nav.spec.ts`). |

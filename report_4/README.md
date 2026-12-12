@@ -7,8 +7,8 @@
 
 | Tên Tệp Tin | Định Dạng | Mô Tả Vai Trò & Hướng Dẫn Sử Dụng |
 | :--- | :---: | :--- |
-| **`REPORT_4_SDD_SOFTWARE_DESIGN_DOCUMENT.md`** | Markdown | **Văn bản Báo cáo Khóa luận Chính thức (Report 4):** Chuẩn IEEE 1016-2009 (4.322 dòng, 88 biểu đồ Mermaid), bao gồm kiến trúc 5 tầng, cấu trúc gói Front-end & Back-end, CSDL 17 bảng 3NF với 4 Sub-ERD phân hệ, và 28 luồng nghiệp vụ cốt lõi được đặc tả theo cấu trúc 4 phần nghiêm ngặt (Class Diagram + Spec Table, Sequence Main Flow + Step Table, Sequence Error Flow + AppException Matrix). |
-| **`REPORT_4_EXECUTIVE_SUMMARY.md`** | Markdown | **Bản Tóm Tắt Quản Trị Dành Cho Hội Đồng (2 trang):** Trọng tâm quy mô 88 biểu đồ Mermaid, chuẩn đặc tả 4 phần cho 28 workflows, mô hình Table-per-Type ERD 17 bảng, kỹ thuật Session-Level Tuning HNSW và kịch bản trả lời 5 câu hỏi phản biện then chốt của Thầy Cô về SDD. |
+| **`REPORT_4_SDD_SOFTWARE_DESIGN_DOCUMENT.md`** | Markdown | **Văn bản Báo cáo Khóa luận Chính thức (Report 4):** Chuẩn IEEE 1016-2009 (4.322 dòng, 88 biểu đồ Mermaid), bao gồm kiến trúc 5 tầng, cấu trúc gói Front-end & Back-end, CSDL 20 bảng 3NF + `pgvector` (`V1–V37`) với 4 Sub-ERD phân hệ, và 28 luồng nghiệp vụ cốt lõi được đặc tả theo cấu trúc 4 phần nghiêm ngặt (Class Diagram + Spec Table, Sequence Main Flow + Step Table, Sequence Error Flow + AppException Matrix). |
+| **`REPORT_4_EXECUTIVE_SUMMARY.md`** | Markdown | **Bản Tóm Tắt Quản Trị Dành Cho Hội Đồng (2 trang):** Trọng tâm quy mô 88 biểu đồ Mermaid, chuẩn đặc tả 4 phần cho 28 workflows, mô hình Table-per-Type ERD 20 bảng (`V1–V37`), kỹ thuật Session-Level Tuning HNSW và kịch bản trả lời 5 câu hỏi phản biện then chốt của Thầy Cô về SDD. |
 | **`index.html`** | HTML5 / JS | **Trình Xem Tương Tác & Xuất PDF Trực Quan (Interactive Viewer):** Tự động render 88 biểu đồ Mermaid sắc nét, hỗ trợ responsive, thanh điều hướng sidebar mục lục và nút **Print / Save PDF** chuẩn in ấn A4. |
 | **`README.md`** | Markdown | Tệp hướng dẫn tổng quan danh mục tài liệu (tệp này). |
 
@@ -37,7 +37,7 @@
 ### 🔗 DANH MỤC TRUY VẾT LIÊN KẾT BỘ 5 BÁO CÁO CAPSTONE
 * **Report 1:** `report_1/REPORT_1_PROJECT_CHARTER_AND_PLAN.md` (Project Charter & PMBOK Plan)
 * **Report 2:** `report_2/REPORT_2_REQUIREMENTS_ANALYSIS_AND_DOMAIN_MODEL.md` (ISO 29148 & DDD)
-* **Report 3:** `report_3/REPORT_3_SRS_SOFTWARE_REQUIREMENTS_SPECIFICATION.md` (IEEE 830 - 49 Use Cases)
+* **Report 3:** `report_3/REPORT_3_SRS_SOFTWARE_REQUIREMENTS_SPECIFICATION.md` (IEEE 830 - 41 Active Use Cases)
 * **Report 4:** `report_4/REPORT_4_SDD_SOFTWARE_DESIGN_DOCUMENT.md` (Tệp này - IEEE 1016 - 88 Diagrams)
 * **Report 5:** `docs/TEST_REPORT_MediAssist_AI.md` (IEEE 829 - 457/457 Passing Tests trên 48 Test Classes, 126 TCs, 74 Playwright E2E)
 * **Slide Bảo Vệ:** `docs/CAPSTONE_PRESENTATION_SLIDES.md` (24 Slides)
