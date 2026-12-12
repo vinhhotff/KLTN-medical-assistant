@@ -7,6 +7,25 @@
 
 ---
 
+## [2026-12-12 09:18:00] - TÁI CẤU TRÚC KHO LƯU TRỮ GITHUB GỌN CHUẨN 7 THƯ MỤC DOANH NGHIỆP (`feature/reorg-github-structure` -> `develop` -> `master` tag `v3.0.6-defense-clean-repo`)
+
+* **Hành động thực hiện (Branch GitFlow `feature/reorg-github-structure`):** Quy hoạch lại toàn bộ root repository từ `18` thư mục + `18` tệp rời rạc thành đúng **7 thư mục chính** (`backend/`, `frontend/`, `infra/`, `data/`, `scripts/`, `tests/`, `docs/`) cùng `.github/`, `.githooks/` và `7` tệp cấu hình gốc (`README.md`, `docker-compose.yml`, `AGENTS.md`, `GEMINI.md`, `.cursorrules`, `.env.example`, `.gitignore`).
+* **Danh sách thay đổi kiến trúc tệp (`[NEW]` / `[MOD]` / `[DEL]`):**
+  * `[NEW]` `infra/`: Hợp nhất `infra/nginx/`, `infra/pgvector-scaling/`, `infra/docker-compose.prod.yml`, `infra/docker-compose.home.yml` và cập nhật toàn bộ đường dẫn context (`../backend`, `../frontend`) + Nginx.
+  * `[NEW]` `docs/portal/` & `docs/reports/report_{1..5}/`: Đưa `report_1..5` vào `docs/reports/`, đưa `review_2/` vào `docs/portal/review_2/`, hợp nhất thành **1 tệp `docs/portal/docs-bundle.js` duy nhất** (`1299.0 KB`, `21` tài liệu), sửa toàn bộ liên kết HTML/Mermaid (`0` broken HTML links).
+  * `[NEW]` `docs/archive/`, `docs/design/`, `docs/images/preview.jpg`, `docs/ARCHITECTURE.md`, `docs/ROADMAP.md`, `.github/CONTRIBUTING.md`, `tests/test_flyway_verification.py`.
+  * `[MOD]` Cập nhật `README.md`, `.gitignore`, `docs/portal/index.html`, `docs/portal/review_2/index.html`, `docs/ARCHITECTURE.md`, `docs/TEST_REPORT_MediAssist_AI.md`, `docs/internal/*`, `docs/reports/report_{1..5}/README.md`, `scripts/*.py` (`compile_docs_bundle.py`, `patch_docs_viewer.py`, `update_report5_excel.py`, `verify_security_owasp.py`, `build_test_report.py`).
+  * `[DEL]` Xóa `5` bản sao trùng lặp `docs-bundle.js`, `skills-lock.json`, `FPT_HuuTN_ MediAssist_AI.pages`, và gỡ theo dõi `.agents/` khỏi Git (`git rm -r --cached .agents`, giữ nguyên trên ổ đĩa local cho Antigravity skills).
+* **Tài liệu đã đồng bộ:** `README.md`, `docs/README.md`, `docs/ARCHITECTURE.md`, `docs/ROADMAP.md`, `docs/TEST_REPORT_MediAssist_AI.md`, `docs/BIEN_BAN_GIAI_TRINH_HOI_DONG.md`, `docs/portal/*`, `docs/reports/report_{1..5}/*`, `.github/CONTRIBUTING.md`.
+* **Bằng chứng kiểm chứng (Chạy thực tế sau khi tái cấu trúc):**
+  * **Backend Maven Tests (`mvn -f backend/pom.xml test`):** **513 / 513 PASS** (`0` Failure, `0` Error, `0` Skipped — `22.31s`).
+  * **Frontend Production Build (`VITE_USE_MOCK=false npm run build`):** **0 lỗi TypeScript**, `2,355 modules` build sạch trong `4.51s`.
+  * **Docker Compose Syntax & Path Validation:** Cả 4 cấu hình (`docker-compose.yml`, `infra/docker-compose.prod.yml`, `infra/docker-compose.home.yml`, `infra/pgvector-scaling/docker-compose.16gb.yml`) đều hợp lệ `config --quiet`.
+  * **Portal Link & Bundle Check:** `compile_docs_bundle.py` thành công (`21` docs, `1299.0 KB`); trình kiểm tra liên kết trên `8` tệp HTML đạt **`0` broken links**.
+* **Điểm nóng Tech Lead cần Review:** GitHub root nay chỉ còn `7` thư mục rõ ràng, không còn rác hay nhân bản `docs-bundle.js`; toàn bộ CI, Docker Compose, Interactive Portal và Google Doc Biên bản (`1iDmjZni_TDKkCj0oCgyv0hnLs8RbxYDrDaeEI01qLD0`) đồng bộ 1:1 với tag `v3.0.6-defense-clean-repo`.
+
+---
+
 ## [2026-12-12 08:48:00] - ĐỒNG BỘ 100% HỆ THỐNG TÀI LIỆU KLTN & BUNDLE VỀ ĐÚNG 41 ACTIVE USE CASES, 20 BẢNG (`V1–V37`), STRIPE SANDBOX (`feature/sync-docs-41uc-clean` -> `develop` -> `master` tag `v3.0.5-defense-sync`)
 - **Thời gian & Tiêu đề:** `2026-12-12 08:48:00` — Thanh lọc toàn diện dữ liệu auto-gen cũ/lệch chuẩn trên toàn bộ `docs/`, `report_1..5/`, `scripts/compile_docs_bundle.py` và 6 tệp `docs-bundle.js`, đưa toàn bộ hồ sơ về một nguồn sự thật duy nhất khớp 100% với mã nguồn thực tế (`41 Active Use Cases`, `20` bảng PostgreSQL 16 + `pgvector`, `37` Flyway migrations `V1–V37`, Stripe Checkout Sandbox).
 - **Quyết định kỹ thuật & Thay đổi chính:**

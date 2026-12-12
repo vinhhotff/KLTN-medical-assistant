@@ -14,7 +14,7 @@ if ($LASTEXITCODE -ne 0) {
     docker desktop start
 }
 
-docker compose -f docker-compose.yml -f docker-compose.home.yml up -d
+docker compose -f docker-compose.yml -f infra/docker-compose.home.yml up -d
 
 if (-not (Test-Path (Join-Path $repoRoot "frontend\dist\index.html"))) {
     Write-Host "2/4 Building frontend/dist production bundle..." -ForegroundColor Cyan

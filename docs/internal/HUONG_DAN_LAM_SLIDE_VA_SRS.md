@@ -21,7 +21,7 @@
 
 ## 1. BẢN ĐỒ TỔNG THỂ HỆ SINH THÁI TÀI LIỆU KLTN
 
-Toàn bộ tài liệu kỹ thuật trong thư mục `docs/` và `pgvector_scaling_16gb/` được kết nối chặt chẽ theo sơ đồ phân nhiệm:
+Toàn bộ tài liệu kỹ thuật trong thư mục `docs/` và `infra/pgvector-scaling/` được kết nối chặt chẽ theo sơ đồ phân nhiệm:
 
 ```
                                   HỆ SINH THÁI TÀI LIỆU KLTN
@@ -36,18 +36,18 @@ SLIDES.md (24 slides)
 
 | Nhu Cầu Của Bạn | Tệp Cần Mở Ngay | Giá Trị Cung Cấp |
 | :--- | :--- | :--- |
-| **Làm Slide Canva/PPT** | [`docs/CAPSTONE_PRESENTATION_SLIDES.md`](./CAPSTONE_PRESENTATION_SLIDES.md) | Bộ 24 slide chia sẵn visual, bullet points, kịch bản thuyết trình từng giây và bẫy phản biện. |
-| **Viết & Nộp File SRS** | [`docs/SRS_MediAssist_AI.md`](./SRS_MediAssist_AI.md) | Chuẩn IEEE 830: Đặc tả FR-VEC-01..07, NFR, Động cơ 5 tầng, Ma trận truy vết RTM. |
-| **Luyện Phản Biện Hội Đồng** | [`docs/CAPSTONE_DEFENSE.md`](./CAPSTONE_DEFENSE.md) | 20 câu hỏi - câu trả lời mẫu chuyên sâu cấp chuyên gia. |
-| **Phao Cứu Sinh Nhanh (Cheat Sheet)** | [`pgvector_scaling_16gb/CAPSTONE_DEFENSE_CHEAT_SHEET.md`](../pgvector_scaling_16gb/CAPSTONE_DEFENSE_CHEAT_SHEET.md) | 8 câu hỏi cốt lõi về Meddies, pgvector, HNSW, và live demo. |
+| **Làm Slide Canva/PPT** | [`docs/CAPSTONE_PRESENTATION_SLIDES.md`](../CAPSTONE_PRESENTATION_SLIDES.md) | Bộ 24 slide chia sẵn visual, bullet points, kịch bản thuyết trình từng giây và bẫy phản biện. |
+| **Viết & Nộp File SRS** | [`docs/SRS_MediAssist_AI.md`](../SRS_MediAssist_AI.md) | Chuẩn IEEE 830: Đặc tả FR-VEC-01..07, NFR, Động cơ 5 tầng, Ma trận truy vết RTM. |
+| **Luyện Phản Biện Hội Đồng** | [`docs/CAPSTONE_DEFENSE.md`](../CAPSTONE_DEFENSE.md) | 20 câu hỏi - câu trả lời mẫu chuyên sâu cấp chuyên gia. |
+| **Phao Cứu Sinh Nhanh (Cheat Sheet)** | [`../infra/pgvector-scaling/CAPSTONE_DEFENSE_CHEAT_SHEET.md`](../../infra/pgvector-scaling/CAPSTONE_DEFENSE_CHEAT_SHEET.md) | 8 câu hỏi cốt lõi về Meddies, pgvector, HNSW, và live demo. |
 | **Lấy Số Liệu Đưa Vào Luận Văn** | [`docs/VECTOR_BENCHMARK_REPORT.md`](./VECTOR_BENCHMARK_REPORT.md) | Bảng đối chứng thực nghiệm: Top-1 tăng 3.9 lần (23.2%), Recall@3 33.0%, Latency 0.72ms. |
-| **Mở Rộng Máy Chủ 16GB RAM** | [`pgvector_scaling_16gb/README.md`](../pgvector_scaling_16gb/README.md) | Cấu hình Docker Compose 4GB shared_buffers, script SQL HNSW $m=32, ef\_construction=256$. |
+| **Mở Rộng Máy Chủ 16GB RAM** | [`../infra/pgvector-scaling/README.md`](../../infra/pgvector-scaling/README.md) | Cấu hình Docker Compose 4GB shared_buffers, script SQL HNSW $m=32, ef\_construction=256$. |
 
 ---
 
 ## 2. HƯỚNG DẪN CHI TIẾT: SOẠN BỘ SLIDE THUYẾT TRÌNH 24 SLIDE
 
-Tệp nguồn: [`docs/CAPSTONE_PRESENTATION_SLIDES.md`](./CAPSTONE_PRESENTATION_SLIDES.md).
+Tệp nguồn: [`docs/CAPSTONE_PRESENTATION_SLIDES.md`](../CAPSTONE_PRESENTATION_SLIDES.md).
 
 ### 🎨 Cách Thức Thiết Kế Trên Canva / PowerPoint:
 1. **Tone màu chủ đạo (Color Palette):**
@@ -73,7 +73,7 @@ Tệp nguồn: [`docs/CAPSTONE_PRESENTATION_SLIDES.md`](./CAPSTONE_PRESENTATION_
 
 ## 3. HƯỚNG DẪN CHI TIẾT: KHAI THÁC & HOÀN THIỆN FILE SRS (IEEE 830)
 
-Tệp nguồn: [`docs/SRS_MediAssist_AI.md`](./SRS_MediAssist_AI.md).
+Tệp nguồn: [`docs/SRS_MediAssist_AI.md`](../SRS_MediAssist_AI.md).
 
 Nếu giảng viên yêu cầu nộp bản **Software Requirement Specification (SRS)** chính thức:
 
@@ -114,7 +114,7 @@ Khi viết báo cáo Khóa Luận Tốt Nghiệp bằng Word / LaTeX, bạn lấ
 │ Chương 1  │ Tổng Quan & Đặt Vấn Đề           │ docs/STORYTELLING.md    │
 │           │                                  │ docs/CAPSTONE_SPEC.md   │
 ├───────────┼──────────────────────────────────┼─────────────────────────┤
-│ Chương 2  │ Cơ Sở Lý Thuyết & Công Nghệ      │ ARCHITECTURE.md         │
+│ Chương 2  │ Cơ Sở Lý Thuyết & Công Nghệ      │ docs/ARCHITECTURE.md    │
 │           │                                  │ ENTERPRISE_ALGORITHMS.md│
 ├───────────┼──────────────────────────────────┼─────────────────────────┤
 │ Chương 3  │ Phân Tích & Thiết Kế Hệ Thống    │ docs/SRS_MediAssist.md  │
@@ -129,11 +129,11 @@ Khi viết báo cáo Khóa Luận Tốt Nghiệp bằng Word / LaTeX, bạn lấ
 └───────────┴──────────────────────────────────┴─────────────────────────┘
 ```
 
-* **Chương 1:** Lấy bối cảnh quá tải bệnh viện, 3 Personas (Bác sĩ, Bệnh nhân, Admin) từ [`docs/STORYTELLING.md`](./STORYTELLING.md).
-* **Chương 2:** Lấy kiến trúc Modular Monolith, Dual-Auth, lý thuyết Mạng nơ-ron Transformer và đồ thị HNSW từ [`ARCHITECTURE.md`](../ARCHITECTURE.md) và [`docs/ENTERPRISE_ALGORITHMS_AND_RESILIENCE.md`](./ENTERPRISE_ALGORITHMS_AND_RESILIENCE.md).
-* **Chương 3:** Lấy 49 Use Cases chuẩn 17 trường từ [`docs/SRS_MediAssist_AI.md`](./SRS_MediAssist_AI.md), 22 Flyway DDL (V1-V22) từ [`docs/DATABASE_DESIGN.md`](./DATABASE_DESIGN.md), và bảng FR/NFR từ [`docs/SRS_MediAssist_AI.md`](./SRS_MediAssist_AI.md).
-* **Chương 4:** Lấy quy trình bóc tách OCR từ [`docs/DOCUMENT_SCAN_PIPELINE.md`](./DOCUMENT_SCAN_PIPELINE.md) và Động cơ phòng thủ 5 tầng, Vietnamese NegEx, WHRF-SOTA Re-ranking từ [`docs/ENTERPRISE_ALGORITHMS_AND_RESILIENCE.md`](./ENTERPRISE_ALGORITHMS_AND_RESILIENCE.md).
-* **Chương 5:** Lấy bảng số liệu đo đạc thực nghiệm trên 500 ca bệnh Meddies từ [`docs/VECTOR_BENCHMARK_REPORT.md`](./VECTOR_BENCHMARK_REPORT.md) và kết quả k6 Load Test từ [`docs/CAPSTONE_DEFENSE.md`](./CAPSTONE_DEFENSE.md).
+* **Chương 1:** Lấy bối cảnh quá tải bệnh viện, 3 Personas (Bác sĩ, Bệnh nhân, Admin) từ [`docs/STORYTELLING.md`](../STORYTELLING.md).
+* **Chương 2:** Lấy kiến trúc Modular Monolith, Dual-Auth, lý thuyết Mạng nơ-ron Transformer và đồ thị HNSW từ [`ARCHITECTURE.md`](../ARCHITECTURE.md) và [`docs/ENTERPRISE_ALGORITHMS_AND_RESILIENCE.md`](../ENTERPRISE_ALGORITHMS_AND_RESILIENCE.md).
+* **Chương 3:** Lấy 49 Use Cases chuẩn 17 trường từ [`docs/SRS_MediAssist_AI.md`](../SRS_MediAssist_AI.md), 22 Flyway DDL (V1-V22) từ [`docs/DATABASE_DESIGN.md`](../DATABASE_DESIGN.md), và bảng FR/NFR từ [`docs/SRS_MediAssist_AI.md`](../SRS_MediAssist_AI.md).
+* **Chương 4:** Lấy quy trình bóc tách OCR từ [`docs/DOCUMENT_SCAN_PIPELINE.md`](../DOCUMENT_SCAN_PIPELINE.md) và Động cơ phòng thủ 5 tầng, Vietnamese NegEx, WHRF-SOTA Re-ranking từ [`docs/ENTERPRISE_ALGORITHMS_AND_RESILIENCE.md`](../ENTERPRISE_ALGORITHMS_AND_RESILIENCE.md).
+* **Chương 5:** Lấy bảng số liệu đo đạc thực nghiệm trên 500 ca bệnh Meddies từ [`docs/VECTOR_BENCHMARK_REPORT.md`](./VECTOR_BENCHMARK_REPORT.md) và kết quả k6 Load Test từ [`docs/CAPSTONE_DEFENSE.md`](../CAPSTONE_DEFENSE.md).
 
 ---
 
@@ -160,7 +160,7 @@ Khi bảo vệ trước Hội đồng, đây là 5 câu hỏi Thầy Cô hay h�
   *"Dạ thưa Thầy Cô, hoàn toàn chịu tải mượt mà: Mỗi vector 1536 chiều chỉ chiếm 6.14 KB, đồ thị HNSW chiếm 6-8 KB $\rightarrow$ Tổng cộng khoảng 12 - 15 KB cho mỗi bác sĩ.
   - Quy mô 10.000 bác sĩ chỉ tốn 150 MB RAM (Dưới 2% RAM).
   - Quy mô 50.000 bác sĩ (toàn quốc) chỉ tốn 750 MB RAM, nằm trọn trong RAM máy chủ.
-  - Toàn bộ 150.000 ca bệnh Meddies cũng chỉ chiếm 2.2 GB RAM và 6 GB SSD. Nhóm đã đóng gói sẵn cấu hình Docker Compose 4GB `shared_buffers` trong thư mục `pgvector_scaling_16gb/` sẵn sàng triển khai."*
+  - Toàn bộ 150.000 ca bệnh Meddies cũng chỉ chiếm 2.2 GB RAM và 6 GB SSD. Nhóm đã đóng gói sẵn cấu hình Docker Compose 4GB `shared_buffers` trong thư mục `infra/pgvector-scaling/` sẵn sàng triển khai."*
 
 ### Câu 5: "Làm sao biết pgvector đang dùng Index Scan thật hay đang quét tuần tự toàn bảng (Seq Scan)?"
 * **Trả lời kỹ thuật sâu:**  

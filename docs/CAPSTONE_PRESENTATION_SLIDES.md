@@ -500,12 +500,12 @@
     - **10.000 Bác sĩ:** Chỉ tốn $150\text{ MB}$ RAM, độ trễ $< 1\text{ms}$.
     - **50.000 Bác sĩ (Quy mô toàn quốc):** Tốn $750\text{ MB}$ RAM, nằm trọn vẹn trong RAM máy 16GB.
     - **Toàn bộ 150.000 Hồ sơ Meddies:** Chỉ chiếm $2.2\text{ GB}$ RAM và $6\text{ GB}$ SSD.
-  - **Gói triển khai sẵn sàng trong thư mục `pgvector_scaling_16gb/`:**
+  - **Gói triển khai sẵn sàng trong thư mục `infra/pgvector-scaling/`:**
     - `docker-compose.16gb.yml` cấp sẵn 4GB `shared_buffers` và 4 parallel workers.
     - `tune_hnsw_ultra_precision.sql` nâng cấp $m = 32, ef\_construction = 256$.
     - `run_scaled_pipeline.sh` chạy mở rộng chỉ với 1 click.
 * **Kịch bản lời thoại (Speaker Notes):**
-  > *"Về khả năng mở rộng, nhóm đã tính toán chi tiết và đóng gói giải pháp mở rộng trên máy chủ tiêu chuẩn 16GB RAM trong thư mục pgvector_scaling_16gb. Ngay cả khi mở rộng lên 50.000 bác sĩ trên toàn quốc hoặc nạp toàn bộ 150.000 ca bệnh Meddies, hệ thống cũng chỉ tiêu tốn hơn 2GB RAM, hoàn toàn nằm trọn trong bộ nhớ đệm và duy trì thời gian phản hồi dưới 1 mili-giây."*
+  > *"Về khả năng mở rộng, nhóm đã tính toán chi tiết và đóng gói giải pháp mở rộng trên máy chủ tiêu chuẩn 16GB RAM trong thư mục infra/pgvector-scaling. Ngay cả khi mở rộng lên 50.000 bác sĩ trên toàn quốc hoặc nạp toàn bộ 150.000 ca bệnh Meddies, hệ thống cũng chỉ tiêu tốn hơn 2GB RAM, hoàn toàn nằm trọn trong bộ nhớ đệm và duy trì thời gian phản hồi dưới 1 mili-giây."*
 
 ---
 
@@ -552,7 +552,7 @@
 | :--- | :--- | :--- |
 | **Soạn Slide PowerPoint / Canva** | `docs/CAPSTONE_PRESENTATION_SLIDES.md` | Bộ 24 slide, bố cục visual, kịch bản thuyết trình từng câu (File này). |
 | **Trả lời phản biện Hội đồng (Q&A)** | `docs/CAPSTONE_DEFENSE.md` | 20 câu hỏi - câu trả lời mẫu chuyên sâu cấp chuyên gia. |
-| **Phao cứu sinh thi bảo vệ (Cheat Sheet)** | `pgvector_scaling_16gb/CAPSTONE_DEFENSE_CHEAT_SHEET.md` | 8 câu hỏi cốt lõi về Meddies, pgvector, HNSW, và live demo. |
+| **Phao cứu sinh thi bảo vệ (Cheat Sheet)** | `infra/pgvector-scaling/CAPSTONE_DEFENSE_CHEAT_SHEET.md` | 8 câu hỏi cốt lõi về Meddies, pgvector, HNSW, và live demo. |
 | **Đặc tả yêu cầu phần mềm (SRS)** | `docs/SRS_MediAssist_AI.md` | Chuẩn IEEE 830, đặc tả FR, NFR, RTM và rào chắn an toàn. |
 | **Báo cáo đo đạc đồ thị vector & giải thuật** | `docs/ENTERPRISE_ALGORITHMS_AND_RESILIENCE.md` | Bảng số liệu Top-1 (23.2%), Recall@3 (33.0%), Latency 0.72ms và 5 thuật toán doanh nghiệp. |
-| **Mở rộng máy chủ 16GB RAM** | `pgvector_scaling_16gb/README.md` | Hướng dẫn cấu hình Docker, Flyway SQL, và script 1-click. |
+| **Mở rộng máy chủ 16GB RAM** | `infra/pgvector-scaling/README.md` | Hướng dẫn cấu hình Docker, Flyway SQL, và script 1-click. |
