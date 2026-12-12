@@ -2,11 +2,9 @@ package com.mediassist.controller;
 
 import com.mediassist.common.ApiResponse;
 import com.mediassist.common.AppException;
-import com.mediassist.model.entity.DoctorProfile;
 import com.mediassist.model.entity.Role;
 import com.mediassist.model.entity.User;
 import com.mediassist.model.entity.UserStatus;
-import com.mediassist.repository.DoctorProfileRepository;
 import com.mediassist.repository.UserRepository;
 import com.mediassist.security.UserPrincipal;
 import com.mediassist.service.StorageService;
@@ -29,7 +27,6 @@ class StorageControllerTest {
 
     private StorageService storageService;
     private UserRepository userRepository;
-    private DoctorProfileRepository doctorProfileRepository;
     private StorageController controller;
 
     private UUID userId;
@@ -40,8 +37,7 @@ class StorageControllerTest {
     void setUp() {
         storageService = mock(StorageService.class);
         userRepository = mock(UserRepository.class);
-        doctorProfileRepository = mock(DoctorProfileRepository.class);
-        controller = new StorageController(storageService, userRepository, doctorProfileRepository);
+        controller = new StorageController(storageService, userRepository);
 
         userId = UUID.randomUUID();
         mockUser = new User();
@@ -104,33 +100,6 @@ class StorageControllerTest {
         assertEquals(HttpStatus.OK, resp.getStatusCode());
         assertEquals("/api/v1/storage/files/avatars/u/me.jpg", mockUser.getAvatarUrl());
         verify(userRepository).save(mockUser);
-    }
-
-    @Test
-    @DisplayName("Bác sĩ upload CCHN -> lưu licenseDocumentUrl vào DoctorProfile")
-    void uploadDoctorLicense_UpdatesDoctorProfile() {
-        User docUser = new User();
-        docUser.setId(userId);
-        docUser.setEmail("doctor@example.com");
-        docUser.setRole(Role.DOCTOR);
-        docUser.setStatus(UserStatus.ACTIVE);
-        docUser.setPasswordHash("pass");
-        UserPrincipal doctorPrincipal = UserPrincipal.create(docUser);
-        DoctorProfile docProfile = new DoctorProfile();
-        docProfile.setId(UUID.randomUUID());
-
-        MockMultipartFile file = new MockMultipartFile("file", "cchn.pdf", "application/pdf", new byte[]{1, 2, 3});
-        FileUploadResult result = new FileUploadResult("http://localhost:9000/medical-documents/cchn.pdf", "licenses/u/cchn.pdf", "cchn.pdf", 3, "application/pdf");
-
-        when(storageService.uploadFile(any(), eq("cchn.pdf"), eq("application/pdf"), eq("licenses"), eq(userId)))
-                .thenReturn(result);
-        when(doctorProfileRepository.findByUserId(userId)).thenReturn(Optional.of(docProfile));
-
-        ResponseEntity<ApiResponse<FileUploadResult>> resp = controller.uploadDoctorLicense(doctorPrincipal, file);
-
-        assertEquals(HttpStatus.OK, resp.getStatusCode());
-        assertEquals("http://localhost:9000/medical-documents/cchn.pdf", docProfile.getLicenseDocumentUrl());
-        verify(doctorProfileRepository).save(docProfile);
     }
 
     @Test

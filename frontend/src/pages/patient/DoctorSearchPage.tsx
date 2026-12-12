@@ -278,8 +278,8 @@ export const DoctorSearchPage: React.FC = () => {
   }, [fetchInitialData]);
 
   useEffect(() => {
-    if (canToggleAiMode) loadAiModeStatus();
-  }, [canToggleAiMode, loadAiModeStatus]);
+    if (isAdmin) loadAiModeStatus();
+  }, [isAdmin, loadAiModeStatus]);
 
   // Auto-select patient's city from their profile address if they haven't manually chosen a location yet
   useEffect(() => {

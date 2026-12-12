@@ -418,7 +418,7 @@ flowchart LR
 | **UC-PAT-04** | View Doctor Details | Patient | `DoctorController.getDoctorById`, `getDoctorSlots` | Review doctor bio, CCHN license number, consultation fee, rating, and available slots. |
 | **UC-PAT-05** | Upload & OCR Medical Document | Patient | `MedicalDocumentController.analyzeDocument`, `getDocumentAnalysis` | Ingest lab scan (PDF/Image <= 10MB), extract biomarkers with 45 LOINC BYT codes, generate layperson summary, and store in MinIO S3. |
 | **UC-PAT-07** | Download Document File | Patient, Doctor | `MedicalDocumentController.viewOrDownloadFile`, `getSignedFileUrl` | Retrieve document source bytes via temporary 15-minute HMAC signed MinIO S3 URL. |
-| **UC-PAT-08** | Purchase AI Quota | Patient | `MedicalDocumentController.purchaseQuota`, `PaymentController.createCheckout` | Purchase document analysis quota packages (`QUOTA_PURCHASE` / `MEMBERSHIP_VIP`). |
+| **UC-PAT-08** | Purchase AI Quota | Patient | `PaymentController.createCheckout`, `MedicalDocumentController.getUserQuota` | Purchase document analysis quota packages (`QUOTA_PURCHASE` / `MEMBERSHIP_VIP`) via Stripe Checkout Sandbox. |
 | **UC-PAT-09** | Book Appointment | Patient | `AppointmentController.bookAppointment` | Reserve slot atomically under `REPEATABLE_READ` + Partial Unique Index (`idx_appointment_unique_active_slot`), zero queue STT (V37). |
 | **UC-PAT-10** | Process Payment | Patient | `PaymentController.createCheckout`, `verifyPayment`, `handleStripeWebhook` | Pay appointment/quota fee via Stripe Checkout Sandbox & verify idempotent Stripe Webhook fulfillment. |
 | **UC-PAT-11** | View Appointment Detail & .ics | Patient | `AppointmentDetailPage.tsx` (`/patient/appointments/:id`) | View digital encounter schedule details, clinic room, WebRTC telehealth access & `.ics` calendar export (replaces V37-retired `/ticket`). |
@@ -1052,8 +1052,8 @@ flowchart LR
 | **Description** | MediAssist-AI Doctor Workstation Subsystem — Updates `appointments.status` to `COMPLETED`, persists WHO ICD-10 diagnosis (`icd_code`, `icd_version`, `icd10_name`), `consultation_notes`, `treatment_plan`, and optional `follow_up_date` (`V36` retired `vital_signs_json` and `prescription_json`), locks record as immutable, and supports browser printing via `window.print()`. |
 | **Trigger** | Doctor clicks "Hoàn Thành Ca Khám" in Encounter Modal / `DoctorAppointmentDetailPage`. |
 | **Pre-conditions** | - Appointment is in `IN_PROGRESS` status.<br>- Doctor selects mandatory WHO ICD-10 diagnosis and provides clinical notes / treatment plan. |
-| **Post-conditions** | - `appointments.status` updated to `COMPLETED`.<br>- `ClinicalEncounterRequest` fields persisted directly on `Appointment` entity.<br>- Medical record locked as legally immutable.<br>- Completion email notification dispatched to patient. |
-| **Normal Flow** | Step 1: Doctor fills out Clinical Encounter Form (`ClinicalEncounterRequest`):<br>- Chief Complaint & Clinical Consultation Notes.<br>- ICD-10 Code, Version & Name (e.g., `I10` - Bệnh tăng huyết áp vô căn) from `120` WHO/BYT catalog.<br>- `treatmentPlan` & Patient Instructions.<br>- Clinic room & optional `followUpDate`.<br>Step 2: Doctor clicks "Hoàn Thành Ca Khám".<br>Step 3: Frontend calls HTTP POST `/api/v1/appointments/{id}/complete-clinical` with `ClinicalEncounterRequest`.<br>Step 4: Backend verifies user is the assigned doctor (`FORBIDDEN_CARE_RELATIONSHIP`).<br>Step 5: Backend checks appointment status is `IN_PROGRESS`.<br>Step 6: Backend updates `Appointment` (`icdCode`, `icdVersion`, `icd10Name`, `consultationNotes`, `treatmentPlan`, `followUpDate`, `clinicRoom`, `status = COMPLETED`) and commits transaction.<br>Step 7: Frontend / Patient can print completed summary via browser `window.print()`. |
+| **Post-conditions** | - `appointments.status` updated to `COMPLETED`.<br>- `ClinicalEncounterRequest` fields persisted directly on `Appointment` entity.<br>- Medical record locked as legally immutable.<br>- In-app `APPOINTMENT_COMPLETED` notification dispatched via `NotificationService`. |
+| **Normal Flow** | Step 1: Doctor fills out Clinical Encounter Form (`ClinicalEncounterRequest`):<br>- Chief Complaint & Clinical Consultation Notes.<br>- ICD-10 Code, Version & Name (e.g., `I10` - Bệnh tăng huyết áp vô căn) from `120` WHO/BYT catalog.<br>- `treatmentPlan` & Patient Instructions.<br>- Clinic room & optional `followUpDate`.<br>Step 2: Doctor clicks "Hoàn Thành Ca Khám" (if the card is still `SCHEDULED`, Frontend first calls `PATCH /api/v1/appointments/{id}/status` with `IN_PROGRESS`).<br>Step 3: Frontend calls HTTP POST `/api/v1/appointments/{id}/complete-clinical` with `ClinicalEncounterRequest`.<br>Step 4: Backend verifies user is the assigned doctor (`FORBIDDEN_CARE_RELATIONSHIP`).<br>Step 5: Backend strictly verifies appointment status is `IN_PROGRESS` (`SCHEDULED` direct bypass rejected with `400 INVALID_STATUS_TRANSITION`).<br>Step 6: Backend updates `Appointment` (`icdCode`, `icdVersion`, `icd10Name`, `consultationNotes`, `treatmentPlan`, `followUpDate`, `clinicRoom`, `status = COMPLETED`), commits transaction, and dispatches in-app `APPOINTMENT_COMPLETED` notification to the patient.<br>Step 7: Frontend / Patient can print completed summary via browser `window.print()`. |
 | **Alternative Flow** | None (Vital signs & outpatient e-Rx removed in Flyway V36). |
 | **Exceptions** | - Exc Flow 12a: Invalid Appointment Status:<br>1. Appointment is not `IN_PROGRESS`.<br>2. Backend throws `AppException(HttpStatus.BAD_REQUEST, "INVALID_STATUS_TRANSITION", ...)`. |
 | **Priority** | High (P0 - Clinical Closure) |
@@ -1077,7 +1077,7 @@ flowchart LR
 | **Trigger** | Doctor schedules a follow-up appointment for patient. |
 | **Pre-conditions** | Prior appointment exists. |
 | **Post-conditions** | New appointment created linked as follow-up visit. |
-| **Normal Flow** | Step 1: Doctor selects follow-up date and time slot in encounter form.<br>Step 2: Frontend calls HTTP POST `/api/v1/appointments/follow-up` with `FollowUpAppointmentRequest(appointmentId, scheduledStart, scheduledEnd, chiefComplaint)`.<br>Step 3: Backend verifies slot vacancy and clinic hours.<br>Step 4: Backend creates new `Appointment` record for the patient with assigned doctor.<br>Step 5: Backend returns HTTP 201 Created with new appointment details. |
+| **Normal Flow** | Step 1: Doctor selects follow-up date and time slot in encounter form.<br>Step 2: Frontend calls HTTP POST `/api/v1/appointments/follow-up` with `FollowUpAppointmentRequest(appointmentId, scheduledStart, scheduledEnd, chiefComplaint)`.<br>Step 3: Backend enforces minimum 5-minute lead time (`PAST_DATE`), validates doctor working hours & day exceptions via `DoctorService.isSlotWithinWorkingHours(...)` (`INVALID_SLOT_TIME`), verifies slot vacancy (`SLOT_CONFLICT`), and computes `scheduledEnd` dynamically from `doctorProfile.getSlotDurationMinutes()`.<br>Step 4: Backend creates new `Appointment` record for the patient with assigned doctor.<br>Step 5: Backend returns HTTP 201 Created with new appointment details. |
 | **Alternative Flow** | None. |
 | **Exceptions** | None. |
 | **Priority** | Medium (P2) |
@@ -1813,7 +1813,7 @@ Where:
 - External file access is issued strictly via temporary 15-minute HMAC-SHA256 signed URLs (`createSignedUrl(path, 900)`). Public URLs are permanently disabled.
 
 ##### 3.2.5.5 AI Analysis Quota Management & Package Purchase
-- Each patient profile tracks `remaining_ai_quota`. Patients can purchase quota packages via `POST /api/v1/documents/quota/purchase` and Stripe Checkout Sandbox (`/api/v1/payments/checkout`).
+- Each patient profile tracks `remaining_ai_quota`. Quota and VIP packages are purchased exclusively via Stripe Checkout Sandbox (`POST /api/v1/payments/checkout` -> webhook/verify fulfillment); legacy direct `/api/v1/documents/quota/purchase` was permanently removed to eliminate payment bypass risk.
 
 ---
 
@@ -1920,7 +1920,7 @@ public void assertCanAccessPatient(UUID actorUserId, Role role, UUID patientId, 
 - Queries `ai_token_usage` table (Flyway V1, V18). Tracks prompt and completion tokens across Gemini 1.5 Flash, OpenAI Embeddings, and OpenRouter. Projects financial expenditure in USD and VNĐ (`AI_COST_VND_PER_USD = 25450`).
 
 ##### 3.2.8.8 System-Wide AI Provider Mode Toggle
-- Restricts provider failover switching strictly to users with `ADMIN` role (`POST /api/v1/system/ai-mode/toggle` - Security Fix BE-1). Supports switching between Primary (Gemini), Secondary (OpenRouter), and Offline (Local Heuristics + FNV-1a Hashing).
+- Restricts ALL `/api/v1/system/**` endpoints (`GET /api/v1/system/ai-mode`, `POST /api/v1/system/ai-mode/toggle`, `/control`, `/sync-vectors`) strictly to users with `ADMIN` role via `SecurityConfig` and class-level `@PreAuthorize("hasRole('ADMIN')")`. Supports switching between Primary (Gemini), Secondary (OpenRouter), and Offline (Local Heuristics + FNV-1a Hashing).
 
 ##### 3.2.8.9 Security Audit Log Viewer & VIEW_PATIENT_RECORD Monitoring (`SCR-18d`)
 - Searchable immutable audit trail table in `audit_logs` tracking authentication events, administrative overrides, and doctor patient document accesses (`VIEW_PATIENT_RECORD`).
@@ -2000,7 +2000,7 @@ public void assertCanAccessPatient(UUID actorUserId, Role role, UUID patientId, 
 - **NFR-MAINT-02 Strict TypeScript Compilation:** The frontend codebase compiles with zero TypeScript errors under strict mode (`VITE_USE_MOCK=false npm --prefix frontend run build` transforming 2,355 modules) paired with 12 Playwright E2E spec files (`73` functional + `32` ux-capture tests using `mockApi` fixtures).
 - **NFR-MAINT-03 Deterministic Database Migrations:** Database schema evolution is managed exclusively through sequential Flyway migrations (`V1` through `V37`), ensuring 100% reproducible environments across development, staging, and production.
 - **NFR-MAINT-04 Centralized Application Logging:** Application events are logged using SLF4J and Logback with PII redaction (`0` raw CCCD/BHYT/phone/email leaks).
-- **NFR-MAINT-05 Metric Observability:** System exposes `HealthController` readiness/liveness probes (`/api/v1/health`, `/api/v1/health/ready`, `/ready`) and `/api/v1/admin/stats` for continuous infrastructure monitoring (`/actuator` is blocked at public ingress).
+- **NFR-MAINT-05 Metric Observability:** System exposes `HealthController` readiness/liveness probes (`/api/v1/health`, `/api/v1/health/ready`, `/ready`) and public `/actuator/health/**` + `/actuator/info` (`show-details=when_authorized`), while restricting `/actuator/metrics` and `/actuator/**` strictly to `ADMIN` role.
 
 ---
 

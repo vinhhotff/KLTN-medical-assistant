@@ -69,7 +69,7 @@ Bảng ma trận dưới đây thiết lập **quan hệ ánh xạ 1-1 tuyệt �
 | **UC-PAT-04** | **Xem Chi Tiết Bác Sĩ, Chứng Chỉ CCHN & Khung Giờ Khám** | Patient | `DoctorController`<br>`/api/v1/doctors/{id}` | `DoctorSearchPage.tsx`<br>`/patient/doctors` | `doctor_profiles`<br>`V1` | `DoctorServiceTest.java` | **100% PASS** |
 | **UC-PAT-05** | **Tải Lên Hồ Sơ Cận Lâm Sàng & Phân Tích OCR Đa Phương Thức** | Patient | `MedicalDocumentController`<br>`/api/v1/documents/analyze` | `DocumentSummarizerPage.tsx`<br>`/patient/documents` | `medical_documents`<br>`V4` | `MedicalDocumentAnalysisServiceTest.java` | **100% PASS** |
 | **UC-PAT-07** | **Tải & Xem Tệp Gốc Qua Signed URL Ngắn Hạn 15 Phút** | Patient, Doctor | `MedicalDocumentController`<br>`/api/v1/documents/{id}/signed-url` | `DocumentSummarizerPage.tsx`<br>`/patient/documents` | `medical_documents`<br>`V20` | `MedicalDocumentFileAccessServiceTest.java` | **100% PASS** |
-| **UC-PAT-08** | **Nạp Lượt Quét & Kích Hoạt Hội Viên MediPass VIP** | Patient | `MedicalDocumentController, PaymentController`<br>`/api/v1/documents/quota/purchase` | `DocumentSummarizerPage.tsx (Nạp lượt phân tích)`<br>`/patient/documents` | `users`<br>`V4` | `MedicalDocumentAnalysisServiceTest.java` | **100% PASS** |
+| **UC-PAT-08** | **Nạp Lượt Quét & Kích Hoạt Hội Viên MediPass VIP** | Patient | `PaymentController, MedicalDocumentController`<br>`/api/v1/payments/checkout` & `/api/v1/documents/quota` | `DocumentSummarizerPage.tsx (Nạp lượt phân tích)`<br>`/patient/documents` | `users, payment_transactions`<br>`V4, V13` | `PaymentServiceTest.java, MedicalDocumentAnalysisServiceTest.java` | **100% PASS** |
 | **UC-PAT-09** | **Đặt Lịch Khám Trực Tiếp & Chống Race Condition Đặt Trùng Slot** | Patient | `AppointmentController`<br>`/api/v1/appointments` | `DoctorSearchPage.tsx`<br>`/patient/doctors` | `appointments`<br>`V1, V7` | `AppointmentServiceTest.java` | **100% PASS** |
 | **UC-PAT-10** | **Thanh Toán Stripe Checkout Sandbox & Đối Soát Sổ Cái** | Patient | `PaymentController`<br>`/api/v1/payments/checkout, /verify, /webhook/stripe` | `StripeCheckoutPage.tsx, PaymentSuccessPage.tsx`<br>`/payment/success` | `payment_transactions`<br>`V13, V28` | `PaymentServiceTest.java, StripePaymentGatewayTest.java` | **100% PASS** |
 | **UC-PAT-11** | **[Retired V37] Xem Phiếu Khám STT (Chuyển sang Chi Tiết Lịch Hẹn)** | Patient | `AppointmentController`<br>`/api/v1/appointments/my` | `AppointmentDetailPage.tsx`<br>`/patient/appointments/:id` | `appointments`<br>`V37` | `AppointmentServiceTest.java` | **Retired V37** |
@@ -229,7 +229,7 @@ Hệ thống hiện có **17 Controllers** vật lý (`AdminController`, `Appoin
 | 47 | `DoctorController` | `PUT` | `/api/v1/doctors/me/schedules` | `updateMySchedules` | `hasRole('DOCTOR` | **UC-DOC-02** |
 | 48 | `DoctorController` | `GET` | `/api/v1/doctors/me/patients` | `getMyPatients` | `hasRole('DOCTOR')` | **UC-DOC-03** |
 | 50 | `DoctorReviewController` | `POST` | `/api/v1/appointments/{id}/review` | `submitReview` | `hasRole('PATIENT')` | **UC-PAT-16** |
-| 51 | `DoctorReviewController` | `GET` | `/api/v1/appointments/{id}/review` | `getAppointmentReview` | `isAuthenticated()` | **UC-PAT-16** |
+| 51 | `DoctorReviewController` | `GET` | `/api/v1/appointments/{id}/review` | `getAppointmentReview` | `isAuthenticated() + Patient/Doctor/ADMIN guard` | **UC-PAT-16** |
 | 52 | `DoctorReviewController` | `GET` | `/api/v1/doctors/{doctorId}/reviews` | `getDoctorReviews` | `permitAll()` | **UC-DOC-11** |
 | 53 | `DoctorReviewController` | `GET` | `/api/v1/reviews/my` | `getMyReviews` | `hasRole('PATIENT')` | **UC-PAT-16** |
 | 54 | `HealthController` | `GET` | `/` | `checkLiveness` | `permitAll()` | **UC-ADM-01** |
@@ -238,8 +238,8 @@ Hệ thống hiện có **17 Controllers** vật lý (`AdminController`, `Appoin
 | 57 | `MedicalDocumentController` | `POST` | `/api/v1/documents/analyze-preview` | `analyzeDocumentPreview` | `PUBLIC / AUTH_DEFAULT` | **UC-PAT-05** |
 | 58 | `MedicalDocumentController` | `GET` | `/api/v1/documents/my` | `getMyDocuments` | `PUBLIC / AUTH_DEFAULT` | **UC-PAT-05** |
 | 59 | `MedicalDocumentController` | `GET` | `/api/v1/documents/patient/{patientId}` | `getPatientDocuments` | `PUBLIC / AUTH_DEFAULT` | **UC-DOC-05** |
-| 60 | `MedicalDocumentController` | `GET` | `/api/v1/documents/quota` | `getUserQuota` | `PUBLIC / AUTH_DEFAULT` | **UC-PAT-08** |
-| 61 | `MedicalDocumentController` | `POST` | `/api/v1/documents/quota/purchase` | `purchaseQuota` | `PUBLIC / AUTH_DEFAULT` | **UC-PAT-08** |
+| 60 | `MedicalDocumentController` | `GET` | `/api/v1/documents/quota` | `getUserQuota` | `isAuthenticated()` | **UC-PAT-08** |
+| 61 | ~~`MedicalDocumentController`~~ | ~~`POST`~~ | ~~`/api/v1/documents/quota/purchase`~~ | *Removed (Replaced by `/api/v1/payments/checkout`)* | `REMOVED (P0 Fix)` | **UC-PAT-08** |
 | 62 | `MedicalDocumentController` | `GET` | `/api/v1/documents/sample-random-pdf` | `downloadSampleRandomPdf` | `PUBLIC / AUTH_DEFAULT` | **Demo Sample PDF API** |
 | 63 | `MedicalDocumentController` | `GET` | `/api/v1/documents/{id}/analysis` | `getDocumentAnalysis` | `PUBLIC / AUTH_DEFAULT` | **UC-PAT-05** |
 | 64 | `MedicalDocumentController` | `GET` | `/api/v1/documents/{id}/signed-url` | `getSignedFileUrl` | `PUBLIC / AUTH_DEFAULT` | **UC-PAT-07** |
@@ -259,9 +259,9 @@ Hệ thống hiện có **17 Controllers** vật lý (`AdminController`, `Appoin
 | 78 | `PaymentController` | `GET` | `/api/v1/payments/packages` | `getPricingPackages` | `PUBLIC / AUTH_DEFAULT` | **UC-PAT-08** |
 | 79 | `PaymentController` | `GET` | `/api/v1/payments/transactions/{code}` | `getTransactionDetails` | `PUBLIC / AUTH_DEFAULT` | **UC-PAT-10** |
 | 80 | `SpecialtyController` | `GET` | `/api/v1/specialties` | `getSpecialties` | `PUBLIC / AUTH_DEFAULT` | **UC-DOC-14, UC-ADM-08** |
-| 81 | `SystemConfigController` | `GET` | `/api/v1/system/ai-mode` | `getAiModeStatus` | `PUBLIC / AUTH_DEFAULT` | **UC-ADM-03** |
-| 82 | `SystemConfigController` | `POST` | `/api/v1/system/ai-mode/toggle` | `toggleAiMode` | `PUBLIC / AUTH_DEFAULT` | **UC-ADM-03** |
-| 83 | `SystemConfigController` | `POST` | `/api/v1/system/ai-mode/sync-vectors` | `syncDoctorVectors` | `PUBLIC / AUTH_DEFAULT` | **UC-ADM-03, UC-ADM-04** |
+| 81 | `SystemConfigController` | `GET` | `/api/v1/system/ai-mode` | `getAiModeStatus` | `hasRole('ADMIN')` | **UC-ADM-03** |
+| 82 | `SystemConfigController` | `POST` | `/api/v1/system/ai-mode/toggle` | `toggleAiMode` | `hasRole('ADMIN')` | **UC-ADM-03** |
+| 83 | `SystemConfigController` | `POST` | `/api/v1/system/ai-mode/sync-vectors` | `syncDoctorVectors` | `hasRole('ADMIN')` | **UC-ADM-03, UC-ADM-04** |
 | 84 | `TriageController` | `POST` | `/api/v1/triage/assess` | `assessSymptoms` | `PUBLIC / AUTH_DEFAULT` | **UC-PAT-01** |
 | 85 | `TriageController` | `GET` | `/api/v1/triage/history` | `getHistory` | `PUBLIC / AUTH_DEFAULT` | **UC-PAT-17** |
 | 86 | `TriageController` | `GET` | `/api/v1/triage/search/semantic` | `searchDoctorsSemantic` | `PUBLIC / AUTH_DEFAULT` | **UC-PAT-03** |

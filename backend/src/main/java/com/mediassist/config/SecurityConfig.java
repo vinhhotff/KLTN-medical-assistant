@@ -69,7 +69,8 @@ public class SecurityConfig {
                 )
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(
-                                "/api/v1/health/**", "/health/**", "/actuator/**",
+                                "/api/v1/health/**", "/health/**",
+                                "/actuator/health", "/actuator/health/**", "/actuator/info",
                                 "/api/v1/auth/login", "/api/v1/auth/register", "/api/v1/auth/register/doctor",
                                 "/api/v1/auth/forgot-password", "/api/v1/auth/reset-password", "/api/v1/auth/reset-password/validate", "/api/v1/auth/verify-email",
                                 "/api/v1/auth/google/**",
@@ -77,7 +78,6 @@ public class SecurityConfig {
                         ).permitAll()
                         // OAuth2 endpoints: phai permit all de Spring Security xu ly duoc
                         .requestMatchers("/oauth2/**", "/login/oauth2/**").permitAll()
-                        .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/system/ai-mode").permitAll()
                         .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/payments/packages", "/api/v1/payments/config").permitAll()
                         .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/storage/files/avatars/**", "/api/v1/storage/files/general/**").permitAll()
                         .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/clinical/ontology/**").hasAnyRole("DOCTOR", "ADMIN")
@@ -94,6 +94,7 @@ public class SecurityConfig {
                         .requestMatchers("/ws/**", "/ws-sockjs/**", "/api/v1/ws/**").permitAll()
 
                         // ZERO-TRUST MANDATE: AI Triage, pgvector semantic search & OCR Lab PDF analysis strictly require authentication
+                        .requestMatchers("/actuator/**").hasRole("ADMIN")
                         .requestMatchers("/api/v1/system/**").hasRole("ADMIN")
                         .requestMatchers("/api/v1/triage/**").authenticated()
                         .requestMatchers("/api/v1/documents/**").authenticated()
