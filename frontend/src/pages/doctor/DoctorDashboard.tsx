@@ -769,6 +769,12 @@ export const DoctorDashboard: React.FC = () => {
       setSubmittingEncounter(true);
       setActionError(null);
 
+      if (activeEncounterAppointment.status === 'SCHEDULED') {
+        await api.patch(`/appointments/${activeEncounterAppointment.id}/status`, {
+          status: 'IN_PROGRESS',
+        });
+      }
+
       await api.post(`/appointments/${activeEncounterAppointment.id}/complete-clinical`, {
         chiefComplaint: chiefComplaint.trim(),
         icd10Code: icd10Code.trim() || null,

@@ -73,9 +73,11 @@ export function App() {
           <Route path="/oauth2/callback" element={<OAuth2CallbackPage />} />
 
           {/* Payment Callback & Receipt Verification */}
-          <Route path="/payment/stripe-checkout" element={<StripeCheckoutPage />} />
-          <Route path="/payment/success" element={<PaymentSuccessPage />} />
-          <Route path="/payment/cancel" element={<PaymentCancelRedirect />} />
+          <Route element={<ProtectedRoute allowedRoles={['PATIENT', 'ADMIN']} />}>
+            <Route path="/payment/stripe-checkout" element={<StripeCheckoutPage />} />
+            <Route path="/payment/success" element={<PaymentSuccessPage />} />
+            <Route path="/payment/cancel" element={<PaymentCancelRedirect />} />
+          </Route>
 
           {/* Admin Protected Routes */}
           <Route element={<ProtectedRoute allowedRoles={['ADMIN']} />}>

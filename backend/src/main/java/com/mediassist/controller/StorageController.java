@@ -2,9 +2,7 @@ package com.mediassist.controller;
 
 import com.mediassist.common.ApiResponse;
 import com.mediassist.common.AppException;
-import com.mediassist.model.entity.DoctorProfile;
 import com.mediassist.model.entity.User;
-import com.mediassist.repository.DoctorProfileRepository;
 import com.mediassist.repository.UserRepository;
 import com.mediassist.security.UserPrincipal;
 import com.mediassist.service.StorageService;
@@ -54,14 +52,11 @@ public class StorageController {
 
     private final StorageService storageService;
     private final UserRepository userRepository;
-    private final DoctorProfileRepository doctorProfileRepository;
 
     public StorageController(StorageService storageService,
-                             UserRepository userRepository,
-                             DoctorProfileRepository doctorProfileRepository) {
+                             UserRepository userRepository) {
         this.storageService = storageService;
         this.userRepository = userRepository;
-        this.doctorProfileRepository = doctorProfileRepository;
     }
 
     @PostMapping(value = "/upload", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -149,46 +144,6 @@ public class StorageController {
         userRepository.save(user);
         log.info("🗑️ Avatar cleared for user {}", principal.getId());
         return ResponseEntity.ok(ApiResponse.success(null, "Đã xóa ảnh đại diện thành công."));
-    }
-
-    @PostMapping(value = "/doctor/license", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    @PreAuthorize("hasRole('DOCTOR')")
-    @Transactional
-    @Operation(summary = "Bác sĩ upload bản scan / ảnh chụp Chứng chỉ hành nghề (CCHN)",
-            description = "Tải tài liệu CCHN (PDF hoặc ảnh) lên MinIO Object Storage và tự động cập nhật licenseDocumentUrl.")
-    public ResponseEntity<ApiResponse<FileUploadResult>> uploadDoctorLicense(
-            @AuthenticationPrincipal UserPrincipal principal,
-            @RequestParam("file") MultipartFile file) {
-
-        if (principal == null) {
-            throw new AppException(HttpStatus.UNAUTHORIZED, "UNAUTHORIZED", "Vui lòng đăng nhập.");
-        }
-
-        validateDocumentFile(file);
-
-        try {
-            FileUploadResult result = normalizeResultUrl(storageService.uploadFile(
-                    file.getBytes(),
-                    file.getOriginalFilename(),
-                    file.getContentType(),
-                    "licenses",
-                    principal.getId()
-            ));
-
-            // Cập nhật licenseDocumentUrl vào DoctorProfile
-            DoctorProfile doctorProfile = doctorProfileRepository.findByUserId(principal.getId())
-                    .orElseThrow(() -> new AppException(HttpStatus.NOT_FOUND, "DOCTOR_NOT_FOUND", "Không tìm thấy hồ sơ bác sĩ."));
-            doctorProfile.setLicenseDocumentUrl(result.url());
-            doctorProfileRepository.save(doctorProfile);
-
-            log.info("📜 Doctor license document updated for user {}: {}", principal.getId(), result.url());
-            return ResponseEntity.ok(ApiResponse.success(result));
-        } catch (AppException ae) {
-            throw ae;
-        } catch (Exception e) {
-            log.error("Lỗi khi upload bằng cấp / CCHN bác sĩ: {}", e.getMessage(), e);
-            throw new AppException(HttpStatus.INTERNAL_SERVER_ERROR, "LICENSE_UPLOAD_FAILED", "Không thể tải tài liệu CCHN lên: " + e.getMessage());
-        }
     }
 
     @GetMapping("/files/{folder}/{owner}/{filename}")

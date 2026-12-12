@@ -10,6 +10,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.LinkedHashMap;
@@ -24,6 +25,7 @@ import java.util.Map;
  */
 @RestController
 @RequestMapping("/api/v1/system")
+@PreAuthorize("hasRole('ADMIN')")
 @Tag(name = "System Configuration & AI Testing", description = "Endpoints for live AI Engine status & interactive runtime controls")
 public class SystemConfigController {
 

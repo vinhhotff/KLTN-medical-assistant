@@ -14,6 +14,8 @@ import com.mediassist.repository.PaymentTransactionRepository;
 import com.mediassist.repository.UserRepository;
 import com.mediassist.service.AppointmentRefundService;
 import com.mediassist.service.AppointmentService;
+import com.mediassist.service.DoctorService;
+import com.mediassist.service.NotificationService;
 import com.mediassist.service.PaymentService;
 import com.mediassist.service.TwoLayerCacheService;
 import org.junit.jupiter.api.BeforeEach;
@@ -63,6 +65,9 @@ class AppointmentServiceTest {
     @Mock
     private ApplicationEventPublisher eventPublisher;
 
+    @Mock
+    private NotificationService notificationService;
+
     private AppointmentService appointmentService;
 
     private UUID patientId;
@@ -83,6 +88,7 @@ class AppointmentServiceTest {
                 eventPublisher
         );
         org.springframework.test.util.ReflectionTestUtils.setField(appointmentService, "paymentService", paymentService);
+        org.springframework.test.util.ReflectionTestUtils.setField(appointmentService, "notificationService", notificationService);
 
         patientId = UUID.randomUUID();
         doctorId = UUID.randomUUID();
@@ -204,7 +210,7 @@ class AppointmentServiceTest {
                 .appointmentCode("AP-20260911-TEST01")
                 .doctor(doctorUser)
                 .patient(patientUser)
-                .status(AppointmentStatus.SCHEDULED)
+                .status(AppointmentStatus.IN_PROGRESS)
                 .build();
 
         when(appointmentRepository.findById(appointmentId)).thenReturn(Optional.of(appointment));
@@ -231,6 +237,31 @@ class AppointmentServiceTest {
         assertEquals("Bệnh nhân tỉnh táo, tim đều, tư vấn thay đổi lối sống", result.getConsultationNotes());
         assertNotNull(result.getFollowUpDate());
         verify(auditLogRepository, times(1)).save(any(AuditLog.class));
+        verify(notificationService, times(1)).sendNotification(
+                eq(patientId), eq("APPOINTMENT_COMPLETED"), anyString(), anyString(), anyString());
+    }
+
+    @Test
+    void testCompleteClinicalEncounter_FromScheduled_ThrowsInvalidStatusTransition() {
+        UUID appointmentId = UUID.randomUUID();
+        Appointment appointment = Appointment.builder()
+                .id(appointmentId)
+                .appointmentCode("AP-20260911-SCHED-ONLY")
+                .doctor(doctorUser)
+                .patient(patientUser)
+                .status(AppointmentStatus.SCHEDULED)
+                .build();
+
+        when(appointmentRepository.findById(appointmentId)).thenReturn(Optional.of(appointment));
+
+        com.mediassist.dto.ClinicalEncounterRequest req = new com.mediassist.dto.ClinicalEncounterRequest();
+
+        AppException ex = assertThrows(AppException.class, () ->
+                appointmentService.completeClinicalEncounter(appointmentId, doctorId, req));
+
+        assertEquals(HttpStatus.BAD_REQUEST, ex.getStatus());
+        assertEquals("INVALID_STATUS_TRANSITION", ex.getCode());
+        verify(notificationService, never()).sendNotification(any(), any(), any(), any(), any());
     }
 
     @Test
@@ -313,7 +344,7 @@ class AppointmentServiceTest {
 
     @Test
     void testCreateFollowUpAppointment_Success() {
-        LocalDateTime futureTime = LocalDateTime.now().plusDays(7).withHour(10).withMinute(0);
+        LocalDateTime futureTime = getNextWeekdaySlot(7, 10, 0);
         com.mediassist.dto.FollowUpAppointmentRequest req = new com.mediassist.dto.FollowUpAppointmentRequest();
         req.setPatientId(patientId);
         req.setScheduledStart(futureTime);
@@ -336,7 +367,57 @@ class AppointmentServiceTest {
         assertTrue(result.getAppointmentCode().startsWith("AP-TK-"));
         assertEquals(AppointmentStatus.SCHEDULED, result.getStatus());
         assertEquals("Phòng 204", result.getClinicRoom());
+        assertEquals(futureTime.plusMinutes(doctorProfile.getSlotDurationMinutes()), result.getScheduledEnd());
         verify(auditLogRepository, times(1)).save(any(AuditLog.class));
+    }
+
+    @Test
+    void testCreateFollowUpAppointment_UnderFiveMinutes_ThrowsPastDate() {
+        LocalDateTime tooSoon = LocalDateTime.now().plusMinutes(2);
+        com.mediassist.dto.FollowUpAppointmentRequest req = new com.mediassist.dto.FollowUpAppointmentRequest();
+        req.setPatientId(patientId);
+        req.setScheduledStart(tooSoon);
+
+        when(userRepository.findById(patientId)).thenReturn(Optional.of(patientUser));
+        when(userRepository.findById(doctorId)).thenReturn(Optional.of(doctorUser));
+        when(doctorProfileRepository.findByUserId(doctorId)).thenReturn(Optional.of(doctorProfile));
+
+        AppException ex = assertThrows(AppException.class,
+                () -> appointmentService.createFollowUpAppointment(doctorId, req));
+        assertEquals(HttpStatus.BAD_REQUEST, ex.getStatus());
+        assertEquals("PAST_DATE", ex.getCode());
+    }
+
+    @Test
+    void testCreateFollowUpAppointment_OutsideWorkingHoursAndCustomSlotDuration() {
+        DoctorService mockDoctorService = mock(DoctorService.class);
+        org.springframework.test.util.ReflectionTestUtils.setField(appointmentService, "doctorService", mockDoctorService);
+
+        doctorProfile.setSlotDurationMinutes(45);
+        LocalDateTime futureTime = getNextWeekdaySlot(5, 10, 0);
+        com.mediassist.dto.FollowUpAppointmentRequest req = new com.mediassist.dto.FollowUpAppointmentRequest();
+        req.setPatientId(patientId);
+        req.setScheduledStart(futureTime);
+
+        when(userRepository.findById(patientId)).thenReturn(Optional.of(patientUser));
+        when(userRepository.findById(doctorId)).thenReturn(Optional.of(doctorUser));
+        when(doctorProfileRepository.findByUserId(doctorId)).thenReturn(Optional.of(doctorProfile));
+
+        when(mockDoctorService.isSlotWithinWorkingHours(doctorId, futureTime, 45)).thenReturn(false);
+        AppException exOutside = assertThrows(AppException.class,
+                () -> appointmentService.createFollowUpAppointment(doctorId, req));
+        assertEquals("INVALID_SLOT_TIME", exOutside.getCode());
+
+        when(mockDoctorService.isSlotWithinWorkingHours(doctorId, futureTime, 45)).thenReturn(true);
+        when(appointmentRepository.existsConflict(doctorId, futureTime)).thenReturn(false);
+        when(appointmentRepository.saveAndFlush(any(Appointment.class))).thenAnswer(inv -> {
+            Appointment a = inv.getArgument(0);
+            a.setId(UUID.randomUUID());
+            return a;
+        });
+
+        AppointmentDto result = appointmentService.createFollowUpAppointment(doctorId, req);
+        assertEquals(futureTime.plusMinutes(45), result.getScheduledEnd());
     }
 
     @Test

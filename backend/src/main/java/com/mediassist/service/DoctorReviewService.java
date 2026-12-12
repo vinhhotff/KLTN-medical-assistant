@@ -131,10 +131,21 @@ public class DoctorReviewService {
     }
 
     /**
-     * Gets review associated with a specific appointment.
+     * Gets review associated with a specific appointment, enforcing care-relationship / ADMIN ownership.
      */
     @Transactional(readOnly = true)
-    public DoctorReviewDto getReviewByAppointmentId(UUID appointmentId) {
+    public DoctorReviewDto getReviewByAppointmentId(UUID appointmentId, UUID requesterId, Role requesterRole) {
+        Appointment appointment = appointmentRepository.findById(appointmentId)
+                .orElseThrow(() -> new AppException(HttpStatus.NOT_FOUND, "APPOINTMENT_NOT_FOUND", "Không tìm thấy lịch hẹn."));
+
+        boolean isPatient = appointment.getPatient() != null && appointment.getPatient().getId().equals(requesterId);
+        boolean isDoctor = appointment.getDoctor() != null && appointment.getDoctor().getId().equals(requesterId);
+        boolean isAdmin = requesterRole == Role.ADMIN;
+
+        if (!isPatient && !isDoctor && !isAdmin) {
+            throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN", "Bạn không có quyền xem đánh giá của ca khám này.");
+        }
+
         return doctorReviewRepository.findByAppointmentId(appointmentId)
                 .map(DoctorReviewDto::fromEntity)
                 .orElse(null);

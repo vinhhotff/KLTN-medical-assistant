@@ -421,7 +421,7 @@ graph TD
 
 > [!IMPORTANT]
 > **ÁNH XẠ KỸ THUẬT 1-TO-1 (TECHNICAL TRACEABILITY MAPPING)**
-> - **Backend Controller & Endpoint:** `MedicalDocumentController, PaymentController` $\rightarrow$ `GET /api/v1/documents/quota, POST /api/v1/documents/quota/purchase, GET /api/v1/payments/packages` (Quyền: `PUBLIC / AUTH_DEFAULT`)
+> - **Backend Controller & Endpoint:** `PaymentController, MedicalDocumentController` $\rightarrow$ `GET /api/v1/documents/quota, GET /api/v1/payments/packages, POST /api/v1/payments/checkout` (Quyền: `isAuthenticated()` / Stripe Checkout Sandbox; đã gỡ endpoint legacy `/documents/quota/purchase`)
 > - **Frontend Tuyến & Giao Diện:** Tuyến `/patient/documents` $\rightarrow$ Màn hình `DocumentSummarizerPage.tsx (Nạp lượt phân tích), useScanPackages.ts`
 > - **Cơ Sở Dữ Liệu & Di Trú Flyway:** Bảng `users, payment_transactions` $\rightarrow$ Bản di trú `V4__cloud_storage_and_quota_management.sql, V13__create_payment_transactions.sql`
 > - **Tầng Dịch Vụ & Kho Dữ Liệu:** `MedicalDocumentAnalysisService, PaymentService` $\rightarrow$ `UserRepository, PaymentTransactionRepository`
@@ -655,7 +655,7 @@ graph TD
 
 > [!IMPORTANT]
 > **ÁNH XẠ KỸ THUẬT 1-TO-1 (TECHNICAL TRACEABILITY MAPPING)**
-> - **Backend Controller & Endpoint:** `DoctorReviewController` $\rightarrow$ `POST /api/v1/appointments/{id}/review, GET /api/v1/appointments/{id}/review, GET /api/v1/reviews/my` (Quyền: `hasRole('PATIENT')`)
+> - **Backend Controller & Endpoint:** `DoctorReviewController` $\rightarrow$ `POST /api/v1/appointments/{id}/review` (`hasRole('PATIENT')`), `GET /api/v1/appointments/{id}/review` (`isAuthenticated()` + ownership guard cho Patient/Doctor của lịch hẹn hoặc `ADMIN`), `GET /api/v1/reviews/my` (`hasRole('PATIENT')`)
 > - **Frontend Tuyến & Giao Diện:** Tuyến `/patient` $\rightarrow$ Màn hình `PatientDashboard.tsx, DoctorReviewModal.tsx`
 > - **Cơ Sở Dữ Liệu & Di Trú Flyway:** Bảng `doctor_reviews, appointments, doctor_profiles` $\rightarrow$ Bản di trú `V17__create_doctor_reviews_and_rating_system.sql`
 > - **Tầng Dịch Vụ & Kho Dữ Liệu:** `DoctorReviewService, TwoLayerCacheService` $\rightarrow$ `DoctorReviewRepository, AppointmentRepository, DoctorProfileRepository`
@@ -810,7 +810,7 @@ graph TD
 | **Pre-conditions** | Appointment exists with status `SCHEDULED` assigned to the logged-in doctor. |
 | **Post-conditions** | - `appointments.status` transitions from `SCHEDULED` to `IN_PROGRESS`.<br>- Active clinical encounter opened on doctor workstation. |
 | **Normal Flow** | Step 1: Doctor inspects today's appointment list on `/doctor` (filtered by `ALL`, `SCHEDULED`, `IN_PROGRESS`, `COMPLETED`, `CANCELLED`).<br>Step 2: Doctor clicks **"Bắt đầu khám"** on a `SCHEDULED` appointment (calling `PATCH /api/v1/appointments/{id}/status` with `{"status": "IN_PROGRESS"}`) or opens the encounter modal directly.<br>Step 3: Backend validates ownership and transition (`SCHEDULED -> {IN_PROGRESS, CANCELLED}`).<br>Step 4: Backend updates target appointment `status = IN_PROGRESS` and returns `AppointmentDto` with patient details and attached document ID.<br>Step 5: Frontend opens Split-Screen Clinical Encounter Modal with the patient's clinical context loaded. |
-| **Alternative Flow** | - Alt Flow: Doctor opens and completes the clinical encounter directly from `SCHEDULED` without an extra transition step (`completeClinicalEncounter` allows `SCHEDULED` or `IN_PROGRESS`). |
+| **Alternative Flow** | - Alt Flow: If the doctor opens the encounter modal directly from a `SCHEDULED` appointment card, `DoctorDashboard.tsx` automatically calls `PATCH /api/v1/appointments/{id}/status` (`IN_PROGRESS`) first before invoking `complete-clinical`. |
 | **Exceptions** | - Exc Flow 12a: Invalid status transition (e.g., transitioning from `COMPLETED` or `CANCELLED`) $\rightarrow$ `400 Bad Request`. |
 | **Priority** | High (P0) |
 | **Frequency of Use** | High (Frequent operational use) |
@@ -906,9 +906,9 @@ graph TD
 | **Secondary Actor** | Clinical Ontology Registry (WHO ICD-10 & LOINC), PDF Scribe |
 | **Description** | MediAssist-AI Doctor Workstation Subsystem — - `appointments.status` updated to `COMPLETED`.<br>- Chief complaint, ICD-10 code/name, consultation notes, treatment plan, and follow-up date saved directly on `Appointment` entity.<br>- Medical record locked as legally immutable.<br>- Completion email notification dispatched to patient. |
 | **Trigger** | Doctor clicks "Hoàn Thành Ca Khám" in Encounter Modal. |
-| **Pre-conditions** | - Appointment is in `SCHEDULED` or `IN_PROGRESS` status (V37 removes check-in gate).<br>- Doctor provides chief complaint, consultation notes, treatment plan, and ICD-10 diagnosis. |
-| **Post-conditions** | - `appointments.status` updated to `COMPLETED`.<br>- Chief complaint, ICD-10 code/name, consultation notes, treatment plan, and follow-up date saved directly on `Appointment` entity.<br>- Medical record locked as legally immutable.<br>- Completion email notification dispatched to patient. |
-| **Normal Flow** | Step 1: Doctor opens the Clinical Encounter Workstation (mở **toàn màn hình `100vw × 100vh`** mặc định với tỷ lệ chia cột linh hoạt `4:8` / `5:7`, hỗ trợ nút **"Thu gọn / Toàn màn hình"** và nút **"Ẩn / Hiện tài liệu"** để thuận tiện xem hồ sơ đính kèm song song với bàn khám) and fills out the Clinical Encounter Form:<br>- Chief Complaint (Lý do khám / Triệu chứng chính).<br>- ICD-10 Code & Name (e.g., "I10 - Bệnh tăng huyết áp vô căn") via live WHO ICD-10 lookup.<br>- Consultation Notes & Clinical Examination findings (Ghi chú khám lâm sàng).<br>- Treatment Plan & Patient Instructions (Kế hoạch điều trị & Dặn dò theo dõi).<br>- Follow-up date (Ngày hẹn tái khám — tùy chọn).<br>Step 2: Doctor clicks "Hoàn Thành Ca Khám".<br>Step 3: Frontend calls HTTP POST `/api/v1/appointments/{id}/complete-clinical` with `ClinicalEncounterRequest`.<br>Step 4: Backend verifies user is the assigned doctor (`FORBIDDEN`).<br>Step 5: Backend checks appointment status is `SCHEDULED` or `IN_PROGRESS`.<br>Step 6: Backend updates `Appointment` fields:<br>`appt.setChiefComplaint(req.getChiefComplaint())`;<br>`appt.setIcd10Code(req.getIcd10Code())`;<br>`appt.setIcd10Name(req.getIcd10Name())`;<br>`appt.setConsultationNotes(req.getConsultationNotes())`;<br>`appt.setTreatmentPlan(req.getTreatmentPlan())`;<br>`appt.setFollowUpDate(req.getFollowUpDate())`;<br>`appt.setStatus(AppointmentStatus.COMPLETED)`.<br>Step 7: Backend commits transaction.<br>Step 8: Backend triggers `MeddiesPdfGeneratorService` to generate encounter summary.<br>Step 9: Backend returns HTTP 200 OK with finalized `AppointmentDto`.<br>Step 10: Workstation closes modal and refreshes queue. |
+| **Pre-conditions** | - Appointment is in `IN_PROGRESS` status.<br>- Doctor provides chief complaint, consultation notes, treatment plan, and ICD-10 diagnosis. |
+| **Post-conditions** | - `appointments.status` updated to `COMPLETED`.<br>- Chief complaint, ICD-10 code/name, consultation notes, treatment plan, and follow-up date saved directly on `Appointment` entity.<br>- Medical record locked as legally immutable.<br>- In-app `APPOINTMENT_COMPLETED` notification dispatched to patient via `NotificationService`. |
+| **Normal Flow** | Step 1: Doctor opens the Clinical Encounter Workstation (mở **toàn màn hình `100vw × 100vh`** mặc định với tỷ lệ chia cột linh hoạt `4:8` / `5:7`, hỗ trợ nút **"Thu gọn / Toàn màn hình"** và nút **"Ẩn / Hiện tài liệu"** để thuận tiện xem hồ sơ đính kèm song song với bàn khám) and fills out the Clinical Encounter Form:<br>- Chief Complaint (Lý do khám / Triệu chứng chính).<br>- ICD-10 Code & Name (e.g., "I10 - Bệnh tăng huyết áp vô căn") via live WHO ICD-10 lookup.<br>- Consultation Notes & Clinical Examination findings (Ghi chú khám lâm sàng).<br>- Treatment Plan & Patient Instructions (Kế hoạch điều trị & Dặn dò theo dõi).<br>- Follow-up date (Ngày hẹn tái khám — tùy chọn).<br>Step 2: Doctor clicks "Hoàn Thành Ca Khám" (if still `SCHEDULED`, Frontend first invokes `PATCH /status` -> `IN_PROGRESS`).<br>Step 3: Frontend calls HTTP POST `/api/v1/appointments/{id}/complete-clinical` with `ClinicalEncounterRequest`.<br>Step 4: Backend verifies user is the assigned doctor (`FORBIDDEN`).<br>Step 5: Backend strictly verifies appointment status is `IN_PROGRESS` (`400 INVALID_STATUS_TRANSITION` otherwise).<br>Step 6: Backend updates `Appointment` fields:<br>`appt.setChiefComplaint(req.getChiefComplaint())`;<br>`appt.setIcd10Code(req.getIcd10Code())`;<br>`appt.setIcd10Name(req.getIcd10Name())`;<br>`appt.setConsultationNotes(req.getConsultationNotes())`;<br>`appt.setTreatmentPlan(req.getTreatmentPlan())`;<br>`appt.setFollowUpDate(req.getFollowUpDate())`;<br>`appt.setStatus(AppointmentStatus.COMPLETED)`.<br>Step 7: Backend commits transaction, writes `AuditLog`, and sends `APPOINTMENT_COMPLETED` in-app notification.<br>Step 8: Backend triggers `MeddiesPdfGeneratorService` to generate encounter summary.<br>Step 9: Backend returns HTTP 200 OK with finalized `AppointmentDto`.<br>Step 10: Workstation closes modal and refreshes queue. |
 | **Alternative Flow** | None. |
 | **Exceptions** | - Exc Flow 12a: Invalid Appointment Status:<br>1. Appointment is not `IN_PROGRESS`.<br>2. Backend throws `AppException(HttpStatus.BAD_REQUEST, "INVALID_STATUS_TRANSITION", ...)`. |
 | **Priority** | High (P0 - Clinical Closure) |
@@ -941,7 +941,7 @@ graph TD
 | **Trigger** | Doctor schedules a follow-up appointment for patient. |
 | **Pre-conditions** | Prior appointment exists. |
 | **Post-conditions** | New appointment created linked as follow-up visit. |
-| **Normal Flow** | Step 1: Doctor selects follow-up date and time slot in encounter form.<br>Step 2: Frontend calls HTTP POST `/api/v1/appointments/follow-up` with `FollowUpAppointmentRequest(appointmentId, scheduledStart, scheduledEnd, chiefComplaint)`.<br>Step 3: Backend verifies slot vacancy and clinic hours.<br>Step 4: Backend creates new `Appointment` record for the patient with assigned doctor.<br>Step 5: Backend returns HTTP 201 Created with new appointment details. |
+| **Normal Flow** | Step 1: Doctor selects follow-up date and time slot in encounter form.<br>Step 2: Frontend calls HTTP POST `/api/v1/appointments/follow-up` with `FollowUpAppointmentRequest(appointmentId, scheduledStart, scheduledEnd, chiefComplaint)`.<br>Step 3: Backend enforces minimum 5-minute lead time (`PAST_DATE`), validates working hours & day exceptions via `doctorService.isSlotWithinWorkingHours(...)` (`INVALID_SLOT_TIME`), checks slot conflict (`SLOT_CONFLICT`), and computes `scheduledEnd = scheduledStart.plusMinutes(doctorProfile.getSlotDurationMinutes())`.<br>Step 4: Backend creates new `Appointment` record for the patient with assigned doctor.<br>Step 5: Backend returns HTTP 201 Created with new appointment details. |
 | **Alternative Flow** | None. |
 | **Exceptions** | None. |
 | **Priority** | Medium (P2) |
@@ -1161,7 +1161,7 @@ graph TD
 
 > [!IMPORTANT]
 > **ÁNH XẠ KỸ THUẬT 1-TO-1 (TECHNICAL TRACEABILITY MAPPING)**
-> - **Backend Controller & Endpoint:** `SystemConfigController` $\rightarrow$ `GET /api/v1/system/ai-mode, POST /api/v1/system/ai-mode/toggle, POST /api/v1/system/ai-mode/control, POST /api/v1/system/ai-mode/sync-vectors`
+> - **Backend Controller & Endpoint:** `SystemConfigController` $\rightarrow$ `GET /api/v1/system/ai-mode, POST /api/v1/system/ai-mode/toggle, POST /api/v1/system/ai-mode/control, POST /api/v1/system/ai-mode/sync-vectors` (Quyền: `hasRole('ADMIN')`)
 > - **Frontend Tuyến & Giao Diện:** Tuyến `/admin/ai-cost` (`/admin/ai-stats` redirect về `/admin/ai-cost`) $\rightarrow$ Thành phần `AiControlPanel.tsx` duy nhất trên trang hợp nhất `AiCostPage.tsx` (**"Giám sát & Chi phí AI"**)
 > - **Cơ Sở Dữ Liệu & Di Trú Flyway:** Bảng `doctor_profiles` $\rightarrow$ Bản di trú `V10__optimize_doctor_hnsw_index.sql`
 > - **Tầng Dịch Vụ & Kho Dữ Liệu:** `EmbeddingService, AiModelRouter, DoctorSemanticSearchService` $\rightarrow$ `DoctorProfileRepository`
@@ -1194,7 +1194,7 @@ graph TD
 
 > [!IMPORTANT]
 > **ÁNH XẠ KỸ THUẬT 1-TO-1 (TECHNICAL TRACEABILITY MAPPING)**
-> - **Backend Controller & Endpoint:** `AdminController, SystemConfigController` $\rightarrow$ `POST /api/v1/admin/doctors/sync-vectors, POST /api/v1/admin/doctors/{id}/sync-vector, POST /api/v1/system/ai-mode/sync-vectors` (Quyền: `PUBLIC / AUTH_DEFAULT`)
+> - **Backend Controller & Endpoint:** `AdminController, SystemConfigController` $\rightarrow$ `POST /api/v1/admin/doctors/sync-vectors, POST /api/v1/admin/doctors/{id}/sync-vector, POST /api/v1/system/ai-mode/sync-vectors` (Quyền: `hasRole('ADMIN')`)
 > - **Frontend Tuyến & Giao Diện:** Tuyến `/admin/doctors` $\rightarrow$ Màn hình `DoctorManagementPage.tsx (Nút Đồng bộ Vector)`
 > - **Cơ Sở Dữ Liệu & Di Trú Flyway:** Bảng `doctor_profiles` $\rightarrow$ Bản di trú `V10__optimize_doctor_hnsw_index.sql, V19__optimize_clinical_pgvector_hnsw_and_hybrid_gin.sql`
 > - **Tầng Dịch Vụ & Kho Dữ Liệu:** `DoctorService, EmbeddingService` $\rightarrow$ `DoctorProfileRepository`

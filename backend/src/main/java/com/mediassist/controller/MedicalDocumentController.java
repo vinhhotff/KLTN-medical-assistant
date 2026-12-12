@@ -215,18 +215,6 @@ public class MedicalDocumentController {
         return ResponseEntity.ok(ApiResponse.success(quotaDto));
     }
 
-    @PostMapping("/quota/purchase")
-    @Operation(summary = "Nạp lượt quét hoặc đăng ký gói VIP hội viên (Sandbox / VietQR)")
-    public ResponseEntity<ApiResponse<com.mediassist.dto.UserQuotaDto>> purchaseQuota(
-            @Valid @RequestBody com.mediassist.dto.PurchaseQuotaRequest request,
-            Authentication authentication) {
-        if (authentication == null || !authentication.isAuthenticated() || "anonymousUser".equals(authentication.getName())) {
-            throw new AppException(HttpStatus.UNAUTHORIZED, "UNAUTHORIZED", "Vui lòng đăng nhập để nâng cấp gói dịch vụ.");
-        }
-        com.mediassist.dto.UserQuotaDto quotaDto = analysisService.purchaseQuota(authentication.getName(), request);
-        return ResponseEntity.ok(ApiResponse.success(quotaDto));
-    }
-
     @GetMapping(value = "/sample-random-pdf", produces = MediaType.APPLICATION_PDF_VALUE)
     @Operation(summary = "Lấy và tải về tệp PDF phiếu xét nghiệm ngẫu nhiên từ kho 150.000 hồ sơ Meddies Persona VIE")
     public ResponseEntity<byte[]> downloadSampleRandomPdf(jakarta.servlet.http.HttpServletRequest request) {

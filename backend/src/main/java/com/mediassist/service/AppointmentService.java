@@ -359,7 +359,7 @@ public class AppointmentService {
         if (notificationService != null) {
             String meta = "{\"appointmentId\":\"" + updated.getId() + "\",\"appointmentCode\":\"" + updated.getAppointmentCode() + "\"}";
             DateTimeFormatter dtf = DateTimeFormatter.ofPattern("HH:mm dd/MM/yyyy");
-            String timeStr = updated.getScheduledStart().format(dtf);
+            String timeStr = updated.getScheduledStart() != null ? updated.getScheduledStart().format(dtf) : "";
 
             if (newStatus == AppointmentStatus.CANCELLED) {
                 String refundSummary = "";
@@ -420,9 +420,9 @@ public class AppointmentService {
             throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN", "Chỉ bác sĩ phụ trách mới có quyền hoàn thành ca khám lâm sàng này");
         }
 
-        if (appointment.getStatus() != AppointmentStatus.SCHEDULED && appointment.getStatus() != AppointmentStatus.IN_PROGRESS) {
+        if (appointment.getStatus() != AppointmentStatus.IN_PROGRESS) {
             throw new AppException(HttpStatus.BAD_REQUEST, "INVALID_STATUS_TRANSITION",
-                    "Không thể hoàn thành ca khám từ trạng thái " + appointment.getStatus() + ". Ca khám phải ở trạng thái SCHEDULED hoặc IN_PROGRESS.");
+                    "Không thể hoàn thành ca khám từ trạng thái " + appointment.getStatus() + ". Ca khám phải ở trạng thái IN_PROGRESS.");
         }
 
         appointment.setStatus(AppointmentStatus.COMPLETED);
@@ -466,6 +466,17 @@ public class AppointmentService {
         audit.setMetadata("ICD10: " + saved.getIcd10Code() + " - " + saved.getIcd10Name() + ", Code: " + saved.getAppointmentCode());
         auditLogRepository.save(audit);
 
+        if (notificationService != null && saved.getPatient() != null) {
+            String meta = "{\"appointmentId\":\"" + saved.getId() + "\",\"appointmentCode\":\"" + saved.getAppointmentCode() + "\"}";
+            notificationService.sendNotification(
+                    saved.getPatient().getId(),
+                    "APPOINTMENT_COMPLETED",
+                    "Hoàn Tất Thăm Khám: " + saved.getAppointmentCode(),
+                    "Buổi khám với BS. " + saved.getDoctor().getFullName() + " đã hoàn tất. Bạn có thể xem kết luận khám và phác đồ điều trị trong hồ sơ.",
+                    meta
+            );
+        }
+
         log.info("🩺 Clinical encounter completed: {} with ICD-10: {}", saved.getAppointmentCode(), saved.getIcd10Code());
         return toDto(saved);
     }
@@ -497,18 +508,40 @@ public class AppointmentService {
             throw new AppException(HttpStatus.BAD_REQUEST, "INVALID_ROLE", "Người dùng không phải bác sĩ");
         }
 
+        DoctorProfile doctorProfile = doctorProfileRepository.findByUserId(doctor.getId()).orElse(null);
+        int slotDuration = doctorProfile != null ? doctorProfile.getSlotDurationMinutes() : 30;
+
         LocalDateTime scheduledStart = req.getScheduledStart();
-        if (scheduledStart.isBefore(LocalDateTime.now())) {
-            throw new AppException(HttpStatus.BAD_REQUEST, "PAST_DATE", "Thời gian hẹn tái khám phải lớn hơn thời điểm hiện tại");
+        if (scheduledStart.isBefore(LocalDateTime.now().plusMinutes(5))) {
+            throw new AppException(HttpStatus.BAD_REQUEST, "PAST_DATE",
+                    "Thời gian hẹn tái khám phải cách thời điểm hiện tại ít nhất 5 phút.");
+        }
+
+        if (doctorService != null) {
+            if (!doctorService.isSlotWithinWorkingHours(doctor.getId(), scheduledStart, slotDuration)) {
+                throw new AppException(HttpStatus.BAD_REQUEST, "INVALID_SLOT_TIME",
+                        "Khung giờ tái khám không nằm trong lịch làm việc hoặc ngày nghỉ của bác sĩ.");
+            }
+        } else {
+            if (scheduledStart.getDayOfWeek() == java.time.DayOfWeek.SUNDAY) {
+                throw new AppException(HttpStatus.BAD_REQUEST, "INVALID_SLOT_DAY",
+                        "Bệnh viện không tiếp nhận lịch hẹn vào Chủ Nhật.");
+            }
+            java.time.LocalTime slotTime = scheduledStart.toLocalTime();
+            boolean isMorning = !slotTime.isBefore(java.time.LocalTime.of(8, 0)) && slotTime.isBefore(java.time.LocalTime.of(12, 0));
+            boolean isAfternoon = !slotTime.isBefore(java.time.LocalTime.of(13, 30)) && slotTime.isBefore(java.time.LocalTime.of(17, 0));
+            if (!isMorning && !isAfternoon) {
+                throw new AppException(HttpStatus.BAD_REQUEST, "INVALID_SLOT_TIME",
+                        "Khung giờ tái khám hợp lệ là 08:00-12:00 và 13:30-17:00.");
+            }
         }
 
         if (appointmentRepository.existsConflict(doctor.getId(), scheduledStart)) {
             throw new AppException(HttpStatus.CONFLICT, "SLOT_CONFLICT", "Khung giờ này bác sĩ đã có lịch hẹn. Vui lòng chọn khung giờ khác.");
         }
 
-        LocalDateTime scheduledEnd = scheduledStart.plusMinutes(30);
+        LocalDateTime scheduledEnd = scheduledStart.plusMinutes(slotDuration);
 
-        DoctorProfile doctorProfile = doctorProfileRepository.findByUserId(doctor.getId()).orElse(null);
         BigDecimal fee = doctorProfile != null && doctorProfile.getConsultationFee() != null
                 ? doctorProfile.getConsultationFee()
                 : BigDecimal.valueOf(300000.00);
