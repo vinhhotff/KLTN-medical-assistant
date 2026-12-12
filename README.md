@@ -1,141 +1,169 @@
-# MediAssist-AI: Nền Tảng Khám Bệnh Từ Xa Tích Hợp AI Phân Luồng & Tóm Tắt Bệnh Án
+# MediAssist-AI: Nền Tảng Khám Bệnh Từ Xa Tích Hợp AI Phân Luồng & Giải Nghĩa Bệnh Án
+
 ## Enterprise-Grade Resilient Telehealth Platform with Multimodal Clinical AI
 
 [![Java 21](https://img.shields.io/badge/Java-21%20LTS-ED8B00?style=for-the-badge&logo=openjdk&logoColor=white)](https://openjdk.org/)
-[![Spring Boot 3.4](https://img.shields.io/badge/Spring_Boot-3.4.x-6DB33F?style=for-the-badge&logo=spring-boot&logoColor=white)](https://spring.io/projects/spring-boot)
+[![Spring Boot 3.4](https://img.shields.io/badge/Spring_Boot-3.4.3-6DB33F?style=for-the-badge&logo=spring-boot&logoColor=white)](https://spring.io/projects/spring-boot)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16%20%2B%20pgvector-4169E1?style=for-the-badge&logo=postgresql&logoColor=white)](https://github.com/pgvector/pgvector)
-[![Redis](https://img.shields.io/badge/Redis-Two_Layer_Cache-DC382D?style=for-the-badge&logo=redis&logoColor=white)](https://redis.io/)
-[![React 18](https://img.shields.io/badge/React-18%20LTS%20%2B%20Vite%20%2B%20TS-61DAFB?style=for-the-badge&logo=react&logoColor=black)](https://react.dev/)
-[![Docker](https://img.shields.io/badge/Docker-Zero_Config_Dev-2496ED?style=for-the-badge&logo=docker&logoColor=white)](https://www.docker.com/)
+[![Redis](https://img.shields.io/badge/Redis-7_Two_Layer_Cache-DC382D?style=for-the-badge&logo=redis&logoColor=white)](https://redis.io/)
+[![React 18](https://img.shields.io/badge/React-18.3%20%2B%20Vite%20%2B%20TS-61DAFB?style=for-the-badge&logo=react&logoColor=black)](https://react.dev/)
+[![Docker](https://img.shields.io/badge/Docker-Compose_Ready-2496ED?style=for-the-badge&logo=docker&logoColor=white)](https://www.docker.com/)
 
 > **Kho lưu trữ chính thức:** [github.com/vinhhotff/KLTN-medical-assistant](https://github.com/vinhhotff/KLTN-medical-assistant.git)  
-> **Đề tài Khóa Luận Tốt Nghiệp:** Kỹ Sư Kỹ Thuật Phần Mềm & Trí Tuệ Nhân Tạo (SE-AI)  
-> **Định hướng kỹ thuật:** Chuẩn doanh nghiệp thực chiến, độ ổn định tuyệt đối (No downtime / Zero crash), cơ chế bộ nhớ đệm 2 lớp (Two-Layer Cache L1 Caffeine + L2 Redis), tìm kiếm bác sĩ theo ngữ nghĩa triệu chứng với `pgvector`, và hệ thống rào chắn an toàn y tế nghiêm ngặt (Hard Red-Flag Guardrail).
+> **Đề tài Khóa Luận Tốt Nghiệp:** Kỹ Sư Kỹ Thuật Phần Mềm & Trí Tuệ Nhân Tạo (FPT University — SE-AI Capstone)  
+> **Baseline Hiện Tại:** **41 Active Use Cases** • **20 Bảng PostgreSQL (`V1–V37`)** • **513/513 Backend Unit Tests** • **143/143 QA Test Cases** • **18/18 OWASP Live Checks**
 
 ---
 
-## 📑 Mục Lục Điều Hướng Nhanh
+## 📑 Mục Lục Nhanh
 
-- [1. Bối Cảnh Thực Tế & Câu Chuyện Sản Phẩm](#1-bối-cảnh-thực-tế--câu-chuyện-sản-phẩm)
-- [2. Kiến Trúc Kỹ Thuật & Luồng Dữ Liệu](#2-kiến-trúc-kỹ-thuật--luồng-dữ-liệu)
-- [3. Trung Tâm Tài Liệu Chuyên Sâu (Documentation Suite)](#3-trung-tâm-tài-liệu-chuyên-sâu-documentation-suite)
-- [4. Phân Bổ Nhân Sự & Trách Nhiệm Nhóm (Team Workflow)](#4-phân-bổ-nhân-sự--trách-nhiệm-nhóm-team-workflow)
-- [5. Hướng Dẫn Cài Đặt & Chạy Hệ Thống Trong 3 Phút](#5-hướng-dẫn-cài-đặt--chạy-hệ-thống-trong-3-phút)
+- [1. Tổng Quan Dự Án & Kiến Trúc](#1-tổng-quan-dự-án--kiến-trúc)
+- [2. Cấu Trúc Thư Mục Chuẩn 7 Khối](#2-cấu-trúc-thư-mục-chuẩn-7-khối)
+- [3. Trung Tâm Tài Liệu Kỹ Thuật & Báo Cáo](#3-trung-tâm-tài-liệu-kỹ-thuật--báo-cáo)
+- [4. Phân Bổ Vai Trò Nhóm](#4-phân-bổ-vai-trò-nhóm)
+- [5. Hướng Dẫn Chạy Hệ Thống Cục Bộ & Production](#5-hướng-dẫn-chạy-hệ-thống-cục-bộ--production)
 - [6. Quy Chuẩn Đóng Góp & Chỉ Thị Cho AI Assistant](#6-quy-chuẩn-đóng-góp--chỉ-thị-cho-ai-assistant)
 
 ---
 
-## 1. Bối Cảnh Thực Tế & Câu Chuyện Sản Phẩm
+## 1. Tổng Quan Dự Án & Kiến Trúc
 
-Tại Việt Nam, các bệnh viện công tuyến cuối (Bạch Mai, Chợ Rẫy, ĐHYD) luôn trong tình trạng quá tải nghiêm trọng. Hàng ngàn bệnh nhân phải chen chúc xếp hàng từ 4 giờ sáng nhưng thời gian được bác sĩ tư vấn trực tiếp chỉ vỏn vẹn 3-5 phút. Khi cầm kết quả xét nghiệm với vô số thuật ngữ viết tắt khó hiểu, người bệnh rơi vào hoang mang hoặc tra cứu mạng dẫn đến tự ý dùng sai thuốc.
+**MediAssist-AI** là nền tảng Telehealth O2O kết hợp AI lâm sàng được thiết kế theo mô hình **Modular Monolith**:
 
-**MediAssist-AI ra đời giải quyết 3 bài toán lớn:**
-1. **Phân Luồng Thông Minh (AI Triage):** Thu thập lời khai triệu chứng ban đầu, kích hoạt cảnh báo đỏ cấp cứu nếu có dấu hiệu nguy kịch, hoặc hướng dẫn bệnh nhân đến đúng chuyên khoa phù hợp.
-2. **Bình Dân Hóa Ngôn Ngữ Bệnh Án (Multimodal Document Summarizer):** Dùng AI đa phương thức đọc ảnh chụp kết quả xét nghiệm và giải thích bằng ngôn ngữ đại chúng dễ hiểu kèm lời khuyên ăn uống, nghỉ ngơi.
-3. **Tìm Kiếm Bác Sĩ Chuẩn Ngữ Nghĩa (`pgvector`):** Khớp nối triệu chứng của người bệnh với tiểu sử lâm sàng sâu của bác sĩ bằng khoảng cách vector cosine.
-
----
-
-## 2. Kiến Trúc Kỹ Thuật & Luồng Dữ Liệu
-
-Dự án áp dụng mô hình **Modular Monolith** kết hợp kiến trúc phân tầng chịu tải cao:
+1. **AI Phân Luồng Triệu Chứng (`TriageService` + Hard Red-Flag Guardrail):** Chặn ca cấp cứu trước khi gọi LLM, đối chiếu RAG trên **189 chunks kiến thức (`V31`)** và trả lời kèm phân tầng chuyên khoa.
+2. **Đọc & Bình Dân Hóa Phiếu Khám / Xét Nghiệm (Multimodal OCR + LOINC):** Trích xuất PDF/ảnh xét nghiệm qua MinIO S3 Private Bucket, đối chiếu ngưỡng **45 chỉ số LOINC BYT** và **120 mã WHO ICD-10**, giải thích dễ hiểu bằng tiếng Việt kèm cảnh báo y tế cố định.
+3. **Tìm Kiếm & Xếp Hạng Bác Sĩ Ngữ Nghĩa (`pgvector` HNSW + WHRF-SOTA):** Tìm kiếm vector 1536 chiều kết hợp lexical, độ tin cậy rating, kinh nghiệm, lịch rảnh thực tế và khoảng cách Haversine.
+4. **Đặt Lịch, Thanh Toán & Hoàn Tiền Tự Động:** Khóa slot chống đặt trùng ở mức PostgreSQL (`SLOT_CONFLICT` HTTP 409), thanh toán **Stripe Checkout Sandbox** idempotent via Webhook, và auto-refund theo mốc thời gian hủy.
 
 ```
 [ Bệnh Nhân / Bác Sĩ / Quản Trị Viên ]
                   │
-                  ▼ (HTTPS / TLS 1.3 - Dual Auth: HttpOnly Cookie + Bearer)
-[ React 18 Single Page App ] ─── Tailwind CSS + Lucide Icons + Zustand Store
+                  ▼ (HTTPS / TLS - Dual Auth: HttpOnly Cookie + Bearer JWT)
+[ React 18 SPA ] ─── Vite 6 + TypeScript (strict) + Tailwind CSS + Zustand
                   │
                   ▼
-[ Java 21 / Spring Boot 3.4.x Enterprise Core ]
-    ├── Security Pipeline (Stateless JWT, Bcrypt cost 12, RBAC Guard)
-    ├── Two-Layer Cache Manager
-    │     ├── L1 Cache: In-Memory Caffeine (< 1ms)
-    │     └── L2 Cache: Distributed Redis 6379 (1 - 3ms)
-    ├── Clinical AI Orchestrator (Hard Red-Flag Regex + Multimodal LLM Gateway)
-    └── Persistence Layer (HikariCP Pool)
+[ Java 21 LTS / Spring Boot 3.4.3 Enterprise Core ]
+    ├── Security Pipeline (Stateless JWT, BCrypt, RBAC & BOLA/IDOR PatientAccessGuard)
+    ├── Two-Layer Cache (L1 Caffeine In-Memory < 1ms + L2 Redis 7 1-3ms)
+    ├── Clinical AI Orchestrator (Red-Flag 115 Guardrail + PII Shield + Multimodal RAG)
+    ├── Financial & Booking Engine (Stripe Checkout Sandbox + Pessimistic/DB Slot Lock)
+    └── Private Object & Mail Adapters (MinIO S3 Private Bucket + Mailpit / SMTP)
                   │
                   ▼
-[ PostgreSQL 16 + pgvector Extension ]
-    ├── 3NF Relational Tables (Users, Doctors, Appointments, Audit Logs)
-    └── HNSW Vector Index (1536-dim Cosine Similarity Search)
+[ PostgreSQL 16 + pgvector (Port 5433) ]
+    ├── 20 3NF Relational Tables (Flyway Migrations V1–V37)
+    └── HNSW Vector Indexes (1536-dim Cosine Similarity Search)
 ```
 
 ---
 
-## 3. Trung Tâm Tài Liệu Chuyên Sâu (Documentation Suite)
+## 2. Cấu Trúc Thư Mục Chuẩn 7 Khối
 
-> 🧭 **Bắt đầu từ đâu?** Mở ngay [**Bản Đồ Điều Hướng Tài Liệu & Luồng Đọc Hiểu (`docs/README.md`)**](./docs/README.md) để biết thứ tự đọc chuẩn 6 file tối thiểu cho người mới, luồng viết luận văn 5 chương, hoặc luồng chấm thi của Hội đồng!
+Toàn bộ kho lưu trữ được quy hoạch gọn thành **7 thư mục chính** ở root giúp dễ kiểm toán, CI/CD và bàn giao Hội đồng:
 
-Dự án được tài liệu hóa toàn diện chuẩn doanh nghiệp và đáp ứng thang điểm xuất sắc của Hội đồng Khóa luận:
+```text
+KLTN/
+├── backend/                  # Spring Boot 3.4.3 + Java 21 API, Flyway V1–V37, 513 Unit Tests
+├── frontend/                 # React 18 + Vite 6 + TypeScript SPA & Playwright E2E specs
+├── infra/                    # Production/Home Docker Compose, Nginx SSL proxy, 16GB pgvector stack
+│   ├── nginx/                # Reverse proxy configs & SSL templates
+│   ├── pgvector-scaling/     # Docker Compose & pipeline benchmark 16GB pgvector
+│   ├── docker-compose.home.yml
+│   └── docker-compose.prod.yml
+├── data/                     # Grounding clinical datasets (WHO ICD-10, LOINC, Meddies corpora)
+├── scripts/                  # AI E2E eval, OWASP live verifier, bundle compiler, QA workbook scripts
+├── tests/                    # k6 load & real DB concurrency scripts, Flyway migration tests
+├── docs/                     # Single Source of Truth cho toàn bộ tài liệu & báo cáo
+│   ├── portal/               # WordCraft Offline Portal (index.html, docs-bundle.js, review_2/)
+│   ├── reports/              # Bộ 5 Báo cáo Capstone (report_1..report_5/ + Excel Test Reports)
+│   ├── diagrams/             # Interactive Mermaid architecture & sequence viewer
+│   ├── design/               # UI/UX mockups & design tokens (Stitch)
+│   ├── images/               # Screenshots & visual assets
+│   ├── internal/             # Tài liệu nội bộ nhóm, review checklist, UX audit
+│   └── archive/              # Các biên bản và bản thảo lịch sử đã lưu trữ
+├── .github/                  # GitHub Actions CI & CONTRIBUTING.md
+├── .githooks/                # Local Git hooks kiểm tra chất lượng commit/build
+├── docker-compose.yml        # Local Dev stack (PostgreSQL 16 pgvector :5433, Redis :6379, MinIO, Mailpit)
+├── AGENTS.md                 # Chỉ thị bắt buộc cho AI Assistant & kiểm chứng tự động
+└── GEMINI.md                 # Project directives cho Antigravity / Gemini CLI
+```
 
-| Tài Liệu | Nội Dung Trọng Tâm | Đường Dẫn |
+---
+
+## 3. Trung Tâm Tài Liệu Kỹ Thuật & Báo Cáo
+
+> 🧭 **Khởi đầu nhanh:** Mở [`docs/README.md`](./docs/README.md) để xem lộ trình đọc tài liệu theo vai trò, hoặc mở cổng HTML ngoại tuyến [`docs/portal/index.html`](./docs/portal/index.html) qua HTTP server cục bộ để duyệt toàn bộ **21 tài liệu Markdown** và xuất PDF.
+
+| Tài Liệu / Cổng Xem | Nội Dung Trọng Tâm | Đường Dẫn |
 | :--- | :--- | :---: |
-| **🗺️ Bản Đồ Điều Hướng Tài Liệu** | Luồng đọc hiểu theo vai trò, bộ 6 file tối thiểu, mapping 5 chương KLTN | [`docs/README.md`](./docs/README.md) |
-| **⭐ Sổ Tra Cứu & Ma Trận Truy Vết (RTM)** | Điểm neo thông tin duy nhất: Truy vết 33 Use Cases, Code, DB, Thuật toán, Tests & Cheatsheet | [`docs/MASTER_TRACEABILITY_INDEX.md`](./docs/MASTER_TRACEABILITY_INDEX.md) |
-| **Thuật Toán Độc Quyền Doanh Nghiệp** | Đặc tả 5 thuật toán cấp cao: Hedged Requests P99, Progressive Sieve, XFetch, Cân bằng hàng đợi | [`docs/ENTERPRISE_ALGORITHMS_AND_RESILIENCE.md`](./docs/ENTERPRISE_ALGORITHMS_AND_RESILIENCE.md) |
-| **Kiến Trúc Tổng Thể** | Đặc tả kiến trúc Modular Monolith, hạ tầng, SLA, cấu hình phân tán | [`ARCHITECTURE.md`](./ARCHITECTURE.md) |
-| **Thiết Kế Cơ Sở Dữ Liệu** | DDL đầy đủ 19 Flyway migrations, ERD, HNSW vector search, HikariCP pool | [`docs/DATABASE_DESIGN.md`](./docs/DATABASE_DESIGN.md) |
-| **Bối Cảnh & Storytelling** | Nỗi đau thực tế y tế VN, chân dung người dùng (Personas), đạo đức AI | [`docs/STORYTELLING.md`](./docs/STORYTELLING.md) |
-| **Đặc Tả Use Cases** | 33 Use Cases chuẩn RUP/IEEE 830, luồng sự kiện chính, luồng cấp cứu | [`docs/USE_CASES.md`](./docs/USE_CASES.md) |
-| **Cẩm Nang Bảo Vệ Luận Văn** | Đề cương 5 chương, kịch bản thuyết trình 15p, live demo checklist, Top 15 Q&A | [`docs/CAPSTONE_DEFENSE.md`](./docs/CAPSTONE_DEFENSE.md) |
-| **Quy Chế Làm Việc Nhóm** | Phân chia 3 vai trò, ma trận trách nhiệm RACI, tiêu chuẩn DoD | [`docs/internal/TEAM_WORKFLOW.md`](./docs/internal/TEAM_WORKFLOW.md) |
-| **Nhật Ký Review Tech Lead** | Lịch sử cập nhật 85 phiên làm việc, file thay đổi & bằng chứng test | [`docs/WORK_LOG.md`](./docs/WORK_LOG.md) |
-| **Chỉ Thị AI Coding** | Quy tắc bắt buộc AI phải bám sát kiến trúc và tự động cập nhật tài liệu | [`AGENTS.md`](./AGENTS.md) |
+| **🌐 Interactive Docs Portal** | WordCraft Studio đọc offline 21 tài liệu + 5 Capstone Reports + Xuất PDF | [`docs/portal/index.html`](./docs/portal/index.html) |
+| **🗺️ Bản Đồ Tài Liệu (`docs/`)** | Luồng đọc hiểu theo vai trò, mapping 5 chương KLTN | [`docs/README.md`](./docs/README.md) |
+| **⭐ Sổ Tra Cứu & RTM** | Ma trận truy vết 41 Active Use Cases — Code, DB (`V1–V37`), Thuật toán & Tests | [`docs/MASTER_TRACEABILITY_INDEX.md`](./docs/MASTER_TRACEABILITY_INDEX.md) |
+| **📘 Report 1–5 Capstone** | Bộ 5 báo cáo chuẩn PMBOK / ISO 29148 / IEEE 830 / IEEE 1016 / IEEE 829 + Excel | [`docs/reports/`](./docs/reports/report_1/README.md) |
+| **🏗️ Kiến Trúc Hệ Thống** | Đặc tả kiến trúc Modular Monolith, hạ tầng, SLA, cache 2 tầng | [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md) |
+| **🗄️ Thiết Kế Cơ Sở Dữ Liệu** | DDL 20 bảng 3NF qua 37 Flyway migrations (`V1–V37`), HNSW vector search | [`docs/DATABASE_DESIGN.md`](./docs/DATABASE_DESIGN.md) |
+| **📋 Đặc Tả Use Cases & SRS** | 41 Active Use Cases (5 Common, 14 Patient, 11 Doctor, 11 Admin) | [`docs/USE_CASES.md`](./docs/USE_CASES.md) |
+| **🧪 Báo Cáo Kiểm Thử & QA** | 513/513 Unit Tests, 143/143 QA TCs, 18/18 OWASP Live, k6 concurrency | [`docs/TEST_REPORT_MediAssist_AI.md`](./docs/TEST_REPORT_MediAssist_AI.md) |
+| **⚡ Thuật Toán Doanh Nghiệp** | Hedged Requests P99, Progressive Sieve, WHRF-SOTA, Zero-Rx Guardrail | [`docs/ENTERPRISE_ALGORITHMS_AND_RESILIENCE.md`](./docs/ENTERPRISE_ALGORITHMS_AND_RESILIENCE.md) |
+| **⚖️ Biên Bản & Bảo Vệ KLTN** | Biên bản giải trình Hội đồng 1.1 -> 1.2, Top 25 Q&A, 24 Slides | [`docs/BIEN_BAN_GIAI_TRINH_HOI_DONG.md`](./docs/BIEN_BAN_GIAI_TRINH_HOI_DONG.md) |
+| **📝 Nhật Ký Phát Triển** | Lịch sử thay đổi, file `[NEW]/[MOD]/[DEL]` & kết quả test từng phiên | [`docs/WORK_LOG.md`](./docs/WORK_LOG.md) |
 
 ---
 
-## 4. Phân Bổ Nhân Sự & Trách Nhiệm Nhóm (Team Workflow)
+## 4. Phân Bổ Vai Trò Nhóm
 
-Để bảo đảm mọi thành viên đều có đóng góp mã nguồn trên GitHub nhưng vẫn hoàn thiện xuất sắc báo cáo luận văn:
-
-* **👨‍💻 Vai trò 1: Tech Lead & Solution Architect (30% Code — 50% Review & Kiến Trúc — 20% Quản lý):**
-  - Chịu trách nhiệm về độ ổn định hệ thống, duyệt PR, cấu hình Docker, Security và lõi Two-Layer Cache.
-* **⚡ Vai trò 2: Core Developers (80% Code — 15% Unit Tests — 5% Báo cáo):**
-  - Lập trình các tính năng chính: AI Triage, Vision OCR tóm tắt phiếu khám, Vector Search, Luồng đặt lịch, Giao diện React.
-* **📝 Vai trò 3: Doc Lead & QA Specialist (15% Code — 25% QA/Test — 60% Tài Liệu & Luận Văn):**
-  - Chủ trì viết báo cáo luận văn 5 chương, slide thuyết trình, kịch bản kiểm thử tải k6/JMeter, dữ liệu Seeded Data mẫu và các mock fixtures.
+| Vai Trò | Tỷ Lệ Công Việc | Trách Nhiệm Trọng Tâm |
+| :--- | :--- | :--- |
+| **1. Tech Lead / Architect** | 30% Code — 50% Review — 20% Quản lý | Kiến trúc Modular Monolith, Security/BOLA, Docker infra, Two-Layer Cache, PR Review |
+| **2. Core Developers** | 80% Code — 15% Unit Test — 5% Báo cáo | AI Triage, Multimodal OCR, Vector Search HNSW, Booking/Stripe, React SPA UI |
+| **3. Doc Lead / QA Specialist** | 15% Code — 25% QA/Test — 60% Tài Liệu & Luận Văn | Báo cáo IEEE/ISO (Reports 1–5), k6/OWASP/Excel Test Evidence, Seeded Data |
 
 ---
 
-## 5. Hướng Dẫn Cài Đặt & Chạy Hệ Thống Trong 3 Phút
+## 5. Hướng Dẫn Chạy Hệ Thống Cục Bộ & Production
 
-### Yêu Cầu Môi Trường:
-- Docker Desktop (hỗ trợ Docker Compose)
-- JDK 21+ (Đã cấu hình `JAVA_HOME`)
-- Apache Maven 3.9+
-- Node.js v20+ & npm
+### Yêu Cầu Môi Trường
+- Docker Desktop (Docker Compose v2)
+- JDK 21 LTS (`JAVA_HOME` trỏ tới Java 21) + Apache Maven 3.9+
+- Node.js 20+ & npm
 
-### Bước 1: Khởi động Hạ tầng Docker (PostgreSQL pgvector, Redis & Mailpit)
+### Bước 1: Khởi động Hạ tầng Dev (PostgreSQL `pgvector`, Redis, MinIO, Mailpit)
 ```bash
+cp .env.example .env
 docker compose up -d
 ```
-*Ghi chú:* PostgreSQL lắng nghe trên cổng nội bộ `5433` (tránh xung đột với Postgres gốc trên máy), Redis lắng nghe trên `6379`.
+- **PostgreSQL 16 + pgvector:** `localhost:5433`
+- **Redis 7:** `localhost:6379`
+- **Mailpit UI (SMTP sandbox):** `http://localhost:8025` (nhận email ở cổng `1025`, không gửi ra Internet)
 
-*Email (môi trường dev):* `docker compose up -d` đã gồm **Mailpit**, một SMTP server giả lập: nhận mail ở cổng `1025` và **không gửi ra Internet**. Mọi email hệ thống (xác thực email, đặt lại mật khẩu, xác nhận/hủy lịch hẹn, biên nhận thanh toán) được xem tại **http://localhost:8025**. API kiểm tra tự động: `curl http://localhost:8025/api/v1/messages`.
-- Thiếu Mailpit thì nghiệp vụ vẫn chạy bình thường: gửi mail thất bại chỉ log WARN, `/actuator/health` không báo DOWN.
-- Production: đặt `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD` (bắt buộc STARTTLS), `APP_MAIL_FROM` và `APP_CLIENT_BASE_URL` (dùng dựng link trong email). Tắt hẳn gửi mail bằng `APP_MAIL_ENABLED=false`.
-
-### Bước 2: Khởi động Backend Spring Boot
+### Bước 2: Chạy Backend & Kiểm Thử Đơn Vị
 ```bash
-cd backend
-mvn spring-boot:run -Dspring-boot.run.profiles=dev
+# Chạy toàn bộ 513 Unit Tests (51 Test Classes)
+mvn -f backend/pom.xml test
+
+# Khởi động Spring Boot API (cổng 5001)
+mvn -f backend/pom.xml spring-boot:run -Dspring-boot.run.profiles=dev
 ```
-*Backend API chạy tại:* `http://localhost:5001`  
-*Kiểm tra trạng thái sức khỏe:* `http://localhost:5001/api/v1/health/ready`
+- **Health Check:** `http://localhost:5001/api/v1/health/ready`
 
-### Bước 3: Khởi động Frontend Vite SPA
+### Bước 3: Build & Chạy Frontend SPA
 ```bash
-cd ../frontend
+cd frontend
 npm install
-npm run dev
+VITE_USE_MOCK=false npm run build   # Kiểm tra 0 lỗi TypeScript & build production
+npm run dev                         # Dev server tại http://localhost:5173
 ```
-*Frontend chạy tại:* `http://localhost:5173`
+
+### Production / Home Deployment
+- Các cấu hình triển khai Production và Home LAN nằm tập trung trong [`infra/`](./infra/docker-compose.prod.yml):
+  ```bash
+  docker compose -f infra/docker-compose.prod.yml config
+  ```
 
 ---
 
 ## 6. Quy Chuẩn Đóng Góp & Chỉ Thị Cho AI Assistant
 
-* **Quy chuẩn Git:** Tuân thủ [`CONTRIBUTING.md`](./CONTRIBUTING.md) với chuẩn nhánh `feature/UC-xx` và Conventional Commits.
-* **Quy tắc Bắt Buộc Đồng Bộ Tài Liệu (Mandatory Doc Sync):** Bất kỳ PR hoặc phiên sinh code nào của AI Assistant thay đổi Schema DB, Endpoint API, hoặc UI thì **BẮT BUỘC** phải cập nhật các file tương ứng trong `docs/`.
-* **Chỉ thị cho AI Assistant:** Vui lòng đọc kỹ [`AGENTS.md`](./AGENTS.md) và [`GEMINI.md`](./GEMINI.md).
+- **Quy chuẩn GitFlow:** Tham khảo [`.github/CONTRIBUTING.md`](./.github/CONTRIBUTING.md) (`master` chỉ nhận merge từ `develop` kèm Git Tag `vX.Y.Z-*`; phát triển trên `feature/*`).
+- **Đồng bộ tài liệu bắt buộc:** Mọi thay đổi DB, Endpoint hoặc UI phải cập nhật đồng thời `docs/` và [`docs/WORK_LOG.md`](./docs/WORK_LOG.md) theo [`AGENTS.md`](./AGENTS.md) và [`GEMINI.md`](./GEMINI.md).
+- **Cập nhật Interactive Bundle:** Sau khi sửa các tài liệu chính trong `docs/`, chạy `/usr/bin/python3 scripts/compile_docs_bundle.py` để đồng bộ [`docs/portal/docs-bundle.js`](./docs/portal/docs-bundle.js).

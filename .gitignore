@@ -20,6 +20,7 @@ frontend/.env.*
 backend/src/main/resources/application-local.properties
 **/application-local.properties
 nginx/.htpasswd
+infra/nginx/.htpasswd
 
 # Logs
 logs

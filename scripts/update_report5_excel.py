@@ -1,4 +1,4 @@
-"""Rebuild Report5_Test_Report.xlsx and Report5_Unit_Test.xlsx in report_5/ from
+"""Rebuild Report5_Test_Report.xlsx and Report5_Unit_Test.xlsx in docs/reports/report_5/ from
 live codebase telemetry (51 backend test classes / 513 unit tests, Playwright E2E,
 18/18 OWASP Security tests, k6 double-booking concurrency, Real E2E, Vite build).
 """
@@ -29,7 +29,7 @@ SRC_TEST_REPORT = (
     else (
         Path(r"C:\Users\ADmin\Downloads\Report5_Test_Report.xlsx")
         if Path(r"C:\Users\ADmin\Downloads\Report5_Test_Report.xlsx").exists()
-        else ROOT / "report_5" / "Report5_Test_Report.xlsx"
+        else ROOT / "docs" / "reports" / "report_5" / "Report5_Test_Report.xlsx"
     )
 )
 SRC_UNIT_TEST = (
@@ -38,11 +38,11 @@ SRC_UNIT_TEST = (
     else (
         Path(r"C:\Users\ADmin\Downloads\Report5_Unit_Test.xlsx")
         if Path(r"C:\Users\ADmin\Downloads\Report5_Unit_Test.xlsx").exists()
-        else ROOT / "report_5" / "Report5_Unit_Test.xlsx"
+        else ROOT / "docs" / "reports" / "report_5" / "Report5_Unit_Test.xlsx"
     )
 )
-OUT_TEST_REPORT = ROOT / "report_5" / "Report5_Test_Report.xlsx"
-OUT_UNIT_TEST = ROOT / "report_5" / "Report5_Unit_Test.xlsx"
+OUT_TEST_REPORT = ROOT / "docs" / "reports" / "report_5" / "Report5_Test_Report.xlsx"
+OUT_UNIT_TEST = ROOT / "docs" / "reports" / "report_5" / "Report5_Unit_Test.xlsx"
 
 TEST_DATE_TODAY = "2026-12-09"
 
@@ -178,7 +178,7 @@ def unmerge_row_range(ws, min_row: int) -> None:
 
 
 def update_test_report(inventory: dict[str, dict]) -> dict:
-    """Update Report5_Test_Report.xlsx and save cleanly to report_5/."""
+    """Update Report5_Test_Report.xlsx and save cleanly to docs/reports/report_5/."""
     wb = openpyxl.load_workbook(SRC_TEST_REPORT)
     total_classes = len(inventory)
     total_tests = sum(v["tests"] for v in inventory.values())
@@ -679,7 +679,7 @@ def update_test_report(inventory: dict[str, dict]) -> dict:
         (
             "SC30_SecurityOWASP",
             "Security Test Report (OWASP API Top 10 & Zero-Trust)",
-            "Verify 18 real OWASP security controls against live Spring Boot (:8080), PostgreSQL 16, Redis 7, MinIO S3 & Mailpit. (scripts/verify_security_owasp.py | report_5/images/security/)",
+            "Verify 18 real OWASP security controls against live Spring Boot (:8080), PostgreSQL 16, Redis 7, MinIO S3 & Mailpit. (scripts/verify_security_owasp.py | docs/reports/report_5/images/security/)",
             [
                 ("TC-SEC-01", "[OWASP A01 BOLA/IDOR Proof #1] Cross-patient & unrelated doctor access blocked -> HTTP 403 (9/9 probes)", "1. Patient A requests Patient B /documents, PATCH /appointments/{id}/status, /consultations/room. 2. Unrelated doctor requests Patient B records.", "All 9/9 probes return HTTP 403 FORBIDDEN (FORBIDDEN_PATIENT_ACCESS).", "Live :8080 + PG16", "owasp_proof_1_2_bola_bruteforce.png | 116.8ms"),
                 ("TC-SEC-02", "[OWASP A07 Brute-Force Proof #2] 5x wrong password -> HTTP 423 ACCOUNT_LOCKED 15m + DB locked_until", "1. Submit 5 wrong passwords to POST /api/v1/auth/login. 2. Submit 6th attempt with CORRECT password + check PG16 users.", "1-4: 401; 5th: 423 ACCOUNT_LOCKED; PG16 failed_login_attempts=5, locked_until=+900s; 6th w/ right pwd: 423.", "Live :8080 + PG16", "owasp_proof_1_2_bola_bruteforce.png | 754.8ms"),

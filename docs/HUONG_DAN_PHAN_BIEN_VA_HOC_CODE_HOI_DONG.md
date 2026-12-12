@@ -1,7 +1,7 @@
 # CẨM NANG PHẢN BIỆN & LÀM CHỦ MÃ NGUỒN TRƯỚC HỘI ĐỒNG — MEDIASSIST-AI
 
 > **Mục đích:** Tài liệu đọc riêng dành cho nhóm trước buổi bảo vệ chính thức, tổng hợp toàn bộ 14 điểm Hội đồng đã chất vấn, 5 nguyên tắc sống còn, bảng tra cứu mở code `< 5 giây`, giải thích thuật ngữ UI sau đợt tinh gọn `V36`–`V37` và kịch bản demo 1 luồng xuyên suốt.  
-> **Cập nhật Baseline:** Nhánh `master` tag `v3.0.5-defense-sync` · 51 Test Classes / 513 Unit Tests PASS 100% · 143/143 Test Cases (0 Failed) · 18/18 OWASP Security · 104-Case AI Benchmark · k6 Live Concurrency.
+> **Cập nhật Baseline:** Nhánh `master` tag `v3.0.6-defense-clean-repo` · 51 Test Classes / 513 Unit Tests PASS 100% · 143/143 Test Cases (0 Failed) · 18/18 OWASP Security · 104-Case AI Benchmark · k6 Live Concurrency.
 
 ---
 
@@ -10,7 +10,7 @@
 1. **Trung thực tuyệt đối về số liệu:** Làm gì báo cáo đúng cái đó; cái gì chưa làm trả lời thẳng *"chưa làm, hướng khắc phục là..."*. Tuyệt đối **không** nói *"lọc 2.000 mẫu Meddies làm RAG"* hay *"AI đoán đúng 50–60%"* (đã có bộ benchmark thật **104 ca**).
 2. **Hiểu & mở đúng dòng code trong `< 5 giây`:** Khi giám khảo hỏi tới luồng nào, mở đúng file & hàm trên IDE, giải thích rõ từ `Controller -> Service -> Repository -> DB`. Tuyệt đối **không** trả lời *"chưa tìm hiểu"*, *"do AI viết"*, *"thấy đa số làm vậy"*, hay *"vì chỉ có 36 bác sĩ"*.
 3. **100% Test Case Pass & Có Security Test độc lập:** Không để sót bất kỳ case Fail nào trong báo cáo Excel (**143/143 PASS**); có báo cáo **Security Test OWASP 18/18 PASS** độc lập (BOLA/IDOR, Brute-force lock, SHA-256 token, MinIO Signed URL 15 phút, PII Shield), không dùng test Login thường thay thế.
-4. **GitHub Go-Live chuẩn:** Nhánh `master` đã đồng bộ code mới nhất (`feature/functionall` $\rightarrow$ `develop` $\rightarrow$ `master`, nhánh `master` tag `v3.0.5-defense-sync`), repo public truy cập thẳng không cần đăng nhập tại `https://github.com/vinhhotff/KLTN-medical-assistant`.
+4. **GitHub Go-Live chuẩn:** Nhánh `master` đã đồng bộ code mới nhất (`feature/functionall` $\rightarrow$ `develop` $\rightarrow$ `master`, nhánh `master` tag `v3.0.6-defense-clean-repo`), repo public truy cập thẳng không cần đăng nhập tại `https://github.com/vinhhotff/KLTN-medical-assistant`.
 5. **Demo sâu 1 luồng xuyên suốt (dưới 5 phút) theo đúng phiên bản tinh gọn sau `V36`–`V37`:**
    - `/patient/documents` (Upload/PDF $\rightarrow$ Gemini Vision OCR + đối soát chuẩn LOINC + cảnh báo `CRITICAL_PANIC` + Zero-Rx).
    - $\rightarrow$ `/patient/triage` (AI Phân luồng Strict Vector-RAG V31 **189 chunks** $\rightarrow$ SBAR $\rightarrow$ Gợi ý bác sĩ theo ngữ nghĩa + lọc **slot trống trực tiếp**).
