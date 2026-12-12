@@ -30,43 +30,35 @@
     - [2.3.1 Common Use Case Specifications](#231-common-use-case-specifications)
       - [2.3.1.1 Sign In (UC-COMM-01)](#2311-sign-in-uc-comm-01)
       - [2.3.1.2 Sign Out (UC-COMM-02)](#2312-sign-out-uc-comm-02)
-      - [2.3.1.3 Change Password (UC-COMM-03)](#2313-change-password-uc-comm-03)
       - [2.3.1.4 View & Update Patient Profile (UC-COMM-04)](#2314-view--update-patient-profile-uc-comm-04)
       - [2.3.1.5 Forgot Password & Token Hash Reset (UC-COMM-05)](#2315-forgot-password--token-hash-reset-uc-comm-05)
       - [2.3.1.6 Email Verification Gate (UC-COMM-06)](#2316-email-verification-gate-uc-comm-06)
     - [2.3.2 Patient (Portal & Triage)](#232-patient-portal--triage)
-      - [2.3.2.1 Conversational AI Symptom Triage (UC-PAT-01)](#2321-conversational-ai-symptom-triage-uc-pat-01)
-      - [2.3.2.2 5-Stage Clinical Query Defense (UC-PAT-02)](#2322-5-stage-clinical-query-defense-uc-pat-02)
+      - [2.3.2.1 Conversational AI Symptom Triage & 5-Stage Defense (UC-PAT-01)](#2321-conversational-ai-symptom-triage-uc-pat-01)
       - [2.3.2.3 Semantic Doctor Search via pgvector HNSW (UC-PAT-03)](#2323-semantic-doctor-search-via-pgvector-hnsw-uc-pat-03)
       - [2.3.2.4 View Doctor Details & Available Slots (UC-PAT-04)](#2324-view-doctor-details--available-slots-uc-pat-04)
-      - [2.3.2.5 Upload Medical Document & Vision OCR (UC-PAT-05)](#2325-upload-medical-document--vision-ocr-uc-pat-05)
-      - [2.3.2.6 Inspect Extracted Biomarkers & LOINC Codes (UC-PAT-06)](#2326-inspect-extracted-biomarkers--loinc-codes-uc-pat-06)
+      - [2.3.2.5 Upload Medical Document, Vision OCR & LOINC Interpretation (UC-PAT-05)](#2325-upload-medical-document--vision-ocr-uc-pat-05)
       - [2.3.2.7 Download Document File via 15-Min Signed URL (UC-PAT-07)](#2327-download-document-file-via-15-min-signed-url-uc-pat-07)
       - [2.3.2.8 Purchase AI Analysis Quota (UC-PAT-08)](#2328-purchase-ai-analysis-quota-uc-pat-08)
-      - [2.3.2.9 Book In-Clinic Appointment (UC-PAT-09)](#2329-book-in-clinic-appointment-uc-pat-09)
-      - [2.3.2.10 Process Payment via VNPay / Mock Sandbox (UC-PAT-10)](#23210-process-payment-via-vnpay--mock-sandbox-uc-pat-10)
-      - [2.3.2.11 View Electronic Encounter Slip (STT) (UC-PAT-11)](#23211-view-electronic-encounter-slip-stt-uc-pat-11)
+      - [2.3.2.9 Book Appointment & Concurrency Slot Lock (UC-PAT-09)](#2329-book-in-clinic-appointment-uc-pat-09)
+      - [2.3.2.10 Process Payment via Stripe Checkout Sandbox (UC-PAT-10)](#23210-process-payment-via-stripe-checkout-sandbox-uc-pat-10)
+      - [2.3.2.11 View Appointment Detail & Export .ics Calendar (UC-PAT-11)](#23211-view-appointment-detail--export-ics-uc-pat-11)
       - [2.3.2.12 View Patient Appointment History (UC-PAT-12)](#23212-view-patient-appointment-history-uc-pat-12)
-      - [2.3.2.13 Patient Check-In for Appointment (UC-PAT-13)](#23213-patient-check-in-for-appointment-uc-pat-13)
       - [2.3.2.14 Reschedule Appointment (UC-PAT-14)](#23214-reschedule-appointment-uc-pat-14)
       - [2.3.2.15 Cancel Appointment with Automated Refund (UC-PAT-15)](#23215-cancel-appointment-with-automated-refund-uc-pat-15)
       - [2.3.2.16 Submit Doctor Review and Rating (UC-PAT-16)](#23216-submit-doctor-review-and-rating-uc-pat-16)
       - [2.3.2.17 View Triage History (UC-PAT-17)](#23217-view-triage-history-uc-pat-17)
-      - [2.3.2.18 De-identify Medical PII in Text (UC-PAT-18)](#23218-de-identify-medical-pii-in-text-uc-pat-18)
     - [2.3.3 Doctor (Clinical Workstation)](#233-doctor-clinical-workstation)
       - [2.3.3.1 View Doctor Workstation Dashboard & Stats (UC-DOC-01)](#2331-view-doctor-workstation-dashboard--stats-uc-doc-01)
       - [2.3.3.2 Configure Doctor Schedule Slots (UC-DOC-02)](#2332-configure-doctor-schedule-slots-uc-doc-02)
-      - [2.3.3.3 View Daily Patient Queue & Call Next (UC-DOC-03)](#2333-view-daily-patient-queue--call-next-uc-doc-03)
-      - [2.3.3.4 Pre-Encounter Split-Screen Inspection (UC-DOC-04)](#2334-pre-encounter-split-screen-inspection-uc-doc-04)
+      - [2.3.3.3 View Scheduled Patients, Split View & Launch Encounter (UC-DOC-03)](#2333-view-scheduled-patients--launch-encounter-v37-4-state-lifecycle-uc-doc-03)
       - [2.3.3.5 Access Patient Records via PatientAccessGuard (UC-DOC-05)](#2335-access-patient-records-via-patientaccessguard-uc-doc-05)
       - [2.3.3.6 Autocomplete Diagnosis with WHO ICD-10 (UC-DOC-06)](#2336-autocomplete-diagnosis-with-who-icd-10-uc-doc-06)
-      - [2.3.3.7 Autocomplete Lab Indicators with LOINC (UC-DOC-07)](#2337-autocomplete-lab-indicators-with-loinc-uc-doc-07)
       - [2.3.3.8 Complete Clinical Encounter & Record EMR (UC-DOC-08)](#2338-complete-clinical-encounter--record-emr-uc-doc-08)
       - [2.3.3.9 Schedule In-Clinic Follow-up Visit (UC-DOC-09)](#2339-schedule-in-clinic-follow-up-visit-uc-doc-09)
       - [2.3.3.10 Doctor Cancel Appointment with 100% Refund (UC-DOC-10)](#23310-doctor-cancel-appointment-with-100-refund-uc-doc-10)
       - [2.3.3.11 View Patient Reviews & Ratings (UC-DOC-11)](#23311-view-patient-reviews--ratings-uc-doc-11)
       - [2.3.3.12 Update Doctor Profile & Biography (UC-DOC-12)](#23312-update-doctor-profile--biography-uc-doc-12)
-      - [2.3.3.13 Export Medical Record & Prescription PDF (UC-DOC-13)](#23313-export-medical-record--prescription-pdf-uc-doc-13)
       - [2.3.3.14 Manage Assigned Clinical Specialties (UC-DOC-14)](#23314-manage-assigned-clinical-specialties-uc-doc-14)
     - [2.3.4 Admin (Governance & AI FinOps)](#234-admin-governance--ai-finops)
       - [2.3.4.1 View Executive Statistics & Overview (UC-ADM-01)](#2341-view-executive-statistics--overview-uc-adm-01)
@@ -125,7 +117,7 @@
 | **2.1.0** | 2026-10-05 | SE-AI Capstone Team | Enterprise Hardening: Fixed BOLA/IDOR vulnerability with `PatientAccessGuard`, private MinIO S3 bucket with 15-minute signed URLs, Bcrypt cost 12, PII de-identification limit (20k chars). | Approved (Internal Audit) |
 | **2.2.0** | 2026-10-18 | SE-AI Capstone Team | Initial Capstone baseline: IEEE 830 alignment with FPT Capstone structure (superseded by live V1–V32 / 450-test verification below). | Historical Baseline |
 | **3.1.0** | 2026-11-30 | SE-AI Capstone Team | Pre-cleanup Production Baseline (48 Classes / 457 Tests, 102 Chunks, V1–V32). | Superseded |
-| **3.2.0** | 2026-12-08 | SE-AI Capstone Team | **Post-V37 Reconciled Baseline (`master` `v3.0.1-defense-docs`):** **51 Test Classes / 513 Unit Tests PASS**, **143/143 TCs (30 SC incl. 18/18 OWASP Live)**, **12 Playwright Specs (73 Functional + 32 UX Capture, MockAPI)**, **189 V31 Vector Chunks (120 ICD-10 + 45 LOINC + 24 BYT)**, **Flyway V1–V37** (retired V36 NEWS-2/e-Rx & V37 STT/check-in). | Approved (Defense Ready) |
+| **3.2.0** | 2026-12-08 | SE-AI Capstone Team | **Post-V37 Reconciled Baseline (`master` `v3.0.5-defense-sync`, 41 Active E2E Use Cases):** **51 Test Classes / 513 Unit Tests PASS**, **143/143 TCs (30 SC incl. 18/18 OWASP Live)**, **12 Playwright Specs (73 Functional + 32 UX Capture, MockAPI)**, **189 V31 Vector Chunks (120 ICD-10 + 45 LOINC + 24 BYT)**, **Flyway V1–V37** (retired V36 NEWS-2/e-Rx & V37 STT/check-in). | Approved (Defense Ready) |
 
 ---
 
@@ -141,8 +133,8 @@ The MediAssist-AI platform encompasses five tightly coupled operational subsyste
 1. **Conversational Clinical Triage & Defensive Screening Subsystem:** Processes natural language patient symptom queries, intercepts acute emergency red-flags (Hotline 115 lockouts), normalizes Vietnamese colloquialisms/slang, applies Vietnamese NegEx clause splitting, filters out-of-domain administrative chatter, and decomposes multi-symptom presentations.
 2. **Clinical pgvector Semantic Doctor Matching Subsystem:** Generates 1536-dimensional continuous embeddings (`openai/text-embedding-3-small`), indexes clinical physician profiles via Hierarchical Navigable Small World (HNSW) graphs, and executes a Weighted Hybrid Re-Ranking Formula (WHRF) within a bounded min-heap to match patients with qualified specialists.
 3. **Multimodal Medical Document Interpretation Subsystem:** Ingests unstructured patient lab reports, blood panels, and imaging scans (PDF/PNG/JPEG), performs optical character recognition (OCR), extracts numerical biomarkers into structured tables, maps findings to WHO LOINC standards, compares values against demographic physiological reference ranges, and translates jargon into layperson Vietnamese.
-4. **O2O In-Clinic Appointment & Admission Ticket Subsystem:** Enables real-time scheduling within hospital operational windows (08:00–17:00, Monday–Saturday), prevents concurrent double-booking, issues digital admission slips with sequential queue numbers (STT), clinic room routing, Google Maps positioning, pre-encounter instructions, and `.ics` calendar exports.
-5. **Doctor Clinical Workstation & Longitudinal EMR Subsystem:** Provides attending physicians with a split-screen workstation (original lab document vs. AI SBAR summary), full ICD-10 diagnosis autocomplete (WHO & Decision 7603/QĐ-BYT), LOINC test autocomplete (Decision 3280/QĐ-BYT), electronic prescription generation, and immutable medical record archiving protected by Broken Object Level Authorization (`PatientAccessGuard`) defenses.
+4. **O2O In-Clinic & Telehealth Scheduling Subsystem:** Enables real-time scheduling within hospital operational windows (08:00–17:00, Monday–Saturday), prevents concurrent double-booking (`REPEATABLE_READ` + Partial Unique Index), supports Stripe Checkout Sandbox payments and tiered refunds, and renders encounter details with clinic room routing, Google Maps directions, and `.ics` calendar exports (`V37` retired offline queue STT and check-in).
+5. **Doctor Clinical Workstation & Longitudinal EMR Subsystem:** Provides attending physicians with an integrated split-screen encounter workspace (original lab document vs. AI SBAR summary), WHO ICD-10 diagnosis autocomplete (120 standardized MOH Decision 7603/QĐ-BYT codes; 45 LOINC codes are exposed via internal Clinical Ontology API and V31 RAG), immutable EMR closure with clinical notes and `treatment_plan` (`V36` retired vital signs NEWS-2 & outpatient JSON e-prescriptions), browser print (`window.print()`), and strict BOLA/IDOR enforcement via `PatientAccessGuard`.
 
 *Out-of-Scope:* Pure telemedicine video consultation without physical examination, real-time ICU telemetry device streaming, autonomous robotic surgical control, and automated pharmacy dispensing without licensed physician sign-off.
 
@@ -199,12 +191,12 @@ flowchart TB
             Svc_Search["Doctor Semantic Search (pgvector WHRF)"]
         end
         subgraph SubClinical["Telehealth & Encounter"]
-            Svc_Booking["Slot Booking & Daily Queue STT"]
+            Svc_Booking["Slot Booking & Concurrency Lock"]
             Svc_EMR["Doctor EMR (WHO ICD-10 & LOINC)"]
         end
         subgraph SubOps["Diagnostics & Finance"]
             Svc_OCR["Medical Document OCR (Gemini Flash)"]
-            Svc_Pay["VNPay Gateway & Async Mail Engine"]
+            Svc_Pay["Stripe Sandbox & Async Mail Engine"]
         end
     end
 
@@ -216,7 +208,7 @@ flowchart TB
 
     subgraph Tier5["5. External Cloud Integration"]
         AI_Ext["OpenAI & Gemini 1.5 Flash"]
-        Pay_Ext["VNPay National Gateway"]
+        Pay_Ext["Stripe Checkout Sandbox"]
         Mail_Ext["SMTP Transactional Mail"]
     end
 
@@ -236,11 +228,11 @@ flowchart TB
 
 | Actor Name | Type | Description & System Responsibilities |
 | :--- | :--- | :--- |
-| **Patient (`PATIENT`)** | Human (Primary) | Registered individual or authenticated guest. Interacts with AI triage, uploads medical documents, searches doctors via semantic vector matching, books in-clinic appointments (08:00–17:00), processes payments, checks in, and manages personal health profile. |
-| **Doctor (`DOCTOR`)** | Human (Primary) | Licensed medical practitioner verified by administrators. Manages consultation schedules, views patient appointment queues, calls next patient, inspects pre-encounter split-screen evidence, records vital signs, inputs WHO ICD-10 diagnoses, orders LOINC tests, prescribes medication, and completes clinical encounters. |
+| **Patient (`PATIENT`)** | Human (Primary) | Registered individual or authenticated guest. Interacts with AI triage, uploads medical documents, searches doctors via semantic vector matching, books in-clinic/telehealth appointments (08:00–17:00), processes Stripe Sandbox payments, reschedules/cancels with policy refunds, and manages personal health profile. |
+| **Doctor (`DOCTOR`)** | Human (Primary) | Licensed medical practitioner verified by administrators. Manages weekly/exception consultation schedules, views chronological scheduled patients (`V37`), launches encounters directly (`SCHEDULED -> IN_PROGRESS`), inspects split-screen evidence via `PatientAccessGuard`, inputs WHO ICD-10 diagnoses (`120` codes), records clinical notes and `treatment_plan` (`V36` retired vitals/e-Rx), and completes encounters. |
 | **Admin (`ADMIN`)** | Human (Secondary) | System administrator and medical director. Audits doctor medical practice certificates (CCHN), manages clinical specialties, supervises system-wide appointments, monitors AI token usage and FinOps costs (USD/VNĐ), controls user accounts, toggles AI provider failover mode, and inspects immutable audit logs. |
 | **AI Inference Gateway** | External System | External LLM and Vision APIs (Google Gemini 1.5 Flash, OpenAI `text-embedding-3-small`, OpenRouter pool). Ingests clinical prompts and document images, returning structured triage classifications, OCR extractions, and dense vector embeddings. |
-| **Payment Gateway** | External System | Payment infrastructure provider (VNPay Gateway HMAC-SHA512 / Mock Payment Sandbox). Processes online banking transactions, IPN webhook notifications with idempotency locking, and automated refund triggers. |
+| **Payment Gateway** | External System | Stripe Checkout Sandbox (`StripePaymentGateway` + internal `MockPaymentGateway` fallback disabled in UI/production). Processes checkout sessions, Stripe-Signature webhook verification with idempotent fulfillment, and automated tiered refunds. |
 | **Email Delivery Gateway** | External System | Transactional email provider (Mailpit in development, Production SMTP with STARTTLS). Dispatches account verification links, password reset tokens, and appointment reminders. |
 | **Clinical Ontology Registry** | External / Internal | Official medical terminology database loaded from WHO ICD-10, LOINC, and MOH Decisions 7603/QĐ-BYT & 3280/QĐ-BYT. Provides high-speed prefix search for diagnosis and lab coding. |
 
@@ -303,7 +295,6 @@ flowchart LR
         direction TB
         UC_COMM01["UC-COMM-01: Sign In"]
         UC_COMM02["UC-COMM-02: Sign Out"]
-        UC_COMM03["UC-COMM-03: Change Password"]
         UC_COMM04["UC-COMM-04: Update Profile"]
         UC_COMM05["UC-COMM-05: Reset Password via Token Hash"]
         UC_COMM06["UC-COMM-06: Email Verification Gate"]
@@ -322,8 +313,7 @@ flowchart LR
     subgraph PatientDomain["Patient Telehealth Portal"]
         direction TB
         subgraph TriageGroup["Clinical Triage & Screening"]
-            UC_PAT01["UC-PAT-01: Conversational AI Triage"]
-            UC_PAT02["UC-PAT-02: 5-Stage Defense & 115 Interception"]
+            UC_PAT01["UC-PAT-01: AI Triage & 5-Stage 115 Defense"]
             UC_PAT17["UC-PAT-17: View Triage History & SBAR"]
         end
         subgraph SearchGroup["Doctor Discovery & Feedback"]
@@ -332,18 +322,15 @@ flowchart LR
             UC_PAT16["UC-PAT-16: Submit Consultation Review"]
         end
         subgraph DocGroup["Medical Document & OCR"]
-            UC_PAT05["UC-PAT-05: Upload Lab Record & Imaging"]
-            UC_PAT06["UC-PAT-06: Interpret Biomarkers & LOINC"]
+            UC_PAT05["UC-PAT-05: OCR Lab Record & LOINC Analysis"]
             UC_PAT07["UC-PAT-07: Download File via 15-Min Signed URL"]
             UC_PAT08["UC-PAT-08: Purchase AI Quota Package"]
-            UC_PAT18["UC-PAT-18: De-identify Medical PII"]
         end
         subgraph BookingGroup["Scheduling & Settlement"]
             UC_PAT09["UC-PAT-09: Book In-Clinic Slot & Concurrency Lock"]
-            UC_PAT10["UC-PAT-10: Process Payment via VNPay / Mock"]
-            UC_PAT11["UC-PAT-11: View Admission Slip & STT Queue"]
+            UC_PAT10["UC-PAT-10: Process Payment via Stripe Sandbox"]
+            UC_PAT11["UC-PAT-11: View Appointment Detail & .ics"]
             UC_PAT12["UC-PAT-12: View Appointment History"]
-            UC_PAT13["UC-PAT-13: Patient Arrival Check-In"]
             UC_PAT14["UC-PAT-14: Reschedule Active Booking"]
             UC_PAT15["UC-PAT-15: Cancel Booking with Tiered Refund"]
         end
@@ -365,17 +352,14 @@ flowchart LR
         subgraph QueueGroup["Queue & Schedule Management"]
             UC_DOC01["UC-DOC-01: View Workstation Dashboard & Stats"]
             UC_DOC02["UC-DOC-02: Configure Schedule Slots"]
-            UC_DOC03["UC-DOC-03: Daily Queue & Call Next Patient"]
+            UC_DOC03["UC-DOC-03: Scheduled Patients & Launch Encounter"]
             UC_DOC09["UC-DOC-09: Schedule In-Clinic Follow-up Visit"]
             UC_DOC10["UC-DOC-10: Doctor Cancel with 100% Refund"]
         end
         subgraph ClinicalGroup["Clinical Encounter & EMR Record"]
-            UC_DOC04["UC-DOC-04: Split-Screen Pre-Check Inspection"]
             UC_DOC05["UC-DOC-05: PatientAccessGuard BOLA Verification"]
             UC_DOC06["UC-DOC-06: Autocomplete Diagnosis (WHO ICD-10)"]
-            UC_DOC07["UC-DOC-07: Autocomplete Lab Indicator (LOINC)"]
-            UC_DOC08["UC-DOC-08: Complete Encounter & E-Prescription"]
-            UC_DOC13["UC-DOC-13: Export Medical Record & Prescription PDF"]
+            UC_DOC08["UC-DOC-08: Complete Encounter (ICD-10 & Plan)"]
         end
         subgraph ProfileGroup["Credentials & Specialties"]
             UC_DOC11["UC-DOC-11: View Patient Reviews & Ratings"]
@@ -426,41 +410,33 @@ flowchart LR
 | :--- | :--- | :--- | :--- | :--- |
 | **UC-COMM-01** | Sign In | All Roles | `AuthController.login`, `OAuth2` | Authenticate via Email/Password or Google OAuth2; issue dual-transport JWT HttpOnly cookie + Body. |
 | **UC-COMM-02** | Sign Out | All Roles | `AuthController.logout` | Invalidate session cookies, revoke refresh tokens, and clear client-side state. |
-| **UC-COMM-03** | Change Password | All Roles | `AuthController.resetPassword` | Validate existing password and update with Bcrypt cost 12 hash. |
-| **UC-COMM-04** | Update Patient Profile | Patient | `PatientProfileController.updateProfile` | Update personal health profile (DOB, blood type, allergies, emergency contact). |
-| **UC-COMM-05** | Reset Password | All Roles | `AuthController.forgotPassword` | Request password reset email and redeem single-use SHA-256 hashed token (`token_hash` V21). |
+| **UC-COMM-04** | Update Patient Profile | Patient | `PatientProfileController.updateMyProfile` | Update personal health profile (DOB, blood type, allergies, emergency contact). |
+| **UC-COMM-05** | Reset Password | All Roles | `AuthController.forgotPassword`, `resetPassword` | Request password reset email and redeem single-use SHA-256 hashed token (`token_hash` V21). |
 | **UC-COMM-06** | Email Verification Gate | All Roles | `AuthController.verifyEmail` | Enforce account activation by validating verification token (`email_verification_tokens` V22). |
-| **UC-PAT-01** | AI Symptom Triage | Patient | `TriageController.assess` | Multi-turn conversational evaluation generating SBAR report and specialty recommendation. |
-| **UC-PAT-02** | 5-Stage Query Defense | Patient | `ClinicalQueryDefenseEngine.process` | Intercept 115 emergency red-flags, teen-code slang, Vietnamese NegEx negation, and OOD chatter. |
-| **UC-PAT-03** | Semantic Doctor Search | Patient | `TriageController.searchSemantic` | 1536-d pgvector HNSW search with WHRF-SOTA Min-Heap re-ranking. |
-| **UC-PAT-04** | View Doctor Details | Patient | `DoctorController.getDoctorById` | Review doctor bio, CCHN license number, consultation fee, rating, and available slots. |
-| **UC-PAT-05** | Upload Medical Document | Patient | `MedicalDocumentController.analyze` | Ingest lab scan (PDF/Image <= 10MB) with SHA-256 deduplication and private MinIO S3 storage. |
-| **UC-PAT-06** | Inspect Biomarkers & LOINC | Patient | `MedicalDocumentController.getAnalysis` | View structured table of extracted biomarkers, LOINC codes, abnormal indicators, and layperson summary. |
-| **UC-PAT-07** | Download Document File | Patient, Doctor | `MedicalDocumentController.getFile` | Retrieve document source bytes via temporary 15-minute HMAC signed MinIO S3 URL. |
-| **UC-PAT-08** | Purchase AI Quota | Patient | `MedicalDocumentController.purchaseQuota` | Purchase document analysis quota packages (QUOTA_PURCHASE order type). |
-| **UC-PAT-09** | Book In-Clinic Appointment | Patient | `AppointmentController.createAppointment` | Reserve 30-min slot (08:00–17:00), assign sequential STT queue number, and lock schedule. |
-| **UC-PAT-10** | Process Payment | Patient | `PaymentController.createPaymentUrl`, `handleVnpayIpn` | Pay appointment consultation fee via VNPay Online Payment Gateway (HMAC-SHA512) or Mock Sandbox. |
-| **UC-PAT-11** | View Admission Slip (STT) | Patient | `AppointmentController.getTicket` | Render digital encounter ticket with queue number, clinic room, and preparation instructions. |
-| **UC-PAT-12** | View Appointment History | Patient | `AppointmentController.getMyAppointments` | List patient appointments with status badges (`SCHEDULED`, `CONFIRMED`, `COMPLETED`, `CANCELLED`). |
-| **UC-PAT-13** | [Retired V37] Patient Check-In | — | Retired in `V37__remove_queue_checkin_and_noshow.sql` | Lifecycle streamlined directly `SCHEDULED -> IN_PROGRESS`. |
+| **UC-PAT-01** | AI Symptom Triage | Patient | `TriageController.assessSymptoms` | 5-stage clinical query defense + PII masking + Strict Vector-RAG V31 generating SBAR report and specialty recommendation. |
+| **UC-PAT-03** | Semantic Doctor Search | Patient | `TriageController.searchDoctorsSemantic`, `DoctorController.getDoctors` | 1536-d pgvector HNSW search with WHRF-SOTA Min-Heap re-ranking & live slot availability. |
+| **UC-PAT-04** | View Doctor Details | Patient | `DoctorController.getDoctorById`, `getDoctorSlots` | Review doctor bio, CCHN license number, consultation fee, rating, and available slots. |
+| **UC-PAT-05** | Upload & OCR Medical Document | Patient | `MedicalDocumentController.analyzeDocument`, `getDocumentAnalysis` | Ingest lab scan (PDF/Image <= 10MB), extract biomarkers with 45 LOINC BYT codes, generate layperson summary, and store in MinIO S3. |
+| **UC-PAT-07** | Download Document File | Patient, Doctor | `MedicalDocumentController.viewOrDownloadFile`, `getSignedFileUrl` | Retrieve document source bytes via temporary 15-minute HMAC signed MinIO S3 URL. |
+| **UC-PAT-08** | Purchase AI Quota | Patient | `MedicalDocumentController.purchaseQuota`, `PaymentController.createCheckout` | Purchase document analysis quota packages (`QUOTA_PURCHASE` / `MEMBERSHIP_VIP`). |
+| **UC-PAT-09** | Book Appointment | Patient | `AppointmentController.bookAppointment` | Reserve slot atomically under `REPEATABLE_READ` + Partial Unique Index (`idx_appointment_unique_active_slot`), zero queue STT (V37). |
+| **UC-PAT-10** | Process Payment | Patient | `PaymentController.createCheckout`, `verifyPayment`, `handleStripeWebhook` | Pay appointment/quota fee via Stripe Checkout Sandbox & verify idempotent Stripe Webhook fulfillment. |
+| **UC-PAT-11** | View Appointment Detail & .ics | Patient | `AppointmentDetailPage.tsx` (`/patient/appointments/:id`) | View digital encounter schedule details, clinic room, WebRTC telehealth access & `.ics` calendar export (replaces V37-retired `/ticket`). |
+| **UC-PAT-12** | View Appointment History | Patient | `AppointmentController.getMyAppointments` | List patient appointments with V37 4-state badges (`SCHEDULED`, `IN_PROGRESS`, `COMPLETED`, `CANCELLED`). |
 | **UC-PAT-14** | Reschedule Appointment | Patient | `AppointmentController.rescheduleAppointment` | Move active appointment to a new slot (allowed up to 2 hours in advance). |
-| **UC-PAT-15** | Cancel & Auto-Refund | Patient | `AppointmentController.updateStatus` | Cancel booking and trigger automated refund via `AppointmentRefundService`. |
-| **UC-PAT-16** | Submit Doctor Review | Patient | `DoctorReviewController.createReview` | Rate consultation (1–5 stars) and comment (allowed only once per completed appointment). |
+| **UC-PAT-15** | Cancel & Auto-Refund | Patient | `AppointmentController.updateStatus` | Cancel booking and trigger automated tiered refund via `AppointmentRefundService`. |
+| **UC-PAT-16** | Submit Doctor Review | Patient | `DoctorReviewController.submitReview` | Rate consultation (1–5 stars) and comment (allowed only once per completed appointment). |
 | **UC-PAT-17** | View Triage History | Patient | `TriageController.getHistory` | Review past conversational triage sessions and generated SBAR reports. |
-| **UC-PAT-18** | De-identify Medical PII | Patient | `MedicalPiiController.deidentify` | Redact Vietnamese citizen IDs, phone numbers, and names (max 20,000 characters). |
-| **UC-DOC-01** | Doctor Workstation Stats | Doctor | `DoctorController.getMyStats` | View daily patient count, completed consultations, and current queue progress. |
-| **UC-DOC-02** | Configure Schedule Slots | Doctor | `DoctorController.updateMySchedules` | Configure weekly recurring consultation slots (`doctor_schedule_slots`). |
-| **UC-DOC-03** | Daily Queue & Call Next | Doctor | `DoctorController.callNextPatient` | Call next waiting patient in queue by sequential STT, updating status to `IN_PROGRESS`. |
-| **UC-DOC-04** | Split-Screen Pre-Check | Doctor | `DoctorDashboard.tsx` (Split-View) | Cross-examine raw uploaded lab scan alongside AI SBAR synthesis before consultation. |
-| **UC-DOC-05** | Guarded Patient Records | Doctor | `AppointmentController.getByPatient` | Access patient historical encounters strictly guarded by `PatientAccessGuard`. |
-| **UC-DOC-06** | ICD-10 Autocomplete | Doctor | `ClinicalOntologyController.searchIcd10` | Prefix search WHO ICD-10 and MOH Decision 7603/QĐ-BYT diagnoses in < 30ms. |
-| **UC-DOC-07** | LOINC Autocomplete | Doctor | `ClinicalOntologyController.searchLoinc` | Autocomplete laboratory test indicators according to MOH Decision 3280/QĐ-BYT. |
-| **UC-DOC-08** | Complete Clinical Encounter | Doctor | `AppointmentController.completeClinical` | Save vital signs JSON, ICD-10 diagnosis, prescription JSON, treatment plan, and lock EMR. |
-| **UC-DOC-09** | Schedule Follow-up Visit | Doctor | `AppointmentController.scheduleFollowUp` | Pre-book in-clinic follow-up visit linked to primary encounter. |
+| **UC-DOC-01** | Doctor Workstation Stats | Doctor | `DoctorController.getMyStats` | View daily patient count, completed consultations, and verified `PAID+COMPLETED` revenue KPIs. |
+| **UC-DOC-02** | Configure Schedule Slots | Doctor | `DoctorController.updateMySchedules` | Configure weekly recurring consultation slots & V26 schedule exceptions (`doctor_schedule_slots`, `doctor_schedule_exceptions`). |
+| **UC-DOC-03** | View Scheduled Patients & Launch Encounter | Doctor | `DoctorController.getMyPatients`, `AppointmentController.updateStatus`, `ConsultationController.start` | Inspect chronological scheduled appointments, review split-screen SBAR + PDF evidence, and launch consultation (`SCHEDULED -> IN_PROGRESS`, plus WebRTC/STOMP telehealth chat). |
+| **UC-DOC-05** | Access via PatientAccessGuard | Doctor | `PatientAccessGuard.assertCanAccessPatient`, `AppointmentController.getPatientHistory` | Verify active care relationship before unlocking patient longitudinal EMR history and audit log recording. |
+| **UC-DOC-06** | WHO ICD-10 Autocomplete | Doctor | `ClinicalOntologyController.searchIcd10` | Real-time medical diagnosis search across 120 WHO/Decision 7603/QĐ-BYT ICD-10 codes (<30ms via L1 Caffeine). |
+| **UC-DOC-08** | Complete Clinical Encounter | Doctor | `AppointmentController.completeClinical` | Save mandatory ICD-10 diagnosis, clinical notes, `treatment_plan`, and follow-up date (`V36` retired vitals/e-Rx JSON) + lock EMR & browser print (`window.print()`). |
+| **UC-DOC-09** | Schedule Follow-up Visit | Doctor | `AppointmentController.createFollowUp` | Pre-book in-clinic follow-up visit linked to primary encounter. |
 | **UC-DOC-10** | Doctor Cancel with Refund | Doctor | `AppointmentController.updateStatus` | Cancel appointment due to medical emergency; automatically issues 100% full patient refund. |
 | **UC-DOC-11** | View Reviews & Ratings | Doctor | `DoctorReviewController.getDoctorReviews` | Track patient reviews, star rating distribution, and qualitative feedback. |
-| **UC-DOC-12** | Update Doctor Profile | Doctor | `DoctorController.updateMyProfile` | Update bio, consultation fee, clinic room, and triggers async vector re-embedding. |
-| **UC-DOC-13** | Export Encounter PDF | Doctor | `MeddiesPdfGeneratorService` | Export official print-ready consultation summary and prescription document. |
+| **UC-DOC-12** | Update Doctor Profile | Doctor | `DoctorController.updateMyProfile` | Update bio, consultation fee, clinic room, CCHN upload, and trigger async vector re-embedding. |
 | **UC-DOC-14** | Manage Specialties | Doctor | `SpecialtyController.getAllSpecialties` | Select and link secondary medical specialties to doctor profile. |
 | **UC-ADM-01** | Executive Statistics | Admin | `AdminController.getStats` | View high-level system telemetry: total users, active doctors, today's appointments. |
 | **UC-ADM-02** | AI FinOps Monitor | Admin | `AdminController.getAiUsage` | Track token consumption and cost projection in USD and VNĐ (`AI_COST_VND_PER_USD`). |
@@ -477,6 +453,8 @@ flowchart LR
 ---
 
 ### 2.3 Use Case Specification(s)
+
+> **Phạm vi đồng bộ 41 Active Use Cases (`V36`–`V37`):** Danh mục đặc tả dưới đây đồng bộ **1:1** với **41 Active End-to-End Use Cases** (`5` Common + `14` Patient + `11` Doctor + `11` Admin) trong [`docs/USE_CASES.md`](./USE_CASES.md). Các cơ chế xử lý ngầm (`ClinicalQueryDefenseEngine`, `MedicalPiiService`, 45 chỉ số LOINC tại `/api/v1/clinical/ontology/lab-indicators`, demo generator `MeddiesPdfGeneratorService`, in trình duyệt `window.print()`, giao diện mobile responsive `390×844`) và các tính năng đã gỡ bỏ (`V36` Sinh hiệu/E-Rx, `V37` Check-in/Queue STT) được ghi nhận tách bạch tại [`docs/USE_CASES.md#3-phụ-lục`](./USE_CASES.md).
 
 #### 2.3.1 Common Use Case Specifications
 
@@ -526,30 +504,6 @@ flowchart LR
 | **Business Rules** | - BR-04: Terminating the session must invalidate client access immediately. |
 | **Data Entities Involved** | - `audit_logs` (action = 'LOGOUT'). |
 | **User Interface Controls** | - Menu Item: `Đăng Xuất` with icon `LogOut`. |
-
-
-##### 2.3.1.3 Change Password (UC-COMM-03)
-
-| Attribute | Specification Details |
-| :--- | :--- |
-| **Use Case ID** | `UC-COMM-03` |
-| **Use Case Name** | Change Password |
-| **Created By** | SE-AI Capstone Team |
-| **Created Date** | 15/02/2026 |
-| **Primary Actor** | Patient, Doctor, Admin |
-| **Secondary Actor** | Google Identity Provider, Transactional Email Gateway |
-| **Description** | MediAssist-AI Identity & Access Management (IAM) — - Old password hash in database is replaced with new Bcrypt hash.<br>- Security confirmation notification is dispatched. |
-| **Trigger** | User submits password update form in settings. |
-| **Pre-conditions** | User is authenticated and knows their current password. |
-| **Post-conditions** | - Old password hash in database is replaced with new Bcrypt hash.<br>- Security confirmation notification is dispatched. |
-| **Normal Flow** | Step 1: User navigates to security settings and inputs Current and New Password.<br>Step 2: Client validates matching passwords and complexity regex in real time.<br>Step 3: Frontend sends HTTP POST to `/api/v1/auth/reset-password` with `ResetPasswordRequest`.<br>Step 4: Backend verifies password complexity.<br>Step 5: Backend encodes new password with `BCryptPasswordEncoder(12)`.<br>Step 6: Backend commits update to `users.password_hash` within `@Transactional`.<br>Step 7: Backend publishes `PasswordChangedEvent` -> triggers async security notice email.<br>Step 8: Backend returns HTTP 200 OK.<br>Step 9: Frontend displays success toast: "Mật khẩu đã được cập nhật thành công." |
-| **Alternative Flow** | None. |
-| **Exceptions** | - Exc Flow 12a: Weak New Password:<br>1. Backend throws `AppException(HttpStatus.BAD_REQUEST, "WEAK_PASSWORD", ...)`.<br>2. Frontend displays: "Mật khẩu mới phải có ít nhất 8 ký tự, bao gồm chữ hoa, chữ thường và chữ số." |
-| **Priority** | Medium (P2) |
-| **Frequency of Use** | High (Frequent operational use) |
-| **Business Rules** | - BR-01: Minimum 8 characters, at least 1 uppercase letter, 1 number, and 1 special symbol.<br>- BR-05: New password cannot be identical to the previous password. |
-| **Data Entities Involved** | - `users` (password_hash, updated_at). |
-| **User Interface Controls** | - Password inputs: `Mật khẩu mới`, `Xác nhận mật khẩu mới`. |
 
 
 ##### 2.3.1.4 View & Update Patient Profile (UC-COMM-04)
@@ -641,38 +595,14 @@ flowchart LR
 | **Trigger** | Patient sends symptom description on `/patient/triage`. |
 | **Pre-conditions** | - Patient is authenticated (or accessing guest preview).<br>- AI Inference Gateway (Gemini 1.5 Flash / OpenRouter) is operational. |
 | **Post-conditions** | - Symptom input processed by 5-Stage Defense Engine.<br>- AI generates structured SBAR clinical report (Situation, Background, Assessment, Recommendation).<br>- Clinical urgency level (`ROUTINE`, `URGENT`, `EMERGENCY`) and recommended specialty determined.<br>- Triage record persisted in `triage_sessions` table (Flyway V1, V15).<br>- Matching specialist doctors retrieved via pgvector semantic search. |
-| **Normal Flow** | Step 1: Patient enters symptom query into chat box on `/patient/triage` (e.g., "Tôi bị sốt cao 39 độ, ho có đờm xanh và tức ngực 3 ngày nay").<br>Step 2: Frontend sends HTTP POST to `/api/v1/triage/assess` with `TriageRequest(symptoms, conversationHistory, age, gender)`.<br>Step 3: Backend passes input through `ClinicalQueryDefenseEngine` (UC-PAT-02).<br>Step 4: System verifies non-emergency clinical symptom description.<br>Step 5: Backend constructs clinical prompt with SBAR format directives and clinical safety boundaries:<br>- Prohibit definitive diagnosis and medication prescriptions.<br>- Instruct model to suggest clarifying questions if clinical details are ambiguous.<br>Step 6: Backend dispatches prompt to Google Gemini 1.5 Flash API (Priority 1) or OpenRouter (Priority 2).<br>Step 7: AI inference returns structured `ClinicalAiResult` containing:<br>- `sbarSummary`: Situation, Background, Assessment, Recommendation.<br>- `urgencyLevel`: `ROUTINE` or `URGENT`.<br>- `recommendedSpecialtyId`: UUID of matched medical specialty.<br>- `clarifyingQuestions`: 1-2 follow-up questions to refine presentation.<br>Step 8: Backend calls `DoctorSemanticSearchService` to match top 3 specialist doctors for the recommended specialty.<br>Step 9: Backend saves session record into `triage_sessions` table (`sbar_summary`, `urgency_level`, `recommended_specialty_id`).<br>Step 10: Backend returns HTTP 200 OK with `TriageResponse` DTO.<br>Step 11: Frontend renders conversational response bubble, SBAR assessment card, and matched specialist doctor cards. |
-| **Alternative Flow** | - Alt Flow 11a: Acute Red-Flag Emergency Detected:<br>1. Defense Engine flags acute emergency condition (FAST stroke, acute myocardial infarction, severe anaphylaxis).<br>2. Normal flow interrupted immediately (Divert to UC-PAT-02 Alt Flow 10a).<br>- Alt Flow 11b: AI Gateway Overloaded / Rate Limited:<br>1. Gemini API throws `AiProviderOverloadedException` (HTTP 429).<br>2. Router falls back to OpenRouter pool or `DeterministicFallbackAiProvider` (local keyword heuristics). |
+| **Normal Flow** | Step 1: Patient enters symptom query into chat box on `/patient/triage` (e.g., "Tôi bị sốt cao 39 độ, ho có đờm xanh và tức ngực 3 ngày nay").<br>Step 2: Frontend sends HTTP POST to `/api/v1/triage/assess` with `TriageRequest(symptoms, conversationHistory, age, gender)`.<br>Step 3: Backend passes input through `ClinicalQueryDefenseEngine` (Internal 5-Stage Defense Pipeline).<br>Step 4: System verifies non-emergency clinical symptom description.<br>Step 5: Backend constructs clinical prompt with SBAR format directives and clinical safety boundaries:<br>- Prohibit definitive diagnosis and medication prescriptions.<br>- Instruct model to suggest clarifying questions if clinical details are ambiguous.<br>Step 6: Backend dispatches prompt to Google Gemini 1.5 Flash API (Priority 1) or OpenRouter (Priority 2).<br>Step 7: AI inference returns structured `ClinicalAiResult` containing:<br>- `sbarSummary`: Situation, Background, Assessment, Recommendation.<br>- `urgencyLevel`: `ROUTINE` or `URGENT`.<br>- `recommendedSpecialtyId`: UUID of matched medical specialty.<br>- `clarifyingQuestions`: 1-2 follow-up questions to refine presentation.<br>Step 8: Backend calls `DoctorSemanticSearchService` to match top 3 specialist doctors for the recommended specialty.<br>Step 9: Backend saves session record into `triage_sessions` table (`sbar_summary`, `urgency_level`, `recommended_specialty_id`).<br>Step 10: Backend returns HTTP 200 OK with `TriageResponse` DTO.<br>Step 11: Frontend renders conversational response bubble, SBAR assessment card, and matched specialist doctor cards. |
+| **Alternative Flow** | - Alt Flow 11a: Acute Red-Flag Emergency Detected:<br>1. Defense Engine flags acute emergency condition (FAST stroke, acute myocardial infarction, severe anaphylaxis).<br>2. Normal flow interrupted immediately (Divert immediately to Red-Flag 115 emergency branch).<br>- Alt Flow 11b: AI Gateway Overloaded / Rate Limited:<br>1. Gemini API throws `AiProviderOverloadedException` (HTTP 429).<br>2. Router falls back to OpenRouter pool or `DeterministicFallbackAiProvider` (local keyword heuristics). |
 | **Exceptions** | - Exc Flow 12a: Empty or Too Short Input:<br>1. Symptoms text is under 3 characters.<br>2. Backend throws `AppException(HttpStatus.BAD_REQUEST, "INPUT_TOO_SHORT", "Vui lòng mô tả triệu chứng cụ thể hơn (tối thiểu 3 ký tự).")`.<br>- Exc Flow 12b: Input Exceeds Maximum Length:<br>1. Symptoms text exceeds 2,000 characters.<br>2. Backend throws `AppException(HttpStatus.BAD_REQUEST, "INPUT_TOO_LONG", "Mô tả triệu chứng không được vượt quá 2000 ký tự.")`. |
 | **Priority** | High (P0 - Core Differentiator) |
 | **Frequency of Use** | High (Frequent operational use) |
 | **Business Rules** | - BR-10: Medical disclaimer mandatory: "Kết quả sàng lọc mang tính chất tham khảo, không thay thế chẩn đoán y khoa chính thức từ bác sĩ."<br>- BR-11: Triage rate limited to prevent API abuse (`TriageRateLimiterService`). |
 | **Data Entities Involved** | - `triage_sessions` (id, user_id, chief_complaint, raw_symptoms, sbar_summary, urgency_level, recommended_specialty_id, created_at). |
 | **User Interface Controls** | - Chat message stream, symptom text input, quick symptom chips, SBAR summary card, matched doctor cards. |
-
-
-##### 2.3.2.2 5-Stage Clinical Query Defense Screening (UC-PAT-02)
-
-| Attribute | Specification Details |
-| :--- | :--- |
-| **Use Case ID** | `UC-PAT-02` |
-| **Use Case Name** | 5-Stage Clinical Query Defense Screening |
-| **Created By** | SE-AI Capstone Team |
-| **Created Date** | 15/02/2026 |
-| **Primary Actor** | Patient (System Interceptor) |
-| **Secondary Actor** | Google Gemini 1.5 Flash Vision, OpenAI text-embedding-3-small |
-| **Description** | MediAssist-AI Clinical Query Defense Engine — - Query sanitized, normalized, and categorized, OR intercepted with emergency lockout / administrative redirect. |
-| **Trigger** | Invoked automatically on every natural language symptom query. |
-| **Pre-conditions** | Raw text received by `TriageController` or `DoctorSemanticSearchService`. |
-| **Post-conditions** | - Query sanitized, normalized, and categorized, OR intercepted with emergency lockout / administrative redirect. |
-| **Normal Flow** | Step 1: Input text passes to `ClinicalQueryDefenseEngine.process(rawInput)`.<br>Step 2: Stage 1 — Acute Red-Flag Emergency Interception:<br>Engine checks input against regex patterns for acute emergencies:<br>- Đột quỵ não (FAST): "méo miệng", "liệt nửa người", "nói ngọng", "mờ mắt đột ngột".<br>- Nhồi máu cơ tim: "đau thắt ngực lan ra cánh tay trái", "vã mồ hôi lạnh", "khó thở dữ dội".<br>- Sốc phản vệ / Cấp cứu: "khó thở sau dùng thuốc", "sưng phù môi họng", "nôn ra máu tươi".<br>If match found -> Divert to Alternative Flow 10a.<br>Step 3: Stage 2 — Vietnamese Slang & Teen-Code Normalization:<br>Engine converts informal phrasing into medical terminology:<br>- `ko`, `k`, `khg` -> `không`<br>- `bs`, `bsi` -> `bác sĩ`<br>- `dau da day` -> `đau dạ dày`<br>- `met` -> `mệt mỏi`<br>- `sot cao` -> `sốt cao`<br>Step 4: Stage 3 — Vietnamese NegEx Clause-Level Negation Splitting:<br>Engine identifies negation trigger terms: `không bị`, `chưa từng`, `không có`, `không sốt`.<br>Input is split into Affirmative Clause and Negated Clause.<br>Negated symptoms (e.g., "không sốt") are quarantined to prevent false routing to infectious disease doctors.<br>Step 5: Stage 4 — Out-of-Domain (OOD) Intent Gating:<br>Engine checks if query is administrative or greeting chatter (viện phí, giờ khám, bảo hiểm).<br>If OOD found -> Divert to Alternative Flow 10b.<br>Step 6: Stage 5 — Compound Multi-Symptom Decomposition:<br>Engine splits multi-symptom conjunctions (`đồng thời`, `kèm theo`, `và`) into sub-queries.<br>Step 7: Engine outputs sanitized string and affirmative clause for downstream embedding generation. |
-| **Alternative Flow** | - Alt Flow 10a: Emergency Red-Flag Interception:<br>1. Engine sets `isEmergency = true`, `urgency = EMERGENCY`.<br>2. Engine attaches emergency response banner:<br>"CẢNH BÁO NGUY HIỂM: Triệu chứng của bạn có dấu hiệu cấp cứu y khoa đe dọa tính mạng! Vui lòng gọi ngay Cấp cứu 115 hoặc đến khoa Cấp cứu bệnh viện gần nhất!"<br>3. Booking controls locked; 115 call hotline button highlighted in red.<br>- Alt Flow 10b: Out-of-Domain Administrative Gating:<br>1. Engine identifies administrative query.<br>2. Returns guidance text directing user to hospital customer service hotline (1900-xxxx). |
-| **Exceptions** | None. |
-| **Priority** | High (P0 - Patient Safety Critical) |
-| **Frequency of Use** | High (Frequent operational use) |
-| **Business Rules** | - BR-12: Red-flag check must run in-memory synchronously with zero external network dependencies. |
-| **Data Entities Involved** | None (pure computational in-memory defense engine). |
-| **User Interface Controls** | Red Emergency Alert Banner, 115 Call Button. |
 
 
 ##### 2.3.2.3 Semantic Doctor Search via pgvector HNSW (UC-PAT-03)
@@ -747,30 +677,6 @@ flowchart LR
 | **User Interface Controls** | - Drag-and-drop zone, file preview thumbnail, "Phân Tích AI" button, quota counter badge. |
 
 
-##### 2.3.2.6 Inspect Extracted Biomarkers & LOINC Codes (UC-PAT-06)
-
-| Attribute | Specification Details |
-| :--- | :--- |
-| **Use Case ID** | `UC-PAT-06` |
-| **Use Case Name** | Inspect Extracted Biomarkers & LOINC Codes |
-| **Created By** | SE-AI Capstone Team |
-| **Created Date** | 15/02/2026 |
-| **Primary Actor** | Patient, Attending Doctor |
-| **Secondary Actor** | Google Gemini 1.5 Flash Vision, OpenAI text-embedding-3-small |
-| **Description** | MediAssist-AI Clinical Analysis Subsystem — Structured biomarker table and layperson summary displayed. |
-| **Trigger** | User clicks "Xem Phân Tích" on an uploaded medical document. |
-| **Pre-conditions** | Document has been analyzed (`document_analyses` record exists). |
-| **Post-conditions** | Structured biomarker table and layperson summary displayed. |
-| **Normal Flow** | Step 1: User selects document from document list on `/patient/documents`.<br>Step 2: Frontend calls HTTP GET `/api/v1/documents/{id}/analysis`.<br>Step 3: Backend enforces `PatientAccessGuard` verifying patient ownership or doctor care relationship.<br>Step 4: Backend retrieves `document_analyses` record joined with `medical_documents`.<br>Step 5: Backend returns payload containing:<br>- Table of biomarkers: Test name, measured value, unit, reference range, status (`NORMAL`, `ELEVATED`, `LOW`).<br>- Standardized LOINC codes.<br>- Layperson clinical summary in plain Vietnamese.<br>- Recommended medical specialty.<br>Step 6: Frontend renders interactive table with abnormal rows highlighted in red or amber. |
-| **Alternative Flow** | None. |
-| **Exceptions** | - Exc Flow 12a: Unauthorized Access (IDOR Attempt):<br>1. Backend throws `AppException(HttpStatus.FORBIDDEN, "FORBIDDEN_PATIENT_ACCESS", ...)`. |
-| **Priority** | High (P0) |
-| **Frequency of Use** | High (Frequent operational use) |
-| **Business Rules** | - BR-10: Medical safety disclaimer mandatory on all biomarker views.<br>- BR-16: Numerical lab values must retain exact precision extracted from the scan. |
-| **Data Entities Involved** | `medical_documents`, `document_analyses`. |
-| **User Interface Controls** | Biomarker table, status pills, layperson accordion. |
-
-
 ##### 2.3.2.7 Download Document File via 15-Minute Signed URL (UC-PAT-07)
 
 | Attribute | Specification Details |
@@ -804,12 +710,12 @@ flowchart LR
 | **Created By** | SE-AI Capstone Team |
 | **Created Date** | 15/02/2026 |
 | **Primary Actor** | Patient |
-| **Secondary Actor** | VNPay Payment Gateway, Mock Payment Sandbox |
+| **Secondary Actor** | Stripe Sandbox Payment Gateway |
 | **Description** | MediAssist-AI Payment & Quota Subsystem — Payment checkout initiated; quota credited upon successful transaction. |
 | **Trigger** | Patient clicks "Mua Thêm Hạn Ngạch" on `/patient/documents`. |
 | **Pre-conditions** | Patient is authenticated. |
 | **Post-conditions** | Payment checkout initiated; quota credited upon successful transaction. |
-| **Normal Flow** | Step 1: Patient opens Quota Purchase modal on `/patient/documents`.<br>Step 2: Frontend calls HTTP GET `/api/v1/payments/packages` to display quota tiers (`Gói Tiêu Chuẩn`, `Gói Nâng Cao`, `Gói Không Giới Hạn`).<br>Step 3: Patient selects package and clicks "Thanh Toán".<br>Step 4: Frontend calls HTTP POST `/api/v1/payments/checkout` with `orderType = QUOTA_PURCHASE`.<br>Step 5: Backend initializes payment via Stripe Checkout Sandbox (`mock.enabled = false`) or Mock VietQR Sandbox (`mock.enabled = true`).<br>Step 6: Patient completes payment; transaction verified via `POST /api/v1/payments/verify` or webhook `/api/v1/payments/webhook/stripe`.<br>Step 7: Backend increments `patient_profiles.remaining_ai_quota`.<br>Step 8: Frontend updates quota balance badge. |
+| **Normal Flow** | Step 1: Patient opens Quota Purchase modal on `/patient/documents`.<br>Step 2: Frontend calls HTTP GET `/api/v1/payments/packages` to display quota tiers (`Gói Tiêu Chuẩn`, `Gói Nâng Cao`, `Gói Không Giới Hạn`).<br>Step 3: Patient selects package and clicks "Thanh Toán".<br>Step 4: Frontend calls HTTP POST `/api/v1/payments/checkout` with `orderType = QUOTA_PURCHASE`.<br>Step 5: Backend initializes payment via Stripe Checkout Sandbox (`StripePaymentGateway`; `MockPaymentGateway` restricted to non-production/internal testing).<br>Step 6: Patient completes payment; transaction verified via `POST /api/v1/payments/verify` or webhook `/api/v1/payments/webhook/stripe`.<br>Step 7: Backend increments `patient_profiles.remaining_ai_quota`.<br>Step 8: Frontend updates quota balance badge. |
 | **Alternative Flow** | None. |
 | **Exceptions** | None. |
 | **Priority** | Medium (P2) |
@@ -843,16 +749,16 @@ flowchart LR
 | **User Interface Controls** | `BookingModal`, slot pills, document select dropdown, "Xác Nhận Đặt Lịch" button. |
 
 
-##### 2.3.2.10 Process Payment via Stripe Checkout Sandbox / Mock VietQR (UC-PAT-10)
+##### 2.3.2.10 Process Payment via Stripe Checkout Sandbox (UC-PAT-10)
 
 | Attribute | Specification Details |
 | :--- | :--- |
 | **Use Case ID** | `UC-PAT-10` |
-| **Use Case Name** | Process Payment via Stripe Checkout Sandbox / Mock VietQR |
+| **Use Case Name** | Process Payment via Stripe Checkout Sandbox |
 | **Created By** | SE-AI Capstone Team |
 | **Created Date** | 15/02/2026 |
 | **Primary Actor** | Patient |
-| **Secondary Actor** | Stripe Sandbox Payment Gateway, Mock Payment Sandbox |
+| **Secondary Actor** | Stripe Sandbox Payment Gateway |
 | **Description** | MediAssist-AI Payment Gateway Subsystem — Payment authorized and settled; `appointments.payment_status` updated to `PAID`; record inserted in `payment_transactions` with status `SUCCESS`. |
 | **Trigger** | Patient proceeds to pay consultation fee for scheduled appointment. |
 | **Pre-conditions** | Appointment exists with `payment_status = UNPAID`. |
@@ -867,13 +773,28 @@ flowchart LR
 | **User Interface Controls** | Payment modal, `StripeCheckoutPage.tsx`, payment confirmation button. |
 
 
-##### 2.3.2.11 [Retired in V37] Electronic Encounter Slip (Superseded by AppointmentDetailPage) (UC-PAT-11)
+##### 2.3.2.11 View Appointment Detail & Export .ics Calendar (UC-PAT-11)
 
 | Attribute | Specification Details |
 | :--- | :--- |
 | **Use Case ID** | `UC-PAT-11` |
-| **Use Case Name** | [Retired in V37] Electronic Encounter Slip (Superseded by `AppointmentDetailPage`) |
-| **Description** | **Retired in Flyway V37:** Endpoint `GET /api/v1/appointments/{id}/ticket`, column `queue_number` (STT), and `AdmissionTicketModal` were removed from code & DB; appointment details & `.ics` export live on `/patient/appointments/:id`. |
+| **Use Case Name** | View Appointment Detail & Export Calendar (.ics) |
+| **Created By** | SE-AI Capstone Team |
+| **Created Date** | 15/02/2026 (Updated V37) |
+| **Primary Actor** | Patient |
+| **Secondary Actor** | Browser Print / `.ics` Calendar Engine, WebRTC Telehealth |
+| **Description** | Patient opens `/patient/appointments/:id` (`AppointmentDetailPage.tsx`) to inspect confirmed appointment status (`SCHEDULED` / `IN_PROGRESS` / `COMPLETED` / `CANCELLED`), clinic location, doctor instructions, telehealth meeting link (if `ONLINE`), and export `.ics` calendar invite (`V37` retired `/ticket` and `queue_number` STT). |
+| **Trigger** | Patient selects an appointment card from `/patient`. |
+| **Pre-conditions** | Authenticated patient owns the target appointment (`patient_id == currentUserId`). |
+| **Post-conditions** | Appointment metadata and calendar `.ics` download rendered accurately without STT queue fields. |
+| **Normal Flow** | Step 1: Patient navigates to `/patient/appointments/:id`.<br>Step 2: Frontend fetches appointment summary via `GET /api/v1/appointments/my` and clinic details.<br>Step 3: If `consultation_type == ONLINE` and `payment_status == PAID`, UI exposes WebRTC video consultation & STOMP chat entry.<br>Step 4: Patient can download `.ics` calendar file or print details via `window.print()`. |
+| **Alternative Flow** | - Alt Flow 11a: Appointment unpaid (`ONLINE`) -> displays prompt to complete Stripe Checkout payment before starting video session (`402 PAYMENT_REQUIRED`). |
+| **Exceptions** | - Exc Flow 12a: Unauthorized user -> BOLA guard rejects access (`403 FORBIDDEN`). |
+| **Priority** | Medium (P1) |
+| **Frequency of Use** | High (Every booked consultation) |
+| **Business Rules** | - BR-20 [Updated V37]: Sequential STT queue retired; details served via `AppointmentDetailPage.tsx`. |
+| **Data Entities Involved** | `appointments`, `doctor_profiles`, `users`. |
+| **User Interface Controls** | `AppointmentDetailPage.tsx`, `.ics` download button, `window.print()` action, WebRTC consultation room tab. |
 
 
 ##### 2.3.2.12 View Patient Appointment History (UC-PAT-12)
@@ -898,15 +819,6 @@ flowchart LR
 | **Business Rules** | Strict 4-state lifecycle (`V37`). |
 | **Data Entities Involved** | `appointments`, `users`, `doctor_profiles`. |
 | **User Interface Controls** | Appointment cards, status pills, filter tabs. |
-
-
-##### 2.3.2.13 [Retired in V37] Patient Check-In (Direct `SCHEDULED → IN_PROGRESS`) (UC-PAT-13)
-
-| Attribute | Specification Details |
-| :--- | :--- |
-| **Use Case ID** | `UC-PAT-13` |
-| **Use Case Name** | [Retired in V37] Patient Check-In |
-| **Description** | **Retired in Flyway V37 (`V37__remove_queue_checkin_and_noshow.sql`):** Endpoint `PATCH /api/v1/appointments/{id}/check-in`, status `CHECKED_IN`/`NO_SHOW`, and column `checked_in_at` were permanently removed. Doctors start encounters directly (`SCHEDULED → IN_PROGRESS`). |
 
 
 ##### 2.3.2.14 Reschedule Active Appointment (UC-PAT-14)
@@ -1005,31 +917,6 @@ flowchart LR
 | **User Interface Controls** | Triage history drawer, SBAR modal inspector. |
 
 
-##### 2.3.2.18 De-identify Medical PII in Text (UC-PAT-18)
-
-| Attribute | Specification Details |
-| :--- | :--- |
-| **Use Case ID** | `UC-PAT-18` |
-| **Use Case Name** | De-identify Medical PII in Text |
-| **Created By** | SE-AI Capstone Team |
-| **Created Date** | 15/02/2026 |
-| **Primary Actor** | Patient (System Pre-processor) |
-| **Secondary Actor** | External Gateway |
-| **Description** | MediAssist-AI Privacy Engine — PII tokens (names, phone numbers, CCCD) redacted with privacy placeholders. |
-| **Trigger** | Patient submits clinical text for PII sanitization. |
-| **Pre-conditions** | Input text length <= 20,000 characters (`@Size(max = 20000)`). |
-| **Post-conditions** | PII tokens (names, phone numbers, CCCD) redacted with privacy placeholders. |
-| **Normal Flow** | Step 1: Frontend calls HTTP POST `/api/v1/pii/deidentify` with `DeidentifyTextRequest(text)`.<br>Step 2: Backend `MedicalPiiService` scans for Vietnamese identifiers:<br>- Phone numbers: replaced with `[PHONE_REDACTED]`<br>- Citizen ID / CCCD: replaced with `[CITIZEN_ID_REDACTED]`<br>- Email addresses: replaced with `[EMAIL_REDACTED]`<br>- Personal patient names: replaced with `[PATIENT_NAME]`<br>Step 3: Backend returns `DeidentificationResult(sanitizedText, entitiesFound)`. |
-| **Alternative Flow** | None. |
-| **Exceptions** | - Exc Flow 12a: Text Exceeds 20,000 Characters:<br>1. Validation fails; backend returns HTTP 400 Bad Request (Security Fix BE-12). |
-| **Priority** | High (P1) |
-| **Frequency of Use** | High (Frequent operational use) |
-| **Business Rules** | - BR-24: De-identification complies with Decree 13/2023/NĐ-CP and HIPAA Safe Harbor. |
-| **Data Entities Involved** | None (pure in-memory text filter). |
-| **User Interface Controls** | Privacy badge, toggle "Bảo vệ thông tin cá nhân (Ẩn PII)". |
-
-
-
 #### 2.3.3 Doctor (Clinical Workstation)
 
 ##### 2.3.3.1 View Doctor Workstation Dashboard & Stats (UC-DOC-01)
@@ -1096,36 +983,12 @@ flowchart LR
 | **Post-conditions** | - `appointments.status` transitions from `SCHEDULED` to `IN_PROGRESS`.<br>- Active clinical encounter opened on doctor workstation. |
 | **Normal Flow** | Step 1: Doctor inspects today's scheduled patients via `GET /api/v1/doctors/me/patients` on `/doctor`.<br>Step 2: Doctor clicks "Bắt Đầu Khám" -> Frontend calls `PATCH /api/v1/appointments/{id}/status` with `status = IN_PROGRESS` (or `POST /api/v1/consultations/{id}/start` for online telehealth).<br>Step 3: Backend validates ownership, payment gate (for telehealth), and V37 lifecycle transition.<br>Step 4: Backend updates appointment `status = IN_PROGRESS` and returns updated `AppointmentDto`.<br>Step 5: Frontend opens Split-Screen Clinical Encounter inspection & completion view. |
 | **Alternative Flow** | None. |
-| **Exceptions** | - Exc Flow 12a: Queue Empty:<br>1. No patients waiting in queue today.<br>2. Backend throws `AppException(HttpStatus.NOT_FOUND, "QUEUE_EMPTY", "Đã phục vụ hết tất cả bệnh nhân trong hàng đợi hôm nay.")`.<br>3. Frontend displays: "Đã phục vụ hết tất cả bệnh nhân trong hàng đợi hôm nay." |
+| **Exceptions** | - Exc Flow 12a: Unpaid Online Telehealth Appointment -> Backend throws `402 PAYMENT_REQUIRED`.<br>- Exc Flow 12b: Non-attending doctor -> Backend throws `403 FORBIDDEN_CARE_RELATIONSHIP`. |
 | **Priority** | High (P0) |
 | **Frequency of Use** | High (Frequent operational use) |
-| **Business Rules** | - BR-20: Queue strictly follows sequential STT ordering. |
-| **Data Entities Involved** | `appointments`, `users`. |
-| **User Interface Controls** | "Gọi Khám Tiếp" button, active queue row highlight. |
-
-
-##### 2.3.3.4 Pre-Encounter Split-Screen Clinical Inspection (UC-DOC-04)
-
-| Attribute | Specification Details |
-| :--- | :--- |
-| **Use Case ID** | `UC-DOC-04` |
-| **Use Case Name** | Pre-Encounter Split-Screen Clinical Inspection |
-| **Created By** | SE-AI Capstone Team |
-| **Created Date** | 15/02/2026 |
-| **Primary Actor** | Doctor |
-| **Secondary Actor** | Clinical Ontology Registry (WHO ICD-10 & LOINC), PDF Scribe |
-| **Description** | MediAssist-AI Doctor Workstation Subsystem — Split-screen view renders raw lab scan alongside AI SBAR synthesis. |
-| **Trigger** | Doctor opens patient case in Clinical Encounter Modal. |
-| **Pre-conditions** | - Active appointment in `IN_PROGRESS` or `SCHEDULED` status.<br>- Patient attached a lab document (`medical_document_id != null`). |
-| **Post-conditions** | Split-screen view renders raw lab scan alongside AI SBAR synthesis. |
-| **Normal Flow** | Step 1: Doctor opens active patient encounter modal on `/doctor`.<br>Step 2: Frontend checks if `appointment.medicalDocumentId` exists.<br>Step 3: Frontend calls HTTP GET `/api/v1/documents/{id}/signed-url` to fetch secure S3 view link.<br>Step 4: Frontend calls HTTP GET `/api/v1/documents/{id}/analysis` to fetch structured extraction.<br>Step 5: Frontend renders Split-Screen Workspace:<br>- Left Pane: Embedded PDF / Image viewer rendering original scan (zoom, pan, rotate).<br>- Right Pane: AI Clinical Synthesis Panel:<br>* Chief complaint and triage urgency.<br>* Extracted Biomarkers table with abnormal flags highlighted (`NORMAL`, `ELEVATED`, `LOW`).<br>* Matched LOINC standard terminology.<br>* AI clinical impressions.<br>Step 6: Doctor cross-examines AI findings against original report prior to physical examination. |
-| **Alternative Flow** | - Alt Flow 11a: No Document Attached:<br>1. Left pane displays patient's conversational triage history and chief complaint. |
-| **Exceptions** | None. |
-| **Priority** | High (P0) |
-| **Frequency of Use** | Medium (Periodic / Administrative) |
-| **Business Rules** | - BR-25: Doctor must review clinical evidence before completing encounter. |
-| **Data Entities Involved** | `appointments`, `medical_documents`, `document_analyses`. |
-| **User Interface Controls** | Split-pane divider, PDF controls, biomarker status pills. |
+| **Business Rules** | - BR-20 [Updated V37]: Appointments sorted chronologically by `scheduled_start`; STT queue & Check-in retired.<br>- BR-25: Pre-encounter split-screen inspection protected by `PatientAccessGuard`. |
+| **Data Entities Involved** | `appointments`, `consultation_messages`, `medical_documents`, `triage_sessions`, `users`. |
+| **User Interface Controls** | Chronological appointment table, "Bắt Đầu Khám" button, Split-Screen SBAR/PDF modal, WebRTC/STOMP chat room. |
 
 
 ##### 2.3.3.5 Access Patient Records via PatientAccessGuard (UC-DOC-05)
@@ -1176,30 +1039,6 @@ flowchart LR
 | **User Interface Controls** | ICD-10 autocomplete input, code pill badges, chapter tag. |
 
 
-##### 2.3.3.7 Autocomplete Lab Indicators with LOINC (UC-DOC-07)
-
-| Attribute | Specification Details |
-| :--- | :--- |
-| **Use Case ID** | `UC-DOC-07` |
-| **Use Case Name** | Autocomplete Lab Indicators with LOINC |
-| **Created By** | SE-AI Capstone Team |
-| **Created Date** | 15/02/2026 |
-| **Primary Actor** | Doctor |
-| **Secondary Actor** | Clinical Ontology Registry (WHO ICD-10 & LOINC), PDF Scribe |
-| **Description** | MediAssist-AI Clinical Ontology Subsystem — Standardized LOINC lab test code and description selected. |
-| **Trigger** | Doctor searches lab test indicator in encounter form. |
-| **Pre-conditions** | LOINC and MOH Decision 3280/QĐ-BYT loaded in `ClinicalOntologyService`. |
-| **Post-conditions** | Standardized LOINC lab test code and description selected. |
-| **Normal Flow** | Step 1: Doctor types test name in "Chỉ định cận lâm sàng" (e.g., "glucose", "2345-7").<br>Step 2: Frontend calls HTTP GET `/api/v1/clinical/ontology/lab-indicators?query=glucose&limit=10`.<br>Step 3: Backend returns `List<LabIndicatorDto>` (loincCode, testName, category, referenceRange).<br>Step 4: Doctor selects test item; test code is appended to clinical notes. |
-| **Alternative Flow** | None. |
-| **Exceptions** | None. |
-| **Priority** | High (P1) |
-| **Frequency of Use** | Medium (Periodic / Administrative) |
-| **Business Rules** | None. |
-| **Data Entities Involved** | None (in-memory ontology lookup). |
-| **User Interface Controls** | LOINC search input, test chip list. |
-
-
 ##### 2.3.3.8 Complete Clinical Encounter & Record EMR (UC-DOC-08)
 
 | Attribute | Specification Details |
@@ -1207,21 +1046,21 @@ flowchart LR
 | **Use Case ID** | `UC-DOC-08` |
 | **Use Case Name** | Complete Clinical Encounter & Record EMR |
 | **Created By** | SE-AI Capstone Team |
-| **Created Date** | 15/02/2026 |
+| **Created Date** | 15/02/2026 (Updated V36) |
 | **Primary Actor** | Doctor |
-| **Secondary Actor** | Clinical Ontology Registry (WHO ICD-10 & LOINC), PDF Scribe |
-| **Description** | MediAssist-AI Doctor Workstation Subsystem — - `appointments.status` updated to `COMPLETED`.<br>- Vital signs JSON, ICD-10 code/name, prescription JSON, treatment plan, and notes saved directly on `Appointment` entity.<br>- Medical record locked as legally immutable.<br>- Completion email notification dispatched to patient. |
-| **Trigger** | Doctor clicks "Hoàn Thành Ca Khám" in Encounter Modal. |
-| **Pre-conditions** | - Appointment is in `IN_PROGRESS` status.<br>- Doctor provides vital signs, consultation notes, and ICD-10 diagnosis. |
-| **Post-conditions** | - `appointments.status` updated to `COMPLETED`.<br>- Vital signs JSON, ICD-10 code/name, prescription JSON, treatment plan, and notes saved directly on `Appointment` entity.<br>- Medical record locked as legally immutable.<br>- Completion email notification dispatched to patient. |
-| **Normal Flow** | Step 1: Doctor fills out Clinical Encounter Form in modal:<br>- Vital Signs: Huyết áp (mmHg), Mạch (bpm), Nhiệt độ (°C), SpO2 (%), Chiều cao (cm), Cân nặng (kg), BMI.<br>- ICD-10 Code & Name (e.g., "I10 - Bệnh tăng huyết áp vô căn").<br>- Consultation Notes & Physical Examination findings.<br>- Prescription JSON (Tên thuốc, số lượng, đơn vị, liều dùng, cách dùng).<br>- Treatment Plan & Patient Instructions.<br>- Follow-up date (optional).<br>Step 2: Doctor clicks "Hoàn Thành Ca Khám".<br>Step 3: Frontend calls HTTP POST `/api/v1/appointments/{id}/complete-clinical` with `ClinicalEncounterRequest`.<br>Step 4: Backend verifies user is the assigned doctor (`FORBIDDEN`).<br>Step 5: Backend checks appointment status is `IN_PROGRESS`.<br>Step 6: Backend updates `Appointment` fields:<br>`appt.setVitalSignsJson(req.getVitalSignsJson())`;<br>`appt.setIcd10Code(req.getIcd10Code())`;<br>`appt.setIcd10Name(req.getIcd10Name())`;<br>`appt.setConsultationNotes(req.getConsultationNotes())`;<br>`appt.setPrescriptionJson(req.getPrescriptionJson())`;<br>`appt.setTreatmentPlan(req.getTreatmentPlan())`;<br>`appt.setFollowUpDate(req.getFollowUpDate())`;<br>`appt.setStatus(AppointmentStatus.COMPLETED)`.<br>Step 7: Backend commits transaction.<br>Step 8: Backend triggers `MeddiesPdfGeneratorService` to generate encounter summary.<br>Step 9: Backend returns HTTP 200 OK with finalized `AppointmentDto`.<br>Step 10: Workstation closes modal and refreshes queue. |
-| **Alternative Flow** | None. |
+| **Secondary Actor** | Clinical Ontology Registry (`120` WHO ICD-10 codes), Transactional Email Gateway |
+| **Description** | MediAssist-AI Doctor Workstation Subsystem — Updates `appointments.status` to `COMPLETED`, persists WHO ICD-10 diagnosis (`icd_code`, `icd_version`, `icd10_name`), `consultation_notes`, `treatment_plan`, and optional `follow_up_date` (`V36` retired `vital_signs_json` and `prescription_json`), locks record as immutable, and supports browser printing via `window.print()`. |
+| **Trigger** | Doctor clicks "Hoàn Thành Ca Khám" in Encounter Modal / `DoctorAppointmentDetailPage`. |
+| **Pre-conditions** | - Appointment is in `IN_PROGRESS` status.<br>- Doctor selects mandatory WHO ICD-10 diagnosis and provides clinical notes / treatment plan. |
+| **Post-conditions** | - `appointments.status` updated to `COMPLETED`.<br>- `ClinicalEncounterRequest` fields persisted directly on `Appointment` entity.<br>- Medical record locked as legally immutable.<br>- Completion email notification dispatched to patient. |
+| **Normal Flow** | Step 1: Doctor fills out Clinical Encounter Form (`ClinicalEncounterRequest`):<br>- Chief Complaint & Clinical Consultation Notes.<br>- ICD-10 Code, Version & Name (e.g., `I10` - Bệnh tăng huyết áp vô căn) from `120` WHO/BYT catalog.<br>- `treatmentPlan` & Patient Instructions.<br>- Clinic room & optional `followUpDate`.<br>Step 2: Doctor clicks "Hoàn Thành Ca Khám".<br>Step 3: Frontend calls HTTP POST `/api/v1/appointments/{id}/complete-clinical` with `ClinicalEncounterRequest`.<br>Step 4: Backend verifies user is the assigned doctor (`FORBIDDEN_CARE_RELATIONSHIP`).<br>Step 5: Backend checks appointment status is `IN_PROGRESS`.<br>Step 6: Backend updates `Appointment` (`icdCode`, `icdVersion`, `icd10Name`, `consultationNotes`, `treatmentPlan`, `followUpDate`, `clinicRoom`, `status = COMPLETED`) and commits transaction.<br>Step 7: Frontend / Patient can print completed summary via browser `window.print()`. |
+| **Alternative Flow** | None (Vital signs & outpatient e-Rx removed in Flyway V36). |
 | **Exceptions** | - Exc Flow 12a: Invalid Appointment Status:<br>1. Appointment is not `IN_PROGRESS`.<br>2. Backend throws `AppException(HttpStatus.BAD_REQUEST, "INVALID_STATUS_TRANSITION", ...)`. |
 | **Priority** | High (P0 - Clinical Closure) |
 | **Frequency of Use** | High (Frequent operational use) |
-| **Business Rules** | - BR-27: ICD-10 diagnosis mandatory for encounter completion.<br>- BR-29: Finalized encounter records are legally immutable. |
-| **Data Entities Involved** | `appointments`, `users`. |
-| **User Interface Controls** | Encounter modal, vital sign inputs, ICD-10 selector, prescription table, "Hoàn Thành" CTA. |
+| **Business Rules** | - BR-27: ICD-10 diagnosis mandatory for encounter completion.<br>- BR-28 [V36]: Vital signs & outpatient `prescription_json` retired; replaced by structured `treatment_plan`.<br>- BR-29: Finalized encounter records are legally immutable. |
+| **Data Entities Involved** | `appointments`, `audit_logs`, `users`. |
+| **User Interface Controls** | Encounter modal, WHO ICD-10 autocomplete, clinical notes & `treatment_plan` textarea, "Hoàn Thành" CTA, `window.print()` print button. |
 
 
 ##### 2.3.3.9 Schedule In-Clinic Follow-up Visit (UC-DOC-09)
@@ -1318,30 +1157,6 @@ flowchart LR
 | **Business Rules** | - BR-13: Unverified doctors cannot be searched or booked.<br>- BR-31: Approved CCHN license number cannot be altered without admin re-vetting.<br>- BR-35: Doctor verification adheres strictly to 4-state lifecycle (`UNSUBMITTED`, `PENDING_VERIFICATION`, `APPROVED`, `REJECTED`).<br>- BR-36: CCHN document scans must reside in private storage and are accessible strictly via 15-minute signed URLs. |
 | **Data Entities Involved** | `doctor_profiles`, `audit_logs`, `users`. |
 | **User Interface Controls** | File upload drag-and-drop zone, Document Badge preview modal, license input, date picker, scope of practice textarea, submit button. |
-
-
-##### 2.3.3.13 Export Medical Record & Prescription PDF (UC-DOC-13)
-
-| Attribute | Specification Details |
-| :--- | :--- |
-| **Use Case ID** | `UC-DOC-13` |
-| **Use Case Name** | Export Medical Record & Prescription PDF |
-| **Created By** | SE-AI Capstone Team |
-| **Created Date** | 15/02/2026 |
-| **Primary Actor** | Doctor, Patient |
-| **Secondary Actor** | Clinical Ontology Registry (WHO ICD-10 & LOINC), PDF Scribe |
-| **Description** | MediAssist-AI Document Generation Subsystem — Printable PDF file generated via `MeddiesPdfGeneratorService`. |
-| **Trigger** | User clicks "In Đơn Thuốc / Bệnh Án" on completed encounter. |
-| **Pre-conditions** | Appointment status is `COMPLETED`. |
-| **Post-conditions** | Printable PDF file generated via `MeddiesPdfGeneratorService`. |
-| **Normal Flow** | Step 1: User clicks print icon on encounter card.<br>Step 2: Backend generates official medical report PDF including hospital header, patient info, vital signs, ICD-10 diagnosis, prescription table, and doctor sign-off.<br>Step 3: Browser opens PDF print preview. |
-| **Alternative Flow** | None. |
-| **Exceptions** | None. |
-| **Priority** | Medium (P2) |
-| **Frequency of Use** | Medium (Periodic / Administrative) |
-| **Business Rules** | None. |
-| **Data Entities Involved** | `appointments`, `doctor_profiles`, `users`. |
-| **User Interface Controls** | Print / Export PDF button. |
 
 
 ##### 2.3.3.14 Manage Assigned Clinical Specialties (UC-DOC-14)
@@ -1680,8 +1495,8 @@ stateDiagram-v2
     }
 
     state "Doctor Workstation Flow (/doctor/*)" as DoctorFlow {
-        SCR12_DoctorWorkstation --> EncounterModal: Click "Gọi Khám Tiếp" (STT Queue)
-        EncounterModal --> SCR12_DoctorWorkstation: Finalize Encounter (ICD-10 / Prescription)
+        SCR12_DoctorWorkstation --> EncounterModal: Click "Bắt Đầu Khám" (V37 Lifecycle)
+        EncounterModal --> SCR12_DoctorWorkstation: Finalize Encounter (ICD-10 & Treatment Plan)
         SCR12_DoctorWorkstation --> SCR13_DoctorPatientRecords: Click "Hồ Sơ Bệnh Nhân"
         SCR12_DoctorWorkstation --> SCR14_DoctorProfile: Click "Hồ Sơ & Lịch Khám"
     }
@@ -1712,7 +1527,7 @@ stateDiagram-v2
 | **9** | Clinical Discovery | Doctor Search & Booking | `/patient/doctors` (`DoctorSearchPage.tsx`) | pgvector semantic similarity search with WHRF re-ranking, specialty filters, doctor profiles, and `BookingModal`. |
 | **10** | Multimodal AI | Document Summarizer | `/patient/documents` (`DocumentSummarizerPage.tsx`) | PDF/Image upload (<10MB), SHA-256 deduplication, quota management, and Split-View biomarker extraction table with LOINC. |
 | **11** | Billing & Receipt | Payment Success | `/payment/success` (`PaymentSuccessPage.tsx`) | Payment settlement confirmation, transaction code, digital receipt, and electronic admission ticket preview. |
-| **12** | Doctor Workstation | Clinical Workstation | `/doctor` (`DoctorDashboard.tsx`) | Attending doctor daily patient queue (sequential STT), call-next dispatcher, and Split-Screen Clinical Encounter Modal. |
+| **12** | Doctor Workstation | Clinical Workstation | `/doctor` (`DoctorDashboard.tsx`) | Attending doctor scheduled appointments sorted chronologically (`V37`), Split-Screen Evidence View, and Clinical Encounter Modal. |
 | **13** | Doctor Clinical | Patient Records | `/doctor/patients` (`DoctorPatientRecordsPage.tsx`) | Longitudinal patient medical records accessible strictly under care-relationship `PatientAccessGuard` (BOLA/IDOR). |
 | **14** | Doctor Practice | Profile & Schedule | `/doctor/profile` (`DoctorProfilePage.tsx`) | Doctor bio, consultation fee, clinic room, and weekly recurring shift matrix (`doctor_schedule_slots`). |
 | **15** | Admin Operations | Executive Dashboard | `/admin` (`AdminDashboard.tsx`) | Platform telemetry: active users, total consultations, system health, AI token usage, and provider mode toggle (BE-1). |
@@ -1768,7 +1583,7 @@ stateDiagram-v2
 
 #### 3.1.5 Physical Entity Relationship Diagram
 
-##### Data Dictionary: 17 Core PostgreSQL Tables (Flyway V1 – V22 Baseline)
+##### Data Dictionary: 20 PostgreSQL 16 + pgvector Tables (Flyway V1 – V37 Baseline)
 
 1. **`users`:** Stores authentication identity, hashed credentials, roles, and account status.
    - `id` (UUID, PK), `email` (VARCHAR(255), UK), `password_hash` (VARCHAR(255)), `full_name` (VARCHAR(150)), `phone_number` (VARCHAR(20), UK), `role` (VARCHAR(20): `PATIENT`, `DOCTOR`, `ADMIN`), `is_active` (BOOLEAN), `email_verified` (BOOLEAN), `google_id` (VARCHAR(255), UK), `created_at` (TIMESTAMPTZ), `updated_at` (TIMESTAMPTZ).
@@ -1783,7 +1598,7 @@ stateDiagram-v2
 6. **`doctor_schedule_slots`:** Master shift configuration templates per doctor.
    - `id` (UUID, PK), `doctor_id` (UUID, FK), `day_of_week` (VARCHAR(20)), `start_time` (TIME), `end_time` (TIME), `is_available` (BOOLEAN), `max_patients` (INTEGER), `created_at` (TIMESTAMPTZ).
 7. **`appointments`:** Central transaction entity storing appointments and comprehensive clinical encounter records.
-   - `id` (UUID, PK), `appointment_code` (VARCHAR(50), UK), `patient_id` (UUID, FK), `doctor_id` (UUID, FK), `scheduled_start` (TIMESTAMP), `scheduled_end` (TIMESTAMP), `status` (VARCHAR(30): `SCHEDULED`, `IN_PROGRESS`, `COMPLETED`, `CANCELLED`), `cancellation_reason` (TEXT), `consultation_notes` (TEXT), `queue_number` (VARCHAR(20)), `clinic_room` (VARCHAR(100)), `chief_complaint` (TEXT), `vital_signs_json` (TEXT), `icd10_code` (VARCHAR(50)), `icd10_name` (VARCHAR(255)), `prescription_json` (TEXT), `treatment_plan` (TEXT), `follow_up_date` (DATE), `fee_amount` (NUMERIC(12,2)), `payment_status` (VARCHAR(30): `UNPAID`, `PAID`, `REFUNDED`), `medical_document_id` (UUID, FK), `triage_session_id` (UUID, FK), `checked_in_at` (TIMESTAMP), `version` (BIGINT), `created_at` (TIMESTAMPTZ), `updated_at` (TIMESTAMPTZ).
+   - `id` (UUID, PK), `appointment_code` (VARCHAR(50), UK), `patient_id` (UUID, FK), `doctor_id` (UUID, FK), `scheduled_start` (TIMESTAMP), `scheduled_end` (TIMESTAMP), `status` (VARCHAR(30): `SCHEDULED`, `IN_PROGRESS`, `COMPLETED`, `CANCELLED`), `cancellation_reason` (TEXT), `consultation_notes` (TEXT), `clinic_room` (VARCHAR(100)), `chief_complaint` (TEXT), `icd_code` (VARCHAR(20)), `icd_version` (VARCHAR(10)), `icd10_name` (VARCHAR(255)), `treatment_plan` (TEXT), `follow_up_date` (DATE), `consultation_type` (VARCHAR(20): `IN_CLINIC`, `ONLINE`), `meeting_room_code` (VARCHAR(100)), `fee_amount` (NUMERIC(12,2)), `payment_status` (VARCHAR(30): `UNPAID`, `PAID`, `REFUNDED`), `refund_amount` (NUMERIC(12,2)), `refund_percentage` (INTEGER), `medical_document_id` (UUID, FK), `triage_session_id` (UUID, FK), `version` (BIGINT), `created_at` (TIMESTAMPTZ), `updated_at` (TIMESTAMPTZ). *(Columns `vital_signs_json`/`prescription_json` dropped in V36; `queue_number`/`checked_in_at` dropped in V37.)*
 8. **`triage_sessions`:** AI symptom triage sessions and SBAR clinical reports.
    - `id` (UUID, PK), `user_id` (UUID, FK), `chief_complaint` (TEXT), `raw_symptoms` (TEXT), `sbar_summary` (TEXT), `urgency_level` (VARCHAR(20): `ROUTINE`, `URGENT`, `EMERGENCY`), `recommended_specialty_id` (UUID, FK), `red_flags_detected` (BOOLEAN), `clarifying_turns_json` (TEXT), `created_at` (TIMESTAMPTZ).
 9. **`medical_documents`:** Ingested lab scans and object storage keys.
@@ -1791,7 +1606,7 @@ stateDiagram-v2
 10. **`document_analyses`:** Structured OCR extractions, biomarker indicators, and LOINC codes.
     - `id` (UUID, PK), `document_id` (UUID, FK, UK), `biomarkers_json` (TEXT), `abnormal_indicators_json` (TEXT), `layperson_summary` (TEXT), `loinc_codes_json` (TEXT), `recommended_specialty_id` (UUID, FK), `created_at` (TIMESTAMPTZ).
 11. **`payment_transactions`:** Financial ledger recording fees, refunds, and gateway interactions.
-    - `id` (UUID, PK), `transaction_code` (VARCHAR(64), UK), `user_id` (UUID, FK), `reference_id` (VARCHAR(100)), `order_type` (VARCHAR(40): `APPOINTMENT_FEE`, `QUOTA_PURCHASE`), `amount` (NUMERIC(12,2)), `currency` (VARCHAR(10)), `status` (VARCHAR(30): `PENDING`, `COMPLETED`, `FAILED`, `CANCELLED`, `REFUNDED`) (UUID, FK), `order_type` (VARCHAR(30): `APPOINTMENT_FEE`, `QUOTA_PURCHASE`), `amount` (NUMERIC(12,2)), `currency` (VARCHAR(10)), `status` (VARCHAR(30): `PENDING`, `SUCCESS`, `FAILED`, `REFUNDED`), `payment_method` (VARCHAR(40): `VNPAY_QR`, `VNPAY_ATM`, `MOCK`), `payment_gateway` (VARCHAR(40): `VNPAY`, `MOCK`), `gateway_reference` (VARCHAR(255)), `metadata_json` (TEXT), `created_at` (TIMESTAMPTZ), `updated_at` (TIMESTAMPTZ).
+    - `id` (UUID, PK), `transaction_code` (VARCHAR(64), UK), `user_id` (UUID, FK), `reference_id` (VARCHAR(100)), `order_type` (VARCHAR(40): `APPOINTMENT_FEE`, `QUOTA_PURCHASE`, `MEMBERSHIP_VIP`), `amount` (NUMERIC(12,2)), `currency` (VARCHAR(10)), `status` (VARCHAR(30): `PENDING`, `COMPLETED`, `FAILED`, `CANCELLED`, `REFUNDED`), `payment_method` (VARCHAR(40): `STRIPE`, `MOCK`), `payment_gateway` (VARCHAR(40): `STRIPE`, `MOCK`), `gateway_reference` (VARCHAR(255)), `metadata_json` (TEXT), `created_at` (TIMESTAMPTZ), `updated_at` (TIMESTAMPTZ).
 12. **`password_reset_tokens`:** Single-use SHA-256 hashed password recovery tokens.
     - `id` (UUID, PK), `user_id` (UUID, FK), `token_hash` (VARCHAR(64)), `expires_at` (TIMESTAMP), `consumed` (BOOLEAN), `consumed_at` (TIMESTAMP), `created_at` (TIMESTAMPTZ).
 13. **`email_verification_tokens`:** Account activation verification tokens.
@@ -1804,6 +1619,12 @@ stateDiagram-v2
     - `id` (UUID, PK), `user_id` (UUID, FK), `action` (VARCHAR(100): `VIEW_PATIENT_RECORD`, `USER_LOGIN`...), `entity_type` (VARCHAR(50)), `entity_id` (UUID), `ip_address` (VARCHAR(45)), `details_json` (TEXT), `created_at` (TIMESTAMPTZ).
 17. **`ai_token_usage`:** FinOps telemetry recording API token consumption and costs.
     - `id` (UUID, PK), `provider` (VARCHAR(50): `GEMINI`, `OPENAI`, `OPENROUTER`), `model_name` (VARCHAR(100)), `prompt_tokens` (INTEGER), `completion_tokens` (INTEGER), `estimated_cost_usd` (NUMERIC(10,6)), `created_at` (TIMESTAMPTZ).
+18. **`doctor_schedule_exceptions` (`V26`):** Per-date doctor leave and custom shift overrides.
+    - `id` (UUID, PK), `doctor_id` (UUID, FK), `exception_date` (DATE), `is_available` (BOOLEAN), `start_time` (TIME), `end_time` (TIME), `reason` (TEXT), `created_at` (TIMESTAMPTZ).
+19. **`consultation_messages` (`V29`):** Real-time STOMP WebSocket & WebRTC telehealth consultation messages.
+    - `id` (UUID, PK), `appointment_id` (UUID, FK), `sender_id` (UUID, FK), `sender_role` (VARCHAR(20)), `message_type` (VARCHAR(20)), `content` (TEXT), `created_at` (TIMESTAMPTZ).
+20. **`clinical_knowledge_chunks` (`V31`):** Strict Vector-RAG clinical corpus (`189` normalized chunks = `120` WHO ICD-10 + `45` LOINC BYT + `24` MOH clinical guidelines) indexed with 1536-d HNSW.
+    - `id` (UUID, PK), `source_code` (VARCHAR(64)), `source_type` (VARCHAR(40)), `specialty_slug` (VARCHAR(100)), `title` (TEXT), `content` (TEXT), `embedding` (VECTOR(1536)), `metadata_json` (TEXT), `created_at` (TIMESTAMPTZ).
 
 ---
 
@@ -1992,7 +1813,7 @@ Where:
 - External file access is issued strictly via temporary 15-minute HMAC-SHA256 signed URLs (`createSignedUrl(path, 900)`). Public URLs are permanently disabled.
 
 ##### 3.2.5.5 AI Analysis Quota Management & Package Purchase
-- Each patient profile tracks `remaining_ai_quota`. Patients can purchase quota packages via `POST /api/v1/documents/quota/purchase` and VNPay / Mock checkout.
+- Each patient profile tracks `remaining_ai_quota`. Patients can purchase quota packages via `POST /api/v1/documents/quota/purchase` and Stripe Checkout Sandbox (`/api/v1/payments/checkout`).
 
 ---
 
@@ -2004,7 +1825,7 @@ Where:
 - Chronological ordering by `scheduled_start` (`SCHEDULED -> IN_PROGRESS -> COMPLETED / CANCELLED`; STT queue retired in V37 — BR-20).
 
 ##### 3.2.6.2 Multi-Channel Payment Processing
-- `PaymentController.checkout` (`POST /api/v1/payments/checkout`): Initializes Stripe Checkout Sandbox (`StripePaymentGateway`) or Mock VietQR Sandbox (`MockPaymentGateway`) based on `app.payment.mock.enabled`.
+- `PaymentController.checkout` (`POST /api/v1/payments/checkout`): Initializes Stripe Checkout Sandbox (`StripePaymentGateway`, primary UI & webhook path) with `MockPaymentGateway` fallback restricted solely to non-production testing when `app.payment.mock.enabled=true`.
 - Production lockdown: In production (`mock.enabled = false`), mock verification throws `MOCK_PAYMENT_DISABLED` (Security Audit BE-10).
 - Webhook & payment verification: Validates Stripe webhook signature on `POST /api/v1/payments/webhook/stripe` and transaction verification on `POST /api/v1/payments/verify` with idempotent status locking.
 
@@ -2056,17 +1877,16 @@ public void assertCanAccessPatient(UUID actorUserId, Role role, UUID patientId, 
 ##### 3.2.7.4 WHO ICD-10 & MOH Decision 7603/QĐ-BYT Autocomplete Engine
 - Provides high-speed prefix search over standardized WHO ICD-10 codes (`GET /api/v1/clinical/ontology/icd10?query=...`) in $< 30\text{ms}$. Primary diagnosis code is mandatory for encounter finalization (BR-27).
 
-##### 3.2.7.5 LOINC Lab Indicator Autocomplete Engine (Decision 3280/QĐ-BYT)
-- Provides autocomplete search for standardized clinical laboratory test orders (`GET /api/v1/clinical/ontology/lab-indicators`).
+##### 3.2.7.5 LOINC Clinical Lab Ontology API & RAG Reference (Decision 3280/QĐ-BYT)
+- Exposes standardized 45-code LOINC laboratory reference lookup (`GET /api/v1/clinical/ontology/lab-indicators`, protected for `DOCTOR`/`ADMIN` roles) alongside OCR biomarker flagging (`23` `CRITICAL_PANIC` markers) and `V31` Vector-RAG chunks; Doctor UI diagnosis autocomplete uses the 120 WHO ICD-10 catalog.
 
-##### 3.2.7.6 Outpatient Prescription Generator & EMR Legal Immutability Finalization
+##### 3.2.7.6 Clinical Encounter Finalization & EMR Legal Immutability
 - Doctor submits `POST /api/v1/appointments/{id}/complete-clinical` with `ClinicalEncounterRequest`.
-- Persists vital signs JSON, primary ICD-10 code/name, prescription JSON, treatment plan, and consultation notes directly on `appointments` table.
-- Sets `status = COMPLETED`, locking the medical record as legally immutable (BR-29).
-- Triggers `MeddiesPdfGeneratorService` to generate print-ready prescription PDF.
+- Persists mandatory primary WHO ICD-10 (`icd_code`, `icd_version`, `icd10_name`), `consultation_notes`, `treatment_plan`, `clinic_room`, and optional `follow_up_date` directly on `appointments` (`V36` retired vital signs and outpatient JSON prescriptions).
+- Sets `status = COMPLETED`, locking the medical record as legally immutable (BR-29), while browser `window.print()` prints finalized encounter records and `MeddiesPdfGeneratorService` serves demo sample lab PDFs.
 
 ##### 3.2.7.7 Doctor Patient Historical Records & Follow-up Scheduling (`SCR-13`)
-- View past encounters, vital signs history, and schedule in-clinic follow-up checkups (`POST /api/v1/appointments/follow-up`).
+- View past encounters (ICD-10 diagnoses, notes, and treatment plans) and schedule follow-up checkups (`POST /api/v1/appointments/follow-up`).
 
 ##### 3.2.7.8 Doctor Schedule Slots & Profile Management (`SCR-14`)
 - Manage weekly consultation shift templates (`doctor_schedule_slots`) and update professional bio (triggers asynchronous vector re-embedding).
@@ -2137,7 +1957,7 @@ public void assertCanAccessPatient(UUID actorUserId, Role role, UUID patientId, 
 - **SI-03 Object Storage Service:** MinIO S3-compatible cloud storage. Stores patient avatars and private medical documents. External access mediated via HMAC-SHA256 signed URLs with a 15-minute TTL.
 - **SI-04 Multimodal Vision AI Gateway:** Google Gemini 1.5 Flash Vision API (`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent`) for PDF/Image OCR and biomarker extraction.
 - **SI-05 Dense Vector Embedding API:** OpenAI API (`https://api.openai.com/v1/embeddings`) with model `text-embedding-3-small` producing 1536-dimensional continuous vectors. Fallback: Local Unsupervised Feature Hashing (FNV-1a Character N-gram).
-- **SI-06 Payment Processing Gateway:** VNPay National Payment Gateway API (HMAC-SHA512) for online banking and VietQR processing, alongside MediAssist Mock Payment Gateway for development and testing.
+- **SI-06 Payment Processing Gateway:** Stripe Checkout Sandbox & Webhook API (`StripePaymentGateway` using `Stripe-Signature` HMAC verification and zero-decimal `VND` checkout sessions), alongside internal `MockPaymentGateway` (disabled in UI and production).
 - **SI-07 Transactional Email Gateway:** SMTP server with STARTTLS on port 587 (Production) and Mailpit local SMTP on port 1025 / Web UI 8025 (Development/Demo) for dispatching verification links and admission slips.
 
 ---
@@ -2329,9 +2149,9 @@ The Requirements Traceability Matrix maps every Functional Requirement (FR) to i
 | **FR-AUTH-05** | SHA-256 Token Hash Reset | UC-COMM-05 | V21 (`token_hash`) | `AuthServicePasswordResetTest.tokenIsStoredHashed` | 100% PASS |
 | **FR-AUTH-06** | Brute-force Rate Limiting | UC-COMM-01 | V1, V3 | `SecurityHardeningTest.testAccountLockout_AfterFiveAttempts` | 100% PASS |
 | **FR-TRG-01** | Multi-Turn AI Triage & Strict RAG | UC-PAT-01 | V1, V15, V31 | `TriageServiceTest` & `ClinicalKnowledgeRagServiceTest` | 100% PASS |
-| **FR-TRG-02** | Red-Flag 115 Interception | UC-PAT-02 | In-memory | `RedFlagServiceTest` & `ClinicalQueryDefenseEngineTest.testRedFlagEmergency_TriggeredOnAcuteSymptoms` | 100% PASS |
-| **FR-TRG-03** | Vietnamese Slang Normalization | UC-PAT-02 | In-memory | `ClinicalQueryDefenseEngineTest.testSlangAndTypoNormalization` | 100% PASS |
-| **FR-TRG-04** | Vietnamese NegEx Splitting | UC-PAT-02 | In-memory | `ClinicalQueryDefenseEngineTest.testVietnameseNegEx_FiltersNegatedSymptoms` | 100% PASS |
+| **FR-TRG-02** | Red-Flag 115 Interception (Internal Pipeline) | UC-PAT-01 | In-memory | `RedFlagServiceTest` & `ClinicalQueryDefenseEngineTest.testRedFlagEmergency_TriggeredOnAcuteSymptoms` | 100% PASS |
+| **FR-TRG-03** | Vietnamese Slang Normalization (Internal Pipeline) | UC-PAT-01 | In-memory | `ClinicalQueryDefenseEngineTest.testSlangAndTypoNormalization` | 100% PASS |
+| **FR-TRG-04** | Vietnamese NegEx Splitting (Internal Pipeline) | UC-PAT-01 | In-memory | `ClinicalQueryDefenseEngineTest.testVietnameseNegEx_FiltersNegatedSymptoms` | 100% PASS |
 | **FR-TRG-05** | SBAR & Zero-Prescription Safety | UC-PAT-01 | V15 | `TriageServiceTest` & `ClinicalSafetyGuardrailServiceTest` | 100% PASS |
 | **FR-VEC-01** | 1536-d Continuous Embeddings | UC-PAT-03 | V3, V10, V31 | `EmbeddingServiceTest` | 100% PASS |
 | **FR-VEC-02** | PostgreSQL HNSW Indexing | UC-PAT-03 | V10, V19 (`m=24, ef=128`) | `DoctorSemanticSearchServiceTest` | 100% PASS |
@@ -2339,29 +2159,29 @@ The Requirements Traceability Matrix maps every Functional Requirement (FR) to i
 | **FR-VEC-04** | WHRF & GPS Proximity Re-ranking | UC-PAT-03 | V30 (`latitude, longitude`) | `DoctorSemanticSearchServiceTest.testClinicalFirstProximityRanking_NearbyMatchingFirst_FartherMatchingSecond_MismatchLast` | 100% PASS |
 | **FR-VEC-05** | Doctor Vetting Constraint | UC-PAT-03 | V2, V9, V25 | `DoctorServiceTest.testGetVerifiedDoctors_CacheMiss` | 100% PASS |
 | **FR-VEC-06** | WHO ICD-10 Autocomplete (60 codes) | UC-DOC-06 | V23, V31 | `ClinicalOntologyServiceTest.testSearchIcd10_ByCodeAndName` | 100% PASS |
-| **FR-VEC-07** | LOINC Lab Autocomplete (30 codes) | UC-DOC-07 | V31 | `ClinicalOntologyServiceTest.testSearchLabIndicators` | 100% PASS |
+| **FR-VEC-07** | LOINC Ontology API & OCR Validation (45 BYT codes) | Internal API / UC-PAT-05 | V31 | `ClinicalOntologyServiceTest.testSearchLabIndicators` | 100% PASS |
 | **FR-VEC-08** | Top-K Selection & Contrastive Rank | UC-PAT-03 | In-memory | `DoctorSemanticSearchServiceTest.testContrastiveSpecialtyRanking_SharpSeparationBetweenNeurologyAndUnrelatedSpecialties` | 100% PASS |
 | **FR-DOC-01** | Multimodal File Ingestion | UC-PAT-05 | V4, V5 | `MedicalDocumentValidatorTest` | 100% PASS |
 | **FR-DOC-02** | SHA-256 Deduplication | UC-PAT-05 | V5 (`file_hash`) | `MedicalDocumentAnalysisServiceTest` | 100% PASS |
 | **FR-DOC-03** | Private MinIO S3 Storage Path | UC-PAT-05 | V20, V32 (`storage_path`) | `MinioStorageServiceTest.uploadDocument_AutoCreatesBucketAndReturnsObjectKey` | 100% PASS |
 | **FR-DOC-04** | 15-Minute Signed URLs | UC-PAT-07 | V20, V32 | `MinioStorageServiceTest.createSignedUrl_GeneratesPresignedUrlWithDisposition` | 100% PASS |
-| **FR-DOC-05** | Vision AI Biomarker OCR | UC-PAT-06 | V1, V5, V31 | `MedicalDocumentAnalysisServiceTest` & `ClinicalRagServiceTest` | 100% PASS |
-| **FR-DOC-06** | Layperson Translation | UC-PAT-06 | V1, V5 | `MedicalDocumentAnalysisServiceTest` | 100% PASS |
+| **FR-DOC-05** | Vision AI Biomarker OCR | UC-PAT-05 | V1, V5, V31 | `MedicalDocumentAnalysisServiceTest` & `ClinicalRagServiceTest` | 100% PASS |
+| **FR-DOC-06** | Layperson Translation | UC-PAT-05 | V1, V5 | `MedicalDocumentAnalysisServiceTest` | 100% PASS |
 | **FR-BOK-01** | Schedule & Exception Validation | UC-PAT-09 | V1, V26 | `DoctorScheduleManagementTest.scheduleExceptionCustomShiftsOverridesWeekly` | 100% PASS |
 | **FR-BOK-02** | Slot Concurrency Lock | UC-PAT-09 | V7 (`unique_slot_booking`) | `AppointmentServiceTest.testBookAppointment_ConcurrentSlotCollision_DataIntegrityViolation_ThrowsSlotConflict` | 100% PASS |
 | **FR-BOK-03** | Chronological Booking Order | UC-PAT-09 | V37 (retired `queue_number`) | `AppointmentServiceTest` | 100% PASS |
 | **FR-BOK-04** | Encounter Detail & .ics Export | UC-PAT-11 [Retired -> Detail] | V37 (retired `/ticket`) | `AppointmentServiceTest` | 100% PASS |
-| **FR-BOK-05** | Direct Lifecycle `SCHEDULED → IN_PROGRESS` | UC-PAT-13 [Retired V37] | V37 (retired `CHECKED_IN`) | `AppointmentServiceTest.testUpdateStatus_ValidTransition` | 100% PASS |
+| **FR-BOK-05** | Direct Lifecycle `SCHEDULED → IN_PROGRESS` (V37) | UC-DOC-03 | V37 (retired `CHECKED_IN`) | `AppointmentServiceTest.testUpdateStatus_ValidTransition` | 100% PASS |
 | **FR-BOK-06** | 2-Hour Reschedule Window | UC-PAT-14 | V7 | `AppointmentServiceTest.testRescheduleAppointment_LeadTimeLessThan2Hours_ThrowsPastDate` | 100% PASS |
 | **FR-BOK-07** | Automated Policy Refund | UC-PAT-15 | V15, V28 | `AppointmentRefundServiceTest.patientCancel_Between2And24Hours_Refunds80Percent` | 100% PASS |
 | **FR-CLIN-01** | Doctor Scheduled Patients Desk | UC-DOC-03 | V1, V37 | `DoctorServiceTest` & `AppointmentServiceTest` | 100% PASS |
-| **FR-CLIN-02** | Split-Screen Pre-Check | UC-DOC-04 | V5, V20, V32 | `MedicalDocumentFileAccessServiceTest` & `ConsultationServiceTest` | 100% PASS |
+| **FR-CLIN-02** | Split-Screen Pre-Check | UC-DOC-03 / UC-DOC-05 | V5, V20, V32 | `MedicalDocumentFileAccessServiceTest` & `ConsultationServiceTest` | 100% PASS |
 | **FR-CLIN-03** | BOLA IDOR Defense Guard | UC-DOC-05 | V1, V6 | `PatientAccessGuardTest.doctorWithoutCareRelationship_IsForbidden` | 100% PASS |
 | **FR-CLIN-04** | [Retired V36] Vital Signs / NEWS-2 | — | V36 (removed) | Intentionally retired (`V36__remove_vitals_and_prescriptions.sql`) | Retired V36 |
 | **FR-CLIN-05** | Mandatory ICD-10 Finalize | UC-DOC-08 | V18, V23 (`icd_code`) | `AppointmentServiceTest.testCompleteClinicalEncounter_InvalidStatus_ThrowsException` | 100% PASS |
 | **FR-CLIN-06** | [Retired V36] Outpatient E-Rx JSON | — | V36 (removed) | Replaced by `treatment_plan` (`V36__remove_vitals_and_prescriptions.sql`) | Retired V36 |
 | **FR-CLIN-07** | EMR Legal Immutability | UC-DOC-08 | V1 | `AppointmentServiceTest.testUpdateStatus_InvalidTransition_ThrowsException` | 100% PASS |
-| **FR-CLIN-08** | Encounter Summary PDF | UC-DOC-13 | In-memory | `MeddiesPdfGeneratorServiceTest` | 100% PASS |
+| **FR-CLIN-08** | Encounter Print (`window.print()`) & Sample Lab PDF | UC-DOC-08 / Demo API | In-memory | `MeddiesPdfGeneratorServiceTest` | 100% PASS |
 | **FR-ADM-01** | Executive Telemetry & Vetting | UC-ADM-01 | V1, V12 | `AdminVettingServiceTest` | 100% PASS |
 | **FR-ADM-02** | Doctor Credential Vetting | UC-ADM-05 | V9, V25 (`MINIO_SIGNED`) | `AdminVettingServiceTest` | 100% PASS |
 | **FR-ADM-03** | AI FinOps Token Monitor | UC-ADM-02 | V18 (`ai_token_usage`) | `AiUsageAnalyticsServiceTest` | 100% PASS |

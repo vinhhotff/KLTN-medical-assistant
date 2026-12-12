@@ -26,7 +26,7 @@ Trong các hệ thống y tế hiện đại tích hợp AI, việc gọi các m
 | **OpenAI Embeddings API** | Model `text-embedding-3-small` (1536-d) | Sinh vector triệu chứng và vector tiểu sử bác sĩ | $10.00 |
 | **Gemini Vision API** | Google Gemini 1.5 Flash Multimodal OCR | Bóc tách chỉ số sinh hóa phiếu xét nghiệm cận lâm sàng | $15.00 |
 | **Transactional Email** | Brevo SMTP Gateway | Gửi mã xác thực tài khoản, liên kết reset mật khẩu bảo mật | $5.00 |
-| **Cổng Thanh Toán** | VNPay Merchant Sandbox Testing | Môi trường thử nghiệm giao dịch viện phí và hoàn tiền tự động | $0.00 |
+| **Cổng Thanh Toán** | Stripe Checkout Sandbox Testing | Môi trường thử nghiệm giao dịch viện phí và hoàn tiền tự động | $0.00 |
 | **TỔNG KINH PHÍ** | **Hạ Tầng Hoàn Chỉnh Chuẩn Doanh Nghiệp** | **Đảm bảo vận hành xuyên suốt vòng đời đồ án tốt nghiệp** | **$120.00 / tháng** |
 
 ---

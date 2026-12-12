@@ -59,7 +59,7 @@ erDiagram
 ```
 
 > 💡 **Mẹo xem biểu đồ kích thước lớn:**  
-> Do biểu đồ ERD tổng thể bao gồm 17 bảng dữ liệu nên khi đưa vào trang tài liệu in ấn A4 sẽ bị thu nhỏ. Bạn có thể:
+> Do biểu đồ ERD tổng thể bao gồm **20 bảng dữ liệu (`V1–V37`)** nên khi đưa vào trang tài liệu in ấn A4 sẽ bị thu nhỏ. Bạn có thể:
 > 1. Mở trực tiếp **[🔍 Trình Xem Biểu Đồ Vector Tương Tác (Hỗ trợ Phóng to / Thu nhỏ 1000% bằng chuột)](./diagrams/interactive_viewer.html?diagram=erd_full)** để soi rõ từng trường dữ liệu và quan hệ khóa ngoại trên toàn màn hình.
 > 2. Hoặc xem **4 Sơ đồ ERD phân hệ chi tiết** dưới đây (mỗi sơ đồ chỉ từ 3 - 5 bảng, chữ to, rõ nét từng kiểu dữ liệu, vừa vặn từng trang in A4):
 
@@ -271,10 +271,10 @@ erDiagram
         VARCHAR order_type "APPOINTMENT_FEE, QUOTA"
         DECIMAL amount
         VARCHAR currency "VND"
-        VARCHAR payment_method "VNPAY_QR, VNPAY_ATM"
-        VARCHAR payment_gateway "VNPAY, MOCK"
+        VARCHAR payment_method "STRIPE, MOCK"
+        VARCHAR payment_gateway "STRIPE, MOCK"
         VARCHAR status "PENDING, COMPLETED, REFUNDED"
-        VARCHAR gateway_reference "vnp_TransactionNo"
+        VARCHAR gateway_reference "cs_test_... / pi_..."
     }
     ai_token_usage {
         UUID id PK
@@ -798,7 +798,7 @@ spring.flyway.table=flyway_schema_history
 | **11** | `10` | `V10__optimize_doctor_hnsw_index.sql` | SQL | Tối ưu hóa truy vấn pgvector: Bổ sung B-tree index `idx_doctor_verified_has_embedding` trên `doctor_profiles(is_verified) WHERE bio_embedding IS NOT NULL` và Partial HNSW vector index `idx_doctor_bio_hnsw_verified` giúp triệt tiêu độ trễ lọc sau (post-filter) khi tìm kiếm bác sĩ đã xác minh. | **SUCCESS** |
 | **12** | `11` | `V11__add_composite_performance_indexes.sql` | SQL | Triệt tiêu điểm nghẽn hiệu năng sắp xếp & khóa ngoại (N+1 Query & Table Scan Elimination): Bổ sung composite indexes `idx_appointments_patient_schedule` trên `appointments(patient_id, scheduled_start DESC)`, `idx_appointments_doctor_schedule` trên `appointments(doctor_id, scheduled_start DESC)`, `idx_med_doc_user_created` trên `medical_documents(user_id, created_at DESC)`, `idx_triage_user_created` trên `triage_sessions(user_id, created_at DESC)`, và index khóa ngoại `idx_doctor_specialties_specialty_id` trên `doctor_specialties(specialty_id)`. | **SUCCESS** |
 | **13** | `12` | `V12__supervision_and_realtime_performance_indexes.sql` | SQL | Tối ưu hóa truy vấn giám sát & realtime: Bổ sung chỉ mục `idx_appointments_scheduled_start_desc`, `idx_triage_sessions_created_desc`, partial index `idx_triage_emergency_partial`, partial index `idx_doc_analysis_abnormal_partial` và `idx_doc_analyses_created_desc`. | **SUCCESS** |
-| **14** | `13` | `V13__create_payment_transactions.sql` | SQL | Thiết lập bảng sổ cái `payment_transactions` hỗ trợ cổng thanh toán đa kênh (Stripe Sandbox, VietQR, VNPAY, MoMo, Mock), bảo đảm kiểm toán tài chính, chống trùng lặp và khóa lạc quan `@Version`. | **SUCCESS** |
+| **14** | `13` | `V13__create_payment_transactions.sql` | SQL | Thiết lập bảng sổ cái `payment_transactions` hỗ trợ cổng thanh toán **Stripe Checkout Sandbox** (với fallback `MOCK` khóa ở production/UI), bảo đảm kiểm toán tài chính, chống trùng lặp và khóa lạc quan `@Version`. | **SUCCESS** |
 | **15** | `14` | `V14__add_medical_document_to_appointments.sql` | SQL | Bổ sung khóa ngoại `medical_document_id UUID REFERENCES medical_documents(id) ON DELETE SET NULL` và chỉ mục `idx_appointments_medical_document_id` vào bảng `appointments`, liên kết trực tiếp ca khám với hồ sơ xét nghiệm bệnh nhân đã tải lên & phân tích AI. | **SUCCESS** |
 | **16** | `15` | `V15__add_triage_session_and_refund_to_appointments.sql` | SQL | Bổ sung cột `triage_session_id UUID REFERENCES triage_sessions(id)` và trạng thái `REFUNDED` vào bảng `appointments`. | **SUCCESS** |
 | **17** | `16` | `V16__create_password_reset_and_notifications.sql` | SQL | Thiết lập bảng `password_reset_tokens` và `notifications` cho chuông thông báo nội bộ và phục hồi mật khẩu. | **SUCCESS** |
@@ -881,7 +881,7 @@ Nhằm triệt tiêu triệt để độ trễ truy vấn (Query Lag) và hiện
 
 ## 9. Sổ Cái Giao Dịch & Cổng Thanh Toán Đa Kênh (Flyway V13)
 
-Để phục vụ quản lý doanh thu minh bạch, kiểm toán tài chính y tế và tích hợp các cổng thanh toán (Stripe Sandbox, VietQR, VNPAY, MoMo), bản di trú `V13__create_payment_transactions.sql` thiết lập bảng sổ cái `payment_transactions`:
+Để phục vụ quản lý doanh thu minh bạch, kiểm toán tài chính y tế và tích hợp **Stripe Checkout Sandbox** (kèm mã fallback `MOCK` nội bộ), bản di trú `V13__create_payment_transactions.sql` thiết lập bảng sổ cái `payment_transactions`:
 
 ### 9.1. Lược Đồ Bảng `payment_transactions`
 ```sql
@@ -893,7 +893,7 @@ CREATE TABLE IF NOT EXISTS payment_transactions (
     reference_id VARCHAR(100),                          -- Mã gói (BASIC_5, VIP_MONTHLY) hoặc appointment_id
     amount DECIMAL(12, 2) NOT NULL,                     -- Số tiền giao dịch (VNĐ)
     currency VARCHAR(10) NOT NULL DEFAULT 'VND',
-    payment_method VARCHAR(40) NOT NULL,                -- STRIPE | VIETQR | VNPAY | MOMO | MOCK
+    payment_method VARCHAR(40) NOT NULL,                -- STRIPE | MOCK (Legacy ENUM compatible)
     payment_gateway VARCHAR(40) NOT NULL,               -- STRIPE | LOCAL_MOCK
     status VARCHAR(30) NOT NULL DEFAULT 'PENDING'       -- PENDING | COMPLETED | FAILED | CANCELLED | REFUNDED
         CHECK (status IN ('PENDING', 'COMPLETED', 'FAILED', 'CANCELLED', 'REFUNDED')),

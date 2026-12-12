@@ -30,7 +30,7 @@
   * [2. Database Design](#2-database-design)
     * [2.1 Overview & Physical Entity-Relationship Diagram](#21-overview--physical-entity-relationship-diagram)
     * [2.2 Database Design Summary Table](#22-database-design-summary-table)
-    * [2.3 Detailed Table Specifications & Index Design (2.3.1 – 2.3.17)](#23-detailed-table-specifications--index-design)
+    * [2.3 Detailed Table Specifications & Index Design (2.3.1 – 2.3.20)](#23-detailed-table-specifications--index-design)
       * [2.3.1 users Table](#231-users-table)
       * [2.3.2 specialties Table](#232-specialties-table)
       * [2.3.3 doctor_profiles Table](#233-doctor_profiles-table)
@@ -48,6 +48,9 @@
       * [2.3.15 doctor_reviews Table](#2315-doctor_reviews-table)
       * [2.3.16 audit_logs Table](#2316-audit_logs-table)
       * [2.3.17 ai_token_usage Table](#2317-ai_token_usage-table)
+      * [2.3.18 doctor_schedule_exceptions Table](#2318-doctor_schedule_exceptions-table)
+      * [2.3.19 consultation_messages Table](#2319-consultation_messages-table)
+      * [2.3.20 clinical_knowledge_chunks Table](#2320-clinical_knowledge_chunks-table)
   * [3. Detailed Design](#3-detailed-design)
     * [3.1 Authentication with Stateless Dual-Transport JWT (Login)](#31-authentication-with-stateless-dual-transport-jwt-login)
     * [3.2 Patient Registration with Email Verification Gate](#32-patient-registration-with-email-verification-gate)
@@ -62,14 +65,14 @@
     * [3.11 Telehealth Appointment Booking & Slot Concurrency Locking](#311-telehealth-appointment-booking--slot-concurrency-locking)
     * [3.12 Appointment Rescheduling & Operating Hours Validation](#312-appointment-rescheduling--operating-hours-validation)
     * [3.13 Appointment Cancellation & Tiered Automated Refund Calculation](#313-appointment-cancellation--tiered-automated-refund-calculation)
-    * [3.14 Patient Clinic Check-In & Queue Management](#314-patient-clinic-check-in--queue-management)
+    * [3.14 [Retired in V37] Legacy Check-In & Direct Lifecycle Transition](#314-retired-in-v37-legacy-check-in--direct-lifecycle-transition)
     * [3.15 Doctor Clinical Encounter & EMR Documentation](#315-doctor-clinical-encounter--emr-documentation)
     * [3.16 Doctor Workstation Queue Supervision](#316-doctor-workstation-queue-supervision)
     * [3.17 Patient Review & Doctor Rating Submission](#317-patient-review--doctor-rating-submission)
     * [3.18 Medical Document Upload & Private MinIO S3 Storage](#318-medical-document-upload--private-minio-s3-storage)
     * [3.19 Document AI OCR & Clinical Summarization](#319-document-ai-ocr--clinical-summarization)
     * [3.20 Broken Object Level Authorization (BOLA/IDOR) Defense](#320-broken-object-level-authorization-boidor-defense)
-    * [3.21 VNPay Payment Gateway Initialization & Cryptographic Checksum](#321-vnpay-payment-gateway-initialization--cryptographic-checksum)
+    * [3.21 Stripe Checkout Sandbox Initialization & Gateway Routing](#321-stripe-checkout-sandbox-initialization--gateway-routing)
     * [3.22 Stripe Webhook & Payment Verify Processing + Idempotency Locking](#322-stripe-webhook--payment-verify-processing--idempotency-locking)
     * [3.23 Automated Refund Processing & Payment Reconciliation](#323-automated-refund-processing--payment-reconciliation)
     * [3.24 Doctor License Verification & Credential Approval (Admin)](#324-doctor-license-verification--credential-approval-admin)
@@ -114,7 +117,7 @@
 Hệ thống **MediAssist-AI** được kiến trúc theo mô hình **Tiered Micro-Modular Monolith** kết hợp điện toán biên (Edge Gateway Nginx). Lựa chọn kiến trúc này dựa trên các phân tích đánh giá kỹ thuật chuyên sâu:
 
 1. **Hiệu năng xử lý đồng thời cực cao với Java 21 LTS Project Loom Virtual Threads:**
-   - Thay vì mô hình Platform Thread truyền thống (1 OS Thread = 1 Request, tốn ~1MB bộ nhớ stack), hệ thống kích hoạt Virtual Threads (`spring.threads.virtual.enabled=true`). Khi thực hiện các tác vụ I/O chặn (Blocking I/O) như truy vấn CSDL PostgreSQL, gọi API mạng ngoài (OpenAI, Gemini, VNPay), Virtual Thread tự động nhường (unmount) Carrier Thread cho tác vụ khác.
+   - Thay vì mô hình Platform Thread truyền thống (1 OS Thread = 1 Request, tốn ~1MB bộ nhớ stack), hệ thống kích hoạt Virtual Threads (`spring.threads.virtual.enabled=true`). Khi thực hiện các tác vụ I/O chặn (Blocking I/O) như truy vấn CSDL PostgreSQL, gọi API mạng ngoài (OpenAI, Gemini, Stripe Sandbox), Virtual Thread tự động nhường (unmount) Carrier Thread cho tác vụ khác.
    - Nhờ đó, máy chủ Spring Boot 3.4 có thể duy trì hơn **10.000 kết nối đồng thời** với mức tiêu thụ RAM dưới 512MB, loại bỏ hoàn toàn hiện tượng cạn kiệt luồng (Thread Pool Starvation).
 
 2. **Cơ sở dữ liệu lai quan hệ - vector (PostgreSQL 16 + pgvector 0.7+):**
@@ -163,7 +166,7 @@ flowchart LR
 
     subgraph Tier5["5. External APIs"]
         AI_Ext["AI Model Router<br/>Gemini 3 Flash Preview · OpenRouter · Offline"]
-        Pay_Ext["Stripe & VietQR<br/>Checkout · Webhooks · V28 Audit"]
+        Pay_Ext["Stripe Checkout Sandbox<br/>Webhooks · V28 Refund Audit"]
         Mail_Ext["Google SSO & SMTP<br/>OAuth2 / OIDC · Mailpit / STARTTLS"]
     end
 
@@ -199,7 +202,7 @@ flowchart LR
 | **11** | **Hybrid Caching Tier** | Caffeine Cache 3.x (L1) + Redis 7.x (L2) | TTL 60m (L1), TTL 24h (L2) | Kiến trúc Cache 2 tầng: Tầng L1 cục bộ trong JVM lưu trữ danh mục tra cứu tĩnh (ICD-10, chuyên khoa), tầng L2 Redis phân tán lưu trữ token đen và phân bổ slot lịch khám thời gian thực. |
 | **12** | **PostgreSQL 16 + pgvector** | PostgreSQL 16.x LTS, pgvector 0.7.x | HNSW Index: `m=24`, `ef_construction=128`, Cosine | Hệ quản trị cơ sở dữ liệu quan hệ chuẩn 3NF. Tích hợp chỉ mục HNSW vector 1536 chiều, kết hợp Full-Text Search tiếng Việt (`pg_trgm`) và hỗ trợ tính toán giao dịch ACID. |
 | **13** | **Private MinIO S3** | MinIO Java SDK (`cgr.dev/chainguard/minio`), Private Bucket | S3 Private Bucket (`medical-documents`), 15-Min Presigned URL | Kho lưu trữ tài liệu y tế tự chủ hạ tầng (`:9000/:9001`). Tệp tin khóa truy cập công khai và chỉ cho phép xem/tải thông qua Presigned GET URL có thời hạn 15 phút (900 giây). |
-| **14** | **Stripe & VietQR Gateway** | Stripe Checkout Sandbox & Mock VietQR API | Webhook Signature + V28 Refund Audit Trail | Tích hợp cổng thanh toán trực tuyến qua `PaymentGatewayRouter`. Tự động xử lý trạng thái thanh toán, đối soát hoàn tiền V28 và chống trùng lặp giao dịch. |
+| **14** | **Stripe Sandbox Gateway** | Stripe Checkout Sandbox & Webhook API (`StripePaymentGateway`) | `Stripe-Signature` HMAC + V28 Refund Audit Trail | Tích hợp cổng thanh toán trực tuyến qua `PaymentGatewayRouter`. Tự động xử lý trạng thái thanh toán, đối soát hoàn tiền V28 và chống trùng lặp giao dịch (`MockPaymentGateway` khóa trên UI/Production). |
 | **15** | **Async Email Engine** | Spring Mail, Project Loom TaskExecutor | `@Async("mailExecutor")`, Email Outbox Table | Động cơ phát tán thư điện tử giao dịch (Kích hoạt tài khoản, mã OTP, xác nhận lịch khám, hoàn tiền) chạy nền không chặn, tự động ghi nhận vào hộp thư chờ (Email Outbox) nếu mạng gặp sự cố. |
 | **16** | **Audit Trail Logging** | Spring AOP, Event Listeners | HIPAA Security Rule & Nghị định 13/2023/NĐ-CP | Hệ thống ghi vết kiểm toán an ninh bất biến, tự động lưu lại định danh người thực hiện, hành động, tài nguyên tác động, địa chỉ IP và dấu thời gian cho mọi thao tác y tế. |
 
@@ -227,7 +230,7 @@ flowchart LR
 * **Tiêu đề:** Adoption of Tiered Micro-Modular Monolith Architecture powered by Java 21 Project Loom Virtual Threads over Distributed Microservices.
 * **Trạng thái:** **ACCEPTED & FULLY IMPLEMENTED (Milestone 1 – Milestone 7)**.
 * **Bối cảnh kỹ thuật (Context):**
-  - Hệ thống Telehealth MediAssist-AI vận hành trên 17 thực thể dữ liệu quan hệ có ràng buộc giao dịch chặt chẽ (Đặt lịch giữ chỗ, cấp số thứ tự STT, thanh toán viện phí, ban hành đơn thuốc EMR và ghi vết kiểm toán).
+  - Hệ thống Telehealth MediAssist-AI vận hành trên **20 bảng dữ liệu PostgreSQL 16 + `pgvector`** (`V1–V37`) có ràng buộc giao dịch chặt chẽ (Đặt lịch giữ chỗ chống trùng slot, thanh toán viện phí Stripe Sandbox, hoàn tất EMR ICD-10 + kế hoạch điều trị và ghi vết kiểm toán).
   - Yêu cầu phi chức năng đặt ra mục tiêu: Xử lý đồng thời $> 10.000\text{ CCU}$, thời gian phản hồi API $P95 < 20\text{ms}$, ngân sách hạ tầng giới hạn trong mức an toàn $\le \$120.00/\text{tháng}$ (Droplet 4 vCPU, 8GB RAM).
   - Nếu phân rã thành Distributed Microservices: Sẽ phát sinh chi phí trễ mạng (Network Hops $15 - 30\text{ms}$ giữa các dịch vụ), đối mặt với bài toán giao dịch phân tán phức tạp (Two-Phase Commit hoặc Saga Pattern dễ dẫn đến trạng thái Data Drift), và chi phí vận hành cụm Kubernetes (K8s) vượt xa ngân sách dự án.
 * **Quyết định kiến trúc (Decision):**
@@ -236,7 +239,7 @@ flowchart LR
 * **Phân tích đánh đổi & Hệ quả (Consequences & Trade-offs):**
   - *Lợi ích:* 
     1. Virtual Threads tự động unmount khỏi OS Carrier Threads khi gặp I/O chặn (Database query, Cloud AI call), giúp 1 máy chủ duy nhất xử lý hơn 10.000 kết nối đồng thời với RAM tiêu thụ $< 512\text{MB}$, triệt tiêu $100\%$ lỗi Thread Pool Starvation.
-    2. Toàn bộ 17 bảng CSDL nằm trong một Transactional Boundary ACID duy nhất, loại bỏ hoàn toàn rủi ro sai lệch dữ liệu tài chính/lịch hẹn.
+    2. Toàn bộ 20 bảng CSDL nằm trong một Transactional Boundary ACID duy nhất, loại bỏ hoàn toàn rủi ro sai lệch dữ liệu tài chính/lịch hẹn.
     3. Quy trình CI/CD cực kỳ tinh gọn: 1 lệnh đóng gói Docker duy nhất, thời gian kiểm thử tự động toàn bộ **51 Test Classes / 513 tests** (`mvn -f backend/pom.xml clean test` trên `master`) hoàn tất suite JUnit/Mockito chỉ trong **$16.404\text{s}$** (`35.798s` tổng build sạch).
   - *Hạn chế (Trade-off):* Không thể scale độc lập một module cụ thể. Tuy nhiên, đo đạc tải thực tế cho thấy CPU của Droplet chỉ tải tối đa $28\%$ khi chạy 500 Virtual Users k6.
 * **Cơ chế xác thực (Verification):** Kịch bản k6 Load Test với 500 VUs đồng thời đạt tỷ lệ lỗi **$0.00\%$** và thông lượng $> 500\text{ req/s}$.
@@ -447,7 +450,7 @@ graph TD
         OntologySvc["ClinicalOntologyService (WHO ICD-10 & LOINC Auto-complete)"]
         DocumentSvc["MedicalDocumentAnalysisService, MedicalDocumentFileAccessService"]
         PiiShield["MedicalPiiService (Decree 13/2023/ND-CP Privacy Shield)"]
-        PaymentSvc["PaymentService, VNPayGatewayAdapter"]
+        PaymentSvc["PaymentService, StripePaymentGateway, PaymentGatewayRouter"]
         GuardSvc["PatientAccessGuard (BOLA / IDOR Verification)"]
         VettingSvc["AdminVettingService, AiUsageAnalyticsService, AuditLogService"]
     end
@@ -464,7 +467,7 @@ graph TD
         Storage["MinioStorageService (Private S3 Bucket + 15-min HMAC Signed URLs)"]
         Mail["EmailService (@Async mailExecutor + Email Outbox)"]
         RateLimit["SecurityRateLimiterService, TriageRateLimiterService"]
-        FlywayEngine["Flyway Database Migration Engine (V1 - V24)"]
+        FlywayEngine["Flyway Database Migration Engine (V1 - V37)"]
     end
 
     Presentation_Tier --> Application_Tier
@@ -479,7 +482,7 @@ graph TD
 
 | No | Package Name | Key Classes & Interfaces | Detailed Architectural Responsibility |
 | :---: | :--- | :--- | :--- |
-| **1** | `com.mediassist.controller` | `AdminController`, `AppointmentController`, `AuthController`, `ClinicalOntologyController`, `DoctorController`, `DoctorReviewController`, `HealthController`, `MedicalDocumentController`, `MedicalPiiController`, `NotificationController`, `PatientProfileController`, `PaymentController`, `SpecialtyController`, `SystemConfigController`, `TriageController` (15 Controllers, 87 Endpoints) | Tầng tiếp nhận HTTP Request. Tiếp nhận payload JSON hoặc Multipart, kích hoạt xác thực `@Valid`, điều phối tầng Service và trả về `ResponseEntity<ApiResponse<T>>` chuẩn hóa. |
+| **1** | `com.mediassist.controller` | `AdminController`, `AppointmentController`, `AuthController`, `ClinicalOntologyController`, `ConsultationController`, `DoctorController`, `DoctorReviewController`, `HealthController`, `MedicalDocumentController`, `MedicalPiiController`, `NotificationController`, `PatientProfileController`, `PaymentController`, `SpecialtyController`, `StorageController`, `SystemConfigController`, `TriageController` (17 Controllers) | Tầng tiếp nhận HTTP Request. Tiếp nhận payload JSON hoặc Multipart, kích hoạt xác thực `@Valid`, điều phối tầng Service và trả về `ResponseEntity<ApiResponse<T>>` chuẩn hóa. |
 | **2** | `com.mediassist.config` | `SecurityConfig`, `VirtualThreadConfig`, `OpenApiConfig`, `TwoLayerCacheConfig`, `AsyncConfig` | Cấu hình hạ tầng Spring Boot: Bộ lọc bảo mật Spring Security 6, cấu hình Virtual Threads Project Loom, cấu hình tài liệu Swagger/OpenAPI, bộ đệm Cache 2 tầng. |
 | **3** | `com.mediassist.security` | `JwtAuthenticationFilter`, `JwtTokenProvider`, `UserPrincipal`, `CustomOAuth2UserService`, `CustomOidcUserService`, `OAuth2AuthenticationSuccessHandler` | Thành phần bảo mật lõi: Giải mã và xác thực chữ ký JWT, nạp định danh người dùng vào `SecurityContextHolder`, xử lý đăng nhập một chạm Google OAuth2. |
 | **4** | `com.mediassist.service` | `AuthService`, `AppointmentService`, `DoctorService`, `PaymentService`, `NotificationService`, `PatientProfileService` | Tầng nghiệp vụ cốt lõi: Triển khai các Use Case kinh doanh chính, quản lý ranh giới giao dịch `@Transactional`, điều phối logic đặt lịch, thanh toán, thông báo. |
@@ -489,15 +492,15 @@ graph TD
 | **8** | `com.mediassist.service.clinical` | `ClinicalOntologyService`, `MeddiesPdfGeneratorService` | Bản thể luận y khoa: Tra cứu chẩn đoán WHO ICD-10 (QĐ 7603/BYT), chỉ số xét nghiệm LOINC (QĐ 3280/BYT), và bộ tạo tệp PDF phiếu xét nghiệm ngẫu nhiên từ kho 150.000 hồ sơ Meddies. |
 | **9** | `com.mediassist.service.document` | `MedicalDocumentAnalysisService`, `MedicalDocumentFileAccessService` | Dịch vụ hồ sơ xét nghiệm: Bóc tách chỉ số xét nghiệm quang học (OCR) qua Google Gemini 2.5 Flash (3-Tier AI Router) Vision, và cấp quyền tải tệp qua URL ký số HMAC-SHA256 15 phút. |
 | **10** | `com.mediassist.service.pii` | `MedicalPiiService` | Lá chắn bảo vệ dữ liệu y tế nhạy cảm: Tự động phát hiện và khử định danh thông tin cá nhân (Tên, CCCD, BHYT, Điện thoại) theo chuẩn Nghị định 13/2023/NĐ-CP và HIPAA. |
-| **11** | `com.mediassist.service.appointment` | `AppointmentRefundService` | Thuật toán hoàn tiền tự động phân tầng: Tính toán tỷ lệ hoàn phí ($>24\text{h} = 100\%$, $2\text{h}-24\text{h} = 80\%$, $<2\text{h} = 0\%$, Bác sĩ hủy $= 100\%$) và kích hoạt hoàn tiền qua VNPay. |
+| **11** | `com.mediassist.service.appointment` | `AppointmentRefundService` | Thuật toán hoàn tiền tự động phân tầng: Tính toán tỷ lệ hoàn phí ($>24\text{h} = 100\%$, $2\text{h}-24\text{h} = 80\%$, $<2\text{h} = 0\%$, Bác sĩ hủy $= 100\%$) và kích hoạt hoàn tiền qua `PaymentService.refundPayment()` (`StripePaymentGateway`). |
 | **12** | `com.mediassist.service.review` | `DoctorReviewService` | Dịch vụ đánh giá bác sĩ: Tiếp nhận nhận xét từ bệnh nhân sau ca khám `COMPLETED`, tính toán lại điểm số trung bình và cập nhật số lượng đánh giá tích lũy. |
-| **13** | `com.mediassist.service.payment` | `VNPayGatewayAdapter` | Bộ điều hợp cổng thanh toán VNPay: Tạo chuỗi ký số HMAC-SHA512, tạo URL thanh toán, và thẩm định chữ ký số Webhook IPN với cơ chế chống trùng lặp Idempotency. |
+| **13** | `com.mediassist.payment` | `StripePaymentGateway`, `PaymentGatewayRouter` | Bộ điều hợp cổng thanh toán Stripe Checkout Sandbox: tạo Checkout Session zero-decimal `VND`, xác thực chữ ký `Stripe-Signature` webhook (`constructWebhookEvent`) và hoàn tiền qua Stripe SDK (`MockPaymentGateway` chỉ phục vụ unit/internal sandbox). |
 | **14** | `com.mediassist.service.cache` | `TwoLayerCacheService` | Dịch vụ quản lý bộ đệm lai 2 lớp: Tự động điều phối giữa tầng L1 Caffeine In-Memory và tầng L2 Redis Distributed Cache, tự động xóa bộ đệm (Eviction) khi dữ liệu cập nhật. |
 | **15** | `com.mediassist.service.ratelimit` | `SecurityRateLimiterService`, `TriageRateLimiterService` | Bộ giới hạn tốc độ truy cập: Chặn spam đăng nhập, giới hạn lượt quét xem trước hồ sơ y tế không cần đăng nhập (3 lần/10 phút theo IP), và khóa tạm 10 phút nếu gửi tệp rác. |
 | **16** | `com.mediassist.service.vetting` | `AdminVettingService` | Dịch vụ quản trị và thẩm định: Phê duyệt chứng chỉ hành nghề bác sĩ, tự động kích hoạt tính toán vector `bio_embedding`, khóa/mở tài khoản an ninh. |
 | **17** | `com.mediassist.service.analytics` | `AiUsageAnalyticsService` | Kế toán điện toán trí tuệ nhân tạo (FinOps): Giám sát số lượng token Prompt, Completion, chi phí USD quy đổi và độ trễ suy luận của các mô hình LLM. |
-| **18** | `com.mediassist.repository` | `AiTokenUsageRepository`, `AppointmentRepository`, `AuditLogRepository`, `DoctorProfileRepository`, `DoctorReviewRepository`, `DoctorScheduleSlotRepository`, `DocumentAnalysisRepository`, `EmailVerificationTokenRepository`, `MedicalDocumentRepository`, `NotificationRepository`, `PasswordResetTokenRepository`, `PatientProfileRepository`, `PaymentTransactionRepository`, `SpecialtyRepository`, `TriageSessionRepository`, `UserRepository` (16 Repositories) | Tầng tương tác cơ sở dữ liệu: Spring Data JPA Repositories kết hợp các truy vấn Native SQL chuyên dụng trên chỉ mục HNSW của `pgvector` và `pg_trgm`. |
-| **19** | `com.mediassist.model.entity` | `User`, `Specialty`, `DoctorProfile`, `DoctorSpecialty`, `DoctorScheduleSlot`, `PatientProfile`, `Appointment`, `TriageSession`, `MedicalDocument`, `DocumentAnalysis`, `PaymentTransaction`, `PasswordResetToken`, `EmailVerificationToken`, `Notification`, `DoctorReview`, `AuditLog`, `AiTokenUsage` | 17 thực thể JPA ánh xạ 1-1 với 17 bảng trong PostgreSQL, tích hợp khóa ngoại, ràng buộc kiểm tra và các cột dữ liệu y tế JSONB. |
+| **18** | `com.mediassist.repository` | `AiTokenUsageRepository`, `AppointmentRepository`, `AuditLogRepository`, `ConsultationMessageRepository`, `DoctorProfileRepository`, `DoctorReviewRepository`, `DoctorScheduleExceptionRepository`, `DoctorScheduleSlotRepository`, `DocumentAnalysisRepository`, `EmailVerificationTokenRepository`, `MedicalDocumentRepository`, `NotificationRepository`, `PasswordResetTokenRepository`, `PatientProfileRepository`, `PaymentTransactionRepository`, `SpecialtyRepository`, `TriageSessionRepository`, `UserRepository` (18 Repositories) | Tầng tương tác cơ sở dữ liệu: Spring Data JPA Repositories kết hợp các truy vấn Native SQL chuyên dụng trên chỉ mục HNSW của `pgvector` và `pg_trgm`. |
+| **19** | `com.mediassist.model` | 28 Entities & Enums (20 bảng PostgreSQL `V1–V37`, gồm thêm `DoctorScheduleException`, `ConsultationMessage`, `ClinicalKnowledgeChunk` qua JDBC/pgvector, cùng các Enums `AppointmentStatus`, `ConsultationType`, `VerificationStatus`, `OrderType`, `PaymentStatus`, `TransactionStatus`, `Role`, `UserStatus`, `TriageUrgencyLevel`) | Ánh xạ 1-1 với 20 bảng trong PostgreSQL 16 + `pgvector`, tích hợp `@Version` optimistic locking, khóa ngoại và vector HNSW 1536 chiều. |
 | **20** | `com.mediassist.model.dto` | `LoginRequest`, `RegisterRequest`, `AppointmentDto`, `CreateAppointmentRequest`, `ClinicalEncounterRequest`, `TriageRequest`, `TriageResponse`, `DocumentAnalysisResponse`, `DoctorDetailDto`, `CreatePaymentRequest`, `UserDto` | Các đối tượng vận chuyển dữ liệu (DTOs): Tách biệt mô hình hiển thị khỏi thực thể CSDL, tích hợp ràng buộc Jakarta Validation (`@NotBlank`, `@Email`, `@Size(max=20000)`). |
 | **21** | `com.mediassist.model.enums` | `Role`, `AppointmentStatus`, `PaymentStatus`, `OrderType`, `TriageUrgencyLevel`, `UserStatus` (6 Enums nghiệp vụ) | Hệ thống kiểu liệt kê nghiệp vụ chuẩn hóa toàn hệ thống. |
 | **22** | `com.mediassist.exception` | `GlobalExceptionHandler`, `AppException`, `ErrorCode` | Xử lý ngoại lệ tập trung: Đón bắt toàn bộ lỗi hệ thống, đóng gói thành phản hồi JSON `ApiResponse.error()` với mã lỗi chuẩn y tế (`SLOT_CONFLICT`, `FORBIDDEN_CARE_RELATIONSHIP`). |
@@ -556,7 +559,7 @@ erDiagram
 ##### Figure 2. MediAssist-AI Physical Database Design Entity-Relationship Diagram (PostgreSQL 16 + pgvector)
 
 > 💡 **Mẹo xem biểu đồ kích thước lớn (Interactive Vector Zoom):**
-> Do biểu đồ ERD tổng thể bao gồm 17 bảng dữ liệu nên khi đưa vào trang tài liệu in ấn A4 sẽ bị thu nhỏ. Bạn có thể:
+> Do biểu đồ ERD tổng thể bao gồm 20 bảng dữ liệu (`V1–V37`) nên khi đưa vào trang tài liệu in ấn A4 sẽ được tách nhóm trực quan: Bạn có thể:
 > 1. Mở trực tiếp **[🔍 Trình Xem Biểu Đồ Vector Tương Tác (Hỗ trợ Phóng to / Thu nhỏ 1000% bằng chuột)](./diagrams/interactive_viewer.html?diagram=erd_full)** để soi rõ từng trường dữ liệu và quan hệ khóa ngoại trên toàn màn hình.
 > 2. Hoặc xem **4 Sơ đồ ERD phân hệ chi tiết** dưới đây (mỗi sơ đồ chỉ từ 3 - 5 bảng, chữ to, rõ nét từng kiểu dữ liệu, vừa vặn từng trang in A4):
 
@@ -762,10 +765,10 @@ erDiagram
         VARCHAR order_type "APPOINTMENT_FEE, QUOTA"
         DECIMAL amount
         VARCHAR currency "VND"
-        VARCHAR payment_method "VNPAY_QR, VNPAY_ATM"
-        VARCHAR payment_gateway "VNPAY, MOCK"
+        VARCHAR payment_method "STRIPE, MOCK"
+        VARCHAR payment_gateway "STRIPE, MOCK"
         VARCHAR status "PENDING, COMPLETED, REFUNDED"
-        VARCHAR gateway_reference "vnp_TransactionNo"
+        VARCHAR gateway_reference "cs_test_... / pi_..."
     }
     ai_token_usage {
         UUID id PK
@@ -784,10 +787,10 @@ erDiagram
         VARCHAR order_type "APPOINTMENT_FEE, QUOTA"
         DECIMAL amount
         VARCHAR currency "VND"
-        VARCHAR payment_method "VNPAY_QR, VNPAY_ATM"
-        VARCHAR payment_gateway "VNPAY, MOCK"
+        VARCHAR payment_method "STRIPE, MOCK"
+        VARCHAR payment_gateway "STRIPE, MOCK"
         VARCHAR status "PENDING, COMPLETED, REFUNDED"
-        VARCHAR gateway_reference "vnp_TransactionNo"
+        VARCHAR gateway_reference "cs_test_... / pi_..."
     }
     ai_token_usage {
         UUID id PK
@@ -817,7 +820,7 @@ erDiagram
 | **8** | `triage_sessions` | Phiên phân luồng triệu chứng | `id` (UUID) | `user_id` -> `users(id)` | 500.000+ dòng | Nhật ký các phiên phân luồng triệu chứng AI: Mô tả bệnh, phát hiện cấp cứu 115, mức độ khẩn cấp (Routine, Urgent, Emergency), và tóm tắt SBAR. |
 | **9** | `medical_documents` | Tài liệu y tế lưu trữ | `id` (UUID) | `user_id` -> `users(id)` | 100.000+ dòng | Lưu trữ siêu dữ liệu tài liệu y tế (đơn thuốc, phiếu xét nghiệm), trỏ tới khóa lưu trữ nội bộ riêng tư `storage_path` trên MinIO S3 Private Bucket. |
 | **10** | `document_analyses` | Kết quả giải nghĩa OCR | `id` (UUID) | `document_id` -> `medical_documents(id)` | 100.000+ dòng | Kết quả bóc tách chỉ số cận lâm sàng và giải nghĩa y khoa thông minh của Gemini: Tóm tắt lâm sàng, bảng chỉ số bất thường và khuyến nghị chuyên khoa. |
-| **11** | `payment_transactions` | Sổ cái giao dịch tài chính | `id` (UUID) | `user_id` -> `users(id)` | 200.000+ dòng | Sổ cái giao dịch tài chính bất biến: Ghi nhận giao dịch nạp tiền, thanh toán viện phí VNPay/Mock, trạng thái hoàn tiền và mã giao dịch ngân hàng. |
+| **11** | `payment_transactions` | Sổ cái giao dịch tài chính | `id` (UUID) | `user_id` -> `users(id)` | Tăng trưởng theo giao dịch | Sổ cái giao dịch tài chính bất biến: Ghi nhận thanh toán viện phí / nạp AI quota qua Stripe Checkout Sandbox (`STRIPE`), trạng thái hoàn tiền và `gateway_reference`. |
 | **12** | `password_reset_tokens`| Token đặt lại mật khẩu | `id` (UUID) | `user_id` -> `users(id)` | 50.000+ dòng | Quản lý token đặt lại mật khẩu an toàn, chỉ lưu trữ mã băm một chiều SHA-256 (`token_hash`), thời hạn 15 phút chống lộ lọt dữ liệu. |
 | **13** | `email_verification_tokens`| Token xác thực email | `id` (UUID) | `user_id` -> `users(id)` | 50.000+ dòng | Quản lý token kích hoạt tài khoản đăng ký mới, bảo vệ qua mã băm SHA-256, thời hạn 24 giờ theo chính sách Email Verification Gate. |
 | **14** | `notifications` | Hộp thư thông báo | `id` (UUID) | `user_id` -> `users(id)` | 1.000.000+ dòng | Hệ thống thông báo giao dịch và lâm sàng gửi tới người dùng trong ứng dụng (In-app notifications): Nhắc lịch, hủy lịch, kết quả khám. |
@@ -1192,10 +1195,10 @@ Sổ cái ghi nhận toàn bộ các giao dịch nạp tiền, thanh toán việ
 | 5 | `reference_id` | `VARCHAR(100)`| False | - | - | Mã tham chiếu nghiệp vụ (ví dụ: mã cuộc hẹn `appointment_code` liên kết). |
 | 6 | `amount` | `DECIMAL(12, 2)`| True | - | - | Số tiền giao dịch thực tế thanh toán tính theo đơn vị tiền tệ VND. |
 | 7 | `currency` | `VARCHAR(10)` | True | - | `'VND'` | Đơn vị tiền tệ giao dịch (mặc định luôn là VND). |
-| 8 | `payment_method` | `VARCHAR(40)` | True | - | - | Phương thức thanh toán: `VNPAY_QR`, `VNPAY_ATM`, `CREDIT_CARD`, `MOCK_SANDBOX`. |
-| 9 | `payment_gateway` | `VARCHAR(40)` | True | - | - | Cổng thanh toán phụ trách giao dịch: `VNPAY`, `MOCK`. |
+| 8 | `payment_method` | `VARCHAR(40)` | True | - | - | Phương thức thanh toán: `STRIPE`, `CARD` (legacy Sandbox `MOCK` bị khóa trên UI). |
+| 9 | `payment_gateway` | `VARCHAR(40)` | True | - | - | Cổng thanh toán phụ trách giao dịch: `STRIPE` (mặc định production/sandbox), `MOCK`. |
 | 10 | `status` | `VARCHAR(30)` | True | - | `'PENDING'` | Trạng thái xử lý: `PENDING`, `COMPLETED`, `FAILED`, `CANCELLED`, `REFUNDED`. |
-| 11 | `gateway_reference` | `VARCHAR(255)`| False | - | - | Mã giao dịch đối soát do cổng thanh toán VNPay trả về (`vnp_TransactionNo`). |
+| 11 | `gateway_reference` | `VARCHAR(255)`| False | - | - | Mã Session / PaymentIntent đối soát từ Stripe (`cs_test_...`, `pi_...`). |
 | 12 | `metadata_json` | `TEXT` | False | - | - | Toàn bộ dữ liệu đối soát thô nhận từ Webhook/IPN của cổng thanh toán. |
 | 13 | `version` | `BIGINT` | True | - | `0` | Phiên bản giao dịch phục vụ khóa lạc quan tránh xung đột đa luồng. |
 | 14 | `created_at` | `TIMESTAMP` | True | - | `CURRENT_TIMESTAMP` | Thời điểm người dùng bắt đầu khởi tạo giao dịch thanh toán. |
@@ -1207,7 +1210,7 @@ Sổ cái ghi nhận toàn bộ các giao dịch nạp tiền, thanh toán việ
 | `payment_transactions_pkey` | B-Tree (PK) | `id` | Khóa chính định danh giao dịch tài chính. |
 | `idx_payment_tx_code` | B-Tree (Unique) | `transaction_code` | Tra cứu đơn hàng tức thời $O(1)$ khi tiếp nhận IPN Webhook từ cổng thanh toán. |
 | `idx_payment_tx_user_id` | B-Tree | `user_id` | Lọc toàn bộ lịch sử thanh toán của một người dùng. |
-| `idx_payment_tx_gateway_ref` | B-Tree | `gateway_reference` | Phục vụ đối soát với ngân hàng và cổng thanh toán VNPay. |
+| `idx_payment_tx_gateway_ref` | B-Tree | `gateway_reference` | Phục vụ đối soát webhook Stripe Checkout & lịch sử giao dịch. |
 | `idx_payment_tx_status` | B-Tree | `status` | Quét nhanh các giao dịch đang `PENDING` để đối soát tự động. |
 | `idx_payment_tx_created_at` | B-Tree | `created_at DESC` | Tối ưu hóa phân trang báo cáo tài chính trên Admin Dashboard. |
 
@@ -1391,6 +1394,15 @@ Sổ kế toán tiêu thụ điện toán trí tuệ nhân tạo (FinOps AI Audi
 | Constraint Name | Local Column | Referenced Table(Column) | On Delete | On Update | Architectural Impact |
 | :--- | :--- | :--- | :---: | :---: | :--- |
 | `fk_ai_token_user` | `user_id` | `users(id)` | SET NULL | CASCADE | Bảo tồn số liệu kế toán chi phí AI ngay cả khi tài khoản bị xóa. |
+
+##### 2.3.18 doctor_schedule_exceptions Table (`V26`)
+Lưu ngoại lệ lịch trực theo ngày (`exception_date`) khi bác sĩ nghỉ phép hoặc mở ca tùy chỉnh, ưu tiên cao hơn lịch tuần mặc định (`DoctorScheduleException.java`).
+
+##### 2.3.19 consultation_messages Table (`V29`)
+Lưu tin nhắn chat thời gian thực trong phòng khám Telehealth WebRTC/STOMP gắn với `appointment_id` và `sender_id` (`ConsultationMessage.java`).
+
+##### 2.3.20 clinical_knowledge_chunks Table (`V31`)
+Kho vector tri thức y khoa chuẩn hóa gồm **189 vector chunks** (`120` mã WHO ICD-10 + `45` chỉ số LOINC BYT + `24` hướng dẫn/phác đồ Bộ Y Tế) kèm cột `embedding VECTOR(1536)` và chỉ mục HNSW cosine phục vụ Strict Vector-RAG.
 
 ### 3. Detailed Design
 
@@ -2686,11 +2698,11 @@ classDiagram
 | Component Name | Architectural Layer | Responsibilities | Key Attributes & Method Signatures |
 | :--- | :--- | :--- | :--- |
 | `AppointmentController` | Presentation (REST) | Cung cấp endpoint `POST /api/v1/appointments`, kiểm tra quyền `@PreAuthorize("hasAnyRole('PATIENT', 'ADMIN')")`. | `+ bookAppointment(@AuthenticationPrincipal UserPrincipal, @Valid @RequestBody CreateAppointmentRequest): ResponseEntity<ApiResponse<AppointmentDto>>` |
-| `AppointmentService` | Application Service | Quản lý giao dịch `@Transactional`, kiểm tra giờ làm việc, thực thi khóa slot Redis, sinh mã số thứ tự `queue_number` và tạo cuộc hẹn. | `+ bookAppointment(UUID, CreateAppointmentRequest): AppointmentDto`<br/>`- validateOperatingHours(LocalDateTime, LocalDateTime): void`<br/>`- generateDailyQueueNumber(UUID, LocalDate): String` |
+| `AppointmentService` | Application Service | Quản lý giao dịch `@Transactional(Isolation.REPEATABLE_READ)`, kiểm tra lịch V2 & ngoại lệ V26, chống trùng slot 2 lớp và tạo cuộc hẹn. | `+ bookAppointment(UUID, CreateAppointmentRequest): AppointmentDto` |
 | `CreateAppointmentRequest` | DTO | Dữ liệu đầu vào yêu cầu đặt lịch khám bệnh. | `- doctorId: UUID (@NotNull)`<br/>`- scheduledStart: LocalDateTime (@NotNull, @Future)`<br/>`- scheduledEnd: LocalDateTime (@NotNull)`<br/>`- chiefComplaint: String (@Size(max=1000))` |
-| `AppointmentDto` | DTO | Thông tin cuộc hẹn đã khởi tạo thành công gửi về giao diện. | `- id: UUID`<br/>`- appointmentCode: String`<br/>`- queueNumber: String ("STT 04")`<br/>`- clinicRoom: String`<br/>`- status: String ("SCHEDULED")` |
+| `AppointmentDto` | DTO | Thông tin cuộc hẹn đã khởi tạo thành công gửi về giao diện. | `- id: UUID`<br/>`- appointmentCode: String`<br/>`- scheduledStart: LocalDateTime`<br/>`- clinicRoom: String`<br/>`- status: String ("SCHEDULED")` |
 
-##### 3.11.2. Sequence Diagram: Successful Booking & Daily Queue Number Allocation (`STT xx`)
+##### 3.11.2. Sequence Diagram: Successful Booking & Atomic Slot Lock (V37)
 ```mermaid
 sequenceDiagram
     autonumber
@@ -2710,16 +2722,13 @@ sequenceDiagram
     Redis-->>Svc: OK (Giữ khóa độc quyền thành công)
     Svc->>DB: existsConflictSlot(doctorId, start, end, ['SCHEDULED', 'IN_PROGRESS', 'COMPLETED'])
     DB-->>Svc: false (Khung giờ còn trống)
-    Svc->>DB: countTodayAppointments(doctorId, 2026-10-19)
-    DB-->>Svc: 3 (Đã có 3 ca trước đó)
-    Svc->>Svc: queueNumber = String.format("STT %02d", 3 + 1) -> "STT 04"
-    Svc->>DB: INSERT INTO appointments (appointment_code='APT-20261019-7712', patient_id=patientId, doctor_id=doctorId, scheduled_start=start, scheduled_end=end, status='SCHEDULED', payment_status='UNPAID', queue_number='STT 04', clinic_room='Phòng 302 - Tòa A', fee_amount=500000)
+    Svc->>DB: INSERT INTO appointments (appointment_code='APT-20261019-7712', patient_id=patientId, doctor_id=doctorId, scheduled_start=start, scheduled_end=end, status='SCHEDULED', payment_status='UNPAID', clinic_room='Phòng 302 - Tòa A', fee_amount=500000)
     DB-->>Svc: Appointment Entity Created
     Svc->>Redis: DEL lock:slot:docId:202610190900 (Giải phóng khóa phân tán)
     Svc->>Mail: sendAppointmentBookedNotification(patient, appointment)
-    Svc-->>Ctrl: AppointmentDto(queueNumber='STT 04', status='SCHEDULED')
+    Svc-->>Ctrl: AppointmentDto(status='SCHEDULED')
     Ctrl-->>UI: 201 Created + AppointmentDto
-    UI-->>Patient: Hiển thị màn hình đặt lịch thành công, phiếu khám điện tử và nút "Thanh toán VNPay"
+    UI-->>Patient: Hiển thị chi tiết lịch hẹn (/patient/appointments/:id) và nút "Thanh toán Stripe"
 ```
 
 ###### Table 3.11.2: Step-by-Step Flow Specification (Booking Success)
@@ -2731,8 +2740,8 @@ sequenceDiagram
 | **4** | Service | Nội bộ | `validateOperatingHours()` | `start, end` | Kiểm tra thứ trong tuần và khoảng thời gian hành chính. |
 | **5-6** | Service | Redis Cache | Thâu tóm Semaphore phân tán | `key: lock:slot:...` | `SET key NX EX 10`. Đảm bảo luồng chạy độc quyền. |
 | **7-8** | Service | `AppointmentRepository` | `existsConflictSlot()` | `doctorId, start, end` | `SELECT EXISTS(SELECT 1 FROM appointments WHERE doctor_id=? AND scheduled_start=? AND status IN (...))`. |
-| **9-11**| Service | `AppointmentRepository` | Đếm ca khám & Cấp STT | `doctorId, date` | `SELECT COUNT(*) FROM appointments ...` -> Cấp số `STT 04`. |
-| **12-13**| Service | `AppointmentRepository` | `save(appointment)` | `Appointment` | `INSERT INTO appointments (status='SCHEDULED', queue_number='STT 04', ...)`. |
+| **9-10**| Service | `AppointmentRepository` | Xác nhận khung giờ trống (`V37` bỏ STT) | `doctorId, start` | Kiểm tra ngoại lệ lịch `V26` và khóa dòng giao dịch. |
+| **11-12**| Service | `AppointmentRepository` | `save(appointment)` | `Appointment` | `INSERT INTO appointments (status='SCHEDULED', clinic_room=...)`. |
 | **14** | Service | Redis Cache | Giải phóng Semaphore | `key: lock:slot:...` | `DEL key`. Mở khóa cho các yêu cầu khác. |
 | **15** | Service | `EmailService` | `sendNotification()` | `appointment` | Gửi email xác nhận đặt lịch bất đồng bộ. |
 | **16-17**| Controller | Bệnh nhân | `201 Created` | `AppointmentDto` | Render giao diện phiếu khám điện tử có mã QR. |
@@ -2908,7 +2917,7 @@ classDiagram
 | :--- | :--- | :--- | :--- |
 | `AppointmentController` | Presentation (REST) | Cung cấp endpoint `PATCH /api/v1/appointments/{id}/status`. | `+ updateStatus(@PathVariable UUID, @AuthenticationPrincipal UserPrincipal, @RequestBody Map<String, String>): ResponseEntity<ApiResponse<AppointmentDto>>` |
 | `AppointmentService` | Application Service | Xác thực quyền của chủ thể hủy lịch, cập nhật trạng thái `CANCELLED` và kích hoạt dịch vụ hoàn tiền. | `+ updateAppointmentStatus(UUID, UUID, Role, AppointmentStatus, String): AppointmentDto` |
-| `AppointmentRefundService` | Financial Domain Service | Thực thi công thức toán học phân tầng tính số tiền hoàn và gọi cổng thanh toán VNPay hoàn trả tiền tự động. | `+ calculateRefundAmount(Appointment, Role): BigDecimal`<br/>`+ processRefund(Appointment, BigDecimal, String): void` |
+| `AppointmentRefundService` | Financial Domain Service | Thực thi công thức toán học phân tầng tính số tiền hoàn và gọi `PaymentService.refundPayment()` qua `StripePaymentGateway`. | `+ calculateRefundAmount(Appointment, Role): BigDecimal`<br/>`+ processRefund(Appointment, BigDecimal, String): void` |
 
 ##### 3.13.2. Sequence Diagram: Patient Cancellation & 100%/80% Automated Policy Refund
 ```mermaid
@@ -2919,7 +2928,7 @@ sequenceDiagram
     participant Ctrl as AppointmentController
     participant Svc as AppointmentService
     participant RefundSvc as AppointmentRefundService
-    participant PaySvc as PaymentService (VNPay Gateway)
+    participant PaySvc as PaymentService (StripePaymentGateway)
     participant DB as PostgreSQL (appointments, payment_transactions)
     participant Mail as EmailService (@Async Loom)
 
@@ -2933,7 +2942,7 @@ sequenceDiagram
     RefundSvc-->>Svc: refundAmount = 500.000 VND
     Svc->>RefundSvc: processRefund(appt, 500000, notes)
     RefundSvc->>PaySvc: refundTransaction(txCode, 500000)
-    PaySvc-->>RefundSvc: Refund Success (Mã giao dịch hoàn VNPay: RF-9912)
+    PaySvc-->>RefundSvc: Refund Success (Stripe Refund ID: re_test_...)
     RefundSvc->>DB: INSERT INTO payment_transactions (order_type='REFUND', amount=500000, status='COMPLETED', gateway_reference='RF-9912')
     Svc->>DB: UPDATE appointments SET status='CANCELLED', payment_status='REFUNDED', refund_amount=500000, refunded_at=NOW(), cancellation_reason=notes
     Svc->>Mail: sendCancellationAndRefundReceipt(patient, appointment, 500000)
@@ -2950,7 +2959,7 @@ sequenceDiagram
 | **3** | Controller | `AppointmentService` | `updateAppointmentStatus()` | `id, actorId, role, status, notes` | Khởi động quy trình hủy và hoàn tiền. |
 | **4** | Service | `AppointmentRepository` | `findById()` | `id` | `SELECT * FROM appointments WHERE id = ?`. |
 | **5-6** | Service | `AppointmentRefundService` | `calculateRefundAmount()` | `appointment, role` | Tính toán số giờ còn lại tới giờ khám và áp tỷ lệ 100%, 80% hoặc 0%. |
-| **7-9** | RefundService | `PaymentService` | `refundTransaction()` | `txCode, amount` | Gọi API VNPay Refund để hoàn tiền trực tiếp vào tài khoản nguồn. |
+| **7-9** | RefundService | `PaymentService` | `refundTransaction()` | `txCode, amount` | Gọi `PaymentService.refundPayment()` (`StripePaymentGateway.refundPayment()`) và cập nhật `payment_transactions` (`REFUNDED`). |
 | **10** | RefundService | `PaymentTransactionRepository` | `save(refundTx)` | `PaymentTransaction` | `INSERT INTO payment_transactions (order_type='REFUND', ...)`. |
 | **11** | Service | `AppointmentRepository` | `save(appointment)` | `Appointment` | `UPDATE appointments SET status='CANCELLED', payment_status='REFUNDED', ...`. |
 | **12** | Service | `EmailService` | `sendReceipt()` | `patient, 500000` | Gửi biên lai hoàn tiền qua email. |
@@ -2988,11 +2997,11 @@ sequenceDiagram
 
 ---
 
-#### 3.14 Patient Clinic Check-In & Queue Management
+#### 3.14 [Retired in V37] Legacy Check-In & Direct Lifecycle Transition
 
 ##### Context & Design Scope
 * **Tác nhân:** Bệnh nhân có mặt tại phòng khám hoặc Nhân viên tiếp đón.
-* **Mục tiêu:** Ghi nhận sự có mặt thực tế của bệnh nhân tại bệnh viện, cập nhật dấu thời gian `checked_in_at` và kích hoạt trạng thái sẵn sàng để Bác sĩ gọi vào khám (`call-next`).
+* **Ghi chú tinh gọn kiến trúc (`V37__remove_queue_checkin_and_noshow.sql`):** Luồng Check-in tại quầy (`checked_in_at`, trạng thái `CHECKED_IN`, `NO_SHOW`, và `queue_number` STT) đã được **gỡ bỏ hoàn toàn** ở Flyway `V37` để phù hợp mô hình Telehealth đặt lịch trực tiếp theo slot giờ. Các biểu đồ lịch sử dưới đây được thay bằng vòng đời trực tiếp 4 trạng thái `SCHEDULED → IN_PROGRESS → COMPLETED / CANCELLED` qua `PATCH /api/v1/appointments/{id}/status`.
 * **Quy tắc kiểm tra:** Chỉ cho phép thực hiện điểm danh trong **chính ngày diễn ra ca khám** (`scheduled_start.toLocalDate().isEqual(today)`).
 
 ##### 3.14.1. Class Diagram
@@ -3035,7 +3044,7 @@ sequenceDiagram
     Svc->>DB: UPDATE appointments SET checked_in_at = NOW(), updated_at = NOW() WHERE id = id
     Svc-->>Ctrl: AppointmentDto (checkedInAt = NOW)
     Ctrl-->>UI: 200 OK + AppointmentDto
-    UI-->>Patient: Màn hình hiển thị: "Điểm danh thành công! Vui lòng chờ tại sảnh Phòng 302, số thứ tự STT 04."
+    UI-->>Patient: "[Retired V37] Check-in / STT đã gỡ bỏ — xem chi tiết ca khám tại /patient/appointments/:id"
 ```
 
 ###### Table 3.14.2: Step-by-Step Flow Specification (Check-In Success)
@@ -3099,11 +3108,14 @@ classDiagram
         +completeClinicalEncounter(UUID appointmentId, UUID doctorId, ClinicalEncounterRequest request) AppointmentDto
     }
     class ClinicalEncounterRequest {
-        -String vitalSignsJson
+        -String chiefComplaint
         -String icd10Code
+        -String icdVersion
         -String icd10Name
-        -String prescriptionJson
         -String treatmentPlan
+        -String consultationNotes
+        -LocalDate followUpDate
+        -String clinicRoom
         -LocalDate followUpDate
         -String consultationNotes
     }
@@ -3117,9 +3129,9 @@ classDiagram
 | :--- | :--- | :--- | :--- |
 | `AppointmentController` | Presentation (REST) | Cung cấp endpoint `POST /api/v1/appointments/{id}/complete-clinical`, bảo vệ quyền bác sĩ `@PreAuthorize("hasRole('DOCTOR')")`. | `+ completeClinical(@PathVariable UUID, @AuthenticationPrincipal UserPrincipal, @Valid @RequestBody ClinicalEncounterRequest): ResponseEntity<ApiResponse<AppointmentDto>>` |
 | `AppointmentService` | Application Service | Kiểm tra phân quyền y tế qua `PatientAccessGuard`, xác thực mã ICD-10 chuẩn, lưu dữ liệu bệnh án điện tử EMR và chuyển trạng thái ca khám sang `COMPLETED`. | `+ completeClinicalEncounter(UUID, UUID, ClinicalEncounterRequest): AppointmentDto` |
-| `ClinicalEncounterRequest` | DTO | Đóng gói toàn bộ hồ sơ lâm sàng gồm sinh hiệu, mã chẩn đoán, đơn thuốc và phác đồ. | `- vitalSignsJson: String`<br/>`- icd10Code: String (@NotBlank)`<br/>`- icd10Name: String (@NotBlank)`<br/>`- prescriptionJson: String`<br/>`- treatmentPlan: String` |
+| `ClinicalEncounterRequest` | DTO | Đóng gói hồ sơ kết thúc ca khám (`V36` đã gỡ sinh hiệu & đơn thuốc JSON). | `- icd10Code: String` / `icdCode: String`<br/>`- icdVersion: String`<br/>`- icd10Name: String`<br/>`- consultationNotes: String`<br/>`- treatmentPlan: String`<br/>`- followUpDate: LocalDate` |
 
-##### 3.15.2. Sequence Diagram: Consultation Completion, WHO ICD-10 Coding & Rx JSON Storage
+##### 3.15.2. Sequence Diagram: Consultation Completion & WHO ICD-10 Closure (V36)
 ```mermaid
 sequenceDiagram
     autonumber
@@ -3132,7 +3144,7 @@ sequenceDiagram
     participant DB as PostgreSQL (appointments)
     participant Mail as EmailService (@Async Loom)
 
-    Doctor->>UI: Nhập sinh hiệu (BP: 120/80, HR: 75), chọn mã ICD-10 (I10 - Tăng huyết áp vô căn), kê đơn thuốc Amlodipine 5mg, bấm "Hoàn tất ca khám"
+    Doctor->>UI: Chọn mã ICD-10 (I10 - Tăng huyết áp vô căn), nhập ghi chú lâm sàng & treatment_plan, bấm "Hoàn tất ca khám"
     UI->>Ctrl: POST /api/v1/appointments/{id}/complete-clinical (ClinicalEncounterRequest)
     Ctrl->>Svc: completeClinicalEncounter(id, doctorId, request)
     Svc->>DB: findById(id)
@@ -3141,26 +3153,25 @@ sequenceDiagram
     Guard->>DB: existsCareRelationship(doctorId, patientId) -> true
     Guard-->>Svc: Phân quyền Hợp lệ
     Svc->>Ontology: validateIcd10Code(request.getIcd10Code())
-    Ontology-->>Svc: true (Mã I10 chuẩn danh mục WHO/BYT)
-    Svc->>DB: UPDATE appointments SET status='COMPLETED', icd10_code='I10', icd10_name='Tăng huyết áp vô căn', prescription_json=request.prescriptionJson, treatment_plan=request.treatmentPlan, follow_up_date=request.followUpDate, consultation_notes=request.consultationNotes, updated_at=NOW() WHERE id = id
+    Ontology-->>Svc: true (Mã I10 chuẩn 120 WHO/BYT)
+    Svc->>DB: UPDATE appointments SET status='COMPLETED', icd_code='I10', icd_version='ICD-10', icd10_name='Tăng huyết áp vô căn', treatment_plan=request.treatmentPlan, follow_up_date=request.followUpDate, consultation_notes=request.consultationNotes, updated_at=NOW() WHERE id = id
     DB-->>Svc: Lưu bệnh án thành công
-    Svc->>Mail: sendPrescriptionAndSummaryEmail(patient, appointment)
     Svc-->>Ctrl: AppointmentDto (status='COMPLETED')
     Ctrl-->>UI: 200 OK + AppointmentDto
-    UI-->>Doctor: Hiển thị thông báo: "Đã hoàn thành ca khám và ban hành đơn thuốc điện tử thành công."
+    UI-->>Doctor: Đóng modal, khóa hồ sơ bất biến & hỗ trợ in trình duyệt (window.print())
 ```
 
 ###### Table 3.15.2: Step-by-Step Flow Specification (Clinical Encounter Completion)
 | Step (#) | Source | Target | Message / Method Call | Parameters / Payload | Database & System Action |
 | :---: | :--- | :--- | :--- | :--- | :--- |
-| **1** | Bác sĩ | React SPA | Nhập sinh hiệu, mã ICD-10, đơn thuốc | Sinh hiệu, ICD-10, Đơn thuốc | Sử dụng thanh tìm kiếm ICD-10 Auto-complete. |
+| **1** | Bác sĩ | React SPA | Chọn mã ICD-10, ghi chú, phác đồ | `icd10Code`, `consultationNotes`, `treatmentPlan` | Sử dụng thanh tìm kiếm 120 WHO ICD-10 Auto-complete (`V36` bỏ sinh hiệu/E-Rx). |
 | **2** | React SPA | `AppointmentController` | `POST /api/v1/appointments/{id}/complete-clinical` | `ClinicalEncounterRequest` | Gửi dữ liệu bệnh án lâm sàng. |
 | **3** | Controller | `AppointmentService` | `completeClinicalEncounter()` | `id, doctorId, request` | Bắt đầu giao dịch lưu trữ hồ sơ bệnh án. |
 | **4** | Service | `AppointmentRepository` | `findById()` | `id` | `SELECT * FROM appointments WHERE id = ?`. |
 | **5-7** | Service | `PatientAccessGuard` | `assertCanAccessPatient()` | `doctorId, patientId` | Thẩm định quan hệ khám chữa bệnh `CARE_RELATIONSHIP`. |
 | **8-9** | Service | `ClinicalOntologyService` | `validateIcd10Code()` | `"I10"` | So khớp mã bệnh với bản thể luận lâm sàng trong L1 Cache. |
-| **10** | Service | `AppointmentRepository` | `save(appointment)` | `Appointment` | `UPDATE appointments SET status='COMPLETED', icd10_code=...`. |
-| **11** | Service | `EmailService` | `sendPrescription()` | `patient, appointment` | Tự động gửi bản sao đơn thuốc điện tử cho bệnh nhân. |
+| **10** | Service | `AppointmentRepository` | `save(appointment)` | `Appointment` | `UPDATE appointments SET status='COMPLETED', icd_code=..., treatment_plan=...`. |
+| **11** | React SPA | Trình duyệt | `window.print()` (tùy chọn) | Bản tóm tắt ca khám | Hỗ trợ bác sĩ/bệnh nhân in phiếu khám trực tiếp từ trình duyệt. |
 | **12-13**| Controller | Bác sĩ | `200 OK` | `AppointmentDto` | Cập nhật hàng đợi và chuyển trạng thái ca khám sang Hoàn thành. |
 
 ##### 3.15.3. Sequence Diagram: Non-Attending Doctor Unauthorized Access (BOLA 403)
@@ -3196,8 +3207,7 @@ sequenceDiagram
 
 ##### Context & Design Scope
 * **Tác nhân:** Bác sĩ điều trị tại phòng khám.
-* **Mục tiêu:** Cung cấp bàn làm việc số hóa (Doctor Workstation), hiển thị danh sách bệnh nhân xếp hàng theo số thứ tự (`STT 01`, `STT 02`), trạng thái điểm danh và nút bấm gọi lượt khám tiếp theo (`call-next`).
-* **Cơ chế chuyển trạng thái:** Khi bác sĩ bấm `call-next`, hệ thống tự động tìm ca khám sớm nhất đang ở trạng thái `SCHEDULED` (đã có mặt `checked_in_at != null`) và chuyển sang trạng thái `IN_PROGRESS`.
+* **Mục tiêu:** Cung cấp bàn làm việc số hóa (`DoctorDashboard.tsx`), hiển thị danh sách ca khám sắp xếp theo thời gian thực (`scheduled_start`) với 4 trạng thái chuẩn `V37` (`SCHEDULED` → `IN_PROGRESS` → `COMPLETED` / `CANCELLED`), đã gỡ bỏ hàng đợi STT và API `/call-next`.
 
 ##### 3.16.1. Class Diagram
 ```mermaid
@@ -3237,18 +3247,18 @@ sequenceDiagram
     UI->>Ctrl: GET /api/v1/doctors/me/patients
     Ctrl->>Svc: getDoctorPatients(doctorUserId)
     Svc->>DB: findTodayAppointmentsByDoctor(doctorUserId, LocalDate.now())
-    DB-->>Svc: Danh sách ca khám (STT 01: COMPLETED, STT 02: IN_PROGRESS, STT 03: CHECKED_IN)
+    DB-->>Svc: Danh sách ca khám hôm nay theo scheduled_start (COMPLETED, IN_PROGRESS, SCHEDULED)
     Svc-->>Ctrl: List DoctorPatientItemDto
     Ctrl-->>UI: 200 OK + Danh sách hàng đợi khám
     Doctor->>UI: Bấm "Gọi lượt khám tiếp theo" (Call Next)
     UI->>Ctrl: [Retired V37] PATCH /api/v1/appointments/{id}/status
     Ctrl->>Svc: callNextPatient(doctorUserId)
     Svc->>DB: findFirstByDoctorAndStatusScheduledOrderByScheduledStart(doctorUserId)
-    DB-->>Svc: Appointment (STT 03, id=uuid)
+    DB-->>Svc: Appointment (status='SCHEDULED', id=uuid)
     Svc->>DB: UPDATE appointments SET status='IN_PROGRESS', updated_at=NOW() WHERE id = uuid
     Svc-->>Ctrl: AppointmentDto (status='IN_PROGRESS')
     Ctrl-->>UI: 200 OK + AppointmentDto
-    UI-->>Doctor: Tự động mở hộp thoại Bệnh án điện tử EMR cho bệnh nhân STT 03
+    UI-->>Doctor: Mở hộp thoại Bệnh án điện tử EMR cho ca khám đã chọn
 ```
 
 ###### Table 3.16.2: Step-by-Step Flow Specification (Doctor Workstation)
@@ -3741,333 +3751,239 @@ sequenceDiagram
 | **Bệnh nhân truy cập tệp người khác** | `actorUserId != ownerPatientId` | `403 Forbidden` | `FORBIDDEN` | "Bạn không có quyền xem hoặc tải tài liệu này." |
 | **Tài liệu không tồn tại** | `docRepo.findById() == Optional.empty()` | `404 Not Found` | `DOCUMENT_NOT_FOUND` | "Không tìm thấy hồ sơ y tế yêu cầu." |
 
-#### 3.21 VNPay Payment Gateway Initialization & Cryptographic Checksum
+#### 3.21 Stripe Checkout Sandbox Initialization & Gateway Routing
 
 ##### Context & Design Scope
-* **Tác nhân:** Bệnh nhân hoàn tất đặt lịch khám bệnh.
-* **Mục tiêu:** Khởi tạo phiên thanh toán viện phí trực tuyến kết nối Cổng thanh toán quốc gia VNPay qua giao thức mã hóa dữ liệu **HMAC-SHA512**.
-* **Nguyên tắc an toàn tài chính (Financial Security):**
-  - Số tiền thanh toán tính theo đơn vị VND, nhân với hệ số $100$ theo chuẩn kỹ thuật của VNPay (`vnp_Amount = amount * 100`).
-  - Sắp xếp toàn bộ tham số truy vấn theo thứ tự bảng chữ cái ASCII từ A-Z trước khi tính toán chuỗi băm bảo mật `vnp_SecureHash = HMAC_SHA512(vnp_HashSecret, queryString)`.
-  - Khởi tạo bản ghi giao dịch trong bảng `payment_transactions` ở trạng thái `PENDING` kèm mã giao dịch nội bộ duy nhất `transaction_code`.
+* **Tác nhân:** Bệnh nhân (`PATIENT`), Quản trị viên (`ADMIN` - không thu phí), Hệ thống Stripe Sandbox.
+* **Mục tiêu:** Khởi tạo phiên thanh toán viện phí hoặc nạp AI Quota kết nối **Stripe Checkout Sandbox** qua `PaymentController.createCheckout()` (`POST /api/v1/payments/checkout`), ánh xạ định tuyến bằng `PaymentGatewayRouter`.
+* **Đặc tả kỹ thuật:**
+  - Đơn vị tiền tệ mặc định là `VND` (zero-decimal currency trên Stripe SDK; kiểm tra ngưỡng tối thiểu `stripe.min-vnd-amount`).
+  - Mỗi giao dịch tạo bản ghi `PaymentTransaction` trạng thái `PENDING`, lưu `payment_gateway = 'STRIPE'`, `payment_method = 'STRIPE'`, và `gateway_reference` (`Stripe Session ID`, ví dụ `cs_test_...`).
+  - `MockPaymentGateway` chỉ tồn tại cho kiểm thử backend nội bộ và bị vô hiệu hóa hoàn toàn trên giao diện bệnh nhân cũng như môi trường production (`app.payment.mock.enabled=false` $
+ightarrow$ `MOCK_PAYMENT_DISABLED`).
 
 ##### 3.21.1. Class Diagram
 ```mermaid
 classDiagram
     class PaymentController {
         -PaymentService paymentService
-        +createPaymentUrl(CreatePaymentRequest request, HttpServletRequest httpRequest, UserPrincipal principal) ResponseEntity~ApiResponse~PaymentResponseDto~~
+        +createCheckout(Authentication auth, CreatePaymentRequest req) ResponseEntity~ApiResponse~PaymentResponseDto~~
+        +verifyPayment(Authentication auth, VerifyPaymentRequest req) ResponseEntity~ApiResponse~PaymentResponseDto~~
     }
     class PaymentService {
-        -PaymentTransactionRepository transactionRepo
-        -VNPayGatewayAdapter vnpayAdapter
-        -AppointmentRepository appointmentRepo
-        +createPaymentOrder(UUID userId, CreatePaymentRequest request, String clientIp) PaymentResponseDto
+        -PaymentTransactionRepository paymentTransactionRepository
+        -StripePaymentGateway stripePaymentGateway
+        -PaymentGatewayRouter gatewayRouter
+        +createCheckoutSession(String userEmail, CreatePaymentRequest request) PaymentResponseDto
+        +verifyAndFulfillPayment(String userEmail, VerifyPaymentRequest request) PaymentResponseDto
+        +fulfillOrder(PaymentTransaction tx) void
     }
-    class VNPayGatewayAdapter {
-        -String vnpTmnCode
-        -String vnpHashSecret
-        -String vnpUrl
-        -String vnpReturnUrl
-        +buildPaymentUrl(PaymentTransaction tx, String clientIp) String
-        -hmacSHA512(String key, String data) String
+    class StripePaymentGateway {
+        +initiatePayment(PaymentTransaction tx, String clientIp) String
+        +verifyPayment(String gatewayReference, String expectedTxCode) PaymentVerificationResult
+        +constructWebhookEvent(String payload, String sigHeader) Event
+        +refundPayment(String gatewayReference) boolean
     }
-    class PaymentTransaction {
-        -UUID id
-        -String transactionCode
-        -UUID userId
-        -BigDecimal amount
-        -String currency
-        -PaymentStatus status
-        -String paymentGateway
-        -String referenceId
-    }
-    class CreatePaymentRequest {
-        -String appointmentCode
-        -BigDecimal amount
-        -String paymentMethod
-    }
-    class PaymentResponseDto {
-        -String transactionCode
-        -String paymentUrl
-        -BigDecimal amount
-        -LocalDateTime createdAt
-    }
-
     PaymentController --> PaymentService
-    PaymentService --> VNPayGatewayAdapter
-    PaymentService --> PaymentTransaction
-    PaymentController ..> CreatePaymentRequest
-    PaymentController ..> PaymentResponseDto
+    PaymentService --> PaymentGatewayRouter
+    PaymentService --> StripePaymentGateway
 ```
 
-###### Table 3.21.1: Payment Order Class Specification
+###### Table 3.21.1: Stripe Checkout Class Specification
 | Component Name | Architectural Layer | Responsibilities | Key Attributes & Method Signatures |
 | :--- | :--- | :--- | :--- |
-| `PaymentController` | Presentation (REST) | Cung cấp endpoint `POST /api/v1/payments/checkout`, trích xuất địa chỉ IP người dùng. | `+ checkout(@Valid @RequestBody CreatePaymentRequest, HttpServletRequest, UserPrincipal): ResponseEntity<ApiResponse<PaymentResponseDto>>` |
-| `PaymentService` | Application Service | Xác thực cuộc hẹn cần thanh toán, tạo bản ghi sổ cái tài chính `PaymentTransaction` và kích hoạt bộ điều hợp cổng VNPay. | `+ createPaymentOrder(UUID, CreatePaymentRequest, String): PaymentResponseDto` |
-| `VNPayGatewayAdapter` | Gateway Integration | Sắp xếp tham số, tính chữ ký mã hóa HMAC-SHA512 và sinh đường dẫn redirect cổng thanh toán. | `+ buildPaymentUrl(PaymentTransaction, String): String`<br/>`- hmacSHA512(String key, String data): String` |
-| `PaymentTransaction` | Domain Entity | Thực thể sổ cái tài chính lưu vết giao dịch thanh toán (Flyway V13). | `- id: UUID`<br/>`- transactionCode: String (VARCHAR(64))`<br/>`- amount: BigDecimal`<br/>`- status: PaymentStatus ('PENDING')` |
+| `PaymentController` | Presentation (REST) | Tiếp nhận yêu cầu thanh toán (`POST /api/v1/payments/checkout`, `POST /api/v1/payments/verify`). | `+ createCheckout(Authentication, CreatePaymentRequest): ResponseEntity<ApiResponse<PaymentResponseDto>>` |
+| `PaymentService` | Application Service | Xác thực cuộc hẹn / gói AI quota, tạo bản ghi `PaymentTransaction` và điều phối Stripe Checkout Session. | `+ createCheckoutSession(String, CreatePaymentRequest): PaymentResponseDto` |
+| `StripePaymentGateway` | Gateway Integration | Kết nối Stripe Java SDK, tạo Checkout Session URL (`cs_test_...`), kiểm chứng trạng thái thanh toán và hoàn tiền SDK. | `+ initiatePayment(...): String`<br/>`+ verifyPayment(String, String): PaymentVerificationResult` |
 
-##### 3.21.2. Sequence Diagram: Order Creation & HMAC-SHA512 Payment URL Generation
+##### 3.21.2. Sequence Diagram: Stripe Checkout Session Creation
 ```mermaid
 sequenceDiagram
     autonumber
     actor Patient as Bệnh nhân
-    participant UI as React 18 SPA (PaymentCheckout)
+    participant UI as React 18 SPA (StripeCheckoutPage / Modal)
     participant Ctrl as PaymentController
     participant Svc as PaymentService
-    participant Adapter as VNPayGatewayAdapter
-    participant DB as PostgreSQL (appointments, payment_transactions)
+    participant DB as PostgreSQL (payment_transactions, appointments)
+    participant Stripe as Stripe Checkout Sandbox
 
-    Patient->>UI: Chọn "Thanh toán qua VNPay QR", nhấn "Tiến hành thanh toán"
-    UI->>Ctrl: POST /api/v1/payments/checkout (appointmentCode: "APT-7712", amount: 500000)
-    Ctrl->>Svc: createPaymentOrder(patientId, request, clientIp)
-    Svc->>DB: findByAppointmentCode("APT-7712")
-    DB-->>Svc: Appointment (fee_amount = 500.000 VND, payment_status='UNPAID')
-    Svc->>Svc: Sinh transactionCode = "TX-" + System.currentTimeMillis() + "-" + RandomAlphanumeric(6)
-    Svc->>DB: INSERT INTO payment_transactions (transaction_code=transactionCode, user_id=patientId, order_type='APPOINTMENT_FEE', reference_id='APT-7712', amount=500000, currency='VND', payment_method='VNPAY_QR', payment_gateway='VNPAY', status='PENDING')
-    DB-->>Svc: Transaction Entity Saved
-    Svc->>Adapter: buildPaymentUrl(tx, clientIp)
-    Adapter->>Adapter: Sắp xếp các tham số: vnp_Amount=50000000, vnp_Command=pay, vnp_CreateDate=..., vnp_CurrCode=VND, vnp_IpAddr=..., vnp_Locale=vn, vnp_OrderInfo=..., vnp_ReturnUrl=..., vnp_TmnCode=..., vnp_TxnRef=transactionCode
-    Adapter->>Adapter: Ký số HMAC-SHA512(vnpHashSecret, sortedQueryString) -> vnp_SecureHash
-    Adapter-->>Svc: Full URL: https://sandbox.vnpayment.vn/paymentv2/vpcpay.html?vnp_Amount=50000000&...&vnp_SecureHash=...
-    Svc-->>Ctrl: PaymentResponseDto(transactionCode, paymentUrl)
-    Ctrl-->>UI: 200 OK + PaymentResponseDto
-    UI->>UI: window.location.href = paymentUrl
-    UI-->>Patient: Trình duyệt chuyển hướng sang cổng thanh toán VNPay hiển thị mã QR
+    Patient->>UI: Nhấn "Thanh toán qua Stripe Sandbox"
+    UI->>Ctrl: POST /api/v1/payments/checkout {orderType="APPOINTMENT_FEE", appointmentId}
+    Ctrl->>Svc: createCheckoutSession(userEmail, request)
+    Svc->>DB: INSERT INTO payment_transactions (transaction_code, payment_gateway='STRIPE', status='PENDING')
+    Svc->>Stripe: Session.create(currency="vnd", amount, successUrl, cancelUrl)
+    Stripe-->>Svc: CheckoutSession(id="cs_test_...", url="https://checkout.stripe.com/...")
+    Svc->>DB: UPDATE payment_transactions SET gateway_reference='cs_test_...'
+    Svc-->>Ctrl: PaymentResponseDto(checkoutUrl)
+    Ctrl-->>UI: 200 OK + checkoutUrl
+    UI-->>Patient: Điều hướng sang trang thanh toán an toàn Stripe Checkout
 ```
 
-###### Table 3.21.2: Step-by-Step Flow Specification (Payment URL Generation)
+###### Table 3.21.2: Step-by-Step Flow Specification (Stripe Checkout)
 | Step (#) | Source | Target | Message / Method Call | Parameters / Payload | Database & System Action |
 | :---: | :--- | :--- | :--- | :--- | :--- |
-| **1** | Bệnh nhân | React SPA | Chọn thanh toán VNPay | `appointmentCode, amount` | Bắt đầu thanh toán từ màn hình phiếu khám. |
-| **2** | React SPA | `PaymentController` | `POST /api/v1/payments/checkout` | `CreatePaymentRequest` | Gửi yêu cầu khởi tạo đơn thanh toán. |
-| **3** | Controller | `PaymentService` | `createPaymentOrder()` | `patientId, req, clientIp` | Bắt đầu giao dịch sổ cái tài chính. |
-| **4** | Service | `AppointmentRepository` | `findByAppointmentCode()` | `"APT-7712"` | `SELECT * FROM appointments WHERE appointment_code = ?`. |
-| **5-7** | Service | `PaymentTransactionRepository` | `save(tx)` | `PaymentTransaction` | `INSERT INTO payment_transactions (status='PENDING', amount=500000, ...)`. |
-| **8-10**| Service | `VNPayGatewayAdapter` | `buildPaymentUrl()` | `tx, clientIp` | Sắp xếp bảng chữ cái ASCII và tính chuỗi mã băm HMAC-SHA512. |
-| **11-13**| Controller | Bệnh nhân | `200 OK` | `paymentUrl` | Điều hướng trình duyệt sang cổng thanh toán VNPay. |
+| **1** | Bệnh nhân | React SPA | Chọn thanh toán Stripe Sandbox | `appointmentId` / `packageCode` | Bắt đầu phiên thanh toán. |
+| **2** | React SPA | `PaymentController` | `POST /api/v1/payments/checkout` | `CreatePaymentRequest` | Kiểm tra xác thực JWT & điều hướng service. |
+| **3-4** | Service | `PaymentTransactionRepository` | `save(tx)` | `PaymentTransaction(PENDING)` | Ghi sổ cái `payment_transactions` trạng thái `PENDING`. |
+| **5-6** | Service | `StripePaymentGateway` | `createCheckoutSession()` | `currency="vnd"`, `amount` | Gọi Stripe API sinh Checkout URL `cs_test_...` và lưu `gateway_reference`. |
+| **7-8** | Controller | Bệnh nhân | `200 OK` | `checkoutUrl` | Mở giao diện thẻ Stripe Sandbox để hoàn tất thanh toán. |
 
-##### 3.21.3. Sequence Diagram: Invalid Order Amount / Currency Parameter Rejection
+##### 3.21.3. Sequence Diagram: Payment Gateway Validation Failure
 ```mermaid
 sequenceDiagram
     autonumber
-    actor Attacker as Kẻ can thiệp
-    participant UI as React 18 SPA
+    actor Patient as Bệnh nhân
     participant Ctrl as PaymentController
     participant Svc as PaymentService
-
-    Attacker->>Ctrl: POST /api/v1/payments/checkout (amount: -50000 hoặc currency: "USD")
-    Ctrl->>Svc: createPaymentOrder(...)
-    Note over Svc: Thẩm định giá trị viện phí: amount <= 0 hoặc khác đơn vị tiền tệ VND
-    Svc-->>Ctrl: throw AppException(INVALID_PAYMENT_AMOUNT, "Số tiền thanh toán phải lớn hơn 0 và chỉ chấp nhận đồng tiền Việt Nam (VND).")
-    Ctrl-->>Attacker: 400 Bad Request (ErrorCode: "INVALID_AMOUNT")
+    Patient->>Ctrl: POST /api/v1/payments/checkout (amount < minVndAmount hoặc mock disabled)
+    Ctrl->>Svc: createCheckoutSession(...)
+    Svc-->>Ctrl: throw AppException(BAD_REQUEST / FORBIDDEN)
+    Ctrl-->>Patient: 400 / 403 Standardized Error
 ```
 
-###### Table 3.21.3: Error Handling & Exception Matrix (Payment Initialization)
+###### Table 3.21.3: Error Handling & Exception Matrix (Checkout)
 | Error Scenario | Trigger Condition | HTTP Status | ErrorCode | User Message & System Defense Action |
 | :--- | :--- | :---: | :---: | :--- |
-| **Số tiền không hợp lệ** | `amount <= 0` hoặc sai số tiền viện phí | `400 Bad Request` | `INVALID_PAYMENT_AMOUNT` | "Số tiền thanh toán viện phí không hợp lệ." |
-| **Cuộc hẹn đã thanh toán** | `appointment.payment_status == 'PAID'` | `400 Bad Request` | `APPOINTMENT_ALREADY_PAID` | "Lịch hẹn này đã được thanh toán viện phí trước đó." |
+| **Mock Gateway bị khóa** | Gửi yêu cầu mock khi `app.payment.mock.enabled=false` | `403 Forbidden` | `MOCK_PAYMENT_DISABLED` | Chặn thanh toán giả lập ở môi trường production/UI. |
+| **Số tiền dưới ngưỡng Stripe** | Số tiền VND thấp hơn `stripe.min-vnd-amount` | `400 Bad Request` | `INVALID_PAYMENT_AMOUNT` | Yêu cầu số tiền hợp lệ theo chuẩn zero-decimal VND. |
 
 ---
 
-#### 3.22 Stripe Webhook & Payment Verify Processing + Idempotency Locking
+#### 3.22 Stripe Webhook Verification & Idempotent Order Fulfillment
 
 ##### Context & Design Scope
-* **Tác nhân:** Máy chủ Cổng thanh toán VNPay (Server-to-Server IPN Call).
-* **Mục tiêu:** Tiếp nhận và xử lý tự động thông báo giao dịch thành công tức thời từ VNPay (Instant Payment Notification - IPN), cập nhật trạng thái lịch hẹn sang `PAID` mà không phụ thuộc vào việc trình duyệt của người dùng có đóng hay không.
-* **Cơ chế chống thanh toán trùng lặp (Idempotency Locking):**
-  - Xác thực nghiêm ngặt chữ ký số `vnp_SecureHash` từ các tham số webhook nhận được.
-  - Sử dụng khóa bi quan `SELECT ... FOR UPDATE` (Pessimistic Write Lock) trên bảng `payment_transactions` để đảm bảo nếu VNPay gửi nhiều thông báo IPN đồng thời cho cùng một đơn hàng, hệ thống chỉ cập nhật cộng tiền và chuyển trạng thái đúng duy nhất **1 lần**.
+* **Tác nhân:** Máy chủ Stripe Webhook (`POST /api/v1/payments/webhook/stripe`) & Frontend Verification (`POST /api/v1/payments/verify`).
+* **Mục tiêu:** Tiếp nhận thông báo bất đồng bộ từ Stripe (`checkout.session.completed`) hoặc xác minh trực tiếp qua Stripe SDK để cập nhật `appointments.payment_status = 'PAID'` / cộng AI Quota.
+* **Cơ chế chống lặp (Idempotency):**
+  - Thẩm định chữ ký HTTP Header `Stripe-Signature` thông qua `StripePaymentGateway.constructWebhookEvent(payload, sigHeader)`.
+  - Hàm `fulfillOrder(PaymentTransaction tx)` (đồng bộ + kiểm tra trạng thái `COMPLETED`) đảm bảo kể cả khi Webhook và `/verify` trả về cùng lúc, đơn hàng chỉ được ghi nhận **duy nhất 1 lần**.
 
 ##### 3.22.1. Class Diagram
 ```mermaid
 classDiagram
-    class PaymentWebhookController {
+    class PaymentController {
         -PaymentService paymentService
-        +handleVnpayIpn(HttpServletRequest request) ResponseEntity~Map~String, String~~~
+        +handleStripeWebhook(String payload, String sigHeader) ResponseEntity~String~
+        +verifyPayment(Authentication auth, VerifyPaymentRequest req) ResponseEntity~ApiResponse~PaymentResponseDto~~
     }
     class PaymentService {
-        -PaymentTransactionRepository transactionRepo
-        -AppointmentRepository appointmentRepo
-        -VNPayGatewayAdapter vnpayAdapter
-        -EmailService emailService
-        +processVnpayIpn(Map~String, String~ vnpParams) Map~String, String~
+        +handleStripeWebhook(String payload, String sigHeader) void
+        +fulfillOrder(PaymentTransaction tx) void
     }
-
-    PaymentWebhookController --> PaymentService
+    class StripePaymentGateway {
+        +constructWebhookEvent(String payload, String sigHeader) Event
+        +verifyPayment(String gatewayReference, String expectedTxCode) PaymentVerificationResult
+    }
+    PaymentController --> PaymentService
+    PaymentService --> StripePaymentGateway
 ```
 
-###### Table 3.22.1: Payment Webhook Class Specification
-| Component Name | Architectural Layer | Responsibilities | Key Attributes & Method Signatures |
-| :--- | :--- | :--- | :--- |
-| `PaymentWebhookController` | Presentation (REST) | Tiếp nhận yêu cầu HTTP GET `/api/v1/payments/webhook/stripe`, gom toàn bộ tham số truy vấn và trả về phản hồi JSON theo chuẩn VNPay. | `+ handleVnpayIpn(HttpServletRequest): ResponseEntity<Map<String, String>>` |
-| `PaymentService` | Application Service | Xác thực chữ ký số HMAC-SHA512, khóa dòng dữ liệu chống lặp, cập nhật trạng thái `COMPLETED` và gửi email biên lai. | `+ processVnpayIpn(Map<String, String>): Map<String, String>` |
-
-##### 3.22.2. Sequence Diagram: Valid Checksum Verification & Idempotent Order Fulfillment
+##### 3.22.2. Sequence Diagram: Stripe Webhook Fulfillment (Idempotent)
 ```mermaid
 sequenceDiagram
     autonumber
-    actor VNPayServer as Máy chủ VNPay (IPN Gateway)
-    participant Ctrl as PaymentWebhookController
+    actor StripeServer as Stripe Webhook Server
+    participant Ctrl as PaymentController
     participant Svc as PaymentService
-    participant Adapter as VNPayGatewayAdapter
+    participant Gw as StripePaymentGateway
     participant DB as PostgreSQL (payment_transactions, appointments)
-    participant Mail as EmailService (@Async Loom)
 
-    VNPayServer->>Ctrl: GET /api/v1/payments/webhook/stripe?vnp_Amount=50000000&vnp_ResponseCode=00&vnp_TxnRef=TX-9912&vnp_SecureHash=...
-    Ctrl->>Svc: processVnpayIpn(vnpParams)
-    Svc->>Adapter: verifySecureHash(vnpParams)
-    Adapter-->>Svc: true (Chữ ký HMAC-SHA512 chuẩn xác từ VNPay)
-    Svc->>DB: SELECT * FROM payment_transactions WHERE transaction_code='TX-9912' FOR UPDATE
-    DB-->>Svc: PaymentTransaction (status='PENDING', reference_id='APT-7712')
-    alt Transaction đã ở trạng thái COMPLETED (Idempotency Check)
-        Svc-->>Ctrl: Map: { RspCode: "02", Message: "Order already confirmed" }
-    else Transaction đang PENDING và vnp_ResponseCode == "00"
-        Svc->>DB: UPDATE payment_transactions SET status='COMPLETED', gateway_reference=vnp_TransactionNo, updated_at=NOW() WHERE transaction_code='TX-9912'
-        Svc->>DB: UPDATE appointments SET payment_status='PAID', status='SCHEDULED', updated_at=NOW() WHERE appointment_code='APT-7712'
-        Svc->>Mail: sendPaymentSuccessReceipt(patientEmail, appointmentCode, 500000)
-        Svc-->>Ctrl: Map: { RspCode: "00", Message: "Confirm Success" }
+    StripeServer->>Ctrl: POST /api/v1/payments/webhook/stripe (Header: Stripe-Signature)
+    Ctrl->>Svc: handleStripeWebhook(payload, sigHeader)
+    Svc->>Gw: constructWebhookEvent(payload, sigHeader)
+    Gw-->>Svc: Event("checkout.session.completed", sessionId)
+    Svc->>DB: findByTransactionCodeOrGatewayReference(...)
+    alt Đã COMPLETED trước đó
+        Svc-->>Ctrl: Bỏ qua idempotently (200 OK)
+    else Đang PENDING
+        Svc->>Svc: fulfillOrder(tx)
+        Svc->>DB: UPDATE payment_transactions SET status='COMPLETED'; UPDATE appointments SET payment_status='PAID'
+        Svc-->>Ctrl: 200 OK
     end
-    Ctrl-->>VNPayServer: 200 OK + JSON { "RspCode": "00", "Message": "Confirm Success" }
 ```
 
-###### Table 3.22.2: Step-by-Step Flow Specification (IPN Webhook Fulfillment)
-| Step (#) | Source | Target | Message / Method Call | Parameters / Payload | Database & System Action |
-| :---: | :--- | :--- | :--- | :--- | :--- |
-| **1** | VNPay Server | `PaymentWebhookController` | `POST /api/v1/payments/webhook/stripe` | Toàn bộ tham số `vnp_*` | Gọi Server-to-Server ngầm qua Internet. |
-| **2** | Controller | `PaymentService` | `processVnpayIpn()` | `vnpParams` | Bắt đầu giao dịch `@Transactional(Isolation.SERIALIZABLE)`. |
-| **3-4** | Service | `VNPayGatewayAdapter` | `verifySecureHash()` | `vnpParams` | Thẩm định chữ ký số tính lại từ Secret Key bí mật. |
-| **5-6** | Service | `PaymentTransactionRepository` | Khóa dòng giao dịch | `transaction_code` | `SELECT * FROM payment_transactions WHERE ... FOR UPDATE`. |
-| **7-8** | Service | Nội bộ | Kiểm tra Idempotency | `status` | Nếu đã `COMPLETED`, lập tức trả về `RspCode="02"` tránh cộng tiền 2 lần. |
-| **9** | Service | `PaymentTransactionRepository` | Cập nhật hoàn tất | `COMPLETED` | `UPDATE payment_transactions SET status='COMPLETED', gateway_reference=?`. |
-| **10** | Service | `AppointmentRepository` | Cập nhật lịch hẹn | `PAID` | `UPDATE appointments SET payment_status='PAID' WHERE appointment_code=?`. |
-| **11** | Service | `EmailService` | `sendReceipt()` | `patient, 500000` | Bắn email biên lai thanh toán viện phí điện tử. |
-| **12-13**| Controller | VNPay Server | `200 OK` | `RspCode="00"` | Xác nhận xử lý thành công cho cổng thanh toán. |
-
-##### 3.22.3. Sequence Diagram: Tampered Checksum / Duplicate Webhook Rejection
+##### 3.22.3. Sequence Diagram: Invalid Stripe-Signature Rejection
 ```mermaid
 sequenceDiagram
     autonumber
-    actor Attacker as Kẻ can thiệp gói tin Webhook
-    participant Ctrl as PaymentWebhookController
+    actor Attacker as Kẻ tấn công giả mạo Webhook
+    participant Ctrl as PaymentController
     participant Svc as PaymentService
-    participant Adapter as VNPayGatewayAdapter
-    participant Audit as AuditLogService
+    participant Gw as StripePaymentGateway
 
-    Attacker->>Ctrl: GET /api/v1/payments/webhook/stripe?vnp_ResponseCode=00&vnp_SecureHash=INVALID_HASH
-    Ctrl->>Svc: processVnpayIpn(params)
-    Svc->>Adapter: verifySecureHash(params)
-    Adapter-->>Svc: false (Chữ ký HMAC không khớp!)
-    Svc->>Audit: logSecurityAlert("VNPAY_IPN_CHECKSUM_TAMPERED", params)
-    Svc-->>Ctrl: Map: { RspCode: "97", Message: "Invalid Checksum" }
-    Ctrl-->>Attacker: 200 OK + JSON { "RspCode": "97", "Message": "Invalid Checksum" }
+    Attacker->>Ctrl: POST /api/v1/payments/webhook/stripe (Stripe-Signature giả mạo)
+    Ctrl->>Svc: handleStripeWebhook(payload, fakeSig)
+    Svc->>Gw: constructWebhookEvent(payload, fakeSig)
+    Gw-->>Svc: SignatureVerificationException
+    Svc-->>Ctrl: Từ chối cập nhật giao dịch
+    Ctrl-->>Attacker: 400 Bad Request
 ```
-
-###### Table 3.22.3: Error Handling & Exception Matrix (IPN Webhook)
-| Error Scenario | Trigger Condition | HTTP Status | ErrorCode | User Message & System Defense Action |
-| :--- | :--- | :---: | :---: | :--- |
-| **Sai chữ ký bảo mật (Checksum Tampered)** | `verifySecureHash() == false` | `200 OK` | `RspCode: "97"` | "Chữ ký không hợp lệ." Ghi log cảnh báo an ninh ngân hàng. |
-| **Không tìm thấy đơn hàng** | `findByTransactionCode() == empty` | `200 OK` | `RspCode: "01"` | "Không tìm thấy giao dịch tương ứng trong CSDL." |
-| **Đơn hàng đã được xử lý trước đó** | `transaction.status == 'COMPLETED'` | `200 OK` | `RspCode: "02"` | "Giao dịch đã được cập nhật thành công trước đó." |
 
 ---
 
-#### 3.23 Automated Refund Processing & Payment Reconciliation
+#### 3.23 Automated Tiered Refund & Ledger Synchronization
 
 ##### Context & Design Scope
-* **Tác nhân:** Bác sĩ hủy ca khám hoặc Hệ thống tự động kích hoạt hoàn phí khi bệnh nhân hủy lịch khám hợp lệ.
-* **Mục tiêu:** Tự động hoàn trả viện phí vào tài khoản ngân hàng của bệnh nhân qua API hoàn tiền của VNPay, cập nhật trạng thái lịch hẹn sang `REFUNDED` và ghi nhận sổ cái tài chính.
-* **Cơ chế chịu lỗi (Fault-Tolerance):** Nếu kết nối tới API hoàn tiền của cổng thanh toán bị quá hạn (Timeout), giao dịch được ghi nhận ở trạng thái `PENDING_RETRY` để bộ lập lịch ngầm tự động đối soát và thử lại sau mỗi 5 phút.
+* **Tác nhân:** Bệnh nhân hủy lịch (`UC-PAT-15`), Bác sĩ hủy lịch khẩn cấp (`UC-DOC-10`), Admin hủy cưỡng chế (`UC-ADM-09`).
+* **Mục tiêu:** Áp dụng công thức hoàn tiền tự động nhiều cấp tại `AppointmentRefundService` ($\ge 24	ext{h} = 100\%$, $2	ext{h}–24	ext{h} = 80\%$, $< 2	ext{h} = 0\%$, Bác sĩ hủy $= 100\%$), kích hoạt hoàn tiền qua `PaymentService.refundPayment()` (`StripePaymentGateway.refundPayment()`), cập nhật `appointments.payment_status = 'REFUNDED'` và gửi thông báo email `AFTER_COMMIT`.
 
 ##### 3.23.1. Class Diagram
 ```mermaid
 classDiagram
-    class AppointmentRefundService {
+    class AppointmentService {
+        -AppointmentRefundService refundService
         -PaymentService paymentService
-        -PaymentTransactionRepository transactionRepo
-        -AppointmentRepository appointmentRepo
-        +executeRefund(UUID appointmentId, BigDecimal refundAmount, String reason) RefundResult
+        +updateAppointmentStatus(UUID appointmentId, UUID userId, Role role, AppointmentStatus newStatus, String notes) AppointmentDto
     }
-    class VNPayGatewayAdapter {
-        +callVnpayRefundApi(RefundRequest request) VNPayRefundResponse
+    class AppointmentRefundService {
+        -PaymentTransactionRepository paymentTransactionRepository
+        +evaluatePolicy(Appointment appt, Role cancelledByRole) RefundPolicy
+        +refundIfPaid(Appointment appt, Role cancelledByRole) RefundResult
     }
-
-    AppointmentRefundService --> VNPayGatewayAdapter
+    class PaymentService {
+        -StripePaymentGateway stripePaymentGateway
+        +refundPayment(UUID appointmentId) boolean
+    }
+    AppointmentService --> AppointmentRefundService
+    AppointmentService --> PaymentService
 ```
 
-###### Table 3.23.1: Automated Refund Class Specification
-| Component Name | Architectural Layer | Responsibilities | Key Attributes & Method Signatures |
-| :--- | :--- | :--- | :--- |
-| `AppointmentRefundService` | Financial Domain Service | Điều phối hoàn tiền, ghi sổ cái tài chính và gọi cổng thanh toán VNPay Refund API. | `+ executeRefund(UUID, BigDecimal, String): RefundResult` |
-| `VNPayGatewayAdapter` | Gateway Integration | Đóng gói bản tin hoàn tiền theo định dạng Refund API của VNPay và gửi qua kết nối HTTPS có chữ ký điện tử. | `+ callVnpayRefundApi(RefundRequest): VNPayRefundResponse` |
-
-##### 3.23.2. Sequence Diagram: Successful VNPay / Mock Gateway Refund Execution
+##### 3.23.2. Sequence Diagram: Automated Policy Refund Execution
 ```mermaid
 sequenceDiagram
     autonumber
-    actor Doctor as Bác sĩ bận lịch phẫu thuật
-    participant Ctrl as AppointmentController
-    participant Svc as AppointmentService
+    actor Actor as Bệnh nhân / Bác sĩ
+    participant ApptSvc as AppointmentService
     participant RefundSvc as AppointmentRefundService
-    participant Adapter as VNPayGatewayAdapter
+    participant PaySvc as PaymentService
+    participant Stripe as StripePaymentGateway
     participant DB as PostgreSQL (appointments, payment_transactions)
-    participant Mail as EmailService (@Async Loom)
 
-    Doctor->>UI: Bấm "Hủy ca khám", nhập lý do: "Bác sĩ có ca phẫu thuật cấp cứu"
-    UI->>Ctrl: PATCH /api/v1/appointments/{id}/status (status='CANCELLED', notes='...')
-    Ctrl->>Svc: updateAppointmentStatus(id, doctorId, Role.DOCTOR, CANCELLED, notes)
-    Svc->>DB: findById(id)
-    DB-->>Svc: Appointment (feeAmount=500.000 VND, payment_status='PAID')
-    Note over Svc: Bác sĩ hủy ca khám -> Áp dụng chính sách hoàn 100% (500.000 VND)
-    Svc->>RefundSvc: executeRefund(id, 500000, notes)
-    RefundSvc->>Adapter: callVnpayRefundApi(txCode, 500000, notes)
-    Adapter-->>RefundSvc: VNPayRefundResponse (vnp_ResponseCode="00", vnp_ResponseId="RF-8812")
-    RefundSvc->>DB: INSERT INTO payment_transactions (order_type='REFUND', reference_id=appt.getCode(), amount=500000, status='COMPLETED', gateway_reference='RF-8812')
-    Svc->>DB: UPDATE appointments SET status='CANCELLED', payment_status='REFUNDED', refund_amount=500000, refunded_at=NOW() WHERE id = id
-    Svc->>Mail: sendRefundNotification(patient, 500000, "Bác sĩ có ca phẫu thuật cấp cứu")
-    Svc-->>Ctrl: AppointmentDto (status='CANCELLED', refundAmount=500000)
-    Ctrl-->>UI: 200 OK
-    UI-->>Doctor: "Đã hủy ca khám thành công và hoàn trả 100% viện phí (500.000 VND) cho bệnh nhân."
+    Actor->>ApptSvc: PATCH /api/v1/appointments/{id}/status (status=CANCELLED)
+    ApptSvc->>RefundSvc: evaluatePolicy(appointment, cancelledByRole)
+    RefundSvc-->>ApptSvc: RefundPolicy(percentage=100 hoặc 80 hoặc 0)
+    opt percentage > 0 và payment_status == PAID
+        ApptSvc->>PaySvc: refundPayment(appointment.getId())
+        PaySvc->>Stripe: refundPayment(gatewayReference)
+        Stripe-->>PaySvc: Stripe Refund thành công
+        ApptSvc->>RefundSvc: refundIfPaid(appointment, cancelledByRole)
+        RefundSvc->>DB: UPDATE appointments SET payment_status='REFUNDED', refund_amount=..., refund_percentage=...
+    end
 ```
 
-###### Table 3.23.2: Step-by-Step Flow Specification (Automated Refund Success)
-| Step (#) | Source | Target | Message / Method Call | Parameters / Payload | Database & System Action |
-| :---: | :--- | :--- | :--- | :--- | :--- |
-| **1** | Bác sĩ | React SPA | Hủy ca khám khẩn cấp | `id, lý do` | Kích hoạt từ Bàn làm việc bác sĩ. |
-| **2** | React SPA | `AppointmentController` | `PATCH /api/v1/appointments/{id}/status` | `{status: "CANCELLED"}` | Gửi yêu cầu hủy ca khám. |
-| **3** | Controller | `AppointmentService` | `updateAppointmentStatus()` | `id, doctorId, ...` | Bác sĩ hủy -> Kích hoạt hoàn phí 100%. |
-| **4** | Service | `AppointmentRefundService` | `executeRefund()` | `id, 500000, reason` | Bắt đầu quy trình hoàn tiền tự động. |
-| **5-6** | RefundService | `VNPayGatewayAdapter` | `callVnpayRefundApi()` | `txCode, 500000` | Gửi yêu cầu hoàn tiền Server-to-Server tới cổng VNPay. |
-| **7** | RefundService | `PaymentTransactionRepository` | `save(refundTx)` | `PaymentTransaction` | `INSERT INTO payment_transactions (order_type='REFUND', ...)`. |
-| **8** | Service | `AppointmentRepository` | `save(appointment)` | `Appointment` | `UPDATE appointments SET payment_status='REFUNDED', refund_amount=500000`. |
-| **9** | Service | `EmailService` | `sendRefundNotification()` | `patient, 500000` | Thông báo tiền hoàn qua email cho người bệnh. |
-| **10** | Controller | Bác sĩ | `200 OK` | `AppointmentDto` | Hoàn tất quy trình hủy và hoàn phí. |
-
-##### 3.23.3. Sequence Diagram: Gateway Communication Timeout & Retry Outbox
+##### 3.23.3. Sequence Diagram: Late Cancellation Under 2 Hours (0% Refund)
 ```mermaid
 sequenceDiagram
     autonumber
-    actor System as Hệ thống
+    actor Patient as Bệnh nhân
+    participant ApptSvc as AppointmentService
     participant RefundSvc as AppointmentRefundService
-    participant Adapter as VNPayGatewayAdapter
-    participant DB as PostgreSQL (payment_transactions)
 
-    RefundSvc->>Adapter: callVnpayRefundApi(...)
-    Adapter-->>RefundSvc: SocketTimeoutException (Cổng VNPay không phản hồi)
-    Note over RefundSvc: Bắt lỗi mạng an toàn: Ghi nhận giao dịch hoàn tiền vào CSDL với trạng thái PENDING_RETRY
-    RefundSvc->>DB: INSERT INTO payment_transactions (order_type='REFUND', status='PENDING')
-    Note over System: Scheduled Job (chạy mỗi 5 phút) quét các đơn PENDING để đối soát & gọi lại tự động
-    System->>RefundSvc: retryPendingRefunds()
+    Patient->>ApptSvc: Hủy lịch khi còn < 2 giờ trước giờ khám
+    ApptSvc->>RefundSvc: evaluatePolicy(appointment, Role.PATIENT)
+    RefundSvc-->>ApptSvc: RefundPolicy(percentage=0, policyNote="No refund < 2h")
+    ApptSvc-->>Patient: 200 OK (status=CANCELLED, payment_status giữ nguyên PAID, refund_amount=0)
 ```
-
-###### Table 3.23.3: Error Handling & Exception Matrix (Refund)
-| Error Scenario | Trigger Condition | HTTP Status | ErrorCode | User Message & System Defense Action |
-| :--- | :--- | :---: | :---: | :--- |
-| **Cổng VNPay Refund Timeout** | Lỗi mạng kết nối tới cổng thanh toán | `200 OK` (Async Outbox) | `REFUND_PENDING_RETRY` | "Yêu cầu hoàn tiền đã được ghi nhận và đang được hệ thống tự động xử lý ngầm." |
-| **Giao dịch gốc chưa thanh toán** | `payment_status != 'PAID'` | `400 Bad Request` | `NOT_PAID` | "Lịch hẹn này chưa được thanh toán nên không phát sinh hoàn tiền." |
 
 ---
 

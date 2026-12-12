@@ -37,7 +37,7 @@
 ### 🔗 DANH MỤC TRUY VẾT LIÊN KẾT BỘ 5 BÁO CÁO CAPSTONE
 * **Report 1:** `report_1/REPORT_1_PROJECT_CHARTER_AND_PLAN.md` (Project Charter & PMBOK Plan)
 * **Report 2:** `report_2/REPORT_2_REQUIREMENTS_ANALYSIS_AND_DOMAIN_MODEL.md` (Tệp này - ISO 29148 & DDD)
-* **Report 3:** `docs/SRS_MediAssist_AI.md` (IEEE 830 - 49 Use Cases)
+* **Report 3:** `docs/SRS_MediAssist_AI.md` (IEEE 830 - 41 Active Use Cases)
 * **Report 4:** `docs/SDD_MediAssist_AI.md` (IEEE 1016 - 88 Mermaid Diagrams)
 * **Report 5:** `docs/TEST_REPORT_MediAssist_AI.md` (IEEE 829 - 457/457 Passing Tests trên 48 Test Classes, 126 TCs, 74 Playwright E2E)
 * **Slide Bảo Vệ:** `docs/CAPSTONE_PRESENTATION_SLIDES.md` (24 Slides)
