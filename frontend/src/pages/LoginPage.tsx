@@ -77,6 +77,12 @@ const POLICY: Record<Policy, { title: string; body: React.ReactNode }> = {
   },
 };
 
+function getRoleDashboardPath(role?: string | null): string {
+  if (role === 'ADMIN') return '/admin';
+  if (role === 'DOCTOR') return '/doctor';
+  return '/patient';
+}
+
 export const LoginPage: React.FC = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -84,7 +90,7 @@ export const LoginPage: React.FC = () => {
   const passwordJustReset = searchParams.get('reset') === 'success';
   const modeParam = searchParams.get('mode')?.toLowerCase();
   const roleParam = searchParams.get('role')?.toLowerCase();
-  const { setUser } = useAuthStore();
+  const { user, isAuthenticated, setUser } = useAuthStore();
 
   // /login opens the sign-in tab; ?mode=register opens registration
   const [activeTab, setActiveTab] = useState<Tab>(() => (modeParam === 'register' && !sessionExpired && !passwordJustReset ? 'REGISTER' : 'LOGIN'));
@@ -114,6 +120,12 @@ export const LoginPage: React.FC = () => {
   }, [modeParam, roleParam, sessionExpired, passwordJustReset]);
 
   useEffect(() => {
+    if (isAuthenticated && user && !sessionExpired) {
+      navigate(getRoleDashboardPath(user.role), { replace: true });
+    }
+  }, [isAuthenticated, user, sessionExpired, navigate]);
+
+  useEffect(() => {
     if (!policy) return;
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setPolicy(null);
     document.addEventListener('keydown', onKey);
@@ -141,17 +153,10 @@ export const LoginPage: React.FC = () => {
       });
 
       if (res.data?.success && res.data?.data?.user) {
-        const user = res.data.data.user;
+        const loggedInUser = res.data.data.user;
         const token = res.data.data.token;
-        setUser(user, token);
-
-        if (user.role === 'ADMIN') {
-          navigate('/admin');
-        } else if (user.role === 'DOCTOR') {
-          navigate('/doctor');
-        } else {
-          navigate('/patient');
-        }
+        setUser(loggedInUser, token);
+        navigate(getRoleDashboardPath(loggedInUser.role));
       }
     } catch (err: any) {
       const errCode = err.response?.data?.error?.code;

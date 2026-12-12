@@ -7,6 +7,29 @@
 
 ---
 
+## [2026-12-12 19:53:00] - VÁ TRIỆT ĐỂ 6 TỒN ĐỌNG AUDIT BẢO MẬT, LOGIC LÂM SÀNG & UI GUARD (`feature/audit-security-fixes` -> `develop` -> `master` tag `v3.0.7-defense-audit-hardened`)
+
+* **Hành động thực hiện (Branch GitFlow `feature/audit-security-fixes`):** Xử lý toàn bộ 6 điểm lệch từ báo cáo đối chiếu `1-1` (`1 P0` + `4 P1` + `1 P2`):
+  1. **[P0 — Security Critical] Xóa bỏ endpoint bypass thanh toán cũ `POST /api/v1/documents/quota/purchase`:** Gỡ hoàn toàn handler trong `MedicalDocumentController.java`, phương thức `purchaseQuota()` trong `MedicalDocumentAnalysisService.java`, và xóa tệp `PurchaseQuotaRequest.java` để mọi giao dịch nạp lượt/VIP đều đi qua Stripe Checkout Sandbox (`POST /api/v1/payments/checkout`).
+  2. **[P1 — Business Logic / UC-DOC-08] Siết state machine & bổ sung thông báo `APPOINTMENT_COMPLETED`:** `AppointmentService.completeClinicalEncounter()` chỉ cho phép `IN_PROGRESS -> COMPLETED` và phát thông báo `APPOINTMENT_COMPLETED` tới bệnh nhân; đồng thời `AppointmentService.updateAppointmentStatus()` bổ sung null-check `getScheduledStart()` khi định dạng thông báo. Trên Frontend, `DoctorDashboard.tsx` tự động gọi `PATCH /status` (`IN_PROGRESS`) trước khi gửi `complete-clinical` nếu bác sĩ mở nhanh từ thẻ `SCHEDULED`.
+  3. **[P1 — Business Logic / UC-DOC-09] Ràng buộc lịch tái khám:** `AppointmentService.createFollowUpAppointment()` bắt buộc khoảng cách tối thiểu `>= 5 phút` (`PAST_DATE`), kiểm tra lịch làm việc & ngày nghỉ ngoại lệ qua `doctorService.isSlotWithinWorkingHours(...)` (`INVALID_SLOT_TIME`), và đọc `doctorProfile.getSlotDurationMinutes()` động thay cho hardcode `30` phút.
+  4. **[P1 — Access Control / UC-PAT-16] Khóa ownership `GET /api/v1/appointments/{id}/review`:** `DoctorReviewController.java` thêm `@PreAuthorize("isAuthenticated()")` và truyền `UserPrincipal`; `DoctorReviewService.getReviewByAppointmentId()` chặn BOLA/IDOR (chỉ Patient sở hữu lịch, Doctor phụ trách hoặc `ADMIN` được xem, sai trả `403 FORBIDDEN`).
+  5. **[P1 — UI Route Guard] Bảo vệ `/payment/*` & auto-redirect `/login`:** `App.tsx` bọc `/payment/stripe-checkout`, `/payment/success`, `/payment/cancel` bằng `<ProtectedRoute allowedRoles={['PATIENT', 'ADMIN']} />`; `LoginPage.tsx` tự điều hướng theo role khi đã đăng nhập (`isAuthenticated && user && !sessionExpired`).
+  6. **[P2 — Hardening & Cleanup] Siết Actuator, `/api/v1/system/**` & dọn endpoint trùng CCHN:** `SecurityConfig.java` thu hẹp `permitAll()` còn `/actuator/health`, `/actuator/health/**`, `/actuator/info` và khóa `/actuator/**` (bao gồm `/actuator/metrics`) + toàn bộ `/api/v1/system/**` cho `ADMIN`; `application.properties` đổi `show-details=when_authorized`; `SystemConfigController.java` thêm `@PreAuthorize("hasRole('ADMIN')")`; `DoctorSearchPage.tsx` chỉ gọi `GET /system/ai-mode` khi `isAdmin`; xóa endpoint trùng `POST /api/v1/storage/doctor/license` khỏi `StorageController.java` (giữ chuẩn `POST /api/v1/doctors/me/license-document`).
+* **Danh sách tệp tin (`[MOD]` / `[DEL]`):**
+  * `[DEL]` `backend/src/main/java/com/mediassist/dto/PurchaseQuotaRequest.java`
+  * `[MOD]` `MedicalDocumentController.java`, `MedicalDocumentAnalysisService.java`, `AppointmentService.java`, `DoctorReviewController.java`, `DoctorReviewService.java`, `SecurityConfig.java`, `SystemConfigController.java`, `StorageController.java`, `application.properties`
+  * `[MOD]` `App.tsx`, `LoginPage.tsx`, `DoctorDashboard.tsx`, `DoctorSearchPage.tsx`
+  * `[MOD]` `AppointmentServiceTest.java`, `DoctorReviewServiceTest.java`, `MedicalDocumentAnalysisServiceTest.java`, `StorageControllerTest.java`
+* **Tài liệu đã đồng bộ:** `README.md`, `docs/SRS_MediAssist_AI.md`, `docs/USE_CASES.md`, `docs/MASTER_TRACEABILITY_INDEX.md`, `docs/portal/index.html`, `docs/portal/docs-bundle.js`, `docs/reports/report_3/REPORT_3_SRS_SOFTWARE_REQUIREMENTS_SPECIFICATION.md`, `docs/WORK_LOG.md`.
+* **Bằng chứng kiểm chứng (Chạy thực tế sau khi vá):**
+  * **Backend Maven Tests (`mvn -f backend/pom.xml test`):** **515 / 515 PASS** (`51` Classes, `0` Failures, `0` Errors, `0` Skipped — `33.060 s`; gỡ 3 test của 2 endpoint đã xóa, bổ sung 5 test mới cho ownership review, strict `IN_PROGRESS`, `APPOINTMENT_COMPLETED` notification, follow-up 5m + working hours + `slotDurationMinutes`).
+  * **Frontend Production Build (`VITE_USE_MOCK=false npm run build`):** **0 lỗi TypeScript**, `2,355` modules build sạch trong `11.62 s`.
+  * **Bundle & HTML Portal Check:** `compile_docs_bundle.py` đồng bộ sạch `21` docs (`1300.0 KB`), `0` broken HTML links.
+* **Điểm nóng Tech Lead cần Review:** Toàn bộ 6 mục P0/P1/P2 trong báo cáo audit đã đóng triệt để; tag phát hành **`v3.0.7-defense-audit-hardened`** sẵn sàng trên nhánh `master` & `develop`.
+
+---
+
 ## [2026-12-12 09:18:00] - TÁI CẤU TRÚC KHO LƯU TRỮ GITHUB GỌN CHUẨN 7 THƯ MỤC DOANH NGHIỆP (`feature/reorg-github-structure` -> `develop` -> `master` tag `v3.0.6-defense-clean-repo`)
 
 * **Hành động thực hiện (Branch GitFlow `feature/reorg-github-structure`):** Quy hoạch lại toàn bộ root repository từ `18` thư mục + `18` tệp rời rạc thành đúng **7 thư mục chính** (`backend/`, `frontend/`, `infra/`, `data/`, `scripts/`, `tests/`, `docs/`) cùng `.github/`, `.githooks/` và `7` tệp cấu hình gốc (`README.md`, `docker-compose.yml`, `AGENTS.md`, `GEMINI.md`, `.cursorrules`, `.env.example`, `.gitignore`).

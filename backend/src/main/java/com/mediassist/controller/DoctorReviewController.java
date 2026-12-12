@@ -41,9 +41,15 @@ public class DoctorReviewController {
     }
 
     @GetMapping("/appointments/{id}/review")
+    @PreAuthorize("isAuthenticated()")
     @Operation(summary = "Lấy thông tin đánh giá của một ca khám cụ thể")
-    public ResponseEntity<ApiResponse<DoctorReviewDto>> getAppointmentReview(@PathVariable UUID id) {
-        DoctorReviewDto dto = doctorReviewService.getReviewByAppointmentId(id);
+    public ResponseEntity<ApiResponse<DoctorReviewDto>> getAppointmentReview(
+            @PathVariable UUID id,
+            @AuthenticationPrincipal UserPrincipal principal) {
+        if (principal == null) {
+            throw new com.mediassist.common.AppException(HttpStatus.UNAUTHORIZED, "UNAUTHORIZED", "Vui lòng đăng nhập để xem đánh giá ca khám.");
+        }
+        DoctorReviewDto dto = doctorReviewService.getReviewByAppointmentId(id, principal.getId(), principal.getRole());
         return ResponseEntity.ok(ApiResponse.success(dto));
     }
 

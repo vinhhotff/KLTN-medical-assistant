@@ -231,4 +231,43 @@ class DoctorReviewServiceTest {
         assertEquals("Nguyễn V. Bình", list.get(0).getPatientName());
         assertEquals(5, list.get(0).getRating());
     }
+
+    @Test
+    @DisplayName("getReviewByAppointmentId allows patient owner, assigned doctor, and ADMIN")
+    void testGetReviewByAppointmentId_AuthorizedRoles_Success() {
+        DoctorReview r = new DoctorReview(completedAppointment, doctorUser, patientUser, 5, "Tận tâm", "Đúng giờ");
+        r.setId(UUID.randomUUID());
+        r.setCreatedAt(LocalDateTime.now());
+
+        when(appointmentRepository.findById(appointmentId)).thenReturn(Optional.of(completedAppointment));
+        when(doctorReviewRepository.findByAppointmentId(appointmentId)).thenReturn(Optional.of(r));
+
+        DoctorReviewDto byPatient = reviewService.getReviewByAppointmentId(appointmentId, patientUser.getId(), Role.PATIENT);
+        DoctorReviewDto byDoctor = reviewService.getReviewByAppointmentId(appointmentId, doctorUser.getId(), Role.DOCTOR);
+        DoctorReviewDto byAdmin = reviewService.getReviewByAppointmentId(appointmentId, UUID.randomUUID(), Role.ADMIN);
+
+        assertNotNull(byPatient);
+        assertNotNull(byDoctor);
+        assertNotNull(byAdmin);
+        assertEquals(5, byPatient.getRating());
+    }
+
+    @Test
+    @DisplayName("getReviewByAppointmentId throws 403 for unrelated user and 404 for unknown appointment")
+    void testGetReviewByAppointmentId_UnauthorizedOrMissing_ThrowsException() {
+        when(appointmentRepository.findById(appointmentId)).thenReturn(Optional.of(completedAppointment));
+
+        AppException exForbidden = assertThrows(AppException.class, () ->
+                reviewService.getReviewByAppointmentId(appointmentId, UUID.randomUUID(), Role.PATIENT)
+        );
+        assertEquals(HttpStatus.FORBIDDEN, exForbidden.getStatus());
+
+        UUID missingId = UUID.randomUUID();
+        when(appointmentRepository.findById(missingId)).thenReturn(Optional.empty());
+        AppException exNotFound = assertThrows(AppException.class, () ->
+                reviewService.getReviewByAppointmentId(missingId, patientUser.getId(), Role.PATIENT)
+        );
+        assertEquals(HttpStatus.NOT_FOUND, exNotFound.getStatus());
+        assertEquals("APPOINTMENT_NOT_FOUND", exNotFound.getCode());
+    }
 }
