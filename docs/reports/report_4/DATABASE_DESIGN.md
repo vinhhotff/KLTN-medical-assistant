@@ -35,21 +35,29 @@ erDiagram
     doctor_profiles ||--|{ doctor_specialties : "specialized in (doctor_profile_id FK, 1:1..N)"
     specialties ||--o{ doctor_specialties : "categorizes (specialty_id FK, 1:0..N)"
     doctor_profiles ||--o{ doctor_schedule_slots : "defines availability (doctor_profile_id FK, 1:0..N)"
+    doctor_profiles ||--o{ doctor_schedule_exceptions : "overrides date shifts (doctor_profile_id FK, 1:0..N)"
 
     %% ==========================================
-    %% 4. CLINICAL TRIAGE & MULTIMODAL LAB OCR
+    %% 4. CLINICAL TRIAGE, STRICT VECTOR-RAG KB & MULTIMODAL LAB OCR
     %% ==========================================
     users ||--o{ triage_sessions : "initiates triage (user_id FK, 1:0..N)"
     users ||--o{ medical_documents : "uploads (user_id FK, 1:0..N)"
     medical_documents ||--o| document_analyses : "generates OCR report (document_id FK, 1:0..1)"
+    clinical_knowledge_chunks {
+        UUID id PK
+        VARCHAR chunk_code UK
+        VARCHAR chunk_type
+        VECTOR embedding "1536-d HNSW [V31]"
+    }
 
     %% ==========================================
-    %% 5. CLINICAL ENCOUNTERS, REPUTATION & FINOPS
+    %% 5. CLINICAL ENCOUNTERS, TELEHEALTH CHAT, REPUTATION & FINOPS
     %% ==========================================
     users ||--o{ appointments : "books as patient (patient_id FK, 1:0..N)"
-    doctor_profiles ||--o{ appointments : "attends as doctor (doctor_id FK, 1:0..N)"
+    users ||--o{ appointments : "attends as doctor (doctor_id FK, 1:0..N)"
     triage_sessions ||--o| appointments : "converts to encounter (triage_session_id FK, 1:0..1)"
     medical_documents ||--o{ appointments : "attached to encounter (medical_document_id FK, 1:0..N)"
+    appointments ||--o{ consultation_messages : "telehealth chat (appointment_id FK, 1:0..N)"
 
     appointments ||--o| doctor_reviews : "evaluated after completion (appointment_id FK, 1:0..1)"
     appointments ||--o{ payment_transactions : "billed for encounter (reference_id FK, 1:0..N)"
@@ -523,8 +531,8 @@ CREATE TABLE appointments (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     appointment_code VARCHAR(30) NOT NULL UNIQUE, -- Mã tra cứu: AP-20260311-XXXX
     patient_id UUID NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
-    doctor_id UUID NOT NULL REFERENCES doctors(id) ON DELETE RESTRICT,
-    triage_session_id UUID REFERENCES symptom_triage_sessions(id),
+    doctor_id UUID NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+    triage_session_id UUID REFERENCES triage_sessions(id) ON DELETE SET NULL,
     scheduled_start TIMESTAMPTZ NOT NULL,
     scheduled_end TIMESTAMPTZ NOT NULL,
     status VARCHAR(30) NOT NULL DEFAULT 'SCHEDULED'
@@ -536,11 +544,10 @@ CREATE TABLE appointments (
     icd_code VARCHAR(20),                        -- [V23] Mã chẩn đoán quốc tế ICD chuẩn hóa (Đổi tên từ icd10_code; VD: I10, I20.9, K21.0, E78.0)
     icd_version VARCHAR(10) NOT NULL DEFAULT 'ICD-10', -- [V23] Phiên bản danh mục phân loại bệnh quốc tế (Mặc định 'ICD-10', sẵn sàng cho 'ICD-11')
     icd_name VARCHAR(255),                       -- [V23] Tên bệnh danh ICD tiếng Việt chuẩn hóa (Đổi tên từ icd10_name)
-    treatment_plan TEXT,                         -- Kế hoạch điều trị & Dặn dò y lệnh của Bác sĩ
+    treatment_plan TEXT,                         -- Kế hoạch điều trị & Dặn dò lâm sàng của Bác sĩ
     follow_up_date DATE,                         -- Ngày hẹn tái khám
     cancellation_reason TEXT,
     consultation_notes TEXT,                     -- Ghi chú chẩn đoán lâm sàng của Bác sĩ
-    telehealth_room_id VARCHAR(100),             -- Room ID WebRTC/Jitsi
     medical_document_id UUID REFERENCES medical_documents(id) ON DELETE SET NULL, -- [V14] Hồ sơ y tế / kết quả xét nghiệm đính kèm khi bệnh nhân đặt lịch
     fee_amount NUMERIC(12, 2) NOT NULL,
     payment_status VARCHAR(30) NOT NULL DEFAULT 'UNPAID'
@@ -559,15 +566,20 @@ CREATE TABLE appointments (
     CONSTRAINT check_appointment_times CHECK (scheduled_end > scheduled_start)
 );
 
--- Index ngăn chặn trùng lịch cùng một bác sĩ trong cùng khoảng thời gian
-CREATE UNIQUE INDEX idx_unique_doctor_schedule 
-ON appointments(doctor_id, scheduled_start) 
-WHERE status NOT IN ('CANCELLED');
+-- [V7] Partial Unique Index ngăn chặn trùng lịch đồng thời cùng một bác sĩ
+CREATE UNIQUE INDEX idx_appointment_unique_active_slot
+ON appointments(doctor_id, scheduled_start)
+WHERE status != 'CANCELLED';
 
 CREATE INDEX idx_appointments_patient ON appointments(patient_id);
 CREATE INDEX idx_appointments_doctor ON appointments(doctor_id);
+CREATE INDEX idx_appointments_status ON appointments(status);
+CREATE INDEX idx_appointments_medical_document_id ON appointments(medical_document_id);
+CREATE INDEX idx_appointments_icd_code ON appointments(icd_code) WHERE icd_code IS NOT NULL;
+CREATE INDEX idx_appointments_icd_version_code ON appointments(icd_version, icd_code) WHERE icd_code IS NOT NULL;
 CREATE INDEX idx_appointments_consultation_type ON appointments(consultation_type);
 CREATE INDEX idx_appointments_meeting_room_code ON appointments(meeting_room_code) WHERE meeting_room_code IS NOT NULL;
+```
 
 #### Bảng `consultation_messages` [V29]
 Lưu trữ tin nhắn tư vấn thời gian thực giữa Bác sĩ và Bệnh nhân trong phiên khám Telehealth (WebSocket/STOMP).
@@ -587,11 +599,6 @@ CREATE TABLE consultation_messages (
 );
 
 CREATE INDEX idx_consultation_messages_appt_created ON consultation_messages(appointment_id, created_at ASC);
-```
-CREATE INDEX idx_appointments_status ON appointments(status);
-CREATE INDEX idx_appointments_medical_document_id ON appointments(medical_document_id);
-CREATE INDEX idx_appointments_icd_code ON appointments(icd_code) WHERE icd_code IS NOT NULL;
-CREATE INDEX idx_appointments_icd_version_code ON appointments(icd_version, icd_code) WHERE icd_code IS NOT NULL;
 ```
 
 #### Bảng `doctor_schedule_slots`
@@ -820,18 +827,18 @@ spring.flyway.table=flyway_schema_history
 | **33** | `32` | `V32__update_storage_comments_to_minio.sql` | SQL | Cập nhật comment metadata lưu trữ sang MinIO S3 Private Bucket. | **SUCCESS** |
 | **34** | `33` | `V33__cleanup_legacy_avatars_and_dedup_titles.sql` | SQL | Dọn URL avatar cũ, gán SVG nội bộ `/avatars/doctors/*.svg` và loại bỏ trùng lặp học hàm/học vị trong `full_name` & `bio`. | **SUCCESS** |
 | **35** | `34` | `V34__seed_diverse_rich_clinical_data.sql` | SQL | Bản di trú phổ quát (tự thích ứng cả DB mới V2+V9 lẫn DB đang vận hành có dữ liệu bác sĩ tùy chỉnh): nạp +10 bệnh nhân đa vùng miền (`FREE`, `VIP_MONTHLY`, `VIP_ENTERPRISE`, `SUSPENDED`), hồ sơ `REJECTED`/`PENDING` cho Admin Vetting; vòng lặp động qua **100% bác sĩ đã xác thực** bổ sung 5–8 ca khám `COMPLETED` + `PaymentTransaction` + `doctor_reviews` (2★–5★), ca khám hôm nay/sắp tới/hủy hoàn tiền, `doctor_schedule_exceptions`, `consultation_messages`, 10 phiên `triage_sessions`, 7 `medical_documents` & `document_analyses`, 14 `ai_token_usage`, thông báo & nhật ký kiểm toán, đồng thời tái tính chính xác `doctor_profiles.rating` & `review_count` từ dữ liệu thực tế. | **SUCCESS** |
-| **36** | `35` | `V35__add_ai_trace_telemetry_columns.sql` | SQL | Mở rộng bảng `ai_token_usage` với các cột truy vết thực thi AI FinOps (`latency_ms`, `token_source`, `rotation_trace`, `error_message`, `prompt_preview`, `fallback_used`) và chỉ mục `idx_ai_token_fallback_used`. | **PENDING_BOOT** |
-| **37** | `36` | `V36__remove_vitals_and_prescriptions.sql` | SQL | Gỡ bỏ hoàn toàn phạm vi Sinh hiệu (Vital Signs / NEWS-2) và Kê đơn thuốc điện tử khỏi lược đồ hiện hành: `DROP TABLE IF EXISTS prescription_items CASCADE`, `DROP TABLE IF EXISTS prescriptions CASCADE`, `ALTER TABLE appointments DROP COLUMN IF EXISTS vital_signs_json, DROP COLUMN IF EXISTS prescription_json` (giữ nguyên toàn vẹn checksum của `V1`–`V35`). | **PENDING_BOOT** |
-| **38** | `37` | `V37__remove_queue_checkin_and_noshow.sql` | SQL | Gỡ bỏ hàng đợi STT (`queue_number`), luồng check-in (`CHECKED_IN` / `checked_in_at`) và trạng thái `NO_SHOW`: chuyển `CHECKED_IN` $\rightarrow$ `SCHEDULED`, `NO_SHOW` $\rightarrow$ `CANCELLED`, siết ràng buộc `appointments_status_check` chỉ còn 4 trạng thái `('SCHEDULED', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED')`, và `DROP COLUMN IF EXISTS queue_number, checked_in_at` (giữ nguyên checksum `V1`–`V36`). | **PENDING_BOOT** |
+| **36** | `35` | `V35__add_ai_trace_telemetry_columns.sql` | SQL | Mở rộng bảng `ai_token_usage` với các cột truy vết thực thi AI FinOps (`latency_ms`, `token_source`, `rotation_trace`, `error_message`, `prompt_preview`, `fallback_used`) và chỉ mục `idx_ai_token_fallback_used`. | **SUCCESS** |
+| **37** | `36` | `V36__remove_vitals_and_prescriptions.sql` | SQL | Gỡ bỏ hoàn toàn phạm vi Sinh hiệu (Vital Signs / NEWS-2) và Kê đơn thuốc điện tử khỏi lược đồ hiện hành: `DROP TABLE IF EXISTS prescription_items CASCADE`, `DROP TABLE IF EXISTS prescriptions CASCADE`, `ALTER TABLE appointments DROP COLUMN IF EXISTS vital_signs_json, DROP COLUMN IF EXISTS prescription_json` (giữ nguyên toàn vẹn checksum của `V1`–`V35`). | **SUCCESS** |
+| **38** | `37` | `V37__remove_queue_checkin_and_noshow.sql` | SQL | Gỡ bỏ hàng đợi STT (`queue_number`), luồng check-in (`CHECKED_IN` / `checked_in_at`) và trạng thái `NO_SHOW`: chuyển `CHECKED_IN` $\rightarrow$ `SCHEDULED`, `NO_SHOW` $\rightarrow$ `CANCELLED`, siết ràng buộc `appointments_status_check` chỉ còn 4 trạng thái `('SCHEDULED', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED')`, và `DROP COLUMN IF EXISTS queue_number, checked_in_at` (giữ nguyên checksum `V1`–`V36`). | **SUCCESS** |
 
-### 6.3. Chi Tiết Tập Dữ Liệu Bệnh Viện Mẫu (Enterprise Hospital Seed Data — V2 + V9 + V17 + V34)
-1. **12–13 Chuyên Khoa Toàn Diện:** Tim mạch, Thần kinh, Tiêu hóa - Gan mật, Da liễu, Nhi khoa, Nội tổng quát, Hô hấp & Phổi, Cơ Xương Khớp, Thận & Tiết niệu, Sản Phụ Khoa, Nội tiết & Đái tháo đường, Tai Mũi Họng.
+### 6.3. Chi Tiết Tập Dữ Liệu Bệnh Viện Mẫu (Enterprise Hospital Seed Data — V2 + V9 + V17 + V34 + V36–V37)
+1. **12 Chuyên Khoa Toàn Diện:** Tim mạch, Thần kinh, Tiêu hóa - Gan mật, Da liễu, Nhi khoa, Nội tổng quát, Hô hấp & Phổi, Cơ Xương Khớp, Thận & Tiết niệu, Sản Phụ Khoa, Nội tiết & Đái tháo đường, Tai Mũi Họng.
 2. **Đội Ngũ Bác Sĩ Đa Vùng Miền & Vetting Queue:**
    - Tự động nhận diện và phủ dữ liệu cho toàn bộ bác sĩ đã xác thực hiện có (trên DB mới: 22 bác sĩ qua 5 thành phố; trên DB dev/prod hiện hữu: 37 bác sĩ gồm cả TP.HCM, Hà Nội & Quy Nhơn), kèm hồ sơ `REJECTED` (`V34-011/SYT-CCHN`) phục vụ bộ lọc Admin Vetting Portal.
-3. **Lịch Khám Định Kỳ & Ngoại Lệ (`doctor_schedule_slots` & `doctor_schedule_exceptions`):** Ca sáng/chiều Thứ 2–Thứ 6 (kèm Thứ 7 trên DB mới) và ngoại lệ ngày nghỉ hội nghị / đổi ca tùy chỉnh.
+3. **Lịch Khám Định Kỳ & Ngoại Lệ (`doctor_schedule_slots` & `doctor_schedule_exceptions` [V26]):** Ca sáng/chiều Thứ 2–Thứ 6 (kèm Thứ 7 trên DB mới) và ngoại lệ ngày nghỉ hội nghị / đổi ca tùy chỉnh.
 4. **Hồ Sơ EMR Medical Passport Đa Dạng:** Bổ sung 10 bệnh nhân từ nhiều tỉnh thành (Quy Nhơn, Đà Nẵng, TP.HCM, Hà Nội, Cần Thơ, Nha Trang, Hải Phòng), nhiều nhóm tuổi, nhóm máu, tiền sử dị ứng/bệnh mạn tính, cùng các gói `FREE`, `VIP_MONTHLY`, `VIP_ENTERPRISE`.
 5. **Ca Khám Lâm Sàng & Đánh Giá Thực Tế (`appointments` + `doctor_reviews` + `consultation_messages`):**
-   - Đủ mọi trạng thái: `COMPLETED` (có sinh hiệu, ICD-10, đơn thuốc, lời dặn, tái khám), `IN_PROGRESS` & `CHECKED_IN` hôm nay, `SCHEDULED` sắp tới, `CANCELLED` (hoàn tiền 100%/50%), `NO_SHOW`; kết hợp cả `IN_PERSON` và `ONLINE` kèm hội thoại `consultation_messages`.
+   - Đủ 4 trạng thái chuẩn hiện hành sau V36/V37: `COMPLETED` (ICD-10, phác đồ tư vấn/điều trị, ghi chú thăm khám, tái khám — các cột sinh hiệu/đơn thuốc lịch sử đã được gỡ ở V36), `IN_PROGRESS` hôm nay, `SCHEDULED` sắp tới (các bản ghi `CHECKED_IN` lịch sử đã quy đổi sang `SCHEDULED` ở V37), `CANCELLED` (hoàn tiền theo chính sách 100%/80%/0%; các bản ghi `NO_SHOW` lịch sử đã quy đổi sang `CANCELLED` ở V37); kết hợp cả `IN_PERSON` và `ONLINE` kèm hội thoại `consultation_messages`.
    - **5–8 bản ghi `doctor_reviews` (2★–5★) cho mỗi bác sĩ đã xác thực** (trên DB live đạt **240 đánh giá / 37 bác sĩ**, 0 bác sĩ bị trống đánh giá), đồng bộ trực tiếp `doctor_profiles.rating` và `doctor_profiles.review_count` từ dữ liệu thực tế.
 6. **Dữ Liệu AI, OCR, Tài Chính & Giám Sát:** Phiên `triage_sessions` (`ROUTINE`/`URGENT`/`EMERGENCY`), tài liệu `medical_documents` & `document_analyses` (gồm ca Critical Panic Troponin I), `payment_transactions` (`APPOINTMENT_FEE` & `QUOTA_PURCHASE`), `notifications`, `ai_token_usage` trải 27 ngày cho FinOps Analytics, và `audit_logs`.
 
@@ -842,14 +849,14 @@ spring.flyway.table=flyway_schema_history
 Hệ thống vận hành hoàn toàn tự chủ hạ tầng qua Docker Compose gồm **PostgreSQL 16 (`pgvector/pgvector:pg16`, host port `5433`)** và **MinIO S3 Object Storage (`cgr.dev/chainguard/minio:latest`, API `:9000`, Console `:9001`)**:
 
 ### 7.1. Cấu Hình PostgreSQL 16 + HikariCP (`application-dev.properties` / `application-prod.properties`)
-PostgreSQL 16 tích hợp sẵn phần mở rộng `pgvector` cho tìm kiếm ngữ nghĩa HNSW và khóa bi quan `PESSIMISTIC_WRITE` cho giao dịch đặt lịch:
+PostgreSQL 16 tích hợp sẵn phần mở rộng `pgvector` cho tìm kiếm ngữ nghĩa HNSW, cô lập giao dịch `Isolation.REPEATABLE_READ`, chỉ mục duy nhất bán phần `idx_appointment_unique_active_slot` (V7) và khóa lạc quan `@Version` cho giao dịch đặt lịch:
 * **JDBC URL (Dev Docker):** `jdbc:postgresql://localhost:5433/mediassist_db`
 * **JDBC URL (Prod Container Network):** `jdbc:postgresql://postgres:5432/mediassist_db`
 * **Driver:** `org.postgresql.Driver`
 * **HikariCP Pool Sizing:** `maximum-pool-size: 20` (`dev`) / `25` (`prod`), `minimum-idle: 5`, hỗ trợ thông lượng tải cao cùng Java 21 Virtual Threads.
 
 ### 7.2. Self-Hosted MinIO S3 Private Bucket (`medical-documents`)
-Tài liệu y tế (đơn thuốc, phiếu xét nghiệm PDF/ảnh, bản scan CCHN bác sĩ, ảnh đại diện) được lưu trữ an toàn theo kiến trúc 2 tầng:
+Tài liệu y tế (phiếu xét nghiệm PDF/ảnh, hồ sơ cận lâm sàng, bản scan CCHN bác sĩ, ảnh đại diện) được lưu trữ an toàn theo kiến trúc 2 tầng:
 1. **Primary S3 Tier (`MinioStorageService`):** MinIO Private S3 Bucket `medical-documents`.
    - **Internal / Public Endpoint:** `http://localhost:9000` (Docker Compose `mediassist_minio`), quản trị qua Console `:9001`.
    - **Truy cập kiểm soát:** Không công khai URL trực tiếp; mọi lượt xem tệp đều đi qua kiểm tra quyền (`PatientAccessGuard` / Admin Vetting RBAC), ghi `audit_logs`, và chỉ phát hành **Presigned GET URL HMAC có thời hạn 900 giây (15 phút)**.
@@ -1271,7 +1278,7 @@ Song song ở tầng JPA Entity (`User.java`, `Appointment.java`, `PaymentTransa
 
 ## 18. Kho Tri Thức Y Khoa Chuẩn Hóa & Vector Hóa Strict Vector-RAG (Flyway V31)
 
-Bản di trú [`V31__clinical_knowledge_vector_kb.sql`](file:///C:/Users/hoang/.gemini/antigravity/worktrees/Project_2026/mediassist_gap_analysis/backend/src/main/resources/db/migration/V31__clinical_knowledge_vector_kb.sql) tạo bảng **`clinical_knowledge_chunks`** lưu trữ toàn bộ tri thức y khoa đã xác thực (`WHO ICD-10`, `LOINC v2.76 / QĐ 3280/QĐ-BYT`, và `12 Phác đồ Phân luồng Bộ Y Tế`) ở dạng vector nhúng **1536 chiều (`pgvector`)** phục vụ kiến trúc **Strict Vector-RAG**:
+Bản di trú [`V31__clinical_knowledge_vector_kb.sql`](../backend/src/main/resources/db/migration/V31__clinical_knowledge_vector_kb.sql) tạo bảng **`clinical_knowledge_chunks`** lưu trữ toàn bộ tri thức y khoa đã xác thực (`WHO ICD-10`, `LOINC v2.76 / QĐ 3280/QĐ-BYT`, và `24 Phác đồ Phân luồng Bộ Y Tế`) ở dạng vector nhúng **1536 chiều (`pgvector`)** phục vụ kiến trúc **Strict Vector-RAG**:
 
 ```sql
 CREATE TABLE IF NOT EXISTS clinical_knowledge_chunks (
@@ -1366,8 +1373,8 @@ ALTER TABLE appointments
 
 ### 22.1. Máy Trạng Thái Chuẩn Hóa & Tác Động Tầng Ứng Dụng
 - **Di trú dữ liệu lũy đẳng:** Mọi bản ghi lịch sử mang trạng thái `CHECKED_IN` được quy đổi sang `SCHEDULED`, còn `NO_SHOW` được quy đổi sang `CANCELLED` trước khi tái thiết lập `appointments_status_check`.
-- **Chuyển trạng thái hợp lệ (`AppointmentService`):**
-  - `SCHEDULED` $\rightarrow$ `IN_PROGRESS`, `CANCELLED` (đồng thời cho phép bác sĩ hoàn tất hồ sơ lâm sàng `completeClinicalEncounter` trực tiếp từ `SCHEDULED` hoặc `IN_PROGRESS`).
+- **Chuyển trạng thái hợp lệ (`AppointmentService`, chuẩn hóa theo `v3.0.7-defense-audit-hardened`):**
+  - `SCHEDULED` $\rightarrow$ `IN_PROGRESS`, `CANCELLED` (việc hoàn tất ca khám lâm sàng `completeClinicalEncounter` bị siết chặt chỉ cho phép chuyển từ `IN_PROGRESS` $\rightarrow$ `COMPLETED`, không cho phép nhảy cóc trực tiếp từ `SCHEDULED`).
   - `IN_PROGRESS` $\rightarrow$ `COMPLETED`, `CANCELLED`.
   - `COMPLETED` / `CANCELLED` $\rightarrow$ trạng thái kết thúc (`{}`).
 - **Gỡ bỏ sạch:** Các cột `appointments.queue_number`, `appointments.checked_in_at`, các API `GET /api/v1/appointments/{id}/ticket`, `PATCH /api/v1/appointments/{id}/check-in`, `POST /api/v1/doctors/me/call-next` và modal `AdmissionTicketModal.tsx`, trong khi vẫn bảo toàn nguyên vẹn thanh toán **Stripe**, phòng khám **Telehealth Video/Chat** (`ConsultationService`), **Đánh giá Bác sĩ** (`DoctorReviewService`), **ICD-10 / LOINC**, và rào chắn **AI Zero-Prescription Guardrail**.
