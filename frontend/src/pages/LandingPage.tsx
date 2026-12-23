@@ -1106,7 +1106,7 @@ export const LandingPage: React.FC = () => {
                   num: '03',
                   icon: 'video_chat',
                   title: 'Khám 1:1 Với Chuyên Gia Đầu Ngành',
-                  desc: 'Hệ thống khớp hồ sơ với bác sĩ chuyên khoa phù hợp nhất. Bắt đầu phiên hội chẩn từ xa có tích hợp xem bệnh án song song và kê đơn điện tử.',
+                  desc: 'Hệ thống khớp hồ sơ với bác sĩ chuyên khoa phù hợp nhất. Bắt đầu phiên hội chẩn từ xa có tích hợp xem bệnh án song song và ghi nhận tóm tắt lâm sàng.',
                   tag: '100% Bác sĩ có chứng chỉ hành nghề',
                 },
               ].map((step) => (

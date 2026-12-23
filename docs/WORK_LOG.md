@@ -7,6 +7,23 @@
 
 ---
 
+## [2026-12-23 09:50:00] - #148 XÓA 2 VẾT CHỮ UI CŨ (V36 E-RX & V37 QR/STT `OBS-10`) TRÊN `LandingPage` VÀ `BookingModal` (`feature/docs-sync-word-work`)
+
+* **Hành động thực hiện (Branch GitFlow `feature/docs-sync-word-work`, giữ nguyên `master@d3a8beb` bất biến):**
+  1. **`frontend/src/pages/LandingPage.tsx` (dòng 1109):** Xóa cụm `"và kê đơn điện tử"` (tính năng e-Rx đã gỡ từ Flyway `V36`), thay bằng `"và ghi nhận tóm tắt lâm sàng"`.
+  2. **`frontend/src/components/booking/BookingModal.tsx` (dòng 298 — `OBS-10`):** Xóa cụm `"nhận phiếu QR &amp; STT."` (cơ chế QR & STT đã gỡ từ Flyway `V37`), thay bằng `"Gặp bác sĩ trực tiếp tại phòng khám theo khung giờ đã đặt."`.
+* **Danh sách tệp tin (`[MOD]`):**
+  * `[MOD]` `frontend/src/pages/LandingPage.tsx`
+  * `[MOD]` `frontend/src/components/booking/BookingModal.tsx`
+  * `[MOD]` `docs/WORK_LOG.md`
+* **Tài liệu đã đồng bộ:** `docs/WORK_LOG.md` (không sửa API/DB/luồng nghiệp vụ; tệp untracked `docs/MediAssist_AI_Review3_Presentation_Script.docx` giữ nguyên không tác động).
+* **Bằng chứng kiểm thử:**
+  * Grep `kê đơn điện tử|nhận phiếu QR` toàn bộ `frontend/src/` trả về **0** kết quả (`GREP_CLEAN_0_MATCHES`).
+  * `npm run build` (`tsc && vite build`) trong `frontend/` **PASS** (`BUILD_EXIT_CODE=0`, 0 lỗi TypeScript, `2355 modules transformed`, `built in 6.82s`).
+* **Điểm nóng Tech Lead cần Review:** 2 chuỗi chữ cũ cuối cùng trên giao diện live đã được dọn sạch; lưu ý khi bảo vệ có thể merge `feature/docs-sync-word-work` vào `develop` theo GitFlow. Ảnh chụp `OBS-10` trong hồ sơ `word_work (1)` (nếu cần cập nhật) sẽ phản ánh giao diện mới ở lần chụp kế tiếp.
+
+---
+
 ## [2026-12-20 21:00:00] - #147 ĐỒNG BỘ TÀI LIỆU REPO `docs/` VỚI HỒ SƠ NỘP `word_work` & BASELINE `v3.0.7-defense-audit-hardened` (`feature/docs-sync-word-work`)
 
 * **Hành động thực hiện (Branch GitFlow `feature/docs-sync-word-work` tách từ `master@d3a8beb`, giữ nguyên `master` bất biến):**
