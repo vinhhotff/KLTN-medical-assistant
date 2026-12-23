@@ -295,7 +295,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                 </div>
                 <div className="min-w-0">
                   <div className="text-xs font-bold text-slate-900">Khám Trực Tiếp Tại Phòng Khám</div>
-                  <p className="text-[11px] text-slate-500 mt-0.5 leading-snug">Gặp bác sĩ tại cơ sở y tế, nhận phiếu QR &amp; STT.</p>
+                  <p className="text-[11px] text-slate-500 mt-0.5 leading-snug">Gặp bác sĩ trực tiếp tại phòng khám theo khung giờ đã đặt.</p>
                 </div>
               </button>
 
