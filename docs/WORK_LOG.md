@@ -7,6 +7,37 @@
 
 ---
 
+## [2026-12-26 21:45:00] - #149 ĐỒNG BỘ HỒ SƠ `word_work (1)` LÊN `v3.0.8` (`2643464`), ĐÓNG `OBS-10`, TÁI TÍNH TOÁN `249/249` CACHED VALUES EXCEL & XÓA HẬU TỐ `(1)` (`feature/docs-sync-word-work`)
+
+* **Hành động thực hiện (Branch GitFlow `feature/docs-sync-word-work`, giữ nguyên `master@2643464` bất biến):**
+  1. **Xác nhận 3 nhóm lỗi trên hồ sơ `C:\Users\ADmin\Downloads\word_work (1)\word_work\word_work`:**
+     - Toàn bộ 9 tệp (7 `.docx` + 2 `.xlsx`) chậm 1 release (`d3a8beb` / `v3.0.7` thay vì `2643464` / `v3.0.8-defense-docs-ui-sync`, `23/12/2026`); `05_Report5_Test_Documentation` và `07_Report7_Final_Project_Report` còn ghi `OBS-10` là `Open` dù commit `1a70014` đã vá xong chữ `QR & STT` trong `BookingModal.tsx:298` và `kê đơn điện tử` trong `LandingPage.tsx:1109`. (Lưu ý: `06_Report6_Software_User_Guides` bản `23/12 09:22` đã ghi `OBS-01 to OBS-10`, nhưng vẫn dẫn chiếu `d3a8beb` và mô tả cũ bản repo `Report5_*.xlsx` là `v3.3`.)
+     - `08_Test_Report.xlsx` (và bản copy repo `docs/reports/report_5/Report5_Test_Report.xlsx`) thiếu **`249 / 249` cached values** của công thức (`Cover`: 1, `Test Statistics`: 144, 8 sheet module/API: 104) do được lưu lại bởi `openpyxl 3.1.5` (`<Application>Microsoft Excel Compatible / Openpyxl 3.1.5</Application>`), vốn không tính công thức và xóa thẻ `<v>` cache; đồng thời bản repo cũ còn 1 ô text lỗi copy-paste tại `Responsive & Data Integrity!G23` (`TC070207`).
+     - 4 tệp `.docx` (`03`, `05`, `06`, `07`) và 4 tệp `.pdf` tương ứng bị dính hậu tố tải trùng `(1)`.
+  2. **Sao lưu & Chuẩn hóa hồ sơ `word_work (1)`:**
+     - Sao lưu nguyên bản 16 tệp sang `C:\Users\ADmin\Downloads\word_work_1_backup_20261226`.
+     - Đổi tên loại bỏ hậu tố `(1)` cho 4 tệp `.docx` (`03`, `05`, `06`, `07`) và xuất lại toàn bộ **7 tệp PDF chuẩn** (`01`–`07`) qua Microsoft Word COM (`SaveAs2`, cập nhật TOC/page numbers).
+     - Cập nhật metadata + Record of Change trên cả 2 tệp Excel (`08_Test_Report.xlsx` `v2.2`, `09_Unit_Test.xlsx` `v2.1` lên `master@2643464`) và chạy **`CalculateFullRebuild()` + Save bằng Microsoft Excel thật (COM)** → lấp đầy **100% cached values (`08`: `249/249`, `09`: `3,092/3,092`, `0` lỗi công thức)**.
+     - Cập nhật có chọn lọc (raw UTF-8 XML giữ nguyên namespace/styles) toàn bộ 7 tệp `.docx` (`01`–`07`) lên `2643464` (`v3.0.8-defense-docs-ui-sync`), bổ sung dòng Record of Change `26/12/2026` cho `01`–`06`, đánh dấu **`OBS-10` = `Fixed` (`commit 1a70014`)** trong Report 5, Report 6 và Report 7, sửa thông tin số tags (`11 tags`) & commits (`221 commits, 32 merge, 189 direct`) ở Report 7, đồng thời bảo toàn tính trung thực thời gian (giữ `d3a8beb` cho các đợt chạy/chụp ngày `17–18/12/2026` và `v3.0.7` cho các thay đổi của `b2be5eb`).
+  3. **Đồng bộ ngược vào repository (`docs/reports/report_5/`):**
+     - Ghi đè `Report5_Test_Report.xlsx` (`v2.2`, khắc phục luôn lỗi ô `G23` `TC070207`) và `Report5_Unit_Test.xlsx` (`v2.1`) từ bản đã tính cached values bằng Microsoft Excel (khớp SHA-256 1:1).
+     - Cập nhật `REPORT_5_EXECUTIVE_SUMMARY.md` và `REPORT_5_TEST_REPORT_AND_VERIFICATION.md` (`v3.5-WordWork-v3.0.8-Synced`) lên `2643464`, chuyển `OBS-10` sang `Fixed (v3.0.8)`.
+* **Danh sách tệp tin (`[MOD]`):**
+  * `[MOD]` `docs/reports/report_5/Report5_Test_Report.xlsx`
+  * `[MOD]` `docs/reports/report_5/Report5_Unit_Test.xlsx`
+  * `[MOD]` `docs/reports/report_5/REPORT_5_EXECUTIVE_SUMMARY.md`
+  * `[MOD]` `docs/reports/report_5/REPORT_5_TEST_REPORT_AND_VERIFICATION.md`
+  * `[MOD]` `docs/WORK_LOG.md`
+  * *(Ngoài repo — đã cập nhật đồng bộ 16 tệp tại `C:\Users\ADmin\Downloads\word_work (1)\word_work\word_work\` + `PDF\`.)*
+* **Tài liệu đã đồng bộ:** `docs/reports/report_5/{Report5_Test_Report.xlsx, Report5_Unit_Test.xlsx, REPORT_5_EXECUTIVE_SUMMARY.md, REPORT_5_TEST_REPORT_AND_VERIFICATION.md}`, `docs/WORK_LOG.md` (không sửa `.java`/`.ts`/`.tsx`; tệp untracked `docs/MediAssist_AI_Review3_Presentation_Script.docx` giữ nguyên không tác động).
+* **Bằng chứng kiểm thử:**
+  * `mvn -B -f backend/pom.xml test` tại `2643464`: **515 / 515 PASS** (`0` Failures, `0` Errors, `0` Skipped, `BUILD SUCCESS` — đã `git checkout -- frontend/public/sample_medical_report.pdf` để dọn side-effect `DEF-06`).
+  * `VITE_USE_MOCK=false npm --prefix frontend run build`: **PASS** (`0` lỗi TypeScript, `2355 modules transformed`, `built in 8.58s`).
+  * Excel Audit: `08_Test_Report.xlsx` & `Report5_Test_Report.xlsx` = **`249/249` cached, `0` missing, `0` errors**; `09_Unit_Test.xlsx` & `Report5_Unit_Test.xlsx` = **`3,092/3,092` cached, `0` missing, `0` errors**.
+* **Điểm nóng Tech Lead cần Review:** Bộ hồ sơ nộp `word_work (1)\word_work\word_work` hiện đồng bộ 100% với `origin/master@2643464` (`v3.0.8-defense-docs-ui-sync`); nhánh `feature/docs-sync-word-work` sẵn sàng merge vào `develop` (`master` vẫn giữ nguyên bất biến tại `2643464`).
+
+---
+
 ## [2026-12-23 09:50:00] - #148 XÓA 2 VẾT CHỮ UI CŨ (V36 E-RX & V37 QR/STT `OBS-10`) TRÊN `LandingPage` VÀ `BookingModal` (`feature/docs-sync-word-work`)
 
 * **Hành động thực hiện (Branch GitFlow `feature/docs-sync-word-work`, giữ nguyên `master@d3a8beb` bất biến):**
