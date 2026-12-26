@@ -278,8 +278,8 @@ export const DoctorSearchPage: React.FC = () => {
   }, [fetchInitialData]);
 
   useEffect(() => {
-    if (isAdmin) loadAiModeStatus();
-  }, [isAdmin, loadAiModeStatus]);
+    if (canToggleAiMode) loadAiModeStatus();
+  }, [canToggleAiMode, loadAiModeStatus]);
 
   // Auto-select patient's city from their profile address if they haven't manually chosen a location yet
   useEffect(() => {
@@ -413,7 +413,7 @@ export const DoctorSearchPage: React.FC = () => {
           <button
             type="button"
             onClick={handleToggleAiMode}
-            disabled={togglingAiMode || !aiModeStatus}
+            disabled={togglingAiMode || (isAdmin && !aiModeStatus)}
             className={`px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 cursor-pointer whitespace-nowrap shadow-xs disabled:opacity-50 text-white ${
               aiModeStatus?.forcedOfflineSimulation ? 'bg-emerald-600 hover:bg-emerald-700 shadow-emerald-600/20' : 'bg-amber-600 hover:bg-amber-700 shadow-amber-600/20'
             }`}

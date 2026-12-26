@@ -451,7 +451,7 @@ export const LandingPage: React.FC = () => {
 
             <div className="hidden xl:flex items-center gap-1.5 bg-teal-50 text-teal-800 px-3 py-1 rounded-full border border-teal-200/80 text-[11px] font-semibold">
               <span className="w-2 h-2 rounded-full bg-emerald-500" />
-              <span>HIPAA &amp; HL7 FHIR v4</span>
+              <span>ICD-10 &amp; LOINC · NĐ 13/2023</span>
             </div>
           </div>
 
@@ -618,7 +618,7 @@ export const LandingPage: React.FC = () => {
                     <span className="w-2 h-2 rounded-full bg-emerald-500 animate-ping" />
                     <span>Hội chẩn trực tuyến</span>
                   </div>
-                  <span className="font-mono text-[11px] text-slate-500 font-semibold">FHIR-R4</span>
+                  <span className="font-mono text-[11px] text-slate-500 font-semibold">ICD-10 · LOINC</span>
                 </div>
 
                 {/* Clinical Visual Showcase */}
@@ -1164,8 +1164,8 @@ export const LandingPage: React.FC = () => {
                 Nguyên tắc thiết kế an toàn y tế:
               </span>
               <div className="flex flex-wrap items-center gap-6 text-slate-700 font-medium">
-                <span>● Bảo vệ dữ liệu sức khoẻ (HIPAA)</span>
-                <span>● Chuẩn giao tiếp HL7 FHIR v4</span>
+                <span>● Ẩn danh dữ liệu cá nhân (PII Masking)</span>
+                <span>● Danh mục WHO ICD-10 &amp; LOINC</span>
                 <span>● Mã hoá kênh truyền SSL/TLS</span>
                 <span>● Nghị định 13/2023/NĐ-CP</span>
               </div>
@@ -1310,8 +1310,8 @@ export const LandingPage: React.FC = () => {
         <div className="max-w-[1440px] mx-auto px-4 sm:px-8 flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-slate-600">
           <div>© 2026 MediAssist — Đồ án tốt nghiệp Kỹ sư phần mềm. Thông tin mang tính hỗ trợ tham khảo lâm sàng.</div>
           <div className="flex items-center gap-6 font-semibold">
-            <a className="hover:text-teal-700 transition-colors" href="#">HIPAA Compliance</a>
-            <a className="hover:text-teal-700 transition-colors" href="#">HL7 FHIR v4</a>
+            <a className="hover:text-teal-700 transition-colors" href="#">Bảo mật PII &amp; RBAC</a>
+            <a className="hover:text-teal-700 transition-colors" href="#">Chuẩn ICD-10 &amp; LOINC</a>
             <a className="hover:text-rose-700 text-rose-600 transition-colors" href="tel:115">Cấp Cứu 115</a>
           </div>
         </div>
