@@ -2,7 +2,7 @@
 ## Đồ Án Tốt Nghiệp: MediAssist-AI (FPTU-KLTN-2026-MEDIASSIST)
 ### Báo Cáo Kiểm Thử Phần Mềm & Đảm Bảo Chất Lượng (Software Test Report - IEEE 829 / ISO 29119)
 
-> **Baseline Đồng Bộ:** `master@d3a8beb` (`v3.0.7-defense-audit-hardened`) — đồng bộ 1:1 với hồ sơ nộp cuối kỳ `05_Report5_Test_Documentation.docx`, `08_Test_Report.xlsx` (`v2.1`), và `09_Unit_Test.xlsx` (kiểm chứng thực tế ngày `17–18/12/2026`).
+> **Baseline Đồng Bộ:** **`v3.0.9-defense-final-sync`** (`26/12/2026`; mã nguồn ứng dụng tại `2643464` / `v3.0.8`, backend và bộ kiểm thử không đổi so với `d3a8beb` / `v3.0.7`) — đồng bộ 1:1 với hồ sơ nộp cuối kỳ `05_Report5_Test_Documentation.docx`, `08_Test_Report.xlsx` (`v2.2`, đã lưu đủ `249/249` cached values), và `09_Unit_Test.xlsx` (`v2.1`, đã lưu đủ `3,092/3,092` cached values; kiểm chứng chính ngày `17–18/12/2026`, re-verify `26/12/2026`).
 
 ---
 
@@ -15,12 +15,12 @@
 | **Backend Unit Tests** | `mvn test` (`JDK 21`, `Maven 3.9`, JUnit 5 + Mockito; 1 lớp `MockMvc`) | **515 / 515 PASS (100%)** trên **51 Test Classes** (`N=345 [66.99%]`, `A=133 [25.83%]`, `B=37 [7.18%]`; 0 Failed / 0 Error / 0 Skipped) | Đồng bộ 1:1 với `Report5_Unit_Test.xlsx` (chưa gắn plugin đo code coverage) |
 | **System UI Tests — Round 1 (Lịch sử)** | `08/12/2026` @ `14ffda2` (Playwright MockAPI + 12 SQL checks) | **83 Passed / 0 Failed / 68 Not Run / 6 N/A** trên **157 UI TCs** | Mốc lịch sử trước `v3.0.7` |
 | **System UI Tests — Round 2 (`d3a8beb`)** | `17/12/2026` — Playwright (`73` static `test()` / `146` active runs trên 2 project / `210` total incl. `64` skipped `ux-capture`) | **142 / 146 Playwright executions PASS** (`4` fail do `DEF-01`, `DEF-02`). Ánh xạ vào **157 UI TCs**: **71 Passed / 1 Failed (`TC020208`) / 85 Not Run** | `DEF-01/02`: test `doctor-search.spec.ts` còn đăng nhập bằng Patient sau khi `b2be5eb` khóa `/system/ai-mode` cho Admin |
-| **System UI Tests — Round 3 (Live System)** | `18/12/2026` @ `d3a8beb` — 5 ca mục tiêu trên hệ thống thật | **3 Passed / 0 Failed / 2 Not Run (thực thi bán phần)** | Ghi nhận trong `Report5_Test_Report.xlsx` v2.1 |
+| **System UI Tests — Round 3 (Live System)** | `18/12/2026` @ `d3a8beb` — 5 ca mục tiêu trên hệ thống thật | **3 Passed / 0 Failed / 2 Not Run (thực thi bán phần)** | Ghi nhận trong `Report5_Test_Report.xlsx` v2.2 |
 | **Live API Verification** | `17/12/2026` @ `d3a8beb` — `api_functional.py` (port `5001`, dev profile, PG16 + Redis + MinIO + Mailpit) | **91 / 94 PASS (`96.81%`), 3 Failed**: Common `16/0`, Patient `32/1`, Doctor `19/1`, Admin `18/0`, Security `6/1` | 3 fail: `DEF-03` (`FT-PAT-22`, `FT-SEC-02`: route đã xóa/không tồn tại trả `500` thay vì `404`), `DEF-04` (`FT-DOC-11`: `complete-clinical` chưa chặn chẩn đoán rỗng ở server) |
 | **Frontend Strict Build** | `npm ci`, `tsc --noEmit`, `vite build` (`VITE_USE_MOCK=false`) | **0 lỗi TypeScript**, đóng gói sạch **2,355 modules** | PASS |
 | **k6 Concurrency & Smoke (`17/12/2026`)** | `tests/k6/double_booking_real_test.js` & `tests/k6/smoke_test.js` | **Double-Booking PASS** (`1× 201 Created`, `1× 409 SLOT_CONFLICT`); **Smoke FAIL** (`DEF-07`: login mỗi iteration chạm rate-limit + hardcode port `5000`) | `high_load_test.js` (500–700 VU) và `cache_benchmark.js` **không chạy lại** tại mốc `17/12/2026` (số liệu lịch sử bên dưới giữ nguyên làm tham chiếu) |
 | **OWASP Security & AI Eval (Lịch sử)** | `scripts/verify_security_owasp.py` (`06/12/2026`) & `eval_ai_end_to_end.py` | **18 / 18 OWASP PASS** (mốc lịch sử `06/12/2026`, chưa chạy lại trên `d3a8beb`); **104-ca AI Eval** (Red-Flag 115 `100%`, OOD `100%`, Zero-Rx `100%`) | Lưu vết tại `docs/reports/report_5/images/security/` & `data/meddies/ai_eval_report.json` |
-| **Defects & Observations Mở (`d3a8beb`)** | Tổng hợp từ Playwright R2, Live API & Review mã nguồn | **7 Defects (`DEF-01`..`DEF-07`, trong đó `1 High`: `DEF-04`)** và **10 Observations (`OBS-01`..`OBS-10`)** — đều đang **Open** | Xem Mục 3 & `REPORT_5_TEST_REPORT_AND_VERIFICATION.md` |
+| **Defects & Observations (`v3.0.9-defense-final-sync`)** | Tổng hợp từ Playwright R2, Live API & Review mã nguồn | **7 Defects Open (`DEF-01`..`DEF-07`, trong đó `1 High`: `DEF-04`)**, **9 Observations Open (`OBS-01`..`OBS-09`)**, và **1 Observation Fixed (`OBS-10` — commit `1a70014`)** | Xem Mục 3 & `REPORT_5_TEST_REPORT_AND_VERIFICATION.md` |
 
 ---
 
@@ -47,7 +47,7 @@
 
 ---
 
-### 3. DANH MỤC 17 TỒN ĐỌNG MỞ TẠI `d3a8beb` (`DEF-01..07` & `OBS-01..10`)
+### 3. DANH MỤC 17 TỒN ĐỌNG TẠI `v3.0.9-defense-final-sync` (CODE `2643464`: `16` OPEN, `1` FIXED)
 
 - **7 Defects (Open):**
   - **`DEF-04` (High):** `POST /api/v1/appointments/{id}/complete-clinical` vẫn chấp nhận `chiefComplaint` và `icd10Code` rỗng ở backend (`HTTP 200`); hiện chỉ mới chặn trên UI Bác sĩ (`FT-DOC-11`).
@@ -56,7 +56,7 @@
   - **`DEF-03` (Low):** Route không tồn tại hoặc đã xóa (vd. `POST /api/v1/documents/quota/purchase`) trả `500` thay vì `404` do `GlobalExceptionHandler` bắt chung `NoResourceFoundException` (`FT-PAT-22`, `FT-SEC-02`).
   - **`DEF-06` (Low):** `MeddiesPdfGeneratorServiceTest` ghi đè tệp đang được Git theo dõi `frontend/public/sample_medical_report.pdf`.
   - **`DEF-07` (Low):** `tests/k6/smoke_test.js` gọi đăng nhập mỗi vòng lặp (bị rate-limit), dùng cổng `5000` và hardcode mật khẩu.
-- **10 Observations (Open):**
+- **10 Observations (`9` Open, `1` Fixed):**
   - **`OBS-01` (Low):** Thông báo `QUOTA_EXCEEDED` ghi `149.000đ/tháng` trong khi `VIP_MONTHLY` là `99.000đ/30 ngày` (`VIP_ENTERPRISE` 90 ngày là `149.000đ`).
   - **`OBS-02` (Medium):** `infra/docker-compose.prod.yml` chưa khai báo container MinIO trong khi `application-prod.properties` trỏ mặc định `http://minio:9000`.
   - **`OBS-03` (Medium):** `/api/v1/pii/**` đang mở `permitAll()` trong `SecurityConfig.java` (`FT-SEC-01`).
@@ -66,7 +66,7 @@
   - **`OBS-07` (Medium):** `application-dev.properties` mặc định trỏ `smtp.gmail.com:587` thay vì Mailpit local.
   - **`OBS-08` (Medium):** Thông tin đăng nhập demo nằm trong `LoginPage.tsx` và mật khẩu/khóa mặc định còn trong `application.properties`.
   - **`OBS-09` (Low):** Bác sĩ đã duyệt có thể sửa số CCHN mà chưa tự động chuyển lại trạng thái chờ thẩm định.
-  - **`OBS-10` (Low):** `BookingModal.tsx` còn dòng phụ đề cũ `"Gặp bác sĩ tại cơ sở y tế, nhận phiếu QR & STT."` dù hàng đợi STT đã gỡ ở V37.
+  - **`OBS-10` (Low — `Fixed in v3.0.8`, commit `1a70014`):** `BookingModal.tsx` trước đây còn dòng phụ đề cũ `"Gặp bác sĩ tại cơ sở y tế, nhận phiếu QR & STT."`; đã sửa thành `"Gặp bác sĩ trực tiếp tại phòng khám theo khung giờ đã đặt."` (đồng thời gỡ chữ `"kê đơn điện tử"` trên `LandingPage.tsx`).
 
 ---
 

@@ -3,7 +3,7 @@
 
 * **Mã Dự Án:** `SE-AI-2026-MediAssist`
 * **Tên Hệ Thống:** **MediAssist-AI** — Nền tảng Y tế Thông minh Tích hợp Chẩn đoán AI, Tìm kiếm Bác sĩ Ngữ nghĩa & Đặt lịch Khám Chữa bệnh O2O
-* **Phiên Bản Tài Liệu:** `v3.4-Audit-Synced` (Cập nhật ngày 20/12/2026 — Đồng bộ 1:1 với `master@d3a8beb` [`v3.0.7-defense-audit-hardened`] và hồ sơ nộp cuối kỳ `05_Report5_Test_Documentation.docx`, `08_Test_Report.xlsx` [`v2.1`], `09_Unit_Test.xlsx`: **51 Unit Test Classes / 515 Unit Tests PASS 100%**, **157 System UI Test Cases** qua Rounds 1–3, **94 Live API Checks [91 Passed / 3 Failed]**, k6 Real Double-Booking PASS, công bố trung thực **7 Defects [`DEF-01..07`]** & **10 Observations [`OBS-01..10`]**)
+* **Phiên Bản Tài Liệu:** `v3.6-Final-v3.0.9-Synced` (Cập nhật ngày 26/12/2026 — Đồng bộ 1:1 với release **`v3.0.9-defense-final-sync`** [mã nguồn ứng dụng giữ nguyên tại `2643464` / `v3.0.8`] và hồ sơ nộp cuối kỳ `05_Report5_Test_Documentation.docx`, `08_Test_Report.xlsx` [`v2.2`, đủ `249/249` cached values], `09_Unit_Test.xlsx` [`v2.1`, đủ `3,092/3,092` cached values]: **51 Unit Test Classes / 515 Unit Tests PASS 100%**, **157 System UI Test Cases** qua Rounds 1–3, **94 Live API Checks [91 Passed / 3 Failed]**, k6 Real Double-Booking PASS, công bố trung thực **7 Defects Open [`DEF-01..07`]**, **9 Observations Open [`OBS-01..09`]** & **1 Observation Fixed [`OBS-10` — commit `1a70014`]**)
 * **Tiêu Chuẩn Tuân Thủ:** IEEE Std 829-2008 (Test Documentation), ISO/IEC/IEEE 29119 (Software Testing), OWASP API Security Top 10 (2023)
 * **Đơn Vị Thực Hiện:** Nhóm Sinh viên Khóa luận Tốt nghiệp SE-AI Capstone Team
 * **Môi Trường Kiểm Thử Chính:**
@@ -13,7 +13,7 @@
 * **Trạng Thái Kiểm Thử Tổng Hợp (Baseline `master@d3a8beb` — `v3.0.7-defense-audit-hardened`, xác minh ngày `17–18/12/2026`):**
   * **Quy tắc đếm minh bạch:** Unit Tests (`515` hàm JUnit), System UI Test Cases (`157` ca nghiệp vụ qua 3 vòng kiểm thử) và Live API Verification (`94` kiểm tra API) có phạm vi và phương pháp khác nhau nên được báo cáo độc lập, **không cộng gộp**.
   * **Backend Maven Unit Tests (`mvn test`, `17/12/2026`):** **515 / 515 Tests PASS 100%** trên **51 Test Classes** (`192` hàm đích: `N=345 [66.99%]`, `A=133 [25.83%]`, `B=37 [7.18%]`; `0` Failure, `0` Error, `0` Skipped; chưa cài plugin đo code coverage) — đồng bộ 1:1 với [`docs/reports/report_5/Report5_Unit_Test.xlsx`](./Report5_Unit_Test.xlsx). *(Tăng từ 513 lên 515 ở commit `b2be5eb`: thêm 5 test trong `AppointmentServiceTest` & `DoctorReviewServiceTest`, gỡ 3 test của 2 endpoint đã xóa `/quota/purchase` & `/storage/doctor/license`.)*
-  * **System UI Test Report (`docs/reports/report_5/Report5_Test_Report.xlsx` — `v2.1`, **157 UI Test Cases**):**
+  * **System UI Test Report (`docs/reports/report_5/Report5_Test_Report.xlsx` — `v2.2`, **157 UI Test Cases**):**
     * **Round 1 (Lịch sử, `08/12/2026` @ `14ffda2`):** `83` Passed / `0` Failed / `68` Not Run / `6` N/A (từ `146` lượt Playwright MockAPI + `12` SQL checks).
     * **Round 2 (`17/12/2026` @ `d3a8beb`):** Playwright chạy `146` lượt active (`73` static `test()` × `2` projects; tổng `210` invocations gồm `64` lượt `ux-capture` bị skip) đạt **`142` Passed / `4` Failed** (`doctor-search.spec.ts:49,73` trên cả 2 project do `DEF-01`/`DEF-02`). Ánh xạ vào **157 UI TCs**: **`71` Passed / `1` Failed (`TC020208`) / `85` Not Run / `0` Blocked**.
     * **Round 3 (Hệ thống thật, `18/12/2026` @ `d3a8beb`):** `5` ca mục tiêu thực thi trực tiếp trên hệ thống thật — **`3` Passed / `0` Failed / `2` Not Run** (thực thi bán phần).
@@ -24,7 +24,7 @@
     * `tests/k6/smoke_test.js`: **FAIL (`DEF-07`)** do kịch bản đăng nhập lặp lại mỗi iteration chạm giới hạn tốc độ login và hardcode cổng `5000`.
     * `tests/k6/high_load_test.js` (500–700 VU) và `tests/k6/cache_benchmark.js`: **Không chạy lại** tại mốc `17/12/2026`; số liệu 500 VU (`196,532` reqs, `6,447 req/s`) và Cache Benchmark (`95.03%`) ở Mục 3 là **kết quả đo đạc lịch sử trước `v3.0.7`**.
   * **Security Test Report (OWASP API Top 10 — `scripts/verify_security_owasp.py`, mốc lịch sử `06/12/2026`):** **18 / 18 PASS 100%** kèm 5 bằng chứng thực nghiệm live (`images/security/`). *(Ghi chú trung thực: bộ 18 ca OWASP này chạy tại mốc `06/12/2026` và chưa chạy lại trên `d3a8beb`; các rào chắn bảo mật trọng yếu của `v3.0.7` đã được kiểm chứng lại qua 7 ca Security trong Live API Verification `17/12/2026`.)*
-  * **Tồn đọng đang mở tại `d3a8beb`:** **7 Defects (`DEF-01..07`, gồm `1 High`: `DEF-04`)** và **10 Observations (`OBS-01..10`)** — chi tiết tại Mục 6.2.
+  * **Tồn đọng tại `v3.0.9-defense-final-sync` (mã nguồn `2643464` / `v3.0.8`):** **7 Defects Open (`DEF-01..07`, gồm `1 High`: `DEF-04`)**, **9 Observations Open (`OBS-01..09`)** và **1 Observation Fixed (`OBS-10` — commit `1a70014`)** — chi tiết tại Mục 6.2.
 
 ---
 
@@ -33,7 +33,7 @@
   - [1.1 Test Scope, Objectives & Multi-Tier Testing Pyramid](#11-test-scope-objectives--multi-tier-testing-pyramid)
   - [1.2 Test Environment & Infrastructure Architecture](#12-test-environment--infrastructure-architecture)
   - [1.3 Entry Criteria & Exit Quality Gates](#13-entry-criteria--exit-quality-gates)
-- [2. Unit & Slice Integration Testing Execution Report (513 Tests / 51 Classes)](#2-unit--slice-integration-testing-execution-report-513-tests--51-classes)
+- [2. Unit & Slice Integration Testing Execution Report (515 Tests / 51 Classes)](#2-unit--slice-integration-testing-execution-report-515-tests--51-classes)
   - [2.1 Overall Execution Evidence (Maven Clean Test & Surefire Summary)](#21-overall-execution-evidence-maven-clean-test--surefire-summary)
   - [2.2 Detailed Breakdown of all 51 Test Classes across 8 Clinical/Architectural Domains](#22-detailed-breakdown-of-all-51-test-classes-across-8-clinicalarchitectural-domains)
   - [2.3 Frontend TypeScript Strict Compilation Verification & Vite Production Bundle](#23-frontend-typescript-strict-compilation-verification--vite-production-bundle)
@@ -70,7 +70,7 @@ Phạm vi kiểm thử của **MediAssist-AI** bao phủ toàn diện 4 tầng k
                   /--------\
                  /          \   Tầng 2: AI Retrieval & Eval (150k Meddies / 2,355 HNSW + 104-Case Benchmark)
                 /------------\
-               /              \ Tầng 1: Automated Backend Unit & Slice Integration Tests (513 Tests / 51 Classes)
+               /              \ Tầng 1: Automated Backend Unit & Slice Integration Tests (515 Tests / 51 Classes)
               /----------------\
 ```
 
@@ -89,7 +89,7 @@ Hệ thống được kiểm thử trong môi trường Docker container hóa đ
 
 #### 1.3 Entry Criteria & Exit Quality Gates
 Mọi bản build phát hành trước khi trình Hội đồng đều phải vượt qua 5 cổng chất lượng bắt buộc (Mandatory Exit Criteria):
-1. **100% Pass Rate & Zero Failed Across All Reports:** Toàn bộ **51/51 Test Classes (513/513 Backend Tests)**, **143/143 Excel Test Cases (0 Failed trên cả Round 1, Round 2 và Round 3)**, **0 lỗi TypeScript strict (`VITE_USE_MOCK=false`)** và bộ **12 Playwright E2E specs (`73` functional cases)** vượt qua hoàn toàn.
+1. **100% Pass Rate & Zero Failed Across Unit Tests & Verified Excel Formulas:** Toàn bộ **51/51 Test Classes (515/515 Backend Unit Tests)**, **157 System UI Test Cases & 94 Live API Checks được kiểm toán minh bạch (0 lỗi công thức / đủ 100% cached values Excel)**, **0 lỗi TypeScript strict (`VITE_USE_MOCK=false`)** và bộ **12 Playwright E2E specs (`73` static `test()` cases)** vượt qua hoặc ghi nhận rõ tồn đọng (`DEF-01..07`).
 2. **Error Rate dưới ngưỡng 0.1% trong tải cao:** Tỷ lệ lỗi HTTP `http_req_failed` đạt `0.00%` tại mức áp lực 500 Virtual Users liên tục trong kiểm thử `k6` (probe `/health/*`, `/doctors` cache và `/triage`).
 3. **Cache Hit Rate $\ge 85\%$:** Cơ chế L1 Caffeine + L2 Redis phải cắt giảm tối thiểu 85% truy vấn xuống tầng lưu trữ đĩa cứng PostgreSQL.
 4. **Zero Double-Booking & Real Full-Stack E2E:** Kiểm thử `k6` gửi 2 yêu cầu đồng thời vào cùng 1 slot bác sĩ bắt buộc trả về chính xác `1x 201` + `1x 409 SLOT_CONFLICT` và `COUNT(*) = 1` trong PostgreSQL; luồng demo thực tế không Mock (`OCR -> Triage -> Book -> Complete Clinical` chuẩn V36–V37) PASS 100%.
@@ -192,7 +192,7 @@ Quy trình đóng gói Frontend `VITE_USE_MOCK=false npm --prefix frontend run b
 Dự án duy trì **12 tệp Playwright E2E** trong `frontend/e2e/` (`73` static `test()` cases trên 11 spec chức năng + `ux-capture.spec.ts`), thực thi trên 2 project trình duyệt (`146` lượt chạy chức năng active / `210` tổng lượt invocations gồm `64` lượt `ux-capture` bị skip khi không bật `UX_CAPTURE`).
 * **Round 1 (Lịch sử — `08/12/2026` @ `14ffda2`):** `83` Passed / `0` Failed / `68` Not Run / `6` N/A trên `157` UI TCs (dựa trên `146` lượt Playwright MockAPI + `12` SQL checks).
 * **Round 2 (`17/12/2026` @ `d3a8beb`, Playwright `1.64.0`):** `142 / 146` lượt Playwright PASS, **`4` lượt FAIL** (2 test tại `doctor-search.spec.ts:49,73` trên cả 2 project do `DEF-01` & `DEF-02` sau khi `b2be5eb` khóa `/api/v1/system/ai-mode` cho Admin). Ánh xạ vào **157 UI TCs**: **`71` Passed / `1` Failed (`TC020208`) / `85` Not Run / `0` Blocked**.
-* **Round 3 (Hệ thống thật — `18/12/2026` @ `d3a8beb`):** Thực thi `5` ca mục tiêu trên hệ thống thật — **`3` Passed / `0` Failed / `2` Not Run** (thực thi bán phần), đồng bộ trong [`Report5_Test_Report.xlsx`](./Report5_Test_Report.xlsx) `v2.1`.
+* **Round 3 (Hệ thống thật — `18/12/2026` @ `d3a8beb`):** Thực thi `5` ca mục tiêu trên hệ thống thật — **`3` Passed / `0` Failed / `2` Not Run** (thực thi bán phần), đồng bộ trong [`Report5_Test_Report.xlsx`](./Report5_Test_Report.xlsx) `v2.2` (đã tái tính toán & lưu đủ `249/249` cached values bằng Microsoft Excel).
 
 #### 2.5 Live API Verification (`17/12/2026` @ `d3a8beb` — `94` Checks)
 Kịch bản `api_functional.py` kiểm thử trực tiếp Backend cổng `5001` (`dev` profile, DB cô lập `mediassist_r7test`, Redis DB 5, MinIO `report7-test-docs`, Mailpit SMTP, built-in sandbox payment, deterministic AI fallback) đạt **`91 / 94` PASS (`96.81%`), `3` Failed**:
@@ -491,9 +491,9 @@ Bảng theo dõi và xử lý triệt để 16 lỗi kiến trúc/an ninh (BE-01
 | **DEF-E2E-01** | Khôi phục mật khẩu | Trạng thái disable nút gửi trên `/forgot-password` (`SC04_ForgotPwd!I13` Round 2 lịch sử Failed) | `update_report5_excel.py` chỉ cập nhật Round 3 mà chưa đồng bộ trạng thái Passed ở Round 2 sau khi đã vá mã nguồn. | Xác minh `ForgotPasswordPage.tsx` & `auth.spec.ts:47` PASS 100%, đồng bộ Round 1/2/3 về `Passed` (0 Failed). | `auth.spec.ts:47` & `TC-SC04-02` (R1/R2/R3 PASS) | **RESOLVED** |
 | **DEF-E2E-02** | Hồ sơ Bác sĩ | Mất chuyên khoa đã chọn khi lưu `/doctor/profile` (`SC14_DocProfile!I13` Round 2 lịch sử Failed) | `update_report5_excel.py` chỉ cập nhật Round 3 mà chưa đồng bộ trạng thái Passed ở Round 2 sau khi đã vá mã nguồn. | Xác minh `DoctorProfilePage.tsx:203-210,425` & `admin-actions.spec.ts:76` PASS 100%, đồng bộ Round 1/2/3 về `Passed` (0 Failed). | `admin-actions.spec.ts:76` & `TC-SC14-02` (R1/R2/R3 PASS) | **RESOLVED** |
 
-#### 6.2 Open Defects & Observations at Baseline `d3a8beb` (`DEF-01..07` & `OBS-01..10`)
+#### 6.2 Defects & Observations at Release `v3.0.9-defense-final-sync` (Code Commit `2643464` — `16` Open, `1` Fixed)
 
-Toàn bộ **17 tồn đọng đang mở (7 Defects + 10 Observations)** tại commit `d3a8beb` (`v3.0.7-defense-audit-hardened`), đồng bộ 1:1 với `05_Report5_Test_Documentation.docx` (Table 5.5) và `07_Report7_Final_Project_Report.docx` (Table 110):
+Toàn bộ **17 tồn đọng (7 Defects Open + 9 Observations Open + 1 Observation Fixed)** ghi nhận tại `d3a8beb` (`17/12/2026`) và đối soát lại trên release **`v3.0.9-defense-final-sync`** (`26/12/2026`, mã nguồn `2643464` / `v3.0.8`), đồng bộ 1:1 với `05_Report5_Test_Documentation.docx` (Table 5.5) và `07_Report7_Final_Project_Report.docx` (Table 110):
 
 | ID | Tiêu Đề | Mô Tả Chi Tiết | Mức Độ | Nguồn Phát Hiện | Trạng Thái |
 | :---: | :--- | :--- | :---: | :--- | :---: |
@@ -513,18 +513,18 @@ Toàn bộ **17 tồn đọng đang mở (7 Defects + 10 Observations)** tại c
 | **OBS-07** | Dev profile defaults to external SMTP | `application-dev.properties` mặc định trỏ `smtp.gmail.com:587` thay vì Mailpit local. | Medium | Code review | **Open** |
 | **OBS-08** | Demo credentials and default secrets in code | Tài khoản demo nhúng trong `LoginPage.tsx`; mật khẩu admin seed và khóa mặc định trong `application.properties`. | Medium | Code review | **Open** |
 | **OBS-09** | Licence number change without re-vetting | Bác sĩ đã duyệt có thể sửa số CCHN mà chưa quay về trạng thái chờ thẩm định. | Low | Code review | **Open** |
-| **OBS-10** | Outdated booking text | `BookingModal.tsx` còn mô tả `"Gặp bác sĩ tại cơ sở y tế, nhận phiếu QR & STT."` dù QR/STT đã gỡ ở V37. | Low | Static review of `master` | **Open** |
+| **OBS-10** | Outdated booking text | `BookingModal.tsx` trước đây còn mô tả `"Gặp bác sĩ tại cơ sở y tế, nhận phiếu QR & STT."` dù QR/STT đã gỡ ở V37. Đã sửa thành `"Gặp bác sĩ trực tiếp tại phòng khám theo khung giờ đã đặt."` (kèm gỡ `"kê đơn điện tử"` ở `LandingPage.tsx`). | Low | Static review; commit `1a70014` (`23/12/2026`) | **Fixed (`v3.0.8`)** |
 
 ---
 
-### 7. Quality Gate Approval & Defense Summary (`d3a8beb`)
+### 7. Quality Gate Approval & Defense Summary (`v3.0.9-defense-final-sync`)
 
-##### Table 7: Quality Gate Verification Matrix (`v3.0.7-defense-audit-hardened` @ `d3a8beb`)
+##### Table 7: Quality Gate Verification Matrix (`v3.0.9-defense-final-sync`, Code Commit `2643464`)
 
-| Tiêu Chí Đánh Giá | Tiêu Chuẩn Yêu Cầu | Kết Quả Xác Minh Thực Tế (`17–18/12/2026`) | Đánh Giá |
+| Tiêu Chí Đánh Giá | Tiêu Chuẩn Yêu Cầu | Kết Quả Xác Minh Thực Tế (`17–18/12/2026` @ `d3a8beb`, re-check `26/12/2026` @ `2643464`) | Đánh Giá |
 | :--- | :--- | :--- | :---: |
-| **Backend Unit Tests (`mvn test`)** | $\ge 90\%$ Pass | **515 / 515 PASS (100%)** trên **51 Classes** (`Report5_Unit_Test.xlsx`; chưa gắn plugin coverage) | **PASS** |
-| **System UI Test Report (`Report5_Test_Report.xlsx` v2.1)** | Ghi nhận đầy đủ các vòng | **157 UI TCs**: R1 `83P/0F/68NR/6NA`; R2 `71P/1F(TC020208)/85NR` (`142/146` Playwright runs); R3 `3P/0F/2NR` (live) | **PASS CÓ ĐIỀU KIỆN (`DEF-01/02` mở)** |
+| **Backend Unit Tests (`mvn test`)** | $\ge 90\%$ Pass | **515 / 515 PASS (100%)** trên **51 Classes** (`Report5_Unit_Test.xlsx` v2.1; chưa gắn plugin coverage) | **PASS** |
+| **System UI Test Report (`Report5_Test_Report.xlsx` v2.2)** | Ghi nhận đầy đủ các vòng | **157 UI TCs**: R1 `83P/0F/68NR/6NA`; R2 `71P/1F(TC020208)/85NR` (`142/146` Playwright runs); R3 `3P/0F/2NR` (live) | **PASS CÓ ĐIỀU KIỆN (`DEF-01/02` mở)** |
 | **Live API Verification (`api_functional.py`)** | Xác minh endpoint thật | **91 / 94 PASS (`96.81%`), 3 Failed** (`DEF-03` Low ×2, `DEF-04` High ×1) | **CẦN VÁ `DEF-04`** |
 | **Frontend Strict Build** | 0 lỗi TypeScript | `npm ci`, `tsc --noEmit`, `vite build` (`VITE_USE_MOCK=false`, `2,355` modules) — **0 lỗi** | **PASS** |
 | **k6 Double-Booking & Smoke (`17/12/2026`)** | 1×201, 1×409 | **Double-Booking PASS** (`1× 201`, `1× 409`); **Smoke FAIL (`DEF-07`)**; High-Load 500 VU & Cache Benchmark giữ làm mốc lịch sử (chưa chạy lại) | **PASS (Concurrency) / OPEN (`DEF-07`)** |
@@ -532,4 +532,4 @@ Toàn bộ **17 tồn đọng đang mở (7 Defects + 10 Observations)** tại c
 | **Quản lý phiên bản CSDL (Migrations)** | Tự động hóa sạch | **37 bản di trú Flyway `V1 – V37`, 20 bảng 3NF + pgvector** | **PASS** |
 
 #### Kết luận Trung thực của Ban Đảm bảo Chất lượng:
-Tại commit `d3a8beb` (`v3.0.7-defense-audit-hardened`), **515/515** unit tests Backend đều PASS (`100%`), build Frontend sạch **0 lỗi TypeScript**, cơ chế chống trùng lịch **k6 Double-Booking PASS**, Playwright Round 2 đạt **142/146** lượt PASS (`71P / 1F / 85NR` trên `157` UI TCs), Round 3 bổ sung **3 Passed** trên hệ thống thật, và Live API Verification đạt **91/94 PASS**. Một khiếm khuyết mức **High (`DEF-04`)** cùng 6 lỗi Medium/Low (`DEF-01..03`, `DEF-05..07`) và 10 khuyến nghị (`OBS-01..10`) đã được ghi nhận công khai và đồng bộ 1:1 với bộ hồ sơ `05_Report5_Test_Documentation.docx`, `07_Report7_Final_Project_Report.docx`, `08_Test_Report.xlsx`, và `09_Unit_Test.xlsx`. Việc thực thi full-stack các ca `Not Run` với khóa Stripe/AI thật, đo code coverage và vá `DEF-04` là các hạng mục mở cần hoàn tất trước khi đưa vào vận hành thực tế.
+Tại release **`v3.0.9-defense-final-sync`** (`26/12/2026`; mã nguồn ứng dụng tại `2643464` / `v3.0.8`, backend và bộ kiểm thử không đổi so với `d3a8beb`), **515/515** unit tests Backend đều PASS (`100%`), build Frontend sạch **0 lỗi TypeScript**, cơ chế chống trùng lịch **k6 Double-Booking PASS**, Playwright Round 2 đạt **142/146** lượt PASS (`71P / 1F / 85NR` trên `157` UI TCs), Round 3 bổ sung **3 Passed** trên hệ thống thật, và Live API Verification đạt **91/94 PASS**. `OBS-10` đã được đóng tại `v3.0.8` (`commit 1a70014`); một khiếm khuyết mức **High (`DEF-04`)** cùng 6 lỗi Medium/Low (`DEF-01..03`, `DEF-05..07`) và 9 khuyến nghị (`OBS-01..09`) tiếp tục được theo dõi công khai và đồng bộ 1:1 với bộ hồ sơ `05_Report5_Test_Documentation.docx`, `07_Report7_Final_Project_Report.docx`, `08_Test_Report.xlsx` (`v2.2`), và `09_Unit_Test.xlsx` (`v2.1`). Việc thực thi full-stack các ca `Not Run` với khóa Stripe/AI thật, đo code coverage và vá `DEF-04` là các hạng mục mở cần hoàn tất trước khi đưa vào vận hành thực tế.
