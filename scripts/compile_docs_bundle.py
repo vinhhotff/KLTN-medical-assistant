@@ -138,7 +138,7 @@ DOCS_DEF = [
     {
         "id": "report_5_main",
         "category": "📑 Bộ Báo Cáo 5 Cột Mốc (Reports 1 - 5)",
-        "title": "Report 5: Test Report & Verification (513 Tests & 18/18 OWASP)",
+        "title": "Report 5: Test Report & Verification (515 Tests & 18/18 OWASP)",
         "badge": "IEEE 829",
         "badgeColor": "emerald",
         "filename": "TEST_REPORT_MediAssist_AI.md",
@@ -148,7 +148,7 @@ DOCS_DEF = [
         "id": "report_5_exec",
         "category": "📑 Bộ Báo Cáo 5 Cột Mốc (Reports 1 - 5)",
         "title": "Report 5: Test Executive Summary",
-        "badge": "513 Tests PASS",
+        "badge": "515 Tests PASS",
         "badgeColor": "slate",
         "filename": "REPORT_5_EXECUTIVE_SUMMARY.md",
         "path": "docs/reports/report_5/REPORT_5_EXECUTIVE_SUMMARY.md"

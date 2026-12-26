@@ -11,7 +11,7 @@
 
 > **Kho lưu trữ chính thức:** [github.com/vinhhotff/KLTN-medical-assistant](https://github.com/vinhhotff/KLTN-medical-assistant.git)  
 > **Đề tài Khóa Luận Tốt Nghiệp:** Kỹ Sư Kỹ Thuật Phần Mềm & Trí Tuệ Nhân Tạo (FPT University — SE-AI Capstone)  
-> **Baseline Hiện Tại:** **41 Active Use Cases** • **20 Bảng PostgreSQL (`V1–V37`)** • **515/515 Backend Unit Tests** • **143/143 QA Test Cases** • **18/18 OWASP Live Checks**
+> **Baseline Hiện Tại:** **41 Active Use Cases** • **20 Bảng PostgreSQL (`V1–V37`)** • **515/515 Backend Unit Tests** • **157 System UI TCs & 94 Live API Checks** • **18/18 OWASP Live Checks** (release `v3.0.9-defense-final-sync`)
 
 ---
 
@@ -103,7 +103,7 @@ KLTN/
 | **🏗️ Kiến Trúc Hệ Thống** | Đặc tả kiến trúc Modular Monolith, hạ tầng, SLA, cache 2 tầng | [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md) |
 | **🗄️ Thiết Kế Cơ Sở Dữ Liệu** | DDL 20 bảng 3NF qua 37 Flyway migrations (`V1–V37`), HNSW vector search | [`docs/DATABASE_DESIGN.md`](./docs/DATABASE_DESIGN.md) |
 | **📋 Đặc Tả Use Cases & SRS** | 41 Active Use Cases (5 Common, 14 Patient, 11 Doctor, 11 Admin) | [`docs/USE_CASES.md`](./docs/USE_CASES.md) |
-| **🧪 Báo Cáo Kiểm Thử & QA** | 515/515 Unit Tests, 143/143 QA TCs, 18/18 OWASP Live, k6 concurrency | [`docs/TEST_REPORT_MediAssist_AI.md`](./docs/TEST_REPORT_MediAssist_AI.md) |
+| **🧪 Báo Cáo Kiểm Thử & QA** | 515/515 Unit Tests, 157 System UI TCs & 94 Live API Checks, 18/18 OWASP Live, k6 concurrency | [`docs/TEST_REPORT_MediAssist_AI.md`](./docs/TEST_REPORT_MediAssist_AI.md) |
 | **⚡ Thuật Toán Doanh Nghiệp** | Hedged Requests P99, Progressive Sieve, WHRF-SOTA, Zero-Rx Guardrail | [`docs/ENTERPRISE_ALGORITHMS_AND_RESILIENCE.md`](./docs/ENTERPRISE_ALGORITHMS_AND_RESILIENCE.md) |
 | **⚖️ Biên Bản & Bảo Vệ KLTN** | Biên bản giải trình Hội đồng 1.1 -> 1.2, Top 25 Q&A, 24 Slides | [`docs/BIEN_BAN_GIAI_TRINH_HOI_DONG.md`](./docs/BIEN_BAN_GIAI_TRINH_HOI_DONG.md) |
 | **📝 Nhật Ký Phát Triển** | Lịch sử thay đổi, file `[NEW]/[MOD]/[DEL]` & kết quả test từng phiên | [`docs/WORK_LOG.md`](./docs/WORK_LOG.md) |

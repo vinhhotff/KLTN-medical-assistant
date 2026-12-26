@@ -2,7 +2,7 @@
 ## Đồ Án Tốt Nghiệp: MediAssist-AI (FPTU-KLTN-2026-MEDIASSIST)
 ### Báo Cáo Kiểm Thử Phần Mềm & Đảm Bảo Chất Lượng (Software Test Report - IEEE 829 / ISO 29119)
 
-> **Baseline Đồng Bộ:** `master@2643464` (`v3.0.8-defense-docs-ui-sync`, `23/12/2026`; backend và bộ kiểm thử không đổi so với `d3a8beb` / `v3.0.7`) — đồng bộ 1:1 với hồ sơ nộp cuối kỳ `05_Report5_Test_Documentation.docx`, `08_Test_Report.xlsx` (`v2.2`, đã lưu đủ `249/249` cached values), và `09_Unit_Test.xlsx` (`v2.1`, đã lưu đủ `3,092/3,092` cached values; kiểm chứng chính ngày `17–18/12/2026`, re-verify `26/12/2026`).
+> **Baseline Đồng Bộ:** **`v3.0.9-defense-final-sync`** (`26/12/2026`; mã nguồn ứng dụng tại `2643464` / `v3.0.8`, backend và bộ kiểm thử không đổi so với `d3a8beb` / `v3.0.7`) — đồng bộ 1:1 với hồ sơ nộp cuối kỳ `05_Report5_Test_Documentation.docx`, `08_Test_Report.xlsx` (`v2.2`, đã lưu đủ `249/249` cached values), và `09_Unit_Test.xlsx` (`v2.1`, đã lưu đủ `3,092/3,092` cached values; kiểm chứng chính ngày `17–18/12/2026`, re-verify `26/12/2026`).
 
 ---
 
@@ -20,7 +20,7 @@
 | **Frontend Strict Build** | `npm ci`, `tsc --noEmit`, `vite build` (`VITE_USE_MOCK=false`) | **0 lỗi TypeScript**, đóng gói sạch **2,355 modules** | PASS |
 | **k6 Concurrency & Smoke (`17/12/2026`)** | `tests/k6/double_booking_real_test.js` & `tests/k6/smoke_test.js` | **Double-Booking PASS** (`1× 201 Created`, `1× 409 SLOT_CONFLICT`); **Smoke FAIL** (`DEF-07`: login mỗi iteration chạm rate-limit + hardcode port `5000`) | `high_load_test.js` (500–700 VU) và `cache_benchmark.js` **không chạy lại** tại mốc `17/12/2026` (số liệu lịch sử bên dưới giữ nguyên làm tham chiếu) |
 | **OWASP Security & AI Eval (Lịch sử)** | `scripts/verify_security_owasp.py` (`06/12/2026`) & `eval_ai_end_to_end.py` | **18 / 18 OWASP PASS** (mốc lịch sử `06/12/2026`, chưa chạy lại trên `d3a8beb`); **104-ca AI Eval** (Red-Flag 115 `100%`, OOD `100%`, Zero-Rx `100%`) | Lưu vết tại `docs/reports/report_5/images/security/` & `data/meddies/ai_eval_report.json` |
-| **Defects & Observations (`2643464`)** | Tổng hợp từ Playwright R2, Live API & Review mã nguồn | **7 Defects Open (`DEF-01`..`DEF-07`, trong đó `1 High`: `DEF-04`)**, **9 Observations Open (`OBS-01`..`OBS-09`)**, và **1 Observation Fixed (`OBS-10` — commit `1a70014`)** | Xem Mục 3 & `REPORT_5_TEST_REPORT_AND_VERIFICATION.md` |
+| **Defects & Observations (`v3.0.9-defense-final-sync`)** | Tổng hợp từ Playwright R2, Live API & Review mã nguồn | **7 Defects Open (`DEF-01`..`DEF-07`, trong đó `1 High`: `DEF-04`)**, **9 Observations Open (`OBS-01`..`OBS-09`)**, và **1 Observation Fixed (`OBS-10` — commit `1a70014`)** | Xem Mục 3 & `REPORT_5_TEST_REPORT_AND_VERIFICATION.md` |
 
 ---
 
@@ -47,7 +47,7 @@
 
 ---
 
-### 3. DANH MỤC 17 TỒN ĐỌNG TẠI `2643464` (`v3.0.8`: `16` OPEN, `1` FIXED)
+### 3. DANH MỤC 17 TỒN ĐỌNG TẠI `v3.0.9-defense-final-sync` (CODE `2643464`: `16` OPEN, `1` FIXED)
 
 - **7 Defects (Open):**
   - **`DEF-04` (High):** `POST /api/v1/appointments/{id}/complete-clinical` vẫn chấp nhận `chiefComplaint` và `icd10Code` rỗng ở backend (`HTTP 200`); hiện chỉ mới chặn trên UI Bác sĩ (`FT-DOC-11`).
