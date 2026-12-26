@@ -7,6 +7,49 @@
 
 ---
 
+## [2026-12-23 09:50:00] - #148 XÓA 2 VẾT CHỮ UI CŨ (V36 E-RX & V37 QR/STT `OBS-10`) TRÊN `LandingPage` VÀ `BookingModal` (`feature/docs-sync-word-work`)
+
+* **Hành động thực hiện (Branch GitFlow `feature/docs-sync-word-work`, giữ nguyên `master@d3a8beb` bất biến):**
+  1. **`frontend/src/pages/LandingPage.tsx` (dòng 1109):** Xóa cụm `"và kê đơn điện tử"` (tính năng e-Rx đã gỡ từ Flyway `V36`), thay bằng `"và ghi nhận tóm tắt lâm sàng"`.
+  2. **`frontend/src/components/booking/BookingModal.tsx` (dòng 298 — `OBS-10`):** Xóa cụm `"nhận phiếu QR &amp; STT."` (cơ chế QR & STT đã gỡ từ Flyway `V37`), thay bằng `"Gặp bác sĩ trực tiếp tại phòng khám theo khung giờ đã đặt."`.
+* **Danh sách tệp tin (`[MOD]`):**
+  * `[MOD]` `frontend/src/pages/LandingPage.tsx`
+  * `[MOD]` `frontend/src/components/booking/BookingModal.tsx`
+  * `[MOD]` `docs/WORK_LOG.md`
+* **Tài liệu đã đồng bộ:** `docs/WORK_LOG.md` (không sửa API/DB/luồng nghiệp vụ; tệp untracked `docs/MediAssist_AI_Review3_Presentation_Script.docx` giữ nguyên không tác động).
+* **Bằng chứng kiểm thử:**
+  * Grep `kê đơn điện tử|nhận phiếu QR` toàn bộ `frontend/src/` trả về **0** kết quả (`GREP_CLEAN_0_MATCHES`).
+  * `npm run build` (`tsc && vite build`) trong `frontend/` **PASS** (`BUILD_EXIT_CODE=0`, 0 lỗi TypeScript, `2355 modules transformed`, `built in 6.82s`).
+* **Điểm nóng Tech Lead cần Review:** 2 chuỗi chữ cũ cuối cùng trên giao diện live đã được dọn sạch; lưu ý khi bảo vệ có thể merge `feature/docs-sync-word-work` vào `develop` theo GitFlow. Ảnh chụp `OBS-10` trong hồ sơ `word_work (1)` (nếu cần cập nhật) sẽ phản ánh giao diện mới ở lần chụp kế tiếp.
+
+---
+
+## [2026-12-20 21:00:00] - #147 ĐỒNG BỘ TÀI LIỆU REPO `docs/` VỚI HỒ SƠ NỘP `word_work` & BASELINE `v3.0.7-defense-audit-hardened` (`feature/docs-sync-word-work`)
+
+* **Hành động thực hiện (Branch GitFlow `feature/docs-sync-word-work` tách từ `master@d3a8beb`, giữ nguyên `master` bất biến):**
+  1. **Đồng bộ lược đồ CSDL (`docs/DATABASE_DESIGN.md` & `docs/reports/report_4/DATABASE_DESIGN.md`):**
+     - Bổ sung đủ 20 bảng vào ERD tổng thể (`doctor_schedule_exceptions` [V26], `consultation_messages` [V29], `clinical_knowledge_chunks` [V31]); chuẩn hóa khóa ngoại `appointments.doctor_id -> users(id)`, `triage_session_id -> triage_sessions(id)`, bỏ cột ảo `telehealth_room_id`, sửa tên partial unique index sang `idx_appointment_unique_active_slot` (V7) và sửa lỗi markdown fence.
+     - Cập nhật trạng thái Flyway `V35`–`V37` từ `PENDING_BOOT` sang `SUCCESS`, gỡ mô tả cũ tiền-V36/V37 (`sinh hiệu`, `đơn thuốc`, `CHECKED_IN`, `NO_SHOW`, `PESSIMISTIC_WRITE`), sửa liên kết tuyệt đối máy cá nhân tại Mục 18 (`V31`) sang đường dẫn tương đối (`24 Phác đồ`), và cập nhật máy trạng thái Mục 22.1 theo chuẩn `v3.0.7` (siết chặt `completeClinicalEncounter`: chỉ `IN_PROGRESS -> COMPLETED`).
+  2. **Đồng bộ Báo cáo Kiểm thử & Excel Workbooks (`docs/reports/report_5/`):**
+     - Cập nhật `REPORT_5_TEST_REPORT_AND_VERIFICATION.md` (`v3.4-Audit-Synced`) và `REPORT_5_EXECUTIVE_SUMMARY.md` từ mốc cũ `v3.3` (`513/513`, `143/143`) sang đúng baseline `v3.0.7-defense-audit-hardened` (`d3a8beb`, kiểm chứng `17–18/12/2026`): **`515/515` JUnit PASS** (`51` classes, `1` lớp `MockMvc`), **`157` System UI TCs** (R1 `83P/0F/68NR/6NA`, R2 `71P/1F(TC020208)/85NR` từ `142/146` Playwright runs, R3 `3P/0F/2NR` trên hệ thống thật), **`94` Live API checks (`91P/3F`)**, trạng thái trung thực k6 (`double_booking` PASS, `smoke` FAIL `DEF-07`, 500-VU & cache benchmark giữ làm mốc lịch sử), OWASP `18/18` (mốc `06/12/2026`), và bảng đầy đủ **7 Defects (`DEF-01..07`) + 10 Observations (`OBS-01..10`)**.
+     - Thay thế `docs/reports/report_5/Report5_Test_Report.xlsx` và `Report5_Unit_Test.xlsx` bằng bản chuẩn đã đối soát 1:1 từ `word_work` (`08_Test_Report.xlsx` v2.1 & `09_Unit_Test.xlsx` 515/515).
+* **Danh sách tệp tin (`[MOD]`):**
+  * `[MOD]` `docs/DATABASE_DESIGN.md`
+  * `[MOD]` `docs/reports/report_4/DATABASE_DESIGN.md`
+  * `[MOD]` `docs/reports/report_5/REPORT_5_TEST_REPORT_AND_VERIFICATION.md`
+  * `[MOD]` `docs/reports/report_5/REPORT_5_EXECUTIVE_SUMMARY.md`
+  * `[MOD]` `docs/reports/report_5/Report5_Test_Report.xlsx`
+  * `[MOD]` `docs/reports/report_5/Report5_Unit_Test.xlsx`
+  * `[MOD]` `docs/WORK_LOG.md`
+* **Tài liệu đã đồng bộ:** `docs/DATABASE_DESIGN.md`, `docs/reports/report_4/DATABASE_DESIGN.md`, `docs/reports/report_5/{REPORT_5_TEST_REPORT_AND_VERIFICATION.md, REPORT_5_EXECUTIVE_SUMMARY.md, Report5_Test_Report.xlsx, Report5_Unit_Test.xlsx}`, `docs/WORK_LOG.md` (không sửa mã nguồn `.java`/`.ts`/`.tsx`; tệp untracked `docs/MediAssist_AI_Review3_Presentation_Script.docx` giữ nguyên không tác động).
+* **Bằng chứng kiểm thử & đối soát:**
+  * Mã nguồn không thay đổi so với tag `v3.0.7-defense-audit-hardened` (`d3a8beb`: **515/515** JUnit PASS, **0** lỗi TypeScript `npm run build`).
+  * SHA-256 của `Report5_Test_Report.xlsx` và `Report5_Unit_Test.xlsx` khớp tuyệt đối 100% với `08_Test_Report.xlsx` & `09_Unit_Test.xlsx` (0 lỗi công thức).
+  * Bản sao lưu toàn bộ hồ sơ nộp được tạo tại `C:\Users\ADmin\Downloads\word_work_backup_20261220`; toàn bộ 7 tệp `.docx` được cập nhật field/TOC/footer và xuất PDF qua Word COM.
+* **Điểm nóng Tech Lead cần Review:** Nhánh `feature/docs-sync-word-work` sẵn sàng để Tech Lead review và merge vào `develop` theo quy trình GitFlow (`master` vẫn giữ nguyên tại `d3a8beb`).
+
+---
+
 ## [2026-12-12 19:53:00] - VÁ TRIỆT ĐỂ 6 TỒN ĐỌNG AUDIT BẢO MẬT, LOGIC LÂM SÀNG & UI GUARD (`feature/audit-security-fixes` -> `develop` -> `master` tag `v3.0.7-defense-audit-hardened`)
 
 * **Hành động thực hiện (Branch GitFlow `feature/audit-security-fixes`):** Xử lý toàn bộ 6 điểm lệch từ báo cáo đối chiếu `1-1` (`1 P0` + `4 P1` + `1 P2`):
