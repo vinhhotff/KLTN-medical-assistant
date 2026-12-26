@@ -7,6 +7,39 @@
 
 ---
 
+## [2026-12-26 22:15:00] - #150 VÁ TRIỆT ĐỂ 7/7 DEFECTS (`DEF-01..07`), `OBS-04`, `OBS-05`, XANH CI GITHUB & ĐÓNG `v3.1.0-defense-zero-defect` (`feature/zero-defect-github-polish` → `develop` → `master`)
+
+* **Hành động thực hiện (Chuẩn GitFlow `feature/zero-defect-github-polish` → `develop` → `master` + tag `v3.1.0-defense-zero-defect` + dọn 15 nhánh remote cũ để tự động đóng PR `#3, #4, #5`):**
+  1. **`DEF-04` (High) — `AppointmentService.java` & `AppointmentServiceTest.java`:** Chặn server-side khi `completeClinicalEncounter()` thiếu `chiefComplaint` (`400 MISSING_CHIEF_COMPLAINT`) hoặc thiếu mã ICD-10 (`400 MISSING_ICD_DIAGNOSIS`); bổ sung assertions trực tiếp vào `testCompleteClinicalEncounter_InvalidStatus_ThrowsException()` (giữ nguyên `515` `@Test`).
+  2. **`DEF-03` (Low) — `GlobalExceptionHandler.java`:** Thêm handler `NoResourceFoundException` → `404 NOT_FOUND` và `HttpRequestMethodNotSupportedException` → `405 METHOD_NOT_ALLOWED`.
+  3. **`DEF-06` (Low) — `MeddiesPdfGeneratorServiceTest.java`:** Chuyển `exportStaticSamplePdf()` sang `@TempDir`, triệt tiêu side-effect ghi đè `frontend/public/sample_medical_report.pdf`.
+  4. **`DEF-01` & `DEF-02` (Low) — `DoctorSearchPage.tsx`:** Gọi `loadAiModeStatus()` khi `canToggleAiMode` (bệnh nhân bình thường không bấm `Ctrl+Shift+D` vẫn không gọi `/system/ai-mode`) và chỉ disable nút toggle khi `isAdmin && !aiModeStatus` → **`146/146` Playwright PASS**.
+  5. **`DEF-05` (Medium) — `scripts/reset-and-seed.mjs`:** Gỡ toàn bộ cột V36/V37 (`queue_number`, `vital_signs_json`, `prescription_json`, `icd10code`), thêm `consultation_type='IN_PERSON'`, resolve động `icd10_name`/`icd10name` và đổi `VIETQR` → `STRIPE`.
+  6. **`DEF-07` (Low) — `tests/k6/smoke_test.js`:** Đổi default port sang `5001`, gỡ mật khẩu admin hardcode, chuyển login vào `setup()` chạy tối đa 1 lần để tránh đụng rate-limit `5/min`.
+  7. **`OBS-04` (Low) — `.github/workflows/ci.yml`:** Đổi `docker compose -f docker-compose.prod.yml config -q` → `docker compose -f infra/docker-compose.prod.yml config -q` (fix dấu ❌ đỏ GitHub Actions CI).
+  8. **`OBS-05` (Medium) — `LandingPage.tsx`:** Gỡ toàn bộ nhãn `HIPAA & HL7 FHIR v4` / `FHIR-R4`, thay bằng `ICD-10 & LOINC`, `PII Masking`, `RBAC`, `NĐ 13/2023`.
+* **Danh sách tệp tin (`[MOD]`):**
+  * `[MOD]` `backend/src/main/java/com/mediassist/service/AppointmentService.java`
+  * `[MOD]` `backend/src/main/java/com/mediassist/common/GlobalExceptionHandler.java`
+  * `[MOD]` `backend/src/test/java/com/mediassist/AppointmentServiceTest.java`
+  * `[MOD]` `backend/src/test/java/com/mediassist/MeddiesPdfGeneratorServiceTest.java`
+  * `[MOD]` `frontend/src/pages/patient/DoctorSearchPage.tsx`
+  * `[MOD]` `frontend/src/pages/LandingPage.tsx`
+  * `[MOD]` `scripts/reset-and-seed.mjs`
+  * `[MOD]` `tests/k6/smoke_test.js`
+  * `[MOD]` `.github/workflows/ci.yml`
+  * `[MOD]` `README.md`, `docs/USE_CASES.md`, `docs/TEST_REPORT_MediAssist_AI.md`, `docs/reports/report_5/{README.md, REPORT_5_EXECUTIVE_SUMMARY.md, REPORT_5_TEST_REPORT_AND_VERIFICATION.md, Report5_Test_Report.xlsx, Report5_Unit_Test.xlsx}`, `docs/portal/docs-bundle.js`, `docs/WORK_LOG.md`
+* **Tài liệu đã đồng bộ:** `docs/USE_CASES.md` (`UC-DOC-08`), `docs/reports/report_5/*`, `docs/TEST_REPORT_MediAssist_AI.md`, `docs/portal/docs-bundle.js`, `README.md`, `docs/WORK_LOG.md` và trọn bộ 16 tệp Word/PDF/Excel tại `MediAssist-AI_Final_Submission_Updated` + `.zip`.
+* **Bằng chứng kiểm thử:**
+  * `mvn -B -f backend/pom.xml test`: **`515 / 515 PASS`**, `0` Failures, `0` Errors, `0` Skipped (`30.139 s`), **`sample_medical_report.pdf` sạch (không bị sửa)**.
+  * `VITE_USE_MOCK=false npm --prefix frontend run build`: **PASS**, `0` lỗi TypeScript (`2355 modules`, `6.74 s`).
+  * `npx --prefix frontend playwright test --workers=2`: **`146 passed / 0 failed / 64 skipped`** (`1.8m`).
+  * `docker compose -f infra/docker-compose.prod.yml config -q` & `node --check scripts/reset-and-seed.mjs`: **exit `0`**.
+  * `HIPAA|FHIR` grep toàn bộ `frontend/src/`: **`0` matches**.
+* **Điểm nóng Tech Lead cần Review:** Zero Open Defects (`7/7 DEF` Fixed), `OBS-04/05/10` Fixed (`7` Observations Open cho vận hành thực tế), CI xanh trên GitHub, chỉ còn `develop` & `master` trên remote (`0` PR mở).
+
+---
+
 ## [2026-12-26 21:55:00] - #149 ĐỒNG BỘ TOÀN DIỆN `v3.0.9-defense-final-sync`: `origin/master`, `origin/develop`, `docs/portal`, REPORT 5 & `word_work (1)` (ĐÓNG `OBS-10`, ĐỦ `249/249` CACHED VALUES EXCEL)
 
 * **Hành động thực hiện (Hoàn tất chu kỳ GitFlow `feature/docs-sync-word-work` → `develop` → `master` + Tag `v3.0.9-defense-final-sync` + `git push origin`):**

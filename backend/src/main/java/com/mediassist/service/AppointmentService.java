@@ -425,16 +425,25 @@ public class AppointmentService {
                     "Không thể hoàn thành ca khám từ trạng thái " + appointment.getStatus() + ". Ca khám phải ở trạng thái IN_PROGRESS.");
         }
 
-        appointment.setStatus(AppointmentStatus.COMPLETED);
-        if (req.getChiefComplaint() != null && !req.getChiefComplaint().isBlank()) {
-            appointment.setChiefComplaint(req.getChiefComplaint().trim());
+        String resolvedChiefComplaint = (req != null && req.getChiefComplaint() != null && !req.getChiefComplaint().isBlank())
+                ? req.getChiefComplaint().trim()
+                : null;
+        if (resolvedChiefComplaint == null) {
+            throw new AppException(HttpStatus.BAD_REQUEST, "MISSING_CHIEF_COMPLAINT",
+                    "Vui lòng nhập triệu chứng chính / lý do khám trước khi hoàn tất ca khám.");
         }
+
         String resolvedIcdCode = (req.getIcdCode() != null && !req.getIcdCode().isBlank())
                 ? req.getIcdCode().trim()
                 : (req.getIcd10Code() != null && !req.getIcd10Code().isBlank() ? req.getIcd10Code().trim() : null);
-        if (resolvedIcdCode != null) {
-            appointment.setIcdCode(resolvedIcdCode);
+        if (resolvedIcdCode == null) {
+            throw new AppException(HttpStatus.BAD_REQUEST, "MISSING_ICD_DIAGNOSIS",
+                    "Vui lòng chọn mã chẩn đoán ICD-10 trước khi hoàn tất ca khám.");
         }
+
+        appointment.setStatus(AppointmentStatus.COMPLETED);
+        appointment.setChiefComplaint(resolvedChiefComplaint);
+        appointment.setIcdCode(resolvedIcdCode);
         if (req.getIcdVersion() != null && !req.getIcdVersion().isBlank()) {
             appointment.setIcdVersion(req.getIcdVersion().trim());
         } else if (appointment.getIcdVersion() == null || appointment.getIcdVersion().isBlank()) {

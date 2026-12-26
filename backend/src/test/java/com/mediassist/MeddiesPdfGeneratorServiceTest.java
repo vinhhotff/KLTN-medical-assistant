@@ -74,13 +74,13 @@ class MeddiesPdfGeneratorServiceTest {
     }
 
     @Test
-    @DisplayName("Export authentic hospital lab report PDF to frontend/public for static fallback")
-    void exportStaticSamplePdf() throws Exception {
+    @DisplayName("Export authentic hospital lab report PDF to temp directory without mutating tracked files")
+    void exportStaticSamplePdf(@org.junit.jupiter.api.io.TempDir java.nio.file.Path tempDir) throws Exception {
         MeddiesPdfGeneratorService.GeneratedPdfResult result = generatorService.generateRandomMeddiesPdf();
-        java.nio.file.Path target = java.nio.file.Paths.get("../frontend/public/sample_medical_report.pdf");
-        if (java.nio.file.Files.exists(target.getParent())) {
-            java.nio.file.Files.write(target, result.getPdfBytes());
-        }
+        java.nio.file.Path target = tempDir.resolve("sample_medical_report.pdf");
+        java.nio.file.Files.write(target, result.getPdfBytes());
+        assertTrue(java.nio.file.Files.exists(target));
+        assertTrue(java.nio.file.Files.size(target) > 500);
     }
 
     @Test
