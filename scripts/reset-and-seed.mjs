@@ -1012,7 +1012,7 @@ const APPOINTMENTS = [
     followUpDays: 14,
     notes: 'Bệnh nhân đáp ứng tốt, tránh tuyệt đối nhóm NSAIDs do tiền sử dị ứng Aspirin.',
     review: { rating: 5, comment: 'Bác sĩ giải thích cặn kẽ kết quả điện tim và điều chỉnh đơn thuốc rất dễ hiểu.', tags: 'Tận tình,Giải thích rõ,Đúng giờ' },
-    payMethod: 'VIETQR',
+    payMethod: 'STRIPE',
   },
   {
     code: 'AP-DEMO-C002',
@@ -1062,7 +1062,7 @@ const APPOINTMENTS = [
     followUpDays: 21,
     notes: 'Đo SpO2 sau khí dung cải thiện từ 96% lên 98%.',
     review: { rating: 5, comment: 'Bác sĩ chỉ tận tay cách dùng ống hít đúng cách, giảm hẳn khó thở sau 3 ngày.', tags: 'Tận tâm,Hiệu quả' },
-    payMethod: 'VIETQR',
+    payMethod: 'STRIPE',
   },
   {
     code: 'AP-DEMO-C004',
@@ -1087,7 +1087,7 @@ const APPOINTMENTS = [
     followUpDays: 28,
     notes: 'Ghi nhận dị ứng Sulfonamide -> tránh nhóm Sulfonylurea và nhóm thuốc gốc Sulfa.',
     review: { rating: 4, comment: 'Tư vấn chế độ ăn cho người tiểu đường rất thực tế.', tags: 'Rõ ràng,Chu đáo' },
-    payMethod: 'VIETQR',
+    payMethod: 'STRIPE',
   },
   {
     code: 'AP-DEMO-C005',
@@ -1137,7 +1137,7 @@ const APPOINTMENTS = [
     followUpDays: 12,
     notes: 'Vận động cột sống cổ hạn chế nhẹ khi xoay phải, chưa có dấu hiệu chèn ép rễ nặng.',
     review: null,
-    payMethod: 'VIETQR',
+    payMethod: 'STRIPE',
   },
 
   // === 4 TODAY (3 SCHEDULED + 1 IN_PROGRESS -> Dashboard queue looks alive immediately) ===
@@ -1161,7 +1161,7 @@ const APPOINTMENTS = [
     followUpDays: null,
     notes: 'Bệnh nhân đã có mặt tại phòng khám để đối chiếu nhật ký huyết áp.',
     review: null,
-    payMethod: 'VIETQR',
+    payMethod: 'STRIPE',
   },
   {
     code: 'AP-DEMO-T002',
@@ -1183,7 +1183,7 @@ const APPOINTMENTS = [
     followUpDays: null,
     notes: 'Yêu cầu đo điện tâm đồ ECG 12 chuyển đạo.',
     review: null,
-    payMethod: 'VIETQR',
+    payMethod: 'STRIPE',
   },
   {
     code: 'AP-DEMO-T003',
@@ -1273,7 +1273,7 @@ const APPOINTMENTS = [
     followUpDays: null,
     notes: 'Đăng ký nội soi Tai Mũi Họng ống mềm.',
     review: null,
-    payMethod: 'VIETQR',
+    payMethod: 'STRIPE',
   },
   {
     code: 'AP-DEMO-U003',
@@ -1396,9 +1396,11 @@ function buildSql() {
   lines.push('  v_tx_idx INT := 0;');
   lines.push('  v_day TEXT;');
   lines.push("  v_weekdays TEXT[] := ARRAY['MONDAY','TUESDAY','WEDNESDAY','THURSDAY','FRIDAY'];");
+  lines.push('  v_icd_name_col TEXT;');
   lines.push('BEGIN');
   lines.push("  IF (SELECT COUNT(*) FROM specialties) = 0 THEN RAISE EXCEPTION 'specialties catalog is empty!'; END IF;");
   lines.push("  IF (SELECT COUNT(*) FROM users WHERE role = 'ADMIN') = 0 THEN RAISE EXCEPTION 'No ADMIN user found!'; END IF;");
+  lines.push("  SELECT CASE WHEN EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = 'appointments' AND column_name = 'icd10_name') THEN 'icd10_name' ELSE 'icd10name' END INTO v_icd_name_col;");
   lines.push('');
 
   // Doctors
@@ -1466,15 +1468,16 @@ function buildSql() {
     const refundedAtSql = a.refundedAt ? `${esc(a.refundedAt)}::timestamptz` : 'NULL';
     const refundNoteSql = esc(a.refundPolicyNote || null);
 
-    lines.push(`  INSERT INTO appointments (id, appointment_code, patient_id, doctor_id, scheduled_start, scheduled_end, status, payment_status, fee_amount, refund_amount, refund_percentage, refunded_at, refund_policy_note, queue_number, clinic_room, chief_complaint, vital_signs_json, icd_code, icd10code, icd_version, icd10name, prescription_json, treatment_plan, follow_up_date, cancellation_reason, consultation_notes, created_at, updated_at, version)`);
-    lines.push(`  VALUES (gen_random_uuid(), ${esc(a.code)}, ${patVar}, ${docVar}, ${esc(a.startAt)}::timestamptz, ${esc(a.endAt)}::timestamptz, ${esc(a.status)}, ${esc(a.paymentStatus)}, ${a.fee.toFixed(2)}, ${refundAmountSql}, ${refundPctSql}, ${refundedAtSql}, ${refundNoteSql}, ${esc(a.queueNumber)}, ${esc(a.room)}, ${esc(a.chiefComplaint)}, ${a.vitals ? sqlJson(a.vitals) : 'NULL'}, ${esc(a.icdCode)}, ${esc(a.icdCode)}, 'ICD-10', ${esc(a.icdName)}, ${a.prescription ? sqlJson(a.prescription) : 'NULL'}, ${esc(a.treatmentPlan)}, ${followUp}, ${esc(a.cancellationReason || null)}, ${esc(a.notes)}, NOW(), NOW(), 0)`);
-    lines.push(`  RETURNING id INTO v_appt_id;`);
+    lines.push(`  EXECUTE format(`);
+    lines.push(`    'INSERT INTO appointments (id, appointment_code, patient_id, doctor_id, scheduled_start, scheduled_end, status, consultation_type, payment_status, fee_amount, refund_amount, refund_percentage, refunded_at, refund_policy_note, clinic_room, chief_complaint, icd_code, icd_version, %I, treatment_plan, follow_up_date, cancellation_reason, consultation_notes, created_at, updated_at, version) VALUES (gen_random_uuid(), $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, NOW(), NOW(), 0) RETURNING id',`);
+    lines.push(`    v_icd_name_col`);
+    lines.push(`  ) INTO v_appt_id USING ${esc(a.code)}, ${patVar}, ${docVar}, (${esc(a.startAt)}::timestamptz AT TIME ZONE 'Asia/Ho_Chi_Minh'), (${esc(a.endAt)}::timestamptz AT TIME ZONE 'Asia/Ho_Chi_Minh'), ${esc(a.status)}, 'IN_PERSON', ${esc(a.paymentStatus)}, ${a.fee.toFixed(2)}::numeric, ${refundAmountSql}::numeric, ${refundPctSql}::int, (${refundedAtSql}::timestamptz AT TIME ZONE 'Asia/Ho_Chi_Minh'), ${refundNoteSql}::varchar, ${esc(a.room)}::varchar, ${esc(a.chiefComplaint)}::text, ${esc(a.icdCode)}::varchar, 'ICD-10'::varchar, ${esc(a.icdName)}::varchar, ${esc(a.treatmentPlan)}::text, ${followUp}::date, ${esc(a.cancellationReason || null)}::text, ${esc(a.notes)}::text;`);
 
     if (a.paymentStatus === 'PAID' || a.paymentStatus === 'REFUNDED') {
       const txStatus = a.paymentStatus === 'REFUNDED' ? 'REFUNDED' : 'COMPLETED';
       lines.push(`  v_tx_idx := v_tx_idx + 1;`);
       lines.push(`  INSERT INTO payment_transactions (transaction_code, user_id, order_type, reference_id, amount, currency, payment_method, payment_gateway, status, created_at, updated_at, version)`);
-      lines.push(`  VALUES ('TX-SEED-' || LPAD(v_tx_idx::text, 4, '0'), ${patVar}, 'APPOINTMENT_FEE', v_appt_id::text, ${a.fee.toFixed(2)}, 'VND', ${esc(a.payMethod || 'VIETQR')}, 'SANDBOX', ${esc(txStatus)}, (${esc(a.startAt)}::timestamptz AT TIME ZONE 'Asia/Ho_Chi_Minh'), NOW(), 0);`);
+      lines.push(`  VALUES ('TX-SEED-' || LPAD(v_tx_idx::text, 4, '0'), ${patVar}, 'APPOINTMENT_FEE', v_appt_id::text, ${a.fee.toFixed(2)}, 'VND', ${esc(a.payMethod || 'STRIPE')}, 'SANDBOX', ${esc(txStatus)}, (${esc(a.startAt)}::timestamptz AT TIME ZONE 'Asia/Ho_Chi_Minh'), NOW(), 0);`);
     }
 
     if (a.review) {

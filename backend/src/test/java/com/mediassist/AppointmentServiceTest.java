@@ -320,6 +320,19 @@ class AppointmentServiceTest {
 
         assertEquals(HttpStatus.BAD_REQUEST, ex.getStatus());
         assertEquals("INVALID_STATUS_TRANSITION", ex.getCode());
+
+        // DEF-04: server-side validation for empty chief complaint and ICD-10 diagnosis
+        appointment.setStatus(AppointmentStatus.IN_PROGRESS);
+        AppException missingComplaintEx = assertThrows(AppException.class, () ->
+                appointmentService.completeClinicalEncounter(appointmentId, doctorId, req));
+        assertEquals(HttpStatus.BAD_REQUEST, missingComplaintEx.getStatus());
+        assertEquals("MISSING_CHIEF_COMPLAINT", missingComplaintEx.getCode());
+
+        req.setChiefComplaint("Đau đầu kéo dài");
+        AppException missingIcdEx = assertThrows(AppException.class, () ->
+                appointmentService.completeClinicalEncounter(appointmentId, doctorId, req));
+        assertEquals(HttpStatus.BAD_REQUEST, missingIcdEx.getStatus());
+        assertEquals("MISSING_ICD_DIAGNOSIS", missingIcdEx.getCode());
     }
 
     @Test

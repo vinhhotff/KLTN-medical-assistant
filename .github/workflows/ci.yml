@@ -107,4 +107,4 @@ jobs:
         run: docker compose -f docker-compose.yml config -q
 
       - name: Validate Prod Docker Compose Syntax
-        run: docker compose -f docker-compose.prod.yml config -q
+        run: docker compose -f infra/docker-compose.prod.yml config -q
