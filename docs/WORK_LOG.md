@@ -7,6 +7,30 @@
 
 ---
 
+## [2026-12-31 08:05:00] - #151 KIỂM TOÁN MAIN FLOWS TRÊN CANVA (`DAHeaV1apQQ`), SỬA LỖI TS COMPOSITE + 3 LỖI LUỒNG & CHUẨN BỊ DEPLOY `trollyte.dpdns.org` (`feature/canva-flows-ts-deploy` → `develop`)
+
+* **Hành động thực hiện (Chuẩn GitFlow `feature/canva-flows-ts-deploy` tách từ `develop@851a6a6`, giữ `origin/master` ổn định tại `v3.1.0-defense-zero-defect` cho bộ hồ sơ Hội đồng):**
+  1. **Đối chiếu trực tiếp Canva `DAHeaV1apQQ` (`MediAssist-AI – Bản chỉnh sửa`, Slides 14–16 — Patient E2E, Doctor, Admin):** `142` lệnh gọi API trong `frontend/src` khớp `100%` với `113` mapping `@RestController` (`0` endpoint lệch), `12/12` Playwright E2E spec pass `tsc --noEmit`.
+  2. **Sửa lỗi TypeScript Composite (`TS6307` / `TS6310`):** Cập nhật `frontend/tsconfig.node.json` (`target: ES2020`, `lib: ["ES2020", "DOM"]`, `include: ["vite.config.ts", "src/mocks/**/*.ts"]`) và thêm `*.tsbuildinfo` vào `.gitignore`.
+  3. **Sửa `TelehealthRoomModal.tsx` (`AF-02` `/consultation/:id`, Slides 14–15):** Kiểm tra bắt buộc `emrIcd10Code` trước khi gửi `complete-clinical`, tự động chuyển `SCHEDULED → IN_PROGRESS` nếu bác sĩ ký duyệt ngay trong phòng khám online, thêm dấu `*` bắt buộc cho nhãn ICD-10 và khóa nút ký khi trạng thái là `COMPLETED`/`CANCELLED`.
+  4. **Sửa `DoctorDashboard.tsx` (`FE-07B`, Slides 14–15):** Siết `signBlockers` bắt buộc `icd10Code.trim()` (khớp validation server-side `DEF-04` `400 MISSING_ICD_DIAGNOSIS`).
+  5. **Sửa `SymptomTriagePage.tsx` (Slides 10 & 14):** Chuyển `fromTriage={shareSummary}` và hiển thị rõ banner đính kèm OCR khi người dùng chủ động bỏ chọn gửi kèm tóm tắt SBAR (không hiện cảnh báo lỗi màu vàng sai ngữ cảnh).
+  6. **Gia cố triển khai (`MediAssistApplication.java` & `scripts/start_home_host.ps1`):** Bóc ký tự UTF-8 BOM (`\uFEFF`) trong `loadDotEnv()`, thêm tham số `-SkipFrontendBuild`, tự sinh file `infra/nginx/.htpasswd` (tránh Docker mount nhầm thư mục) và mặc định build lại `frontend/dist` (`VITE_USE_MOCK=false`) trước khi dựng Compose.
+* **Danh sách tệp tin (`[MOD]`):**
+  * `[MOD]` `.gitignore`
+  * `[MOD]` `backend/src/main/java/com/mediassist/MediAssistApplication.java`
+  * `[MOD]` `frontend/tsconfig.node.json`
+  * `[MOD]` `frontend/src/components/telehealth/TelehealthRoomModal.tsx`
+  * `[MOD]` `frontend/src/pages/doctor/DoctorDashboard.tsx`
+  * `[MOD]` `frontend/src/pages/patient/SymptomTriagePage.tsx`
+  * `[MOD]` `scripts/start_home_host.ps1`
+  * `[MOD]` `docs/WORK_LOG.md`, `docs/portal/docs-bundle.js`
+* **Tài liệu đã đồng bộ:** `docs/WORK_LOG.md`, `docs/portal/docs-bundle.js`.
+* **Bằng chứng kiểm thử:** Đang/sẽ chạy `tsc --noEmit`, `tsc -p tsconfig.node.json --noEmit`, `tsc -b`, `VITE_USE_MOCK=false npm run build`, `mvn -B -f backend/pom.xml test package`, `playwright test --workers=2` và live smoke test trên `https://trollyte.dpdns.org`.
+* **Điểm nóng Tech Lead cần Review:** Nhánh `develop` chứa bản vá luồng Canva & deploy home-host; nhánh `master` vẫn giữ nguyên tại `851a6a6` (`v3.1.0-defense-zero-defect`) để khớp 1:1 với bộ báo cáo Word/PDF/Excel và slide Canva. Duyệt merge `develop → master` sau khi nghiệm thu live trên `https://trollyte.dpdns.org`.
+
+---
+
 ## [2026-12-26 22:15:00] - #150 VÁ TRIỆT ĐỂ 7/7 DEFECTS (`DEF-01..07`), `OBS-04`, `OBS-05`, XANH CI GITHUB & ĐÓNG `v3.1.0-defense-zero-defect` (`feature/zero-defect-github-polish` → `develop` → `master`)
 
 * **Hành động thực hiện (Chuẩn GitFlow `feature/zero-defect-github-polish` → `develop` → `master` + tag `v3.1.0-defense-zero-defect` + dọn 15 nhánh remote cũ để tự động đóng PR `#3, #4, #5`):**

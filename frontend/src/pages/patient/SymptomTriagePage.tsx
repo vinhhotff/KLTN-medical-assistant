@@ -512,9 +512,13 @@ export const SymptomTriagePage: React.FC = () => {
           <p className="text-xs p-3 rounded-xl bg-sky-50 border border-sky-200 text-sky-900">
             Hồ sơ <strong>{linkedOcr.fileName}</strong> cùng bản tóm tắt SBAR sẽ được đính kèm để bác sĩ xem trước buổi khám.
           </p>
+        ) : linkedOcr?.fileName ? (
+          <p className="text-xs p-3 rounded-xl bg-sky-50 border border-sky-200 text-sky-900">
+            Hồ sơ xét nghiệm <strong>{linkedOcr.fileName}</strong> sẽ được đính kèm (không gửi kèm tóm tắt SBAR theo lựa chọn của bạn).
+          </p>
         ) : undefined
       }
-      fromTriage
+      fromTriage={shareSummary}
     />
   );
 
