@@ -9,6 +9,7 @@ build/
 target/
 backend/target/
 coverage/
+*.tsbuildinfo
 
 # Environment variables & local secrets
 .env

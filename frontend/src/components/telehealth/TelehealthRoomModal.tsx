@@ -1005,9 +1005,19 @@ export const TelehealthRoomModal: React.FC<TelehealthRoomModalProps> = ({
       setEmrError('Vui lòng nhập lý do khám hoặc diễn biến lâm sàng.');
       return;
     }
+    if (!emrIcd10Code.trim()) {
+      setEmrError('Vui lòng chọn hoặc nhập mã chẩn đoán ICD-10 trước khi ký hoàn tất.');
+      return;
+    }
     setSubmittingEmr(true);
     setEmrError(null);
     try {
+      const currentStatus = roomRef.current?.status || room?.status || initialAppointment?.status || 'SCHEDULED';
+      if (currentStatus === 'SCHEDULED') {
+        await api.patch(`/appointments/${appointmentId}/status`, { status: 'IN_PROGRESS' });
+        onStatusUpdated?.(appointmentId, 'IN_PROGRESS');
+        setRoom((prev) => (prev ? { ...prev, status: 'IN_PROGRESS' } : prev));
+      }
       await api.post(`/appointments/${appointmentId}/complete-clinical`, {
         chiefComplaint: emrChiefComplaint.trim(),
         icd10Code: emrIcd10Code.trim() || null,
@@ -1663,7 +1673,7 @@ export const TelehealthRoomModal: React.FC<TelehealthRoomModalProps> = ({
               {/* ICD-10 Code & Diagnostic Name */}
               <div>
                 <label className="block text-slate-700 font-bold mb-1.5">
-                  Chẩn đoán sơ bộ ICD-10
+                  Chẩn đoán sơ bộ ICD-10 <span className="text-rose-500">*</span>
                 </label>
                 {/* Quick Diagnosis Chips */}
                 <div className="flex flex-wrap gap-1.5 mb-2">
@@ -1747,7 +1757,7 @@ export const TelehealthRoomModal: React.FC<TelehealthRoomModalProps> = ({
                   <button
                     type="button"
                     onClick={handleSubmitEmr}
-                    disabled={submittingEmr}
+                    disabled={submittingEmr || appointmentStatus === 'COMPLETED' || appointmentStatus === 'CANCELLED'}
                     className="flex-1 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer shadow-md disabled:opacity-50"
                   >
                     {submittingEmr ? (

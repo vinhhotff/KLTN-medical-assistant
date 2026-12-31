@@ -36,6 +36,9 @@ public class MediAssistApplication {
                 try {
                     List<String> lines = Files.readAllLines(p);
                     for (String line : lines) {
+                        if (line.startsWith("\uFEFF")) {
+                            line = line.substring(1);
+                        }
                         line = line.trim();
                         if (line.isEmpty() || line.startsWith("#")) continue;
                         int eq = line.indexOf('=');

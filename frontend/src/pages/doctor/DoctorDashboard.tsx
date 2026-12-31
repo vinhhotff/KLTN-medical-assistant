@@ -743,10 +743,10 @@ export const DoctorDashboard: React.FC = () => {
       reasons.push('Ca khám không còn ở trạng thái có thể ký duyệt.');
     }
     if (!chiefComplaint.trim()) reasons.push('Chưa nhập lý do vào khám.');
-    if (!icd10Code.trim() && !icd10Name.trim()) reasons.push('Chưa có chẩn đoán (mã hoặc tên ICD-10).');
+    if (!icd10Code.trim()) reasons.push('Chưa có chẩn đoán (cần chọn hoặc nhập mã ICD-10).');
     if (followUpDate && followUpDate < minFollowUpDate) reasons.push('Ngày tái khám không được ở quá khứ.');
     return reasons;
-  }, [activeEncounterAppointment, chiefComplaint, icd10Code, icd10Name, followUpDate, minFollowUpDate]);
+  }, [activeEncounterAppointment, chiefComplaint, icd10Code, followUpDate, minFollowUpDate]);
 
   const followUpBlocker = !followUpDate
     ? 'Chọn ngày tái khám trước.'
